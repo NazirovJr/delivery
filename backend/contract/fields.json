@@ -1168,6 +1168,165 @@
    "customer/src/apollo/mutations.js"
   ]
  },
+ "mutation.storeAddCategory": {
+  "apps": [
+   "store"
+  ],
+  "args": {
+   "title": [
+    "\"String!\""
+   ]
+  },
+  "selection": {
+   "_id": {}
+  },
+  "ops": [
+   "StoreAddCategory"
+  ],
+  "files": [
+   "store/lib/apollo/mutations/store-menu.mutation.ts"
+  ]
+ },
+ "mutation.storeAddFood": {
+  "apps": [
+   "store"
+  ],
+  "args": {
+   "categoryId": [
+    "\"ID!\""
+   ],
+   "title": [
+    "\"String!\""
+   ],
+   "price": [
+    "\"Float!\""
+   ],
+   "description": [
+    "\"String\""
+   ]
+  },
+  "selection": {
+   "_id": {}
+  },
+  "ops": [
+   "StoreAddFood"
+  ],
+  "files": [
+   "store/lib/apollo/mutations/store-menu.mutation.ts"
+  ]
+ },
+ "mutation.storeAddStaff": {
+  "apps": [
+   "store"
+  ],
+  "args": {
+   "username": [
+    "\"String!\""
+   ],
+   "password": [
+    "\"String!\""
+   ],
+   "name": [
+    "\"String\""
+   ]
+  },
+  "selection": {
+   "_id": {},
+   "username": {}
+  },
+  "ops": [
+   "StoreAddStaff"
+  ],
+  "files": [
+   "store/lib/apollo/mutations/store-menu.mutation.ts"
+  ]
+ },
+ "mutation.storeRemoveStaff": {
+  "apps": [
+   "store"
+  ],
+  "args": {
+   "id": [
+    "\"ID!\""
+   ]
+  },
+  "selection": {},
+  "ops": [
+   "StoreRemoveStaff"
+  ],
+  "files": [
+   "store/lib/apollo/mutations/store-menu.mutation.ts"
+  ]
+ },
+ "mutation.storeSetFoodStock": {
+  "apps": [
+   "store"
+  ],
+  "args": {
+   "foodId": [
+    "\"ID!\""
+   ],
+   "outOfStock": [
+    "\"Boolean!\""
+   ]
+  },
+  "selection": {
+   "_id": {},
+   "isOutOfStock": {}
+  },
+  "ops": [
+   "StoreSetFoodStock"
+  ],
+  "files": [
+   "store/lib/apollo/mutations/store-menu.mutation.ts"
+  ]
+ },
+ "mutation.storeSetFoodVisible": {
+  "apps": [
+   "store"
+  ],
+  "args": {
+   "foodId": [
+    "\"ID!\""
+   ],
+   "visible": [
+    "\"Boolean!\""
+   ]
+  },
+  "selection": {
+   "_id": {},
+   "isActive": {}
+  },
+  "ops": [
+   "StoreSetFoodVisible"
+  ],
+  "files": [
+   "store/lib/apollo/mutations/store-menu.mutation.ts"
+  ]
+ },
+ "mutation.storeSetVariationPrice": {
+  "apps": [
+   "store"
+  ],
+  "args": {
+   "variationId": [
+    "\"ID!\""
+   ],
+   "price": [
+    "\"Float!\""
+   ]
+  },
+  "selection": {
+   "_id": {},
+   "price": {}
+  },
+  "ops": [
+   "StoreSetVariationPrice"
+  ],
+  "files": [
+   "store/lib/apollo/mutations/store-menu.mutation.ts"
+  ]
+ },
  "mutation.toggleAvailablity": {
   "apps": [
    "courier"
@@ -3249,6 +3408,51 @@
   "files": [
    "store/lib/apollo/queries/earnings.query.ts",
    "store/scripts/check-single-vendor-store-auth.js"
+  ]
+ },
+ "query.storeMenu": {
+  "apps": [
+   "store"
+  ],
+  "args": {},
+  "selection": {
+   "_id": {},
+   "title": {},
+   "foods": {
+    "_id": {},
+    "title": {},
+    "isActive": {},
+    "isOutOfStock": {},
+    "variations": {
+     "_id": {},
+     "title": {},
+     "price": {}
+    }
+   }
+  },
+  "ops": [
+   "StoreMenu"
+  ],
+  "files": [
+   "store/lib/apollo/queries/store-menu.query.ts"
+  ]
+ },
+ "query.storeStaff": {
+  "apps": [
+   "store"
+  ],
+  "args": {},
+  "selection": {
+   "_id": {},
+   "username": {},
+   "name": {},
+   "isMe": {}
+  },
+  "ops": [
+   "StoreStaff"
+  ],
+  "files": [
+   "store/lib/apollo/queries/store-menu.query.ts"
   ]
  },
  "query.subCategories": {

@@ -38,8 +38,8 @@ phone yet**, so every app line below is still "not tried on a device".
 | Login, new-order alert, accept with prep time, reject | Built | SMS to merchant if not accepted in time |
 | Order history, earnings, payout request | Built | |
 | Opening hours, pause taking orders | Built | |
-| Several staff logins per merchant | Partial | Office adds staff in the admin; no staff screen in the app |
-| Menu editing in the app | Missing | Enatega store app has none; menus are edited in the admin |
+| Several staff logins per merchant | Built | "Staff" screen: list, add, remove logins (also in the admin) |
+| Menu editing in the app | Built | "Menu" screen: in stock, shown, prices, new items and categories; photos and add-ons stay in the admin |
 | Push alerts | Needs Expo/Firebase project | |
 
 ## Admin (Django back office)
@@ -53,9 +53,9 @@ phone yet**, so every app line below is still "not tried on a device".
 | Refunds after delivery | Built | Charged to merchant or platform, in the money report |
 | Complaints / disputes | Built | Support tickets linked to orders, plus refunds |
 | Office roles | Built | Dispatcher, accountant, support, content manager |
-| Dashboard, money report, CSV | Built | No charts over time yet |
+| Dashboard, money report, CSV | Built | Daily charts of orders and cash, numbers-by-day table |
 | Audit log | Built | Orders, money, menus, settings |
-| Live map of couriers | Partial | Last location per courier in the list; no live map page |
+| Live map of couriers | Built | OpenStreetMap, refreshes every 15 s; no Google key needed |
 
 ## What needs the owner
 

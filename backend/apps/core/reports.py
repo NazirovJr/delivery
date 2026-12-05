@@ -56,7 +56,11 @@ def build(start, end):
     shops = defaultdict(lambda: defaultdict(lambda: ZERO))
     riders = defaultdict(lambda: defaultdict(lambda: ZERO))
     total = defaultdict(lambda: ZERO)
+    daily = defaultdict(lambda: [0, ZERO])  # local date -> [orders, cash collected]
     for o in orders:
+        day = daily[timezone.localdate(o.delivered_at)]
+        day[0] += 1
+        day[1] += o.order_amount
         base = o.items_total - o.discount_amount
         commission = (base * o.commission_rate / 100).quantize(TWO)
         m = shops[o.restaurant.name]
@@ -96,7 +100,42 @@ def build(start, end):
         "couriers": {"headers": [_("Courier"), _("Deliveries"), _("Delivery fees (TJS)"), _("Tips (TJS)"),
                                  _("Earned by courier (TJS)"), _("Cash collected (TJS)")], "rows": courier_rows},
         "total": dict(total),
+        "daily": [(start + timedelta(days=i), *daily[start + timedelta(days=i)])
+                  for i in range((end - start).days + 1)],
     }
+
+
+def bar_chart(points, fmt=str, width=720, height=200):
+    """One series as SVG bars, one per day (weeks past 62 days). Geometry only; the template draws it.
+
+    points: [(date, value)]. Bars get a hit area the full plot height for the hover title.
+    """
+    if len(points) > 62:  # group into weeks starting on the first day
+        weeks = defaultdict(lambda: 0)
+        for d, v in points:
+            weeks[points[0][0] + timedelta(days=(d - points[0][0]).days // 7 * 7)] += v
+        points = sorted(weeks.items())
+    peak = float(max((v for _d, v in points), default=0) or 1)
+    tick = next(m * 10 ** e for e in range(0, 9) for m in (1, 2, 5) if m * 10 ** e * 4 >= peak)
+    top = tick * 4  # 4 gridlines at round numbers
+    left, bottom, plot_h = 44, 22, height - 30
+    slot = (width - left) / max(len(points), 1)
+    bar_w = max(min(slot - 2, 28), 2)
+    bars = []
+    for i, (d, v) in enumerate(points):
+        h = float(v) / top * plot_h
+        x = left + i * slot + (slot - bar_w) / 2
+        r = min(4, bar_w / 2, h)  # rounded top, flat on the baseline
+        base = height - bottom
+        path = (f"M{x:.1f},{base} V{base - h + r:.1f} Q{x:.1f},{base - h:.1f} {x + r:.1f},{base - h:.1f} "
+             f"H{x + bar_w - r:.1f} Q{x + bar_w:.1f},{base - h:.1f} {x + bar_w:.1f},{base - h + r:.1f} V{base} Z")
+        bars.append({"d": path, "x": round(x, 1), "y": round(height - bottom - h, 1), "w": round(bar_w, 1), "h": round(h, 1),
+                     "slot_x": round(left + i * slot, 1), "slot_w": round(slot, 1),
+                     "label": d.strftime("%d.%m"), "value": fmt(v),
+                     "show_label": len(points) <= 16 or i % max(len(points) // 8, 1) == 0})
+    grid = [{"y": round(height - bottom - plot_h * k / 4, 1), "value": fmt(top * k / 4)} for k in range(5)]
+    return {"bars": bars, "grid": grid, "width": width, "height": height, "baseline": height - bottom,
+            "left": left, "plot_top": height - bottom - plot_h}
 
 
 def _csv(name, table, start, end):
@@ -125,7 +164,15 @@ def money_report(request):
                 "rows": [[f"{c:.2f}" if isinstance(c, Decimal) else c for c in row] for row in table["rows"]]}
 
     t = data["total"]
+    charts = [
+        {"title": _("Delivered orders per day"),
+         "chart": bar_chart([(d, n) for d, n, _cash in data["daily"]], fmt=lambda v: f"{int(v)}")},
+        {"title": _("Cash collected per day (TJS)"),
+         "chart": bar_chart([(d, cash) for d, _n, cash in data["daily"]], fmt=lambda v: f"{float(v):.0f}")},
+    ]
     context = {
+        "charts": charts,
+        "daily": [(d.strftime("%d.%m.%Y"), n, f"{cash:.2f}") for d, n, cash in data["daily"] if n],
         **admin.site.each_context(request),
         "title": _("Money report"),
         "start": start, "end": end,
