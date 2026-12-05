@@ -89,3 +89,39 @@ def test_unassigned_alert_texts_the_office(restaurant, menu, rider, customer, co
     assert ConsoleSender.sent[-1][0] == "+992920000000" and o.order_id in ConsoleSender.sent[-1][1]
     services.rider_take(o.pk, rider, rider.user)
     assert tasks.unassigned_alert_task(o.pk) == "skipped"
+
+
+def test_money_report_and_csv(client, restaurant, menu, rider, customer, config):
+    from apps.orders import services
+
+    from .conftest import PANJAKENT
+
+    order = services.place_order(
+        customer, restaurant_id=restaurant.pk, payment_method="COD", is_picked_up=False,
+        order_input=[{"food": menu["food"].pk, "variation": menu["variation"].pk, "quantity": 2}],
+        address={"latitude": PANJAKENT[1], "longitude": PANJAKENT[0], "deliveryAddress": "x"})
+    services.merchant_accept(order.pk, restaurant, None, 10)
+    services.rider_take(order.pk, rider, rider.user)
+    services.rider_set_status(order.pk, rider, rider.user, "PICKED")
+    services.rider_set_status(order.pk, rider, rider.user, "DELIVERED")
+    order.refresh_from_db()
+
+    from apps.delivery.wallet import rider_wallet, restaurant_wallet
+
+    client.force_login(User.objects.create_superuser("boss", password="x", role="staff"))
+    url = reverse("money_report")
+    page = client.get(url, HTTP_ACCEPT_LANGUAGE="ru").content.decode()
+    owed = f"{restaurant_wallet(restaurant)['total']:.2f}"
+    earned = f"{rider_wallet(rider)['total']:.2f}"
+    assert "Денежный отчёт" in page and restaurant.name in page and rider.user.name in page
+    assert owed in page and earned in page                 # same numbers as the apps' wallets
+
+    csv_text = client.get(url, {"download": "merchants"}).content.decode("utf-8-sig")
+    header, row = csv_text.strip().splitlines()
+    assert row.split(";")[0] == restaurant.name and row.split(";")[-1] == owed.replace(".", ",")
+
+    old = client.get(url, {"from": "2020-01-01", "to": "2020-01-31"}).content.decode()
+    assert restaurant.name not in old                       # outside the period
+
+    client.logout()
+    assert client.get(url).status_code == 302               # office staff only

@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-05 23:28+0500\n"
+"POT-Creation-Date: 2026-12-05 23:50+0500\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -36,9 +36,10 @@ msgstr "Корбарон ва воридшавӣ"
 
 #: apps/accounts/models.py:25 apps/support/models.py:33
 msgid "Customer"
-msgstr ""
+msgstr "Мизоҷ"
 
 #: apps/accounts/models.py:26 apps/core/dashboard.py:76
+#: apps/core/reports.py:85
 msgid "Courier"
 msgstr "Хаткашон"
 
@@ -562,7 +563,7 @@ msgstr "аз %(n)s фаъол"
 msgid "Order"
 msgstr "Фармоиш"
 
-#: apps/core/dashboard.py:75
+#: apps/core/dashboard.py:75 apps/core/reports.py:83
 msgid "Merchant"
 msgstr "Муассиса"
 
@@ -731,6 +732,74 @@ msgstr "саҳифаи ҳуқуқӣ"
 msgid "legal pages"
 msgstr "саҳифаҳои ҳуқуқӣ"
 
+#: apps/core/reports.py:83 apps/orders/apps.py:8
+msgid "Orders"
+msgstr "Фармоишҳо"
+
+#: apps/core/reports.py:83
+#| msgid "Sales today (TJS)"
+msgid "Items sold (TJS)"
+msgstr "Моли фурӯхташуда (TJS)"
+
+#: apps/core/reports.py:83
+msgid "Tax (TJS)"
+msgstr "Андоз (TJS)"
+
+#: apps/core/reports.py:84
+msgid "Commission (TJS)"
+msgstr "Комиссия (TJS)"
+
+#: apps/core/reports.py:84
+#| msgid "Cash to hand in (TJS)"
+msgid "Owed to merchant (TJS)"
+msgstr "Ба муассиса пардохт (TJS)"
+
+#: apps/core/reports.py:85
+#| msgid "Delivered today"
+msgid "Deliveries"
+msgstr "Расониданҳо"
+
+#: apps/core/reports.py:85
+#| msgid "delivery fees %(f)s"
+msgid "Delivery fees (TJS)"
+msgstr "Нархи расонидан (TJS)"
+
+#: apps/core/reports.py:85
+msgid "Tips (TJS)"
+msgstr "Чойпулӣ (TJS)"
+
+#: apps/core/reports.py:86
+#| msgid "Cash held by couriers"
+msgid "Earned by courier (TJS)"
+msgstr "Даромади хаткашон (TJS)"
+
+#: apps/core/reports.py:86 apps/core/reports.py:122
+#| msgid "Cash to hand in (TJS)"
+msgid "Cash collected (TJS)"
+msgstr "Пули нақди ҷамъшуда (TJS)"
+
+#: apps/core/reports.py:117
+msgid "Money report"
+msgstr "Ҳисоботи пулӣ"
+
+#: apps/core/reports.py:121
+#| msgid "Delivered today"
+msgid "Delivered orders"
+msgstr "Фармоишҳои расонидашуда"
+
+#: apps/core/reports.py:123
+msgid "Owed to merchants (TJS)"
+msgstr "Ба муассисаҳо пардохт (TJS)"
+
+#: apps/core/reports.py:124
+#| msgid "Cash held by couriers"
+msgid "Earned by couriers (TJS)"
+msgstr "Даромади хаткашонҳо (TJS)"
+
+#: apps/core/reports.py:125
+msgid "Platform keeps (TJS)"
+msgstr "Ба платформа мемонад (TJS)"
+
 #: apps/core/views.py:23
 msgid "Last updated"
 msgstr "Навсозӣ шуд"
@@ -761,7 +830,6 @@ msgid "Cancel"
 msgstr ""
 
 #: apps/delivery/apps.py:8
-#| msgid "Couriers on shift"
 msgid "Couriers and payouts"
 msgstr "Хаткашонҳо ва пардохтҳо"
 
@@ -861,11 +929,6 @@ msgstr ""
 #, python-format
 msgid "%(n)s orders cancelled"
 msgstr ""
-
-#: apps/orders/apps.py:8
-#| msgid "Order"
-msgid "Orders"
-msgstr "Фармоишҳо"
 
 #: apps/orders/events.py:87
 msgid "New order"
@@ -1035,36 +1098,80 @@ msgstr "Дастгирӣ"
 
 #: apps/support/models.py:8
 msgid "Open"
-msgstr ""
+msgstr "Кушода"
 
 #: apps/support/models.py:10
 msgid "Closed"
-msgstr ""
+msgstr "Пӯшида"
 
 #: apps/support/models.py:23
 msgid "support ticket"
-msgstr ""
+msgstr "муроҷиат ба дастгирӣ"
 
 #: apps/support/models.py:24
 msgid "support tickets"
-msgstr ""
+msgstr "муроҷиатҳо ба дастгирӣ"
 
-#: templates/admin/index.html:4
+#: templates/admin/index.html:4 templates/admin/reports/money.html:4
 msgid "Django site admin"
 msgstr ""
 
-#: templates/admin/index.html:24
+#: templates/admin/index.html:13
+msgid "Money report: merchants and couriers"
+msgstr "Ҳисоботи пулӣ: муассисаҳо ва хаткашонҳо"
+
+#: templates/admin/index.html:27
 msgid "Needs attention"
 msgstr "Диққат лозим"
 
-#: templates/admin/index.html:28
+#: templates/admin/index.html:31
 msgid "Nothing waiting. Every order has a courier or is being handled."
 msgstr "Ҳама чиз дар тартиб: ҳар фармоиш хаткашон дорад ё дар иҷро аст."
 
-#: templates/admin/index.html:32
+#: templates/admin/index.html:35
 msgid "Cash held by couriers"
 msgstr "Пули нақд дар дасти хаткашонҳо"
 
-#: templates/admin/index.html:36
+#: templates/admin/index.html:39
 msgid "No courier is holding cash."
 msgstr "Ягон хаткашон пули нақд надорад."
+
+#: templates/admin/reports/money.html:13
+msgid "From"
+msgstr "Аз"
+
+#: templates/admin/reports/money.html:16
+msgid "To"
+msgstr "То"
+
+#: templates/admin/reports/money.html:19
+msgid "Show"
+msgstr "Нишон додан"
+
+#: templates/admin/reports/money.html:33
+#| msgid "Merchant"
+msgid "Merchants"
+msgstr "Муассисаҳо"
+
+#: templates/admin/reports/money.html:34 templates/admin/reports/money.html:46
+msgid "Download for Excel (CSV)"
+msgstr "Боргирӣ барои Excel (CSV)"
+
+#: templates/admin/reports/money.html:39 templates/admin/reports/money.html:51
+msgid "No delivered orders in this period."
+msgstr "Дар ин давра фармоиши расонидашуда нест."
+
+#: templates/admin/reports/money.html:45
+#| msgid "Courier"
+msgid "Couriers"
+msgstr "Хаткашонҳо"
+
+#: templates/admin/reports/money.html:54
+msgid ""
+"Only delivered orders count, by the day they were delivered. Merchant share "
+"= items minus discount, plus tax, minus commission. Courier share = delivery"
+" fee times the courier share in Settings, plus tips."
+msgstr ""
+"Танҳо фармоишҳои расонидашуда, аз рӯи рӯзи расонидан ҳисоб мешаванд. Ҳиссаи "
+"муассиса = мол бе тахфиф, ҷамъи андоз, тарҳи комиссия. Ҳиссаи хаткашон = "
+"нархи расонидан зарби ҳиссаи хаткашон аз Танзимот, ҷамъи чойпулӣ."

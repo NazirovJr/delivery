@@ -56,6 +56,8 @@ docker compose exec web python manage.py createsuperuser
 Caddy gets HTTPS certificates for `API_DOMAIN` automatically. Full
 step-by-step guide, backups and updates: [docs/deploy.md](docs/deploy.md).
 
+Office staff guide (Russian), daily work in the admin and the money report: [docs/office-guide-ru.md](docs/office-guide-ru.md).
+
 ## Tests
 
 ```bash

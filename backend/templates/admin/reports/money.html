@@ -1,0 +1,56 @@
+{% extends 'admin/base.html' %}
+{% load i18n unfold %}
+
+{% block title %}{{ title }} | {{ site_title|default:_('Django site admin') }}{% endblock %}
+
+{% block branding %}
+    {% include "unfold/helpers/site_branding.html" %}
+{% endblock %}
+
+{% block content %}
+<div class="flex flex-col gap-6 mb-8">
+    <form method="get" class="flex flex-wrap items-end gap-4">
+        <label class="flex flex-col gap-1 text-sm">{% trans "From" %}
+            <input type="date" name="from" value="{{ start|date:'Y-m-d' }}" class="border border-base-200 rounded-default px-3 py-2 dark:border-base-700 bg-white dark:bg-base-900">
+        </label>
+        <label class="flex flex-col gap-1 text-sm">{% trans "To" %}
+            <input type="date" name="to" value="{{ end|date:'Y-m-d' }}" class="border border-base-200 rounded-default px-3 py-2 dark:border-base-700 bg-white dark:bg-base-900">
+        </label>
+        <button type="submit" class="bg-primary-600 text-white rounded-default px-4 py-2 font-semibold">{% trans "Show" %}</button>
+    </form>
+
+    <div class="grid gap-4 md:grid-cols-3 lg:grid-cols-5">
+        {% for k in kpis %}
+            {% component "unfold/components/card.html" %}
+                {% component "unfold/components/text.html" %}{{ k.title }}{% endcomponent %}
+                {% component "unfold/components/title.html" %}{{ k.value }}{% endcomponent %}
+            {% endcomponent %}
+        {% endfor %}
+    </div>
+
+    <div class="flex flex-col gap-2">
+        <div class="flex items-center justify-between">
+            <h2 class="font-semibold text-important">{% trans "Merchants" %}</h2>
+            <a class="text-primary-600 text-sm" href="?from={{ start|date:'Y-m-d' }}&to={{ end|date:'Y-m-d' }}&download=merchants">{% trans "Download for Excel (CSV)" %}</a>
+        </div>
+        {% if merchants.rows %}
+            {% component "unfold/components/table.html" with table=merchants %}{% endcomponent %}
+        {% else %}
+            {% component "unfold/components/card.html" %}{% trans "No delivered orders in this period." %}{% endcomponent %}
+        {% endif %}
+    </div>
+
+    <div class="flex flex-col gap-2">
+        <div class="flex items-center justify-between">
+            <h2 class="font-semibold text-important">{% trans "Couriers" %}</h2>
+            <a class="text-primary-600 text-sm" href="?from={{ start|date:'Y-m-d' }}&to={{ end|date:'Y-m-d' }}&download=couriers">{% trans "Download for Excel (CSV)" %}</a>
+        </div>
+        {% if couriers.rows %}
+            {% component "unfold/components/table.html" with table=couriers %}{% endcomponent %}
+        {% else %}
+            {% component "unfold/components/card.html" %}{% trans "No delivered orders in this period." %}{% endcomponent %}
+        {% endif %}
+    </div>
+    <p class="text-sm text-font-subtle-light dark:text-font-subtle-dark">{% trans "Only delivered orders count, by the day they were delivered. Merchant share = items minus discount, plus tax, minus commission. Courier share = delivery fee times the courier share in Settings, plus tips." %}</p>
+</div>
+{% endblock %}
