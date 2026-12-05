@@ -1,0 +1,85 @@
+"""Phone sign-in codes: send, rate-limit, verify."""
+import hashlib
+import hmac
+import secrets
+
+import phonenumbers
+from django.conf import settings
+from django.db import transaction
+from django.utils import timezone
+from django.utils.translation import gettext as _
+
+from .models import OtpCode
+from .sms import get_sender
+
+
+class OtpError(Exception):
+    pass
+
+
+def normalize_phone(raw: str) -> str:
+    """Return E.164 (+992XXXXXXXXX) or raise OtpError."""
+    try:
+        num = phonenumbers.parse(str(raw).strip(), settings.PHONENUMBER_DEFAULT_REGION)
+    except phonenumbers.NumberParseException:
+        raise OtpError(_("Invalid phone number"))
+    if not phonenumbers.is_valid_number(num):
+        raise OtpError(_("Invalid phone number"))
+    return phonenumbers.format_number(num, phonenumbers.PhoneNumberFormat.E164)
+
+
+def _hash(phone: str, code: str) -> str:
+    return hmac.new(settings.SECRET_KEY.encode(), f"{phone}:{code}".encode(), hashlib.sha256).hexdigest()
+
+
+def send_code(raw_phone: str, ip: str | None = None) -> OtpCode:
+    phone = normalize_phone(raw_phone)
+    now = timezone.now()
+    recent = OtpCode.objects.filter(phone=phone, created_at__gte=now - settings.OTP_SEND_WINDOW).count()
+    if recent >= settings.OTP_MAX_SENDS_PER_WINDOW:
+        raise OtpError(_("Too many codes requested. Try again in a few minutes."))
+    if ip:
+        ip_recent = OtpCode.objects.filter(ip_address=ip, created_at__gte=now - settings.OTP_SEND_WINDOW).count()
+        if ip_recent >= settings.OTP_MAX_SENDS_PER_WINDOW * 5:
+            raise OtpError(_("Too many codes requested. Try again in a few minutes."))
+
+    fixed = settings.OTP_TEST_NUMBERS.get(phone)
+    code = fixed or "".join(secrets.choice("0123456789") for _ in range(settings.OTP_LENGTH))
+    otp = OtpCode.objects.create(
+        phone=phone, code_hash=_hash(phone, code), expires_at=now + settings.OTP_TTL, ip_address=ip
+    )
+    if fixed:
+        otp.provider = "test-number"
+        otp.save(update_fields=["provider"])
+        return otp
+    sender = get_sender()
+    # Latin text keeps the message in one SMS segment (Cyrillic halves the length).
+    text = f"Dastras: {code} - your code"
+    msg_id = sender.send(phone, text, txn_id=f"otp{otp.pk}")
+    otp.provider = getattr(sender, "last_used", None) or sender.name
+    otp.provider_message_id = msg_id
+    otp.save(update_fields=["provider", "provider_message_id"])
+    return otp
+
+
+def verify_code(raw_phone: str, code: str) -> str:
+    """Return the normalized phone if the code is right; raise OtpError otherwise."""
+    phone = normalize_phone(raw_phone)
+    with transaction.atomic():
+        otp = (
+            OtpCode.objects.select_for_update()
+            .filter(phone=phone, used_at__isnull=True, expires_at__gt=timezone.now())
+            .order_by("-created_at")
+            .first()
+        )
+        if otp is None:
+            raise OtpError(_("The code has expired. Request a new one."))
+        if otp.attempts >= settings.OTP_MAX_ATTEMPTS:
+            raise OtpError(_("Too many wrong attempts. Request a new code."))
+        if not hmac.compare_digest(otp.code_hash, _hash(phone, str(code).strip())):
+            otp.attempts += 1
+            otp.save(update_fields=["attempts"])
+            raise OtpError(_("Wrong code"))
+        otp.used_at = timezone.now()
+        otp.save(update_fields=["used_at"])
+    return phone

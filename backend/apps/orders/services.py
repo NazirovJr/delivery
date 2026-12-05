@@ -1,0 +1,363 @@
+"""Order business rules: pricing, placing, status changes and who may make them.
+
+The customer app sends its own deliveryCharges, taxationAmount and totals. They
+are never trusted: everything is recalculated here with the same formulas the
+app uses (apps/orders/README in docs/), so the app's preview and our total agree.
+"""
+from dataclasses import dataclass
+from decimal import ROUND_HALF_UP, Decimal
+
+from django.contrib.gis.geos import Point
+from django.db import transaction
+from django.utils import timezone
+from django.utils.translation import gettext as _
+
+from apps.catalog.models import Addon, Coupon, Food, Option, Restaurant, Variation
+from apps.core.models import Configuration, Zone
+
+from . import events
+from .models import Order, OrderItem, OrderStatus
+
+TWO = Decimal("0.01")
+
+
+class OrderError(Exception):
+    pass
+
+
+def q(v) -> Decimal:
+    return Decimal(str(v)).quantize(TWO, rounding=ROUND_HALF_UP)
+
+
+def haversine_km(a: Point, b: Point) -> float:
+    from math import asin, cos, radians, sin, sqrt
+
+    lon1, lat1, lon2, lat2 = map(radians, [a.x, a.y, b.x, b.y])
+    h = sin((lat2 - lat1) / 2) ** 2 + cos(lat1) * cos(lat2) * sin((lon2 - lon1) / 2) ** 2
+    return 2 * 6371 * asin(sqrt(h))
+
+
+def delivery_fee(restaurant: Restaurant, dest: Point, config: Configuration | None = None) -> Decimal:
+    """Same rule as the customer app's calculateAmount(): flat, or rate x km; never below the rate."""
+    config = config or Configuration.get()
+    rate = config.delivery_rate
+    if config.cost_type == Configuration.CostType.PER_KM:
+        amount = q(Decimal(str(haversine_km(restaurant.location, dest))) * rate)
+        return amount if amount > 0 else rate
+    return rate
+
+
+def is_open(restaurant: Restaurant, at=None) -> bool:
+    at = timezone.localtime(at or timezone.now())
+    day = ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"][at.weekday()]
+    minutes = at.hour * 60 + at.minute
+    for entry in restaurant.opening_times or []:
+        if entry.get("day") != day:
+            continue
+        for t in entry.get("times", []):
+            try:
+                start = int(t["startTime"][0]) * 60 + int(t["startTime"][1])
+                end = int(t["endTime"][0]) * 60 + int(t["endTime"][1])
+            except (KeyError, IndexError, ValueError, TypeError):
+                continue
+            if start <= minutes <= end:
+                return True
+    return False
+
+
+def zone_for(p: Point):
+    return Zone.objects.filter(is_active=True, area__covers=p).first()
+
+
+@dataclass
+class PricedLine:
+    food: Food
+    variation: Variation
+    quantity: int
+    addons: list  # snapshot dicts
+    unit_price: Decimal
+    special_instructions: str
+
+
+def price_lines(restaurant: Restaurant, order_input: list) -> list[PricedLine]:
+    if not order_input:
+        raise OrderError(_("The cart is empty"))
+    lines = []
+    for raw in order_input:
+        if not isinstance(raw, dict):
+            raise OrderError(_("Invalid cart item"))
+        try:
+            qty = int(raw.get("quantity") or 0)
+        except (TypeError, ValueError):
+            qty = 0
+        if qty < 1 or qty > 99:
+            raise OrderError(_("Invalid quantity"))
+        food = Food.objects.filter(pk=raw.get("food"), category__restaurant=restaurant, is_active=True).first()
+        if food is None:
+            raise OrderError(_("An item in your cart is no longer available"))
+        if food.is_out_of_stock:
+            raise OrderError(_("%(item)s is out of stock") % {"item": food.title})
+        variation = food.variations.filter(pk=raw.get("variation")).first()
+        if variation is None or variation.is_out_of_stock:
+            raise OrderError(_("%(item)s: this option is not available") % {"item": food.title})
+        unit = variation.price
+        snap_addons = []
+        allowed_addons = set(variation.addons.values_list("pk", flat=True))
+        for a in raw.get("addons") or []:
+            addon = Addon.objects.filter(pk=a.get("_id"), restaurant=restaurant).first()
+            if addon is None or addon.pk not in allowed_addons:
+                raise OrderError(_("Invalid add-on for %(item)s") % {"item": food.title})
+            opt_ids = [str(o) for o in a.get("options") or []]
+            opts = list(Option.objects.filter(pk__in=opt_ids, addons=addon))
+            if len(opts) != len(set(opt_ids)):
+                raise OrderError(_("Invalid add-on option for %(item)s") % {"item": food.title})
+            if not (addon.quantity_minimum <= len(opts) <= max(addon.quantity_maximum, addon.quantity_minimum)):
+                raise OrderError(_("Choose between %(min)s and %(max)s options for %(addon)s") % {
+                    "min": addon.quantity_minimum, "max": addon.quantity_maximum, "addon": addon.title})
+            unit += sum((o.price for o in opts), Decimal(0))
+            snap_addons.append({
+                "_id": str(addon.pk), "title": addon.title, "description": addon.description,
+                "quantityMinimum": addon.quantity_minimum, "quantityMaximum": addon.quantity_maximum,
+                "options": [{"_id": str(o.pk), "title": o.title, "description": o.description,
+                             "price": float(o.price)} for o in opts],
+            })
+        # Required add-on groups the customer skipped
+        chosen = {int(a["_id"]) for a in snap_addons}
+        for addon in variation.addons.filter(quantity_minimum__gt=0).exclude(pk__in=chosen):
+            raise OrderError(_("Choose at least %(min)s options for %(addon)s") % {
+                "min": addon.quantity_minimum, "addon": addon.title})
+        lines.append(PricedLine(food, variation, qty, snap_addons, q(unit), str(raw.get("specialInstructions") or "")[:255]))
+    return lines
+
+
+def find_coupon(code, restaurant):
+    if not code:
+        return None
+    c = Coupon.objects.filter(title__iexact=code.strip(), enabled=True).first()
+    if c is None or (c.restaurant_id and c.restaurant_id != restaurant.pk):
+        return None
+    if c.valid_until and c.valid_until < timezone.now():
+        return None
+    return c
+
+
+def next_order_id(restaurant: Restaurant) -> str:
+    n = Order.objects.filter(restaurant=restaurant).count() + 1
+    while True:
+        candidate = f"{restaurant.order_prefix}-{restaurant.pk}-{n:05d}"
+        if not Order.objects.filter(order_id=candidate).exists():
+            return candidate
+        n += 1
+
+
+@transaction.atomic
+def place_order(user, *, restaurant_id, order_input, payment_method, address, is_picked_up,
+                tipping=0, coupon_code=None, instructions="", order_date=None) -> Order:
+    config = Configuration.get()
+    restaurant = Restaurant.objects.select_for_update().filter(pk=restaurant_id, is_active=True).first()
+    if restaurant is None:
+        raise OrderError(_("This merchant is not available"))
+    if not restaurant.is_available or not is_open(restaurant):
+        raise OrderError(_("The merchant is closed now"))
+    if (payment_method or "COD").upper() != "COD":
+        raise OrderError(_("Only cash on delivery is available"))
+
+    address = address or {}
+    try:
+        lat, lng = float(address.get("latitude")), float(address.get("longitude"))
+    except (TypeError, ValueError):
+        raise OrderError(_("Choose a delivery address on the map"))
+    dest = Point(lng, lat, srid=4326)
+    if is_picked_up:
+        zone = restaurant.zone
+    else:
+        zone = zone_for(dest)
+        if zone is None:
+            raise OrderError(_("We do not deliver to this address yet"))
+
+    lines = price_lines(restaurant, order_input)
+    items_total = sum((ln.unit_price * ln.quantity for ln in lines), Decimal(0))
+    if items_total < restaurant.minimum_order:
+        raise OrderError(_("The minimum order is %(amount)s") % {"amount": restaurant.minimum_order})
+
+    coupon = find_coupon(coupon_code, restaurant)
+    discount = q(items_total * coupon.discount / 100) if coupon else Decimal(0)
+    fee = Decimal(0) if is_picked_up else delivery_fee(restaurant, dest, config)
+    tip = max(q(tipping or 0), Decimal(0))
+    tax = q((items_total - discount + fee) * restaurant.tax / 100)
+    total = items_total - discount + fee + tax + tip
+
+    order = Order.objects.create(
+        order_id=next_order_id(restaurant),
+        user=user,
+        restaurant=restaurant,
+        zone=zone,
+        delivery_address=str(address.get("deliveryAddress") or "")[:255],
+        delivery_details=str(address.get("details") or "")[:255],
+        delivery_label=str(address.get("label") or "")[:60],
+        delivery_location=dest,
+        payment_method="COD",
+        items_total=items_total,
+        discount_amount=discount,
+        delivery_charges=fee,
+        tipping=tip,
+        taxation_amount=tax,
+        order_amount=total,
+        commission_rate=restaurant.effective_commission,
+        coupon=coupon,
+        is_picked_up=bool(is_picked_up),
+        instructions=(instructions or "")[:1000],
+        order_date=order_date or timezone.now(),
+        expected_time=timezone.now() + timezone.timedelta(minutes=restaurant.delivery_time),
+    )
+    OrderItem.objects.bulk_create([
+        OrderItem(
+            order=order, food=ln.food, title=ln.food.title, description=ln.food.description,
+            image=ln.food.image.url if ln.food.image else "", quantity=ln.quantity,
+            variation={"_id": str(ln.variation.pk), "title": ln.variation.title,
+                       "price": float(ln.variation.price),
+                       "discounted": float(ln.variation.discounted or 0)},
+            addons=ln.addons, special_instructions=ln.special_instructions, unit_price=ln.unit_price,
+        )
+        for ln in lines
+    ])
+    events.order_changed(order, "new", actor=user, note="placed")
+    return order
+
+
+# ---------- status changes ----------
+
+def _locked(order_id) -> Order:
+    order = Order.objects.select_for_update(of=("self",)).select_related("restaurant", "rider", "user").filter(pk=order_id).first()
+    if order is None:
+        raise OrderError(_("Order not found"))
+    return order
+
+
+def _guard(callable_, *args):
+    from django_fsm import TransitionNotAllowed
+
+    try:
+        callable_(*args)
+    except TransitionNotAllowed:
+        raise OrderError(_("This order can no longer be changed this way"))
+
+
+@transaction.atomic
+def merchant_accept(order_id, restaurant, actor, minutes=None) -> Order:
+    order = _locked(order_id)
+    if order.restaurant_id != restaurant.pk:
+        raise OrderError(_("Order not found"))
+    try:
+        minutes = int(minutes) if minutes not in (None, "") else restaurant.delivery_time
+    except ValueError:
+        minutes = restaurant.delivery_time
+    _guard(order.accept, max(1, min(minutes, 240)))
+    order.is_ringed = False
+    order.save()
+    events.order_changed(order, "update", actor=actor, note=f"accepted, {minutes} min")
+    return order
+
+
+@transaction.atomic
+def merchant_reject(order_id, restaurant, actor, reason) -> Order:
+    order = _locked(order_id)
+    if order.restaurant_id != restaurant.pk:
+        raise OrderError(_("Order not found"))
+    if order.order_status == OrderStatus.PENDING:
+        _guard(order.reject, reason)
+    else:
+        _guard(order.cancel, reason)
+    order.is_ringed = False
+    order.save()
+    events.order_changed(order, "remove", actor=actor, note=f"rejected: {reason}")
+    return order
+
+
+@transaction.atomic
+def merchant_handed_to_customer(order_id, restaurant, actor) -> Order:
+    """Store app 'picked up': for pickup orders the customer collected it; done."""
+    order = _locked(order_id)
+    if order.restaurant_id != restaurant.pk:
+        raise OrderError(_("Order not found"))
+    if order.is_picked_up:
+        _guard(order.deliver)
+    else:
+        _guard(order.pick)
+    order.save()
+    events.order_changed(order, "update", actor=actor, note="handed over at the counter")
+    return order
+
+
+@transaction.atomic
+def customer_cancel(order_id, user) -> Order:
+    order = _locked(order_id)
+    if order.user_id != user.pk:
+        raise OrderError(_("Order not found"))
+    if order.order_status != OrderStatus.PENDING:
+        raise OrderError(_("The merchant has already accepted this order. Contact support to cancel."))
+    _guard(order.cancel, "cancelled by customer")
+    order.save()
+    events.order_changed(order, "remove", actor=user, note="cancelled by customer")
+    return order
+
+
+@transaction.atomic
+def rider_take(order_id, rider, actor) -> Order:
+    """A courier accepts an order offered to their zone. First to accept wins."""
+    order = _locked(order_id)
+    if not rider.is_active:
+        raise OrderError(_("Your account is not active"))
+    if order.rider_id and order.rider_id != rider.pk:
+        raise OrderError(_("Another courier already took this order"))
+    if order.is_picked_up:
+        raise OrderError(_("This is a pickup order"))
+    if order.zone_id != rider.zone_id:
+        raise OrderError(_("This order is outside your zone"))
+    _guard(order.assign, rider)
+    order.is_rider_ringed = False
+    order.save()
+    events.order_changed(order, "update", actor=actor, note=f"courier {rider.pk} took it")
+    return order
+
+
+@transaction.atomic
+def staff_assign(order_id, rider, actor) -> Order:
+    order = _locked(order_id)
+    previous = order.rider
+    if order.order_status == OrderStatus.ASSIGNED:
+        order.rider = rider
+        order.assigned_at = timezone.now()
+    else:
+        _guard(order.assign, rider)
+    order.save()
+    if previous and previous != rider:
+        events.rider_unassigned(order, previous)
+    events.order_changed(order, "update", actor=actor, note=f"assigned to courier {rider.pk} by staff")
+    return order
+
+
+@transaction.atomic
+def rider_set_status(order_id, rider, actor, status) -> Order:
+    order = _locked(order_id)
+    if order.rider_id != rider.pk:
+        raise OrderError(_("This order is not assigned to you"))
+    status = (status or "").upper()
+    if status == OrderStatus.PICKED:
+        _guard(order.pick)
+    elif status == OrderStatus.DELIVERED:
+        _guard(order.deliver)
+    else:
+        raise OrderError(_("Unknown status"))
+    order.save()
+    events.order_changed(order, "update" if status == OrderStatus.PICKED else "remove", actor=actor, note=status.lower())
+    return order
+
+
+@transaction.atomic
+def staff_cancel(order_id, actor, reason) -> Order:
+    order = _locked(order_id)
+    _guard(order.cancel, reason)
+    order.save()
+    events.order_changed(order, "remove", actor=actor, note=f"cancelled by staff: {reason}")
+    return order

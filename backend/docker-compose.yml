@@ -1,0 +1,53 @@
+# One server: API + websockets, Celery worker, PostGIS, Redis, Caddy (HTTPS).
+# Not yet run end to end (no Docker daemon in the build environment); see README.
+services:
+  db:
+    image: postgis/postgis:16-3.4
+    environment:
+      POSTGRES_DB: dastras
+      POSTGRES_USER: dastras
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+    volumes: [pgdata:/var/lib/postgresql/data]
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+
+  web:
+    build: .
+    env_file: .env
+    environment:
+      DATABASE_URL: postgis://dastras:${POSTGRES_PASSWORD}@db:5432/dastras
+      REDIS_URL: redis://redis:6379/0
+    command: sh -c "python manage.py migrate --noinput && uvicorn config.asgi:application --host 0.0.0.0 --port 8000 --workers 2 --proxy-headers"
+    volumes: [media:/app/media]
+    depends_on: [db, redis]
+    restart: unless-stopped
+
+  worker:
+    build: .
+    env_file: .env
+    environment:
+      DATABASE_URL: postgis://dastras:${POSTGRES_PASSWORD}@db:5432/dastras
+      REDIS_URL: redis://redis:6379/0
+    command: celery -A config worker -l info
+    depends_on: [db, redis]
+    restart: unless-stopped
+
+  caddy:
+    image: caddy:2
+    ports: ["80:80", "443:443"]
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - media:/srv/media:ro
+      - caddy_data:/data
+    environment:
+      API_DOMAIN: ${API_DOMAIN:-localhost}
+    depends_on: [web]
+    restart: unless-stopped
+
+volumes:
+  pgdata:
+  media:
+  caddy_data:

@@ -1,0 +1,209 @@
+mutation.Deactivate(isActive:"Boolean!", email:"String!") [app]
+  {isActive}
+mutation.abortOrder(id:"String!") [app]
+  {_id orderStatus}
+mutation.acceptOrder(_id:"String!", time:"String") [store]
+  {_id orderStatus preparationTime eta{phase source readyAt estimatedArrivalAt windowStartAt windowEndAt calculatedAt lastLocationAt}}
+mutation.addFavourite(id:"String!") [app]
+  {_id addresses{_id label deliveryAddress details location{coordinates} selected}}
+mutation.assignOrder(id:"String!") [rider]
+  {_id orderStatus rider{_id name username}}
+mutation.cancelOrder(_id:"String!", reason:"String!") [store]
+  {_id orderStatus eta{phase source readyAt estimatedArrivalAt windowStartAt windowEndAt calculatedAt lastLocationAt}}
+mutation.changePassword(oldPassword:"String!", newPassword:"String!") [app]
+  {}
+mutation.coupon(coupon:"String!", restaurantId:"ID!") [app]
+  {coupon{_id discount enabled title} message success}
+mutation.createAddress(addressInput:"AddressInput!") [app]
+  {_id addresses{_id label deliveryAddress details location{coordinates} selected}}
+mutation.createMessage(messageInput:"MessageInput!") [app]
+  {_id content senderType isRead ticket createdAt updatedAt}
+mutation.createSupportTicket(ticketInput:"SupportTicketInput!") [app]
+  {_id title description status category orderId otherDetails createdAt updatedAt user{_id name email}}
+mutation.createUser(userInput:{"phone": "String", "email": "String", "password": "String", "name": "String", "notificationToken": "String", "appleId": "String", "emailIsVerified": "Boolean", "isPhoneExists": "Boolean"}) [app]
+  {userId token tokenExpiration name email phone}
+mutation.createWithdrawRequest(requestAmount:"Float!", userId:"String!") [rider,store]
+  {status}
+mutation.deleteAddress(id:"ID!") [app]
+  {_id addresses{_id label deliveryAddress details location{coordinates}}}
+mutation.deleteBulkAddresses(ids:"[ID!]!") [app]
+  {_id addresses{_id label deliveryAddress details location{coordinates}}}
+mutation.editAddress(addressInput:"AddressInput!") [app]
+  {_id addresses{_id label deliveryAddress details location{coordinates} selected}}
+mutation.editRider(riderInput:"RiderInput!") [rider]
+  {_id name username phone vehicleType zone{_id}}
+mutation.emailExist(email:"String!") [app]
+  {}
+mutation.forgotPassword(email:"String!") [app]
+  {result}
+mutation.login(email:"String", password:"String", type:"String!", appleId:"String", appleNonce:"String", idToken:"String", name:"String", notificationToken:"String") [app]
+  {userId token tokenExpiration isActive name email phone isNewUser}
+mutation.metricsGeneral() [app,rider,store]
+  {excellence topgun experience skydiver rider haha hehe huhu yoyo turu}
+mutation.muteRing(orderId:"String") [store]
+  {}
+mutation.orderPickedUp(_id:"String!") [store]
+  {_id orderStatus eta{phase source readyAt estimatedArrivalAt windowStartAt windowEndAt calculatedAt lastLocationAt}}
+mutation.phoneExist(phone:"String!") [app]
+  {}
+mutation.placeOrder(restaurant:"String!", orderInput:"[OrderInput!]!", paymentMethod:"String!", couponCode:"String", tipping:"Float!", taxationAmount:"Float!", address:"AddressInput!", orderDate:"String!", isPickedUp:"Boolean!", deliveryCharges:"Float!", instructions:"String") [app]
+  {_id orderId restaurant{_id name image address location{coordinates}} deliveryAddress{location{coordinates} deliveryAddress id} items{_id title food description image quantity variation{_id title price discounted} addons{_id options{_id title description price} title description quantityMinimum quantityMaximum}} user{_id name phone} rider{_id name} review{_id} paymentMethod paidAmount orderAmount orderStatus orderDate expectedTime isPickedUp tipping taxationAmount createdAt completionTime preparationTime deliveryCharges acceptedAt pickedAt deliveredAt cancelledAt assignedAt instructions discountAmount}
+mutation.pushToken(token:"String") [app]
+  {_id notificationToken}
+mutation.resetPassword(password:"String!", email:"String!", otp:"String!") [app]
+  {result}
+mutation.restaurantLogin(username:"String!", password:"String!", notificationToken:"String") [store]
+  {token restaurantId}
+mutation.reviewOrder(reviewInput:{"order": "String!", "rating": "Int!", "description": "String"}) [app,rider]
+  {_id orderId restaurant{_id name image address location{coordinates}} deliveryAddress{location{coordinates} deliveryAddress id} items{_id title food description image quantity variation{_id title price discounted} addons{_id options{_id title description price} title description quantityMinimum quantityMaximum}} user{_id name phone} rider{_id name} review{_id} paymentMethod paidAmount orderAmount orderStatus tipping taxationAmount createdAt completionTime preparationTime orderDate expectedTime isPickedUp deliveryCharges acceptedAt pickedAt deliveredAt cancelledAt assignedAt}
+mutation.riderLogin(username:"String", password:"String", notificationToken:"String", timeZone:"String!") [rider]
+  {userId token}
+mutation.saveRestaurantToken(token:"String", isEnabled:"Boolean") [store]
+  {_id notificationToken enableNotification}
+mutation.selectAddress(id:"String!") [app]
+  {_id addresses{_id label deliveryAddress details location{coordinates} selected}}
+mutation.sendChatMessage(message:"ChatMessageInput!", orderId:"ID!") [app,rider]
+  {success message data{id message image user{id name} createdAt}}
+mutation.sendOtpToEmail(email:"String!") [app]
+  {result}
+mutation.sendOtpToPhoneNumber(phone:"String!") [app]
+  {result}
+mutation.toggleAvailablity(id:"String!") [rider]
+  {_id}
+mutation.toggleStoreAvailability(restaurantId:"String!") [store]
+  {_id isAvailable}
+mutation.updateNotificationStatus(offerNotification:"Boolean!", orderNotification:"Boolean!") [app]
+  {_id notificationToken isOrderNotification isOfferNotification}
+mutation.updateOrderStatusRider(id:"String!", status:"String!") [rider]
+  {_id orderStatus}
+mutation.updateRestaurantBussinessDetails(id:"String!", bussinessDetails:"BussinessDetailsInput") [store]
+  {success message data{_id}}
+mutation.updateRiderBussinessDetails(bussinessDetails:"BussinessDetailsInput", id:"String!") [rider]
+  {_id}
+mutation.updateRiderLicenseDetails(id:"String!", licenseDetails:"LicenseDetailsInput") [rider]
+  {_id}
+mutation.updateRiderLocation(latitude:"String!", longitude:"String!", accuracy:"Float", heading:"Float", speed:"Float", deviceTimestamp:"String") [rider]
+  {_id}
+mutation.updateRiderVehicleDetails(id:"String!", vehicleDetails:"VehicleDetailsInput") [rider]
+  {_id}
+mutation.updateTimings(id:"String!", openingTimes:"[TimingsInput]") [store]
+  {_id}
+mutation.updateUser(updateUserInput:{"name": "String!", "phone": "String", "phoneIsVerified": "Boolean", "emailIsVerified": "Boolean"}) [app]
+  {_id name phone phoneIsVerified emailIsVerified}
+mutation.updateWorkSchedule(riderId:"String!", workSchedule:"[DayScheduleInput!]!", timeZone:"String!") [rider]
+  {_id timeZone workSchedule{day enabled slots{startTime endTime}}}
+mutation.verifyOtp(otp:"String!", email:"String", phone:"String") [app]
+  {result}
+query.banners() [app]
+  {_id title description action screen file parameters}
+query.chat(order:"ID!") [app,rider]
+  {id message image user{id name} createdAt}
+query.configuration() [app,rider,store]
+  {_id currency currencySymbol deliveryRate twilioEnabled appAmplitudeApiKey customerAppSentryUrl termsAndConditions privacyPolicy skipMobileVerification skipEmailVerification costType publishableKey enableCustomerDemoMode customerDemoZoneId riderAppSentryUrl restaurantAppSentryUrl}
+query.cuisines() [app]
+  {_id name description image shopType}
+query.earnings(userType:"UserTypeEnum", userId:"String", orderType:"OrderTypeEnum", paymentMethod:"PaymentMethodEnum", pagination:"PaginationInput", dateFilter:"DateFilter") [store]
+  {data{grandTotalEarnings{storeTotal} earnings{storeEarnings{totalEarnings}}} message}
+query.fetchAllShopTypes() [app]
+  {data{_id image name slug}}
+query.fetchCategoryDetailsByStoreIdForMobile(storeId:"String!") [app]
+  {id category_name url food_id}
+query.getCountryByIso(iso:"String!") [app]
+  {cities{id name latitude longitude}}
+query.getSingleSupportTicket(ticketId:"ID!") [app]
+  {_id title description status category orderId otherDetails createdAt updatedAt user{_id name email phone}}
+query.getSingleUserSupportTickets(input:"SingleUserSupportTicketsInput!") [app]
+  {tickets{_id title description status category orderId otherDetails createdAt updatedAt user{_id name email}} docsCount totalPages currentPage}
+query.getTicketMessages(input:"TicketMessagesInput!") [app]
+  {messages{_id content senderType isRead createdAt updatedAt} ticket{_id title status user{_id name}} page totalPages docsCount}
+query.getUsersActiveOrders(page:"Int!", limit:"Int!", offset:"Int!") [app]
+  {}
+query.getUsersPastOrders(page:"Int!", limit:"Int!", offset:"Int!") [app]
+  {}
+query.getVersions() [app]
+  {customerAppVersion{android ios} riderAppVersion restaurantAppVersion}
+query.mostOrderedRestaurants(latitude:"Float!", longitude:"Float!") [app]
+  {_id name image deliveryTime tax shopType reviewData{total ratings reviews{_id rating}} categories{_id title}}
+query.mostOrderedRestaurantsPreview(latitude:"Float!", longitude:"Float!", shopType:"String", page:"Int", limit:"Int") [app]
+  {_id name image logo deliveryTime minimumOrder tax isAvailable shopType tags reviewCount reviewAverage location{coordinates} openingTimes{day times{startTime endTime}}}
+query.nearByRestaurants(latitude:"Float", longitude:"Float", shopType:"String") [app]
+  {offers{_id name tag restaurants} sections{_id name restaurants} restaurants{_id orderId orderPrefix name image address location{coordinates} deliveryTime minimumOrder tax shopType distanceWithCurrentLocation freeDelivery acceptVouchers cuisines reviewData{total ratings reviews{_id order{_id user{_id name email}} rating description createdAt}} categories{_id title foods{_id title image description subCategory variations{_id title price discounted addons}}} options{_id title description price} addons{_id options title description quantityMinimum quantityMaximum} rating isAvailable openingTimes{day times{startTime endTime}}}}
+query.nearByRestaurantsCuisines(latitude:"Float!", longitude:"Float!", shopType:"String!") [app]
+  {_id name description image shopType}
+query.nearByRestaurantsPreview(latitude:"Float", longitude:"Float", shopType:"String", page:"Int", limit:"Int") [app]
+  {offers{_id name tag restaurants} sections{_id name restaurants} restaurants{_id name image logo deliveryTime minimumOrder isAvailable tax shopType cuisines tags reviewCount reviewAverage distanceWithCurrentLocation freeDelivery acceptVouchers location{coordinates} openingTimes{day times{startTime endTime}}}}
+query.order(id:"String!") [app]
+  {_id orderId deliveryAddress{location{coordinates} deliveryAddress details label id} restaurant{_id name image address location{coordinates}} items{title food description image quantity variation{title price discounted} addons{title options{title description price}}} user{_id name email} paymentMethod orderAmount orderDate expectedTime isPickedUp deliveryCharges acceptedAt pickedAt deliveredAt cancelledAt assignedAt}
+query.orderTracking(id:"ID!") [app]
+  {orderId status riderLocation{latitude longitude accuracy heading speed recordedAt}}
+query.orders(offset:"Int") [app]
+  {_id orderId id restaurant{_id name image address location{coordinates}} deliveryAddress{location{coordinates} deliveryAddress id} items{_id id title food description quantity image variation{_id id title price discounted} addons{_id id options{_id id title description price} title description quantityMinimum quantityMaximum}} user{_id name phone} rider{_id name phone} review{_id rating} paymentMethod paidAmount orderAmount orderStatus paymentStatus tipping taxationAmount createdAt completionTime preparationTime orderDate expectedTime isPickedUp deliveryCharges acceptedAt pickedAt deliveredAt cancelledAt assignedAt instructions discountAmount}
+query.popularFoodItems(restaurantId:"String!") [app]
+  {_id title description image subCategory isActive createdAt isOutOfStock variations{_id title price discounted addons isOutOfStock}}
+query.popularItems(restaurantId:"String!") [app]
+  {id count}
+query.profile() [app]
+  {_id name phone phoneIsVerified email emailIsVerified notificationToken isActive isOrderNotification isOfferNotification addresses{_id label deliveryAddress details location{coordinates} selected} favourite userType stripe_plan_id}
+query.publicConfiguration() [app]
+  {_id currency currencySymbol deliveryRate twilioEnabled appAmplitudeApiKey customerAppSentryUrl termsAndConditions privacyPolicy skipMobileVerification skipEmailVerification costType publishableKey}
+query.recentOrderRestaurants(latitude:"Float!", longitude:"Float!") [app]
+  {_id name image deliveryTime tax shopType reviewData{total ratings reviews{_id rating}} categories{_id title}}
+query.recentOrderRestaurantsPreview(latitude:"Float!", longitude:"Float!") [app]
+  {_id name image logo deliveryTime minimumOrder tax isAvailable shopType tags reviewCount reviewAverage location{coordinates} openingTimes{day times{startTime endTime}}}
+query.relatedItems(itemId:"String!", restaurantId:"String!") [app]
+  {}
+query.restaurant(id:"String!"|"String") [app,store]
+  {_id orderId orderPrefix name image logo address location{coordinates} deliveryTime minimumOrder tax reviewCount reviewData{total ratings} categories{_id title foods{_id title image subCategory description isOutOfStock variations{_id title price discounted addons}}} options{_id title description price} addons{_id options title description quantityMinimum quantityMaximum} zone{_id title tax} rating isAvailable openingTimes{day times{startTime endTime}} phone restaurantUrl cuisines stripeDetailsSubmitted shopType enableNotification bussinessDetails{bankName accountNumber accountName accountCode} totalWalletAmount withdrawnWalletAmount currentWalletAmount unique_restaurant_id username isActive slug commissionRate notificationToken hasBusinessDetails}
+query.restaurantOrders(offset:"Int", limit:"Int") [store]
+  {_id orderId orderStatus status id restaurant{_id name image address location{coordinates}} deliveryAddress{location{coordinates} deliveryAddress details label} items{_id id title description image quantity specialInstructions variation{_id id title price discounted} addons{_id id options{_id id title description price} description title quantityMinimum quantityMaximum} isActive createdAt updatedAt} user{_id name phone email} paymentMethod paidAmount orderAmount tipping taxationAmount paymentStatus reason isActive createdAt orderDate pickedAt deliveryCharges isPickedUp preparationTime eta{phase source readyAt estimatedArrivalAt windowStartAt windowEndAt calculatedAt lastLocationAt baseArrivalAt durationSeconds distanceMeters encodedPolyline version} acceptedAt isRinged instructions rider{_id name username available} discountAmount}
+query.reviewsByRestaurant(restaurant:"String!") [app]
+  {reviews{_id rating description isActive createdAt updatedAt order{_id user{_id name email}} restaurant{_id name}} ratings total}
+query.rider(id:"String!"|"String") [app,rider]
+  {_id location{coordinates} zone{_id} currentWalletAmount totalWalletAmount withdrawnWalletAmount accountNumber assigned available bussinessDetails{bankName accountName accountCode accountNumber} createdAt email image isActive vehicleType name phone updatedAt username licenseDetails{expiryDate image number} vehicleDetails{image number} timeZone workSchedule{day enabled slots{startTime endTime}}}
+query.riderCurrentWithdrawRequest(riderId:"String") [rider]
+  {_id requestAmount status createdAt}
+query.riderEarningsGraph(riderId:"ID!", page:"Int", limit:"Int", startDate:"String", endDate:"String") [rider]
+  {totalCount earnings{_id earningsArray{tip orderDetails{orderType orderId paymentMethod} totalEarnings deliveryFee date} totalDeliveries totalEarningsSum totalHours totalTipsSum date}}
+query.riderOrders(limit:"Int", offset:"Int") [rider]
+  {_id orderId createdAt acceptedAt pickedAt assignedAt isPickedUp deliveredAt expectedTime deliveryCharges restaurant{_id name image address location{coordinates}} deliveryAddress{location{coordinates} deliveryAddress label details} items{_id title food description image quantity variation{_id title price} addons{_id options{_id title price} title description quantityMinimum quantityMaximum} isActive createdAt} user{_id name phone} paymentMethod paidAmount orderAmount paymentStatus orderStatus tipping taxationAmount reason isRiderRinged preparationTime eta{phase source readyAt baseArrivalAt estimatedArrivalAt windowStartAt windowEndAt durationSeconds distanceMeters encodedPolyline calculatedAt lastLocationAt version} rider{_id name username} orderState}
+query.storeCurrentWithdrawRequest(storeId:"String") [store]
+  {_id requestAmount status createdAt}
+query.storeEarningsGraph(storeId:"ID!", page:"Int"|"literal:IntValueNode", limit:"Int"|"literal:IntValueNode", startDate:"String", endDate:"String") [store]
+  {totalCount earnings{_id totalEarningsSum earningsArray{totalOrderAmount totalEarnings orderDetails{orderId orderType paymentMethod} date}}}
+query.subCategories() [app]
+  {_id title parentCategoryId}
+query.subCategoriesByParentId(parentCategoryId:"String!") [app]
+  {_id title parentCategoryId}
+query.taxes() [app]
+  {_id taxationCharges enabled}
+query.tips() [app]
+  {_id tipVariations enabled}
+query.topRatedVendors(latitude:"Float!", longitude:"Float!") [app]
+  {_id name image deliveryTime tax shopType reviewData{total ratings reviews{_id rating}} categories{_id title}}
+query.topRatedVendorsPreview(latitude:"Float!", longitude:"Float!") [app]
+  {_id name image logo deliveryTime minimumOrder tax isAvailable shopType tags reviewCount reviewAverage location{coordinates} openingTimes{day times{startTime endTime}}}
+query.transactionHistory() [rider,store]
+  {data{status amountTransferred createdAt}}
+query.userFavourite(latitude:"Float", longitude:"Float") [app]
+  {_id orderId orderPrefix name isActive image address location{coordinates} deliveryTime minimumOrder shopType tax isAvailable reviewCount reviewAverage categories{_id title foods{_id title image description subCategory variations{_id title price discounted addons}}} options{_id title description price} addons{_id options title description quantityMinimum quantityMaximum} rating openingTimes{day times{startTime endTime}}}
+query.users() [app]
+  {_id email}
+query.zones() [app]
+  {_id title description location{coordinates} isActive}
+subscription.orderStatusChanged(userId:"String!") [app]
+  {userId origin order{_id orderId id restaurant{_id name image address location{coordinates}} deliveryAddress{location{coordinates} deliveryAddress id} items{_id id title food description image quantity variation{_id id title price discounted} addons{_id id options{_id id title description price} title description quantityMinimum quantityMaximum}} user{_id name phone} rider{_id name phone} review{_id rating} paymentMethod paidAmount orderAmount orderStatus paymentStatus tipping taxationAmount createdAt completionTime preparationTime orderDate expectedTime isPickedUp deliveryCharges acceptedAt pickedAt deliveredAt cancelledAt assignedAt instructions discountAmount}}
+subscription.subscribePlaceOrder(restaurant:"String!") [store]
+  {origin order{_id orderId id restaurant{_id name image address location{coordinates}} deliveryAddress{location{coordinates} deliveryAddress details label} items{_id id title description image quantity variation{_id id title price discounted} addons{_id id options{_id id title description price} description title quantityMinimum quantityMaximum} specialInstructions isActive createdAt updatedAt} user{_id name phone email} paymentMethod paidAmount orderAmount orderStatus tipping taxationAmount status paymentStatus reason isActive createdAt orderDate pickedAt deliveryCharges isPickedUp preparationTime acceptedAt isRinged instructions eta{phase source readyAt estimatedArrivalAt windowStartAt windowEndAt calculatedAt lastLocationAt} rider{_id name username available} discountAmount} userId}
+subscription.subscriptionAssignRider(riderId:"String!") [rider]
+  {order{_id orderId createdAt acceptedAt pickedAt isPickedUp deliveredAt expectedTime deliveryCharges restaurant{_id name address location{coordinates}} deliveryAddress{location{coordinates} deliveryAddress label details} items{_id title image food description quantity variation{_id title price} addons{_id options{_id title price} title description quantityMinimum quantityMaximum} isActive createdAt} user{_id name phone} paymentMethod paidAmount orderAmount paymentStatus orderStatus tipping taxationAmount reason isRiderRinged preparationTime rider{_id name username} orderState} origin}
+subscription.subscriptionNewMessage(order:"ID!") [app,rider]
+  {id message image user{id name} createdAt}
+subscription.subscriptionOrder(id:"String!") [app,rider,store]
+  {_id orderStatus rider{_id} completionTime preparationTime eta{phase source readyAt baseArrivalAt estimatedArrivalAt windowStartAt windowEndAt durationSeconds distanceMeters encodedPolyline calculatedAt lastLocationAt version} isPickedUp}
+subscription.subscriptionOrderTracking(id:"String!") [app]
+  {orderId status riderLocation{latitude longitude accuracy heading speed recordedAt} eta{phase source readyAt baseArrivalAt estimatedArrivalAt windowStartAt windowEndAt durationSeconds distanceMeters encodedPolyline calculatedAt lastLocationAt version}}
+subscription.subscriptionRiderLocation(riderId:"String!") [app]
+  {_id location{coordinates}}
+subscription.subscriptionZoneOrders(zoneId:"String!") [rider]
+  {zoneId origin order{_id createdAt acceptedAt expectedTime pickedAt assignedAt isPickedUp deliveredAt deliveryCharges orderId restaurant{_id name address location{coordinates}} deliveryAddress{location{coordinates} deliveryAddress label details} items{_id title food description quantity variation{_id title price} addons{_id options{_id title price} title description quantityMinimum quantityMaximum} isActive createdAt} user{_id name phone} paymentMethod paidAmount orderAmount paymentStatus orderStatus tipping taxationAmount reason isRiderRinged preparationTime rider{_id name username} orderState}}
+104

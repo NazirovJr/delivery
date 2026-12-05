@@ -1,0 +1,149 @@
+from django.contrib.gis.db import models
+from django.utils.translation import gettext_lazy as _
+
+
+class Configuration(models.Model):
+    """Platform-wide settings (one row). Edited in the admin."""
+
+    class CostType(models.TextChoices):
+        FIXED = "fixed", _("Flat fee")
+        PER_KM = "perKM", _("Per kilometre")
+
+    currency = models.CharField(max_length=8, default="TJS")
+    currency_symbol = models.CharField(max_length=8, default="смн")
+    cost_type = models.CharField(
+        _("delivery fee type"), max_length=8, choices=CostType.choices, default=CostType.FIXED,
+        help_text=_("Same formula the customer app uses: flat fee, or rate x straight-line km."),
+    )
+    delivery_rate = models.DecimalField(_("delivery fee / rate per km"), max_digits=10, decimal_places=2, default=10)
+    rider_share_of_delivery_fee = models.DecimalField(
+        _("courier share of delivery fee, %"), max_digits=5, decimal_places=2, default=100
+    )
+    default_commission_rate = models.DecimalField(
+        _("default merchant commission, %"), max_digits=5, decimal_places=2, default=10
+    )
+    terms_and_conditions = models.URLField(blank=True)
+    privacy_policy = models.URLField(blank=True)
+    skip_mobile_verification = models.BooleanField(default=False)
+    skip_email_verification = models.BooleanField(default=True)
+    support_phone = models.CharField(max_length=32, blank=True)
+    customer_app_version_android = models.CharField(max_length=16, blank=True)
+    customer_app_version_ios = models.CharField(max_length=16, blank=True)
+    rider_app_version = models.CharField(max_length=16, blank=True)
+    restaurant_app_version = models.CharField(max_length=16, blank=True)
+    merchant_sms_fallback_minutes = models.PositiveSmallIntegerField(
+        _("SMS the merchant if a new order is not accepted after (minutes)"), default=2
+    )
+
+    class Meta:
+        verbose_name = _("platform settings")
+        verbose_name_plural = _("platform settings")
+
+    def __str__(self):
+        return str(_("Platform settings"))
+
+    @classmethod
+    def get(cls):
+        obj, _created = cls.objects.get_or_create(pk=1)
+        return obj
+
+
+class Zone(models.Model):
+    title = models.CharField(_("title"), max_length=100)
+    description = models.CharField(_("description"), max_length=255, blank=True)
+    area = models.PolygonField(_("area"), geography=True)
+    tax = models.DecimalField(_("tax, %"), max_digits=5, decimal_places=2, default=0)
+    is_active = models.BooleanField(_("active"), default=True)
+
+    class Meta:
+        verbose_name = _("delivery zone")
+        verbose_name_plural = _("delivery zones")
+
+    def __str__(self):
+        return self.title
+
+
+class ShopType(models.Model):
+    name = models.CharField(_("name"), max_length=60)
+    slug = models.SlugField(unique=True)
+    image = models.ImageField(upload_to="shop-types/", blank=True)
+    sort_order = models.PositiveSmallIntegerField(default=0)
+    is_active = models.BooleanField(default=True)
+
+    class Meta:
+        verbose_name = _("shop type")
+        verbose_name_plural = _("shop types")
+        ordering = ["sort_order", "name"]
+
+    def __str__(self):
+        return self.name
+
+
+class Cuisine(models.Model):
+    name = models.CharField(_("name"), max_length=60, unique=True)
+    description = models.CharField(_("description"), max_length=255, blank=True)
+    image = models.ImageField(upload_to="cuisines/", blank=True)
+    shop_type = models.ForeignKey(ShopType, null=True, blank=True, on_delete=models.SET_NULL)
+    is_active = models.BooleanField(default=True)
+
+    class Meta:
+        verbose_name = _("cuisine")
+        verbose_name_plural = _("cuisines")
+        ordering = ["name"]
+
+    def __str__(self):
+        return self.name
+
+
+class Banner(models.Model):
+    title = models.CharField(_("title"), max_length=120)
+    description = models.CharField(_("description"), max_length=255, blank=True)
+    action = models.CharField(max_length=60, blank=True, help_text=_("e.g. 'Navigate Specific Restaurant'"))
+    screen = models.CharField(max_length=60, blank=True)
+    file = models.FileField(upload_to="banners/")
+    parameters = models.CharField(max_length=255, blank=True, help_text=_("e.g. a restaurant id"))
+    sort_order = models.PositiveSmallIntegerField(default=0)
+    is_active = models.BooleanField(default=True)
+
+    class Meta:
+        verbose_name = _("banner")
+        verbose_name_plural = _("banners")
+        ordering = ["sort_order"]
+
+    def __str__(self):
+        return self.title
+
+
+class Tipping(models.Model):
+    tip_variations = models.JSONField(default=list, help_text=_("Suggested tips in TJS, e.g. [0, 5, 10, 15]"))
+    enabled = models.BooleanField(default=False)
+
+    class Meta:
+        verbose_name = _("tip options")
+        verbose_name_plural = _("tip options")
+
+    @classmethod
+    def get(cls):
+        obj, _created = cls.objects.get_or_create(pk=1, defaults={"tip_variations": [0, 5, 10, 15]})
+        return obj
+
+
+class Section(models.Model):
+    """Home-screen rows: 'offers' (with a tag) and named sections listing restaurants."""
+
+    class Kind(models.TextChoices):
+        OFFER = "offer", _("Offer")
+        SECTION = "section", _("Section")
+
+    kind = models.CharField(max_length=8, choices=Kind.choices, default=Kind.SECTION)
+    name = models.CharField(_("name"), max_length=100)
+    tag = models.CharField(max_length=40, blank=True)
+    restaurants = models.ManyToManyField("catalog.Restaurant", blank=True)
+    is_active = models.BooleanField(default=True)
+
+    class Meta:
+        verbose_name = _("home section")
+        verbose_name_plural = _("home sections")
+
+    def __str__(self):
+        return self.name

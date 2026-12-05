@@ -1,0 +1,467 @@
+"""Turn models into the dict shapes the Enatega apps expect.
+
+Field names match apps/api/schema.graphql. Expensive nested parts are given as
+callables; graphql-core only calls them when the query selects that field.
+"""
+from django.conf import settings
+from django.utils import timezone
+
+from apps.orders.models import ACTIVE_STATUSES
+
+
+def money(v):
+    return float(v) if v is not None else None
+
+
+def iso(dt):
+    return dt.isoformat() if dt else None
+
+
+def epoch_ms(dt):
+    return str(int(dt.timestamp() * 1000)) if dt else None
+
+
+def media(f):
+    if not f:
+        return ""
+    url = f.url
+    base = getattr(settings, "PUBLIC_BASE_URL", "")
+    return url if url.startswith("http") or not base else base.rstrip("/") + url
+
+
+def point(p):
+    if p is None:
+        return None
+    return {"coordinates": [p.x, p.y]}  # GeoJSON: [lng, lat]
+
+
+def latlng(p):
+    return {"latitude": p.y, "longitude": p.x} if p is not None else None
+
+
+# ---------- catalog ----------
+
+def zone(z):
+    if z is None:
+        return None
+    return {
+        "_id": str(z.pk),
+        "title": z.title,
+        "description": z.description,
+        "tax": money(z.tax),
+        "isActive": z.is_active,
+        "location": {"coordinates": [list(map(list, ring.coords)) for ring in z.area]},
+    }
+
+
+def option(o):
+    return {"_id": str(o.pk), "title": o.title, "description": o.description, "price": money(o.price)}
+
+
+def addon(a):
+    return {
+        "_id": str(a.pk),
+        "title": a.title,
+        "description": a.description,
+        "quantityMinimum": a.quantity_minimum,
+        "quantityMaximum": a.quantity_maximum,
+        "options": [str(o.pk) for o in a.options.all()],
+    }
+
+
+def variation(v):
+    return {
+        "_id": str(v.pk),
+        "title": v.title,
+        "price": money(v.price),
+        "discounted": money(v.discounted) if v.discounted is not None else 0,
+        "addons": [str(a.pk) for a in v.addons.all()],
+        "isOutOfStock": v.is_out_of_stock,
+    }
+
+
+def food(f):
+    return {
+        "_id": str(f.pk),
+        "title": f.title,
+        "description": f.description,
+        "image": media(f.image),
+        "subCategory": str(f.sub_category_id) if f.sub_category_id else None,
+        "isActive": f.is_active,
+        "isOutOfStock": f.is_out_of_stock,
+        "createdAt": iso(f.created_at),
+        "variations": lambda *_a, **_k: [variation(v) for v in f.variations.all()],
+    }
+
+
+def category(c):
+    return {
+        "_id": str(c.pk),
+        "title": c.title,
+        "foods": lambda *_a, **_k: [food(f) for f in c.foods.filter(is_active=True)],
+    }
+
+
+def review(r, with_order=True):
+    d = {
+        "_id": str(r.pk),
+        "rating": r.rating,
+        "description": r.description,
+        "isActive": r.is_active,
+        "createdAt": epoch_ms(r.created_at),
+        "updatedAt": epoch_ms(r.updated_at),
+        "restaurant": lambda *_a, **_k: {"_id": str(r.restaurant_id), "name": r.restaurant.name},
+    }
+    if with_order:
+        d["order"] = lambda *_a, **_k: {
+            "_id": str(r.order_id),
+            "user": {"_id": str(r.order.user_id), "name": r.order.user.name, "email": r.order.user.email},
+        }
+    return d
+
+
+def review_data(restaurant):
+    def build(*_a, **_k):
+        reviews = list(restaurant.reviews.filter(is_active=True).select_related("order__user")[:50])
+        avg, n = restaurant.review_stats()
+        return {"total": n, "ratings": round(avg, 1), "reviews": [review(r) for r in reviews]}
+
+    return build
+
+
+def opening_times(r):
+    return r.opening_times or []
+
+
+def restaurant(r, here=None):
+    """Full merchant shape. `here` is a Point for distanceWithCurrentLocation (km)."""
+    from apps.delivery.wallet import restaurant_wallet
+
+    def stats(key):
+        def get(*_a, **_k):
+            avg, n = r.review_stats()
+            return {"avg": round(avg, 1), "n": n}[key]
+
+        return get
+
+    def wallet(key):
+        return lambda *_a, **_k: restaurant_wallet(r)[key]
+
+    distance = None
+    if here is not None:
+        distance = round(_haversine_km(here, r.location), 2)
+    bd = r.business_details or {}
+    return {
+        "_id": str(r.pk),
+        "orderId": 0,
+        "orderPrefix": r.order_prefix,
+        "name": r.name,
+        "slug": r.slug,
+        "image": media(r.image),
+        "logo": media(r.logo),
+        "address": r.address,
+        "location": point(r.location),
+        "phone": r.phone,
+        "restaurantUrl": "",
+        "username": r.slug,
+        "unique_restaurant_id": str(r.pk),
+        "deliveryTime": r.delivery_time,
+        "minimumOrder": money(r.minimum_order),
+        "tax": money(r.tax),
+        "commissionRate": money(r.effective_commission),
+        "shopType": r.shop_type.slug if r.shop_type_id else None,
+        "cuisines": [c.name for c in r.cuisines.all()],
+        "tags": r.tags or [],
+        "isAvailable": r.is_available,
+        "isActive": r.is_active,
+        "rating": stats("avg"),
+        "reviewAverage": stats("avg"),
+        "reviewCount": stats("n"),
+        "reviewData": review_data(r),
+        "categories": lambda *_a, **_k: [category(c) for c in r.categories.all()],
+        "options": lambda *_a, **_k: [option(o) for o in r.options.all()],
+        "addons": lambda *_a, **_k: [addon(a) for a in r.addons.prefetch_related("options")],
+        "zone": lambda *_a, **_k: zone(r.zone),
+        "openingTimes": opening_times(r),
+        "distanceWithCurrentLocation": distance,
+        "freeDelivery": False,
+        "acceptVouchers": True,
+        "stripeDetailsSubmitted": False,
+        "enableNotification": r.enable_notification,
+        "notificationToken": r.notification_token,
+        "bussinessDetails": {
+            "bankName": bd.get("bankName", ""),
+            "accountName": bd.get("accountName", ""),
+            "accountCode": bd.get("accountCode", ""),
+            "accountNumber": bd.get("accountNumber", ""),
+        },
+        "hasBusinessDetails": bool(bd.get("accountNumber")),
+        "totalWalletAmount": wallet("total"),
+        "withdrawnWalletAmount": wallet("withdrawn"),
+        "currentWalletAmount": wallet("current"),
+    }
+
+
+def _haversine_km(a, b):
+    from math import asin, cos, radians, sin, sqrt
+
+    lon1, lat1, lon2, lat2 = map(radians, [a.x, a.y, b.x, b.y])
+    h = sin((lat2 - lat1) / 2) ** 2 + cos(lat1) * cos(lat2) * sin((lon2 - lon1) / 2) ** 2
+    return 2 * 6371 * asin(sqrt(h))
+
+
+# ---------- users ----------
+
+def address(a):
+    return {
+        "_id": str(a.pk),
+        "label": a.label,
+        "deliveryAddress": a.delivery_address,
+        "details": a.details,
+        "location": point(a.location),
+        "selected": a.selected,
+    }
+
+
+def user(u):
+    if u is None:
+        return None
+    return {
+        "_id": str(u.pk),
+        "name": u.name,
+        "phone": u.phone_str,
+        "phoneIsVerified": u.phone_is_verified,
+        "email": u.email,
+        "emailIsVerified": u.email_is_verified,
+        "notificationToken": u.notification_token,
+        "isActive": u.is_active,
+        "isOrderNotification": u.is_order_notification,
+        "isOfferNotification": u.is_offer_notification,
+        "addresses": lambda *_a, **_k: [address(a) for a in u.addresses.all()],
+        "favourite": lambda *_a, **_k: [str(pk) for pk in u.favourites.values_list("pk", flat=True)],
+        "userType": u.role,
+        "stripe_plan_id": None,
+    }
+
+
+# ---------- couriers ----------
+
+def rider(rd):
+    if rd is None:
+        return None
+    from apps.delivery.wallet import rider_wallet
+
+    u = rd.user
+    bd, ld, vd = rd.business_details or {}, rd.license_details or {}, rd.vehicle_details or {}
+    return {
+        "_id": str(rd.pk),
+        "name": u.name,
+        "username": u.username,
+        "email": u.email,
+        "phone": u.phone_str,
+        "image": media(rd.image),
+        "location": point(rd.location),
+        "zone": lambda *_a, **_k: zone(rd.zone),
+        "available": rd.available,
+        "assigned": lambda *_a, **_k: rd.orders.filter(order_status__in=ACTIVE_STATUSES).exists(),
+        "isActive": rd.is_active,
+        "vehicleType": rd.vehicle_type,
+        "accountNumber": bd.get("accountNumber", ""),
+        "currentWalletAmount": lambda *_a, **_k: rider_wallet(rd)["current"],
+        "totalWalletAmount": lambda *_a, **_k: rider_wallet(rd)["total"],
+        "withdrawnWalletAmount": lambda *_a, **_k: rider_wallet(rd)["withdrawn"],
+        "bussinessDetails": {k: bd.get(k, "") for k in ("bankName", "accountName", "accountCode", "accountNumber")},
+        "licenseDetails": {k: ld.get(k, "") for k in ("number", "expiryDate", "image")},
+        "vehicleDetails": {k: vd.get(k, "") for k in ("number", "image")},
+        "timeZone": rd.time_zone,
+        "workSchedule": rd.work_schedule or [],
+        "createdAt": iso(rd.created_at),
+        "updatedAt": iso(rd.updated_at),
+    }
+
+
+# ---------- orders ----------
+
+def order_item(i):
+    v = dict(i.variation or {})
+    v.setdefault("id", v.get("_id"))
+    addons = []
+    for a in i.addons or []:
+        a = dict(a)
+        a.setdefault("id", a.get("_id"))
+        a["options"] = [{**o, "id": o.get("_id")} for o in a.get("options", [])]
+        addons.append(a)
+    return {
+        "_id": str(i.pk),
+        "id": str(i.pk),
+        "title": i.title,
+        "food": str(i.food_id) if i.food_id else None,
+        "description": i.description,
+        "image": i.image,
+        "quantity": i.quantity,
+        "variation": v,
+        "addons": addons,
+        "specialInstructions": i.special_instructions,
+        "isActive": True,
+        "createdAt": iso(i.created_at),
+        "updatedAt": iso(i.updated_at),
+    }
+
+
+def order_state(o):
+    """Coarse phase used by the rider app's newer screens."""
+    return {
+        "PENDING": "PENDING", "ACCEPTED": "PREPARING", "ASSIGNED": "PREPARING",
+        "PICKED": "ON_THE_WAY", "DELIVERED": "DELIVERED",
+    }.get(o.order_status, "CANCELLED")
+
+
+def eta(o):
+    """ETA from timestamps and straight-line distance (no routing server in v1)."""
+    now = timezone.now()
+    origin = latlng(o.restaurant.location)
+    dest = latlng(o.delivery_location)
+    phase = {"PENDING": "WAITING_FOR_ACCEPTANCE", "ACCEPTED": "PREPARING", "ASSIGNED": "PREPARING",
+             "PICKED": "IN_TRANSIT", "DELIVERED": "DELIVERED"}.get(o.order_status, "CANCELLED")
+    arrival = o.completion_time or o.expected_time
+    rider_last = o.rider.location_updated_at if o.rider_id and o.rider else None
+    return {
+        "phase": phase,
+        "source": "estimate",
+        "readyAt": iso(o.preparation_time),
+        "baseArrivalAt": iso(o.expected_time),
+        "estimatedArrivalAt": iso(arrival),
+        "windowStartAt": iso(arrival - timezone.timedelta(minutes=5)) if arrival else None,
+        "windowEndAt": iso(arrival + timezone.timedelta(minutes=10)) if arrival else None,
+        "durationSeconds": max(int((arrival - now).total_seconds()), 0) if arrival else None,
+        "distanceMeters": round(_haversine_km(o.restaurant.location, o.delivery_location) * 1000),
+        "encodedPolyline": None,
+        "origin": origin,
+        "destination": dest,
+        "calculatedAt": iso(now),
+        "lastLocationAt": iso(rider_last),
+        "version": 1,
+    }
+
+
+def order(o):
+    from apps.catalog.models import Review
+
+    def get_review(*_a, **_k):
+        try:
+            r = o.review
+        except Review.DoesNotExist:
+            return None
+        return review(r, with_order=False)
+
+    return {
+        "_id": str(o.pk),
+        "id": str(o.pk),
+        "orderId": o.order_id,
+        "restaurant": lambda *_a, **_k: restaurant(o.restaurant),
+        "deliveryAddress": {
+            "_id": str(o.pk),
+            "id": str(o.pk),
+            "location": point(o.delivery_location),
+            "deliveryAddress": o.delivery_address,
+            "details": o.delivery_details,
+            "label": o.delivery_label,
+        },
+        "items": lambda *_a, **_k: [order_item(i) for i in o.items.all()],
+        "user": lambda *_a, **_k: user(o.user),
+        "rider": lambda *_a, **_k: rider(o.rider) if o.rider_id else None,
+        "review": get_review,
+        "zone": lambda *_a, **_k: zone(o.zone),
+        "paymentMethod": o.payment_method,
+        "paymentStatus": o.payment_status,
+        "paidAmount": money(o.paid_amount),
+        "orderAmount": money(o.order_amount),
+        "deliveryCharges": money(o.delivery_charges),
+        "tipping": money(o.tipping),
+        "taxationAmount": money(o.taxation_amount),
+        "discountAmount": money(o.discount_amount),
+        "orderStatus": o.order_status,
+        "orderState": order_state(o),
+        "status": o.order_status not in ("CANCELLED", "CANCELLEDBYREST"),
+        "isActive": o.is_active,
+        "reason": o.reason,
+        "isPickedUp": o.is_picked_up,
+        "deliveryType": "PICKUP" if o.is_picked_up else "DELIVERY",
+        "instructions": o.instructions,
+        "orderDate": iso(o.order_date),
+        "expectedTime": iso(o.expected_time),
+        "preparationTime": iso(o.preparation_time),
+        "completionTime": iso(o.completion_time),
+        "createdAt": iso(o.created_at),
+        "updatedAt": iso(o.updated_at),
+        "acceptedAt": iso(o.accepted_at),
+        "assignedAt": iso(o.assigned_at),
+        "pickedAt": iso(o.picked_at),
+        "deliveredAt": iso(o.delivered_at),
+        "cancelledAt": iso(o.cancelled_at),
+        "scheduledAt": None,
+        "isRinged": o.is_ringed,
+        "isRiderRinged": o.is_rider_ringed,
+        "eta": lambda *_a, **_k: eta(o),
+    }
+
+
+def tracking(o):
+    rd = o.rider if o.rider_id else None
+    loc = None
+    if rd and rd.location is not None:
+        loc = {
+            "latitude": rd.location.y, "longitude": rd.location.x,
+            "accuracy": rd.location_accuracy, "heading": rd.location_heading,
+            "speed": rd.location_speed, "recordedAt": iso(rd.location_updated_at),
+        }
+    return {"orderId": str(o.pk), "status": o.order_status, "riderLocation": loc, "eta": lambda *_a, **_k: eta(o)}
+
+
+def chat_message(m):
+    return {
+        "id": str(m.pk),
+        "message": m.message,
+        "image": m.image,
+        "user": {"id": str(m.sender_id), "name": m.sender.name or m.sender.username},
+        "createdAt": iso(m.created_at),
+    }
+
+
+# ---------- money ----------
+
+def withdraw_request(w):
+    if w is None:
+        return None
+    return {"_id": str(w.pk), "requestAmount": money(w.request_amount), "status": w.status, "createdAt": iso(w.created_at)}
+
+
+# ---------- support ----------
+
+def ticket(t):
+    return {
+        "_id": str(t.pk),
+        "title": t.title,
+        "description": t.description,
+        "status": t.status,
+        "category": t.category,
+        "orderId": t.order.order_id if t.order_id else None,
+        "otherDetails": t.other_details,
+        "user": lambda *_a, **_k: user(t.user),
+        "userType": "customer",
+        "createdAt": iso(t.created_at),
+        "updatedAt": iso(t.updated_at),
+    }
+
+
+def ticket_message(m):
+    return {
+        "_id": str(m.pk),
+        "content": m.content,
+        "senderType": m.sender_type,
+        "isRead": m.is_read,
+        "ticket": str(m.ticket_id),
+        "createdAt": iso(m.created_at),
+        "updatedAt": iso(m.updated_at),
+    }
+

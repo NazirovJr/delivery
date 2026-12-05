@@ -1,0 +1,6 @@
+line-length = 120
+extend-exclude = ["apps/*/migrations"]
+
+[lint]
+select = ["E", "F", "W", "I"]
+ignore = ["E501"]  # long lines are fine in tests and data tables

@@ -1,0 +1,236 @@
+"""Live updates over the websocket (subscriptions-transport-ws protocol, as the apps use).
+
+Each source checks who is listening, then yields every pub/sub message on its
+channel; the resolver reloads the current state from the database.
+"""
+from ariadne import SubscriptionType
+from asgiref.sync import sync_to_async
+from graphql import GraphQLError
+
+from apps.api import pubsub
+from apps.api import serializers as S
+from apps.delivery.models import Rider
+from apps.orders.models import ChatMessage, Order
+
+subscription = SubscriptionType()
+
+ORDER_RELATED = ("restaurant", "user", "rider__user", "zone")
+
+
+def _user(info):
+    user = info.context.user
+    if user is None:
+        raise GraphQLError("Unauthenticated", extensions={"code": "UNAUTHENTICATED"})
+    return user
+
+
+@sync_to_async
+def _load_order(pk):
+    o = Order.objects.select_related(*ORDER_RELATED).filter(pk=pk).first()
+    return o
+
+
+def _tree(selection_set, fragments):
+    """Selected field names as a nested dict, with fragments merged in."""
+    from graphql.language import FieldNode, FragmentSpreadNode, InlineFragmentNode
+
+    out = {}
+    for sel in selection_set.selections if selection_set else []:
+        if isinstance(sel, FieldNode):
+            sub = _tree(sel.selection_set, fragments) if sel.selection_set else None
+            if sub is not None and isinstance(out.get(sel.name.value), dict):
+                out[sel.name.value].update(sub)
+            else:
+                out[sel.name.value] = sub
+        elif isinstance(sel, FragmentSpreadNode):
+            out.update(_tree(fragments[sel.name.value].selection_set, fragments))
+        elif isinstance(sel, InlineFragmentNode):
+            out.update(_tree(sel.selection_set, fragments))
+    return out
+
+
+def _selected(info, key=None):
+    tree = {}
+    for node in info.field_nodes:
+        tree.update(_tree(node.selection_set, info.fragments))
+    return tree.get(key) or {} if key else tree
+
+
+def _materialize(value, tree):
+    """Evaluate the lazy parts of a serialized dict, but only the selected ones.
+
+    Subscriptions resolve in the event loop where the ORM may not run, so all
+    database work happens here, inside one sync_to_async call.
+    """
+    if callable(value):
+        value = value()
+    if isinstance(value, list):
+        return [_materialize(v, tree) for v in value]
+    if isinstance(value, dict) and tree:
+        return {k: _materialize(value.get(k), sub) for k, sub in tree.items() if k != "__typename"}
+    return value
+
+
+@sync_to_async
+def _serialize(fn, obj, tree):
+    return _materialize(fn(obj), tree)
+
+
+@sync_to_async
+def _can_see_order(user, pk):
+    o = Order.objects.filter(pk=pk).select_related("rider").first()
+    if o is None:
+        return False
+    if user.is_staff or o.user_id == user.pk:
+        return True
+    if o.rider_id and o.rider.user_id == user.pk:
+        return True
+    rider = Rider.objects.filter(user=user).first()
+    if rider and o.zone_id == rider.zone_id and o.rider_id is None:
+        return True
+    return user.restaurants.filter(pk=o.restaurant_id).exists()
+
+
+# ---- one order (all three apps) ----
+
+@subscription.source("subscriptionOrder")
+async def order_source(_, info, id):
+    if not await _can_see_order(_user(info), id):
+        raise GraphQLError("Order not found")
+    async for msg in pubsub.subscribe(pubsub.ch_order(id)):
+        yield msg
+
+
+@subscription.field("subscriptionOrder")
+async def order_resolve(msg, info, id):
+    o = await _load_order(msg["order"])
+    return await _serialize(S.order, o, _selected(info)) if o else None
+
+
+@subscription.source("subscriptionOrderTracking")
+async def tracking_source(_, info, id):
+    if not await _can_see_order(_user(info), id):
+        raise GraphQLError("Order not found")
+    async for msg in pubsub.subscribe(pubsub.ch_order(id)):
+        yield msg
+
+
+@subscription.field("subscriptionOrderTracking")
+async def tracking_resolve(msg, info, id):
+    o = await _load_order(msg["order"])
+    return await _serialize(S.tracking, o, _selected(info)) if o else None
+
+
+# ---- customer: all my orders ----
+
+@subscription.source("orderStatusChanged")
+async def status_source(_, info, userId):
+    user = _user(info)
+    if str(user.pk) != str(userId):
+        raise GraphQLError("Forbidden")
+    async for msg in pubsub.subscribe(pubsub.ch_user_orders(user.pk)):
+        yield msg
+
+
+@subscription.field("orderStatusChanged")
+async def status_resolve(msg, info, userId):
+    o = await _load_order(msg["order"])
+    return {"userId": userId, "origin": msg.get("origin"), "order": await _serialize(S.order, o, _selected(info, "order")) if o else None}
+
+
+@subscription.source("subscriptionRiderLocation")
+async def rider_location_source(_, info, riderId):
+    _user(info)
+    async for msg in pubsub.subscribe(pubsub.ch_rider_location(riderId)):
+        yield msg
+
+
+@sync_to_async
+def _rider_position(pk):
+    rd = Rider.objects.filter(pk=pk).first()
+    return {"_id": str(pk), "location": S.point(rd.location) if rd else None}
+
+
+@subscription.field("subscriptionRiderLocation")
+async def rider_location_resolve(msg, info, riderId):
+    return await _rider_position(msg["rider"])
+
+
+# ---- chat ----
+
+@subscription.source("subscriptionNewMessage")
+async def chat_source(_, info, order):
+    if not await _can_see_order(_user(info), order):
+        raise GraphQLError("Order not found")
+    async for msg in pubsub.subscribe(pubsub.ch_chat(order)):
+        yield msg
+
+
+@sync_to_async
+def _chat(pk):
+    m = ChatMessage.objects.select_related("sender").filter(pk=pk).first()
+    return S.chat_message(m) if m else None
+
+
+@subscription.field("subscriptionNewMessage")
+async def chat_resolve(msg, info, order):
+    return await _chat(msg["message"])
+
+
+# ---- store: new and changed orders ----
+
+@sync_to_async
+def _owns_restaurant(user, rid):
+    return user.is_staff or user.restaurants.filter(pk=rid).exists()
+
+
+@subscription.source("subscribePlaceOrder")
+async def place_order_source(_, info, restaurant):
+    if not await _owns_restaurant(_user(info), restaurant):
+        raise GraphQLError("Forbidden")
+    async for msg in pubsub.subscribe(pubsub.ch_restaurant_orders(restaurant)):
+        yield msg
+
+
+@subscription.field("subscribePlaceOrder")
+async def place_order_resolve(msg, info, restaurant):
+    o = await _load_order(msg["order"])
+    return {"userId": str(o.user_id) if o else None, "origin": msg.get("origin"),
+            "order": await _serialize(S.order, o, _selected(info, "order")) if o else None}
+
+
+# ---- rider: my assignments and my zone ----
+
+@sync_to_async
+def _rider_of(user):
+    return Rider.objects.filter(user=user).first()
+
+
+@subscription.source("subscriptionAssignRider")
+async def assign_source(_, info, riderId):
+    rider = await _rider_of(_user(info))
+    if rider is None or str(rider.pk) != str(riderId):
+        raise GraphQLError("Forbidden")
+    async for msg in pubsub.subscribe(pubsub.ch_rider_assign(rider.pk)):
+        yield msg
+
+
+@subscription.field("subscriptionAssignRider")
+async def assign_resolve(msg, info, riderId):
+    o = await _load_order(msg["order"])
+    return {"origin": msg.get("origin"), "order": await _serialize(S.order, o, _selected(info, "order")) if o else None}
+
+
+@subscription.source("subscriptionZoneOrders")
+async def zone_source(_, info, zoneId):
+    rider = await _rider_of(_user(info))
+    if rider is None or str(rider.zone_id) != str(zoneId):
+        raise GraphQLError("Forbidden")
+    async for msg in pubsub.subscribe(pubsub.ch_zone_orders(zoneId)):
+        yield msg
+
+
+@subscription.field("subscriptionZoneOrders")
+async def zone_resolve(msg, info, zoneId):
+    o = await _load_order(msg["order"])
+    return {"zoneId": zoneId, "origin": msg.get("origin"), "order": await _serialize(S.order, o, _selected(info, "order")) if o else None}

@@ -1,0 +1,548 @@
+"""Customer app: sign-in, profile, addresses, ordering, chat, support."""
+from datetime import timedelta
+
+from django.contrib.auth import authenticate, get_user_model
+from django.contrib.gis.geos import Point
+from django.db import transaction
+from django.db.models import Q
+from django.utils import timezone
+from django.utils.dateparse import parse_datetime
+from django.utils.translation import gettext as _
+from graphql import GraphQLError
+
+from apps.accounts import otp
+from apps.accounts.models import Address, OtpCode
+from apps.api import pubsub
+from apps.api import serializers as S
+from apps.api.auth import issue_token
+from apps.catalog.models import Restaurant, Review
+from apps.core.models import Configuration
+from apps.orders import services
+from apps.orders.models import ACTIVE_STATUSES, ChatMessage, Order, OrderStatus
+from apps.support.models import SupportTicket, TicketMessage
+
+from .common import UserError, as_dict, ctx, guarded, page
+from .config import mutation, query
+
+User = get_user_model()
+
+
+def auth_data(user, is_new=False):
+    token, exp = issue_token(user)
+    return {
+        "userId": str(user.pk),
+        "token": token,
+        "tokenExpiration": exp.timestamp(),
+        "isActive": user.is_active,
+        "name": user.name,
+        "email": user.email,
+        "phone": user.phone_str,
+        "isNewUser": is_new,
+    }
+
+
+def recently_verified(phone, minutes=15):
+    return OtpCode.objects.filter(
+        phone=phone, used_at__gte=timezone.now() - timedelta(minutes=minutes)
+    ).exists()
+
+
+# ---------------- sign-in ----------------
+
+@mutation.field("sendOtpToPhoneNumber")
+@guarded
+def resolve_send_otp(obj, info, phone):
+    otp.send_code(phone, ip=ctx(info).ip)
+    return {"result": True}
+
+
+@mutation.field("verifyOtp")
+@guarded
+def resolve_verify_otp(obj, info, otp: str, phone=None, email=None):
+    """Phone sign-in. Signed in already: confirms the number. Not signed in: signs in or signs up."""
+    from apps.accounts import otp as otp_service
+
+    if not phone:
+        raise UserError(_("Email codes are not used. Sign in with your phone number."))
+    e164 = otp_service.verify_code(phone, otp)
+    current = ctx(info).user
+    with transaction.atomic():
+        if current is not None:
+            taken = User.objects.filter(phone=e164).exclude(pk=current.pk).exists()
+            if taken:
+                raise UserError(_("This phone number belongs to another account"))
+            current.phone = e164
+            current.phone_is_verified = True
+            current.save(update_fields=["phone", "phone_is_verified"])
+            user, is_new = current, False
+        else:
+            user = User.objects.filter(phone=e164).first()
+            is_new = user is None
+            if is_new:
+                user = User.objects.create_customer(e164)
+            if not user.is_active:
+                raise UserError(_("This account is blocked. Contact support."))
+            if not user.phone_is_verified:
+                user.phone_is_verified = True
+                user.save(update_fields=["phone_is_verified"])
+    return {"result": True, **{k: v for k, v in auth_data(user, is_new).items() if k != "isActive" and k != "email"}}
+
+
+@mutation.field("phoneExist")
+@guarded
+def resolve_phone_exist(obj, info, phone):
+    return User.objects.filter(phone=otp.normalize_phone(phone)).exists()
+
+
+@mutation.field("emailExist")
+def resolve_email_exist(obj, info, email):
+    return bool(email) and User.objects.filter(email__iexact=email).exists()
+
+
+@mutation.field("login")
+@guarded
+def resolve_login(obj, info, type, email=None, password=None, notificationToken=None, **_kw):
+    if type != "default":
+        raise UserError(_("Sign in with your phone number"))
+    user = None
+    if email and password:
+        candidate = User.objects.filter(Q(email__iexact=email) | Q(username=email)).first()
+        if candidate is not None:
+            user = authenticate(username=candidate.username, password=password)
+    if user is None:
+        raise UserError(_("Wrong login or password"))
+    if notificationToken:
+        user.notification_token = notificationToken
+        user.save(update_fields=["notification_token"])
+    return auth_data(user)
+
+
+@mutation.field("createUser")
+@guarded
+def resolve_create_user(obj, info, userInput=None):
+    data = as_dict(userInput, "userInput")
+    phone = otp.normalize_phone(data.get("phone") or "")
+    if User.objects.filter(phone=phone).exists():
+        raise UserError(_("This phone number is already registered. Sign in instead."))
+    user = User.objects.create_customer(phone, name=(data.get("name") or "")[:150])
+    if data.get("email"):
+        user.email = data["email"][:254]
+    if data.get("password"):
+        user.set_password(data["password"])
+    user.notification_token = data.get("notificationToken") or ""
+    user.save()
+    return auth_data(user, is_new=True)
+
+
+@mutation.field("updateUser")
+@guarded
+def resolve_update_user(obj, info, updateUserInput=None):
+    user = ctx(info).require_user()
+    data = as_dict(updateUserInput, "updateUserInput")
+    if data.get("name"):
+        user.name = data["name"][:150]
+    if data.get("phone"):
+        e164 = otp.normalize_phone(data["phone"])
+        if e164 != user.phone_str:
+            if User.objects.filter(phone=e164).exclude(pk=user.pk).exists():
+                raise UserError(_("This phone number belongs to another account"))
+            user.phone = e164
+            user.phone_is_verified = False
+    # The app sends phoneIsVerified=true after its OTP screen; we only believe
+    # it if this number really passed an SMS check in the last few minutes.
+    if data.get("phoneIsVerified") and user.phone and recently_verified(user.phone_str):
+        user.phone_is_verified = True
+    user.save()
+    return S.user(user)
+
+
+@mutation.field("sendOtpToEmail")
+@mutation.field("forgotPassword")
+def resolve_email_flows(*_a, **_k):
+    raise GraphQLError(_("Email sign-in is not available. Sign in with your phone number."))
+
+
+@mutation.field("resetPassword")
+def resolve_reset_password(*_a, **_k):
+    raise GraphQLError(_("Email sign-in is not available. Sign in with your phone number."))
+
+
+@mutation.field("changePassword")
+@guarded
+def resolve_change_password(obj, info, oldPassword, newPassword):
+    user = ctx(info).require_user()
+    if not user.check_password(oldPassword):
+        raise UserError(_("The current password is wrong"))
+    if len(newPassword) < 8:
+        raise UserError(_("Use at least 8 characters"))
+    user.set_password(newPassword)
+    user.save(update_fields=["password"])
+    return True
+
+
+@mutation.field("Deactivate")
+def resolve_deactivate(obj, info, isActive, email):
+    """Account deletion from the app: block sign-in and drop personal data."""
+    user = ctx(info).require_user()
+    if not isActive:
+        user.is_active = False
+        user.notification_token = ""
+        user.save(update_fields=["is_active", "notification_token"])
+        user.addresses.all().delete()
+    return S.user(user)
+
+
+@mutation.field("pushToken")
+def resolve_push_token(obj, info, token=None):
+    user = ctx(info).require_user()
+    user.notification_token = token or ""
+    user.save(update_fields=["notification_token"])
+    return S.user(user)
+
+
+@mutation.field("updateNotificationStatus")
+def resolve_notification_status(obj, info, offerNotification, orderNotification):
+    user = ctx(info).require_user()
+    user.is_offer_notification = offerNotification
+    user.is_order_notification = orderNotification
+    user.save(update_fields=["is_offer_notification", "is_order_notification"])
+    return S.user(user)
+
+
+# ---------------- profile and addresses ----------------
+
+@query.field("profile")
+def resolve_profile(obj, info):
+    return S.user(ctx(info).require_user())
+
+
+@query.field("users")
+def resolve_users(obj, info):
+    user = ctx(info).user
+    return [S.user(user)] if user else []
+
+
+def _point_from(data):
+    try:
+        return Point(float(data.get("longitude")), float(data.get("latitude")), srid=4326)
+    except (TypeError, ValueError):
+        raise UserError(_("Choose the address on the map"))
+
+
+def _select(user, address):
+    user.addresses.exclude(pk=address.pk).update(selected=False)
+    address.selected = True
+    address.save(update_fields=["selected"])
+
+
+@mutation.field("createAddress")
+@guarded
+def resolve_create_address(obj, info, addressInput):
+    user = ctx(info).require_user()
+    data = as_dict(addressInput, "addressInput")
+    if user.addresses.count() >= 20:
+        raise UserError(_("You can keep up to 20 addresses"))
+    a = Address.objects.create(
+        user=user, label=(data.get("label") or "")[:60], delivery_address=(data.get("deliveryAddress") or "")[:255],
+        details=(data.get("details") or "")[:255], location=_point_from(data),
+    )
+    _select(user, a)
+    return S.user(user)
+
+
+@mutation.field("editAddress")
+@guarded
+def resolve_edit_address(obj, info, addressInput):
+    user = ctx(info).require_user()
+    data = as_dict(addressInput, "addressInput")
+    a = user.addresses.filter(pk=data.get("_id")).first()
+    if a is None:
+        raise UserError(_("Address not found"))
+    a.label = (data.get("label") or a.label)[:60]
+    a.delivery_address = (data.get("deliveryAddress") or a.delivery_address)[:255]
+    a.details = (data.get("details") if data.get("details") is not None else a.details)[:255]
+    if data.get("latitude") and data.get("longitude"):
+        a.location = _point_from(data)
+    a.save()
+    return S.user(user)
+
+
+@mutation.field("deleteAddress")
+def resolve_delete_address(obj, info, id):
+    user = ctx(info).require_user()
+    user.addresses.filter(pk=id).delete()
+    return S.user(user)
+
+
+@mutation.field("deleteBulkAddresses")
+def resolve_delete_addresses(obj, info, ids):
+    user = ctx(info).require_user()
+    user.addresses.filter(pk__in=[i for i in ids if str(i).isdigit()]).delete()
+    return S.user(user)
+
+
+@mutation.field("selectAddress")
+@guarded
+def resolve_select_address(obj, info, id):
+    user = ctx(info).require_user()
+    a = user.addresses.filter(pk=id).first()
+    if a is None:
+        raise UserError(_("Address not found"))
+    _select(user, a)
+    return S.user(user)
+
+
+@mutation.field("addFavourite")
+def resolve_add_favourite(obj, info, id):
+    """Toggles, like Enatega."""
+    user = ctx(info).require_user()
+    r = Restaurant.objects.filter(pk=id).first()
+    if r is not None:
+        if user.favourites.filter(pk=r.pk).exists():
+            user.favourites.remove(r)
+        else:
+            user.favourites.add(r)
+    return S.user(user)
+
+
+# ---------------- ordering ----------------
+
+@mutation.field("coupon")
+def resolve_coupon(obj, info, coupon, restaurantId=None):
+    r = Restaurant.objects.filter(pk=restaurantId).first() if restaurantId else None
+    c = services.find_coupon(coupon, r) if r else None
+    if c is None:
+        return {"success": False, "message": _("This coupon is not valid"), "coupon": None}
+    return {
+        "success": True, "message": _("Coupon applied"),
+        "coupon": {"_id": str(c.pk), "title": c.title, "discount": float(c.discount), "enabled": c.enabled},
+    }
+
+
+@mutation.field("placeOrder")
+@guarded
+def resolve_place_order(obj, info, restaurant, orderInput, paymentMethod, address, isPickedUp,
+                        tipping=0, couponCode=None, instructions=None, orderDate=None, **_ignored):
+    """Client-sent deliveryCharges, taxationAmount and checkout totals are ignored."""
+    user = ctx(info).require_user()
+    if not user.phone_is_verified and not Configuration.get().skip_mobile_verification:
+        raise UserError(_("Confirm your phone number before ordering"))
+    when = parse_datetime(orderDate) if orderDate else None
+    if when is not None and timezone.is_naive(when):
+        when = timezone.make_aware(when)
+    order = services.place_order(
+        user,
+        restaurant_id=restaurant,
+        order_input=orderInput,
+        payment_method=paymentMethod,
+        address=as_dict(address, "address"),
+        is_picked_up=isPickedUp,
+        tipping=tipping,
+        coupon_code=couponCode,
+        instructions=instructions or "",
+        order_date=when if when and when > timezone.now() else None,
+    )
+    return S.order(order)
+
+
+def _my_order(info, order_id):
+    user = ctx(info).require_user()
+    o = Order.objects.select_related("restaurant", "rider__user", "user").filter(pk=order_id, user=user).first()
+    if o is None:
+        raise UserError(_("Order not found"))
+    return o
+
+
+@query.field("orders")
+def resolve_orders(obj, info, offset=0):
+    user = ctx(info).require_user()
+    qs = Order.objects.filter(user=user).select_related("restaurant", "rider__user", "user")
+    return [S.order(o) for o in page(qs, offset, 50)]
+
+
+@query.field("order")
+@guarded
+def resolve_order(obj, info, id):
+    return S.order(_my_order(info, id))
+
+
+@query.field("getUsersActiveOrders")
+def resolve_active_orders(obj, info, page=None, limit=None, offset=None):
+    user = ctx(info).require_user()
+    qs = Order.objects.filter(user=user, order_status__in=ACTIVE_STATUSES).select_related("restaurant")
+    return [S.order(o) for o in _page(qs, page, limit, offset)]
+
+
+@query.field("getUsersPastOrders")
+def resolve_past_orders(obj, info, page=None, limit=None, offset=None):
+    user = ctx(info).require_user()
+    qs = Order.objects.filter(user=user).exclude(order_status__in=ACTIVE_STATUSES).select_related("restaurant")
+    return [S.order(o) for o in _page(qs, page, limit, offset)]
+
+
+def _page(qs, page_no, limit, offset):
+    from .common import page as paginate
+
+    limit = limit or 10
+    if offset is None:
+        offset = max((page_no or 1) - 1, 0) * limit
+    return paginate(qs, offset, limit)
+
+
+@query.field("orderTracking")
+@guarded
+def resolve_tracking(obj, info, id):
+    return S.tracking(_my_order(info, id))
+
+
+@mutation.field("abortOrder")
+@guarded
+def resolve_abort(obj, info, id):
+    return S.order(services.customer_cancel(id, ctx(info).require_user()))
+
+
+@mutation.field("reviewOrder")
+@guarded
+def resolve_review(obj, info, reviewInput):
+    data = as_dict(reviewInput, "reviewInput")
+    o = _my_order(info, data.get("order"))
+    if o.order_status != OrderStatus.DELIVERED:
+        raise UserError(_("You can rate an order after it is delivered"))
+    try:
+        rating = int(data.get("rating"))
+    except (TypeError, ValueError):
+        rating = 0
+    if not 1 <= rating <= 5:
+        raise UserError(_("Rating must be from 1 to 5"))
+    Review.objects.update_or_create(
+        order=o, defaults={"restaurant": o.restaurant, "rating": rating,
+                           "description": (data.get("description") or "")[:2000]},
+    )
+    return S.order(o)
+
+
+# ---------------- chat with the courier ----------------
+
+def _chat_order(info, order_id):
+    user = ctx(info).require_user()
+    o = Order.objects.select_related("rider__user").filter(pk=order_id).first()
+    if o is None or not (o.user_id == user.pk or (o.rider_id and o.rider.user_id == user.pk) or user.is_staff):
+        raise UserError(_("Order not found"))
+    return o, user
+
+
+@query.field("chat")
+@guarded
+def resolve_chat(obj, info, order):
+    o, _user = _chat_order(info, order)
+    return [S.chat_message(m) for m in o.chat.select_related("sender")]
+
+
+@mutation.field("sendChatMessage")
+@guarded
+def resolve_send_chat(obj, info, message, orderId):
+    o, user = _chat_order(info, orderId)
+    data = as_dict(message, "message")
+    text = (data.get("message") or "").strip()
+    if not text:
+        return {"success": False, "message": _("Empty message"), "data": None}
+    m = ChatMessage.objects.create(order=o, sender=user, message=text[:2000])
+    transaction.on_commit(lambda: pubsub.publish(pubsub.ch_chat(o.pk), {"message": m.pk}))
+    _push_chat(o, user, text)
+    return {"success": True, "message": "", "data": S.chat_message(m)}
+
+
+def _push_chat(order, sender, text):
+    from apps.accounts.push import send_push
+
+    target = order.rider.user if order.user_id == sender.pk and order.rider_id else order.user
+    if target and target.pk != sender.pk:
+        send_push(target.notification_token, sender.name or order.order_id, text[:120],
+                  {"type": "chat", "orderId": str(order.pk)})
+
+
+# ---------------- support tickets ----------------
+
+@mutation.field("createSupportTicket")
+@guarded
+def resolve_create_ticket(obj, info, ticketInput):
+    user = ctx(info).require_user()
+    data = as_dict(ticketInput, "ticketInput")
+    order = None
+    if data.get("orderId"):
+        order = Order.objects.filter(user=user).filter(
+            Q(order_id=data["orderId"]) | Q(pk=data["orderId"] if str(data["orderId"]).isdigit() else None)
+        ).first()
+    t = SupportTicket.objects.create(
+        user=user, title=(data.get("title") or _("Support request"))[:200],
+        description=data.get("description") or "", category=(data.get("category") or "")[:60],
+        order=order, other_details=data.get("otherDetails") or "",
+    )
+    return S.ticket(t)
+
+
+@query.field("getSingleUserSupportTickets")
+def resolve_my_tickets(obj, info, input=None):
+    user = ctx(info).require_user()
+    data = (input or {}).get("filters") or {}
+    limit = int(data.get("limit") or 10)
+    page_no = int(data.get("page") or 1)
+    qs = SupportTicket.objects.filter(user=user)
+    total = qs.count()
+    tickets = qs[(page_no - 1) * limit: page_no * limit]
+    return {
+        "tickets": [S.ticket(t) for t in tickets],
+        "docsCount": total,
+        "totalPages": max((total + limit - 1) // limit, 1),
+        "currentPage": page_no,
+    }
+
+
+def _my_ticket(info, ticket_id):
+    user = ctx(info).require_user()
+    t = SupportTicket.objects.filter(pk=ticket_id, user=user).first()
+    if t is None:
+        raise UserError(_("Ticket not found"))
+    return t
+
+
+@query.field("getSingleSupportTicket")
+@guarded
+def resolve_ticket(obj, info, ticketId):
+    return S.ticket(_my_ticket(info, ticketId))
+
+
+@query.field("getTicketMessages")
+@guarded
+def resolve_ticket_messages(obj, info, input):
+    data = as_dict(input, "input")
+    t = _my_ticket(info, data.get("ticket"))
+    limit = int(data.get("limit") or 50)
+    page_no = int(data.get("page") or 1)
+    qs = t.messages.all()
+    total = qs.count()
+    t.messages.filter(sender_type=TicketMessage.SenderType.ADMIN, is_read=False).update(is_read=True)
+    return {
+        "messages": [S.ticket_message(m) for m in qs[(page_no - 1) * limit: page_no * limit]],
+        "ticket": S.ticket(t),
+        "page": page_no,
+        "totalPages": max((total + limit - 1) // limit, 1),
+        "docsCount": total,
+    }
+
+
+@mutation.field("createMessage")
+@guarded
+def resolve_ticket_message(obj, info, messageInput):
+    data = as_dict(messageInput, "messageInput")
+    t = _my_ticket(info, data.get("ticket"))
+    content = (data.get("content") or "").strip()
+    if not content:
+        raise UserError(_("Empty message"))
+    m = TicketMessage.objects.create(
+        ticket=t, sender=t.user, sender_type=TicketMessage.SenderType.USER, content=content[:5000]
+    )
+    if t.status == SupportTicket.Status.CLOSED:
+        t.status = SupportTicket.Status.OPEN
+    t.save(update_fields=["status", "updated_at"])
+    return S.ticket_message(m)

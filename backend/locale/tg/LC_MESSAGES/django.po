@@ -1,0 +1,894 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) YEAR THE PACKAGE'S COPYRIGHT HOLDER
+# This file is distributed under the same license as the PACKAGE package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
+#
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: PACKAGE VERSION\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-05 22:26+0500\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"Language: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#: apps/accounts/admin.py:36
+msgid "Person"
+msgstr ""
+
+#: apps/accounts/admin.py:37
+msgid "Notifications"
+msgstr ""
+
+#: apps/accounts/admin.py:38
+msgid "Back-office access"
+msgstr ""
+
+#: apps/accounts/models.py:25 apps/support/models.py:33
+msgid "Customer"
+msgstr ""
+
+#: apps/accounts/models.py:26
+msgid "Courier"
+msgstr ""
+
+#: apps/accounts/models.py:27
+msgid "Merchant staff"
+msgstr ""
+
+#: apps/accounts/models.py:28
+msgid "Platform staff"
+msgstr ""
+
+#: apps/accounts/models.py:30
+msgid "role"
+msgstr ""
+
+#: apps/accounts/models.py:31 apps/catalog/models.py:16 apps/core/models.py:67
+#: apps/core/models.py:83 apps/core/models.py:139
+msgid "name"
+msgstr ""
+
+#: apps/accounts/models.py:32 apps/catalog/models.py:24
+#: apps/delivery/admin.py:19
+msgid "phone"
+msgstr ""
+
+#: apps/accounts/models.py:33
+msgid "phone verified"
+msgstr ""
+
+#: apps/accounts/models.py:34
+msgid "email verified"
+msgstr ""
+
+#: apps/accounts/models.py:35
+msgid "push token"
+msgstr ""
+
+#: apps/accounts/models.py:36
+msgid "order notifications"
+msgstr ""
+
+#: apps/accounts/models.py:37
+msgid "offer notifications"
+msgstr ""
+
+#: apps/accounts/models.py:39
+msgid "favourites"
+msgstr ""
+
+#: apps/accounts/models.py:46
+msgid "user"
+msgstr ""
+
+#: apps/accounts/models.py:47
+msgid "users"
+msgstr ""
+
+#: apps/accounts/models.py:59
+msgid "label"
+msgstr ""
+
+#: apps/accounts/models.py:60 apps/accounts/models.py:70
+#: apps/catalog/models.py:21
+msgid "address"
+msgstr ""
+
+#: apps/accounts/models.py:62
+msgid "landmark / details"
+msgstr ""
+
+#: apps/accounts/models.py:63
+msgid ""
+"Free text such as 'next to school no. 5'; streets in Panjakent are often "
+"unnamed."
+msgstr ""
+
+#: apps/accounts/models.py:65
+msgid "pin"
+msgstr ""
+
+#: apps/accounts/models.py:71
+msgid "addresses"
+msgstr ""
+
+#: apps/accounts/models.py:92
+msgid "SMS code"
+msgstr ""
+
+#: apps/accounts/models.py:93
+msgid "SMS codes"
+msgstr ""
+
+#: apps/accounts/models.py:109
+msgid "notification"
+msgstr ""
+
+#: apps/accounts/models.py:110
+msgid "notifications"
+msgstr ""
+
+#: apps/accounts/otp.py:25 apps/accounts/otp.py:27
+msgid "Invalid phone number"
+msgstr "Рақами телефон нодуруст аст"
+
+#: apps/accounts/otp.py:40 apps/accounts/otp.py:44
+msgid "Too many codes requested. Try again in a few minutes."
+msgstr "Рамз бисёр дархост шуд. Пас аз чанд дақиқа бори дигар кӯшиш кунед."
+
+#: apps/accounts/otp.py:76
+msgid "The code has expired. Request a new one."
+msgstr "Мӯҳлати рамз гузашт. Рамзи навро дархост кунед."
+
+#: apps/accounts/otp.py:78
+msgid "Too many wrong attempts. Request a new code."
+msgstr "Кӯшишҳои нодуруст аз ҳад зиёд. Рамзи навро дархост кунед."
+
+#: apps/accounts/otp.py:82
+msgid "Wrong code"
+msgstr "Рамз нодуруст аст"
+
+#: apps/api/resolvers/customer.py:66
+msgid "Email codes are not used. Sign in with your phone number."
+msgstr ""
+"Рамз тавассути email истифода намешавад. Бо рақами телефон ворид шавед."
+
+#: apps/api/resolvers/customer.py:73 apps/api/resolvers/customer.py:148
+msgid "This phone number belongs to another account"
+msgstr "Ин рақам ба ҳисоби дигар тааллуқ дорад"
+
+#: apps/api/resolvers/customer.py:84
+msgid "This account is blocked. Contact support."
+msgstr "Ҳисоб баста шудааст. Ба хадамоти дастгирӣ муроҷиат кунед."
+
+#: apps/api/resolvers/customer.py:106
+msgid "Sign in with your phone number"
+msgstr "Бо рақами телефон ворид шавед"
+
+#: apps/api/resolvers/customer.py:113
+msgid "Wrong login or password"
+msgstr "Логин ё рамз нодуруст аст"
+
+#: apps/api/resolvers/customer.py:126
+msgid "This phone number is already registered. Sign in instead."
+msgstr "Ин рақам аллакай сабт шудааст. Ворид шавед."
+
+#: apps/api/resolvers/customer.py:162 apps/api/resolvers/customer.py:167
+msgid "Email sign-in is not available. Sign in with your phone number."
+msgstr "Воридшавӣ бо email дастрас нест. Бо рақами телефон ворид шавед."
+
+#: apps/api/resolvers/customer.py:175
+msgid "The current password is wrong"
+msgstr "Рамзи ҷорӣ нодуруст аст"
+
+#: apps/api/resolvers/customer.py:177
+msgid "Use at least 8 characters"
+msgstr "Ҳадди ақал 8 аломат"
+
+#: apps/api/resolvers/customer.py:229
+msgid "Choose the address on the map"
+msgstr "Суроғаро дар харита интихоб кунед"
+
+#: apps/api/resolvers/customer.py:244
+msgid "You can keep up to 20 addresses"
+msgstr "То 20 суроға нигоҳ доштан мумкин аст"
+
+#: apps/api/resolvers/customer.py:260 apps/api/resolvers/customer.py:290
+msgid "Address not found"
+msgstr "Суроға ёфт нашуд"
+
+#: apps/api/resolvers/customer.py:315
+msgid "This coupon is not valid"
+msgstr "Купон эътибор надорад"
+
+#: apps/api/resolvers/customer.py:317
+msgid "Coupon applied"
+msgstr "Купон татбиқ шуд"
+
+#: apps/api/resolvers/customer.py:329
+msgid "Confirm your phone number before ordering"
+msgstr "Пеш аз фармоиш рақами телефонро тасдиқ кунед"
+
+#: apps/api/resolvers/customer.py:352 apps/api/resolvers/customer.py:430
+#: apps/orders/services.py:233 apps/orders/services.py:250
+#: apps/orders/services.py:266 apps/orders/services.py:282
+#: apps/orders/services.py:296
+msgid "Order not found"
+msgstr "Фармоиш ёфт нашуд"
+
+#: apps/api/resolvers/customer.py:410
+msgid "You can rate an order after it is delivered"
+msgstr "Фармоишро пас аз расонидан баҳо додан мумкин аст"
+
+#: apps/api/resolvers/customer.py:416
+msgid "Rating must be from 1 to 5"
+msgstr "Баҳо бояд аз 1 то 5 бошад"
+
+#: apps/api/resolvers/customer.py:448 apps/api/resolvers/customer.py:541
+msgid "Empty message"
+msgstr "Паёми холӣ"
+
+#: apps/api/resolvers/customer.py:477
+msgid "Support request"
+msgstr "Муроҷиат ба дастгирӣ"
+
+#: apps/api/resolvers/customer.py:505
+msgid "Ticket not found"
+msgstr "Муроҷиат ёфт нашуд"
+
+#: apps/api/resolvers/rider.py:35 apps/api/resolvers/store.py:28
+msgid "Wrong username or password"
+msgstr "Номи корбар ё рамз нодуруст аст"
+
+#: apps/api/resolvers/rider.py:37
+msgid "Your account is not active. Contact the office."
+msgstr "Ҳисоби шумо фаъол нест. Ба идора муроҷиат кунед."
+
+#: apps/api/resolvers/rider.py:52
+msgid "Rider not found"
+msgstr "Хаткашон ёфт нашуд"
+
+#: apps/api/resolvers/rider.py:246
+msgid "Enter an amount"
+msgstr "Маблағро ворид кунед"
+
+#: apps/api/resolvers/rider.py:254
+msgid "You already have a payout request in progress"
+msgstr "Шумо аллакай дархости пардохт доред"
+
+#: apps/api/resolvers/rider.py:256
+msgid "The amount is more than your balance"
+msgstr "Маблағ аз тавозуни шумо зиёд аст"
+
+#: apps/api/resolvers/store.py:115
+msgid "Unknown day"
+msgstr "Рӯзи номаълум"
+
+#: apps/api/resolvers/store.py:122
+msgid "Invalid time"
+msgstr "Вақти нодуруст"
+
+#: apps/catalog/admin.py:34
+msgid "Where"
+msgstr ""
+
+#: apps/catalog/admin.py:35
+msgid "Ordering"
+msgstr ""
+
+#: apps/catalog/admin.py:37
+msgid "Access and payouts"
+msgstr ""
+
+#: apps/catalog/admin.py:40
+msgid "Approve (show in the app)"
+msgstr ""
+
+#: apps/catalog/admin.py:63 apps/catalog/models.py:50
+msgid "merchant"
+msgstr ""
+
+#: apps/catalog/models.py:18
+msgid "order number prefix"
+msgstr ""
+
+#: apps/catalog/models.py:19
+msgid "cover image"
+msgstr ""
+
+#: apps/catalog/models.py:20
+msgid "logo"
+msgstr ""
+
+#: apps/catalog/models.py:22
+msgid "location"
+msgstr ""
+
+#: apps/catalog/models.py:23 apps/delivery/models.py:23
+msgid "zone"
+msgstr ""
+
+#: apps/catalog/models.py:26 apps/core/models.py:74
+msgid "shop type"
+msgstr ""
+
+#: apps/catalog/models.py:28 apps/core/models.py:91
+msgid "cuisines"
+msgstr ""
+
+#: apps/catalog/models.py:30
+msgid "typical delivery time, min"
+msgstr ""
+
+#: apps/catalog/models.py:31
+msgid "minimum order, TJS"
+msgstr ""
+
+#: apps/catalog/models.py:32 apps/core/models.py:55
+msgid "tax, %"
+msgstr ""
+
+#: apps/catalog/models.py:34
+msgid "platform commission, %"
+msgstr ""
+
+#: apps/catalog/models.py:35
+msgid "Empty = platform default."
+msgstr ""
+
+#: apps/catalog/models.py:37
+msgid "opening hours"
+msgstr ""
+
+#: apps/catalog/models.py:38
+msgid "taking orders now"
+msgstr ""
+
+#: apps/catalog/models.py:39
+msgid "approved and visible"
+msgstr ""
+
+#: apps/catalog/models.py:40
+msgid "bank details"
+msgstr ""
+
+#: apps/catalog/models.py:42
+msgid "staff accounts"
+msgstr ""
+
+#: apps/catalog/models.py:51
+msgid "merchants"
+msgstr ""
+
+#: apps/catalog/models.py:72 apps/catalog/models.py:87
+#: apps/catalog/models.py:101 apps/catalog/models.py:117
+#: apps/catalog/models.py:134 apps/catalog/models.py:160
+#: apps/core/models.py:52 apps/core/models.py:99
+msgid "title"
+msgstr ""
+
+#: apps/catalog/models.py:77
+msgid "menu category"
+msgstr ""
+
+#: apps/catalog/models.py:78
+msgid "menu categories"
+msgstr ""
+
+#: apps/catalog/models.py:90
+msgid "subcategory"
+msgstr ""
+
+#: apps/catalog/models.py:91
+msgid "subcategories"
+msgstr ""
+
+#: apps/catalog/models.py:102 apps/catalog/models.py:118
+#: apps/catalog/models.py:135 apps/core/models.py:53 apps/core/models.py:84
+#: apps/core/models.py:100
+msgid "description"
+msgstr ""
+
+#: apps/catalog/models.py:103 apps/catalog/models.py:161
+msgid "price"
+msgstr ""
+
+#: apps/catalog/models.py:106
+msgid "add-on option"
+msgstr ""
+
+#: apps/catalog/models.py:107
+msgid "add-on options"
+msgstr ""
+
+#: apps/catalog/models.py:124
+msgid "add-on group"
+msgstr ""
+
+#: apps/catalog/models.py:125
+msgid "add-on groups"
+msgstr ""
+
+#: apps/catalog/models.py:136
+msgid "image"
+msgstr ""
+
+#: apps/catalog/models.py:137
+msgid "on the menu"
+msgstr ""
+
+#: apps/catalog/models.py:138
+msgid "out of stock"
+msgstr ""
+
+#: apps/catalog/models.py:139
+msgid "popular"
+msgstr ""
+
+#: apps/catalog/models.py:144
+msgid "menu item"
+msgstr ""
+
+#: apps/catalog/models.py:145
+msgid "menu items"
+msgstr ""
+
+#: apps/catalog/models.py:163
+msgid "price before discount"
+msgstr ""
+
+#: apps/catalog/models.py:164
+msgid "Optional crossed-out price shown in the app."
+msgstr ""
+
+#: apps/catalog/models.py:170
+msgid "price option"
+msgstr ""
+
+#: apps/catalog/models.py:171
+msgid "price options"
+msgstr ""
+
+#: apps/catalog/models.py:179
+msgid "code"
+msgstr ""
+
+#: apps/catalog/models.py:180
+msgid "discount, %"
+msgstr ""
+
+#: apps/catalog/models.py:184
+msgid "Empty = valid at every merchant."
+msgstr ""
+
+#: apps/catalog/models.py:189
+msgid "coupon"
+msgstr ""
+
+#: apps/catalog/models.py:190
+msgid "coupons"
+msgstr ""
+
+#: apps/catalog/models.py:206
+msgid "review"
+msgstr ""
+
+#: apps/catalog/models.py:207
+msgid "reviews"
+msgstr ""
+
+#: apps/core/models.py:9
+msgid "Flat fee"
+msgstr ""
+
+#: apps/core/models.py:10
+msgid "Per kilometre"
+msgstr ""
+
+#: apps/core/models.py:15
+msgid "delivery fee type"
+msgstr ""
+
+#: apps/core/models.py:16
+msgid ""
+"Same formula the customer app uses: flat fee, or rate x straight-line km."
+msgstr ""
+
+#: apps/core/models.py:18
+msgid "delivery fee / rate per km"
+msgstr ""
+
+#: apps/core/models.py:20
+msgid "courier share of delivery fee, %"
+msgstr ""
+
+#: apps/core/models.py:23
+msgid "default merchant commission, %"
+msgstr ""
+
+#: apps/core/models.py:35
+msgid "SMS the merchant if a new order is not accepted after (minutes)"
+msgstr ""
+
+#: apps/core/models.py:39 apps/core/models.py:40
+msgid "platform settings"
+msgstr ""
+
+#: apps/core/models.py:43
+msgid "Platform settings"
+msgstr ""
+
+#: apps/core/models.py:54
+msgid "area"
+msgstr ""
+
+#: apps/core/models.py:56
+msgid "active"
+msgstr ""
+
+#: apps/core/models.py:59
+msgid "delivery zone"
+msgstr ""
+
+#: apps/core/models.py:60
+msgid "delivery zones"
+msgstr ""
+
+#: apps/core/models.py:75
+msgid "shop types"
+msgstr ""
+
+#: apps/core/models.py:90
+msgid "cuisine"
+msgstr ""
+
+#: apps/core/models.py:101
+msgid "e.g. 'Navigate Specific Restaurant'"
+msgstr ""
+
+#: apps/core/models.py:104
+msgid "e.g. a restaurant id"
+msgstr ""
+
+#: apps/core/models.py:109
+msgid "banner"
+msgstr ""
+
+#: apps/core/models.py:110
+msgid "banners"
+msgstr ""
+
+#: apps/core/models.py:118
+msgid "Suggested tips in TJS, e.g. [0, 5, 10, 15]"
+msgstr ""
+
+#: apps/core/models.py:122 apps/core/models.py:123
+msgid "tip options"
+msgstr ""
+
+#: apps/core/models.py:135
+msgid "Offer"
+msgstr ""
+
+#: apps/core/models.py:136
+msgid "Section"
+msgstr ""
+
+#: apps/core/models.py:145
+msgid "home section"
+msgstr ""
+
+#: apps/core/models.py:146
+msgid "home sections"
+msgstr ""
+
+#: apps/delivery/admin.py:23
+msgid "earned, TJS"
+msgstr ""
+
+#: apps/delivery/admin.py:27
+msgid "cash on hand, TJS"
+msgstr ""
+
+#: apps/delivery/admin.py:31
+msgid "last location"
+msgstr ""
+
+#: apps/delivery/admin.py:55
+msgid "Mark as paid out"
+msgstr ""
+
+#: apps/delivery/admin.py:58
+#, python-format
+msgid "%(n)s payouts marked as paid"
+msgstr ""
+
+#: apps/delivery/admin.py:60
+msgid "Cancel"
+msgstr ""
+
+#: apps/delivery/models.py:17
+msgid "Bicycle"
+msgstr ""
+
+#: apps/delivery/models.py:18
+msgid "Motorbike"
+msgstr ""
+
+#: apps/delivery/models.py:19
+msgid "Car"
+msgstr ""
+
+#: apps/delivery/models.py:20
+msgid "On foot"
+msgstr ""
+
+#: apps/delivery/models.py:25
+msgid "vehicle"
+msgstr ""
+
+#: apps/delivery/models.py:26
+msgid "online"
+msgstr ""
+
+#: apps/delivery/models.py:27
+msgid "approved"
+msgstr ""
+
+#: apps/delivery/models.py:42
+msgid "courier"
+msgstr ""
+
+#: apps/delivery/models.py:43
+msgid "couriers"
+msgstr ""
+
+#: apps/delivery/models.py:53
+msgid "Requested"
+msgstr ""
+
+#: apps/delivery/models.py:54
+msgid "Paid out"
+msgstr ""
+
+#: apps/delivery/models.py:55 apps/orders/models.py:15
+msgid "Cancelled"
+msgstr ""
+
+#: apps/delivery/models.py:67
+msgid "payout request"
+msgstr ""
+
+#: apps/delivery/models.py:68
+msgid "payout requests"
+msgstr ""
+
+#: apps/delivery/models.py:82
+msgid "cash hand-in"
+msgstr ""
+
+#: apps/delivery/models.py:83
+msgid "cash hand-ins"
+msgstr ""
+
+#: apps/orders/admin.py:43
+msgid "state"
+msgstr ""
+
+#: apps/orders/admin.py:47 apps/support/models.py:9
+msgid "In progress"
+msgstr ""
+
+#: apps/orders/admin.py:47
+msgid "Waiting for a courier"
+msgstr ""
+
+#: apps/orders/admin.py:79
+msgid "Delivery"
+msgstr ""
+
+#: apps/orders/admin.py:81
+msgid "Money (TJS)"
+msgstr ""
+
+#: apps/orders/admin.py:84
+msgid "Times"
+msgstr ""
+
+#: apps/orders/admin.py:100
+msgid "Cancel selected orders"
+msgstr ""
+
+#: apps/orders/admin.py:109
+#, python-format
+msgid "%(n)s orders cancelled"
+msgstr ""
+
+#: apps/orders/events.py:84
+msgid "New order"
+msgstr "Фармоиши нав"
+
+#: apps/orders/models.py:10
+msgid "Placed, waiting for merchant"
+msgstr ""
+
+#: apps/orders/models.py:11
+msgid "Accepted by merchant"
+msgstr ""
+
+#: apps/orders/models.py:12
+msgid "Courier assigned"
+msgstr ""
+
+#: apps/orders/models.py:13
+msgid "Picked up"
+msgstr ""
+
+#: apps/orders/models.py:14
+msgid "Delivered"
+msgstr ""
+
+#: apps/orders/models.py:16
+msgid "Rejected by merchant"
+msgstr ""
+
+#: apps/orders/models.py:24
+msgid "Cash on delivery"
+msgstr ""
+
+#: apps/orders/models.py:30
+msgid "order number"
+msgstr ""
+
+#: apps/orders/models.py:50
+msgid "total to collect"
+msgstr ""
+
+#: apps/orders/models.py:56
+msgid "customer collects"
+msgstr ""
+
+#: apps/orders/models.py:58
+msgid "cancel reason"
+msgstr ""
+
+#: apps/orders/models.py:75
+msgid "order"
+msgstr ""
+
+#: apps/orders/models.py:76
+msgid "orders"
+msgstr ""
+
+#: apps/orders/services.py:84
+msgid "The cart is empty"
+msgstr "Сабад холӣ аст"
+
+#: apps/orders/services.py:88
+msgid "Invalid cart item"
+msgstr "Мавқеи нодуруст дар сабад"
+
+#: apps/orders/services.py:94
+msgid "Invalid quantity"
+msgstr "Миқдори нодуруст"
+
+#: apps/orders/services.py:97
+msgid "An item in your cart is no longer available"
+msgstr "Яке аз маҳсулоти сабад дигар дастрас нест"
+
+#: apps/orders/services.py:99
+#, python-format
+msgid "%(item)s is out of stock"
+msgstr "%(item)s тамом шуд"
+
+#: apps/orders/services.py:102
+#, python-format
+msgid "%(item)s: this option is not available"
+msgstr "%(item)s: ин вариант дастрас нест"
+
+#: apps/orders/services.py:109
+#, python-format
+msgid "Invalid add-on for %(item)s"
+msgstr "Иловаи нодуруст барои %(item)s"
+
+#: apps/orders/services.py:113
+#, python-format
+msgid "Invalid add-on option for %(item)s"
+msgstr "Варианти иловаи нодуруст барои %(item)s"
+
+#: apps/orders/services.py:115
+#, python-format
+msgid "Choose between %(min)s and %(max)s options for %(addon)s"
+msgstr "Аз %(min)s то %(max)s интихоб кунед: %(addon)s"
+
+#: apps/orders/services.py:127
+#, python-format
+msgid "Choose at least %(min)s options for %(addon)s"
+msgstr "Ақаллан %(min)s интихоб кунед: %(addon)s"
+
+#: apps/orders/services.py:159
+msgid "This merchant is not available"
+msgstr "Ин муассиса дастрас нест"
+
+#: apps/orders/services.py:161
+msgid "The merchant is closed now"
+msgstr "Муассиса ҳоло баста аст"
+
+#: apps/orders/services.py:163
+msgid "Only cash on delivery is available"
+msgstr "Танҳо пардохти нақд ҳангоми гирифтан дастрас аст"
+
+#: apps/orders/services.py:169
+msgid "Choose a delivery address on the map"
+msgstr "Суроғаи расониданро дар харита интихоб кунед"
+
+#: apps/orders/services.py:176
+msgid "We do not deliver to this address yet"
+msgstr "Мо ҳоло ба ин суроға намерасонем"
+
+#: apps/orders/services.py:181
+#, python-format
+msgid "The minimum order is %(amount)s"
+msgstr "Фармоиши ҳадди ақал %(amount)s сомонӣ"
+
+#: apps/orders/services.py:243
+msgid "This order can no longer be changed this way"
+msgstr "Ин фармоишро дигар чунин тағйир додан мумкин нест"
+
+#: apps/orders/services.py:298
+msgid ""
+"The merchant has already accepted this order. Contact support to cancel."
+msgstr ""
+"Муассиса фармоишро аллакай қабул кард. Барои бекор кардан ба дастгирӣ "
+"муроҷиат кунед."
+
+#: apps/orders/services.py:310
+msgid "Your account is not active"
+msgstr "Ҳисоби шумо фаъол нест"
+
+#: apps/orders/services.py:312
+msgid "Another courier already took this order"
+msgstr "Ин фармоишро хаткашони дигар гирифт"
+
+#: apps/orders/services.py:314
+msgid "This is a pickup order"
+msgstr "Ин фармоиш барои худ гирифтан аст"
+
+#: apps/orders/services.py:316
+msgid "This order is outside your zone"
+msgstr "Фармоиш берун аз минтақаи шумост"
+
+#: apps/orders/services.py:344
+msgid "This order is not assigned to you"
+msgstr "Ин фармоиш ба шумо таъин нашудааст"
+
+#: apps/orders/services.py:351
+msgid "Unknown status"
+msgstr "Ҳолати номаълум"
+
+#: apps/support/models.py:8
+msgid "Open"
+msgstr ""
+
+#: apps/support/models.py:10
+msgid "Closed"
+msgstr ""
+
+#: apps/support/models.py:23
+msgid "support ticket"
+msgstr ""
+
+#: apps/support/models.py:24
+msgid "support tickets"
+msgstr ""
+
+#: apps/support/models.py:34
+msgid "Support"
+msgstr ""

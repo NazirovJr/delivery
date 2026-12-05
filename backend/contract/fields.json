@@ -1,0 +1,4099 @@
+{
+ "mutation.Deactivate": {
+  "apps": [
+   "enatega-multivendor-app"
+  ],
+  "args": {
+   "isActive": [
+    "\"Boolean!\""
+   ],
+   "email": [
+    "\"String!\""
+   ]
+  },
+  "selection": {
+   "isActive": {}
+  },
+  "ops": [
+   "deactivated"
+  ],
+  "files": [
+   "enatega-multivendor-app/src/apollo/mutations.js"
+  ]
+ },
+ "mutation.abortOrder": {
+  "apps": [
+   "enatega-multivendor-app"
+  ],
+  "args": {
+   "id": [
+    "\"String!\""
+   ]
+  },
+  "selection": {
+   "_id": {},
+   "orderStatus": {}
+  },
+  "ops": [
+   ""
+  ],
+  "files": [
+   "enatega-multivendor-app/src/apollo/mutations.js"
+  ]
+ },
+ "mutation.acceptOrder": {
+  "apps": [
+   "enatega-multivendor-store"
+  ],
+  "args": {
+   "_id": [
+    "\"String!\""
+   ],
+   "time": [
+    "\"String\""
+   ]
+  },
+  "selection": {
+   "_id": {},
+   "orderStatus": {},
+   "preparationTime": {},
+   "eta": {
+    "phase": {},
+    "source": {},
+    "readyAt": {},
+    "estimatedArrivalAt": {},
+    "windowStartAt": {},
+    "windowEndAt": {},
+    "calculatedAt": {},
+    "lastLocationAt": {}
+   }
+  },
+  "ops": [
+   "AcceptOrder"
+  ],
+  "files": [
+   "enatega-multivendor-store/lib/apollo/mutations/order.mutation.ts"
+  ]
+ },
+ "mutation.addFavourite": {
+  "apps": [
+   "enatega-multivendor-app"
+  ],
+  "args": {
+   "id": [
+    "\"String!\""
+   ]
+  },
+  "selection": {
+   "_id": {},
+   "addresses": {
+    "_id": {},
+    "label": {},
+    "deliveryAddress": {},
+    "details": {},
+    "location": {
+     "coordinates": {}
+    },
+    "selected": {}
+   }
+  },
+  "ops": [
+   "AddFavourite"
+  ],
+  "files": [
+   "enatega-multivendor-app/src/apollo/mutations.js"
+  ]
+ },
+ "mutation.assignOrder": {
+  "apps": [
+   "enatega-multivendor-rider"
+  ],
+  "args": {
+   "id": [
+    "\"String!\""
+   ]
+  },
+  "selection": {
+   "_id": {},
+   "orderStatus": {},
+   "rider": {
+    "_id": {},
+    "name": {},
+    "username": {}
+   }
+  },
+  "ops": [
+   "AssignOrder"
+  ],
+  "files": [
+   "enatega-multivendor-rider/lib/apollo/mutations/order.mutation.ts"
+  ]
+ },
+ "mutation.cancelOrder": {
+  "apps": [
+   "enatega-multivendor-store"
+  ],
+  "args": {
+   "_id": [
+    "\"String!\""
+   ],
+   "reason": [
+    "\"String!\""
+   ]
+  },
+  "selection": {
+   "_id": {},
+   "orderStatus": {},
+   "eta": {
+    "phase": {},
+    "source": {},
+    "readyAt": {},
+    "estimatedArrivalAt": {},
+    "windowStartAt": {},
+    "windowEndAt": {},
+    "calculatedAt": {},
+    "lastLocationAt": {}
+   }
+  },
+  "ops": [
+   "CancelOrder"
+  ],
+  "files": [
+   "enatega-multivendor-store/lib/apollo/mutations/order.mutation.ts"
+  ]
+ },
+ "mutation.changePassword": {
+  "apps": [
+   "enatega-multivendor-app"
+  ],
+  "args": {
+   "oldPassword": [
+    "\"String!\""
+   ],
+   "newPassword": [
+    "\"String!\""
+   ]
+  },
+  "selection": {},
+  "ops": [
+   "ChangePassword"
+  ],
+  "files": [
+   "enatega-multivendor-app/src/apollo/mutations.js"
+  ]
+ },
+ "mutation.coupon": {
+  "apps": [
+   "enatega-multivendor-app"
+  ],
+  "args": {
+   "coupon": [
+    "\"String!\""
+   ],
+   "restaurantId": [
+    "\"ID!\""
+   ]
+  },
+  "selection": {
+   "coupon": {
+    "_id": {},
+    "discount": {},
+    "enabled": {},
+    "title": {}
+   },
+   "message": {},
+   "success": {}
+  },
+  "ops": [
+   "Coupon"
+  ],
+  "files": [
+   "enatega-multivendor-app/src/apollo/mutations.js"
+  ]
+ },
+ "mutation.createActivity": {
+  "apps": [
+   "enatega-multivendor-app"
+  ],
+  "args": {
+   "groupId": [
+    "\"String!\""
+   ],
+   "module": [
+    "\"String!\""
+   ],
+   "screenPath": [
+    "\"String!\""
+   ],
+   "type": [
+    "\"String!\""
+   ],
+   "details": [
+    "\"String!\""
+   ]
+  },
+  "selection": {},
+  "ops": [
+   "createActivity"
+  ],
+  "files": [
+   "enatega-multivendor-app/src/apollo/mutations.js"
+  ]
+ },
+ "mutation.createAddress": {
+  "apps": [
+   "enatega-multivendor-app"
+  ],
+  "args": {
+   "addressInput": [
+    "\"AddressInput!\""
+   ]
+  },
+  "selection": {
+   "_id": {},
+   "addresses": {
+    "_id": {},
+    "label": {},
+    "deliveryAddress": {},
+    "details": {},
+    "location": {
+     "coordinates": {}
+    },
+    "selected": {}
+   }
+  },
+  "ops": [
+   "CreateAddress"
+  ],
+  "files": [
+   "enatega-multivendor-app/src/apollo/mutations.js"
+  ]
+ },
+ "mutation.createMessage": {
+  "apps": [
+   "enatega-multivendor-app"
+  ],
+  "args": {
+   "messageInput": [
+    "\"MessageInput!\""
+   ]
+  },
+  "selection": {
+   "_id": {},
+   "content": {},
+   "senderType": {},
+   "isRead": {},
+   "ticket": {},
+   "createdAt": {},
+   "updatedAt": {}
+  },
+  "ops": [
+   "CreateMessage"
+  ],
+  "files": [
+   "enatega-multivendor-app/src/apollo/mutations.js"
+  ]
+ },
+ "mutation.createSupportTicket": {
+  "apps": [
+   "enatega-multivendor-app"
+  ],
+  "args": {
+   "ticketInput": [
+    "\"SupportTicketInput!\""
+   ]
+  },
+  "selection": {
+   "_id": {},
+   "title": {},
+   "description": {},
+   "status": {},
+   "category": {},
+   "orderId": {},
+   "otherDetails": {},
+   "createdAt": {},
+   "updatedAt": {},
+   "user": {
+    "_id": {},
+    "name": {},
+    "email": {}
+   }
+  },
+  "ops": [
+   "CreateSupportTicket"
+  ],
+  "files": [
+   "enatega-multivendor-app/src/apollo/mutations.js"
+  ]
+ },
+ "mutation.createUser": {
+  "apps": [
+   "enatega-multivendor-app"
+  ],
+  "args": {
+   "userInput": [
+    "{\"phone\": \"String\", \"email\": \"String\", \"password\": \"String\", \"name\": \"String\", \"notificationToken\": \"String\", \"appleId\": \"String\", \"emailIsVerified\": \"Boolean\", \"isPhoneExists\": \"Boolean\"}"
+   ]
+  },
+  "selection": {
+   "userId": {},
+   "token": {},
+   "tokenExpiration": {},
+   "name": {},
+   "email": {},
+   "phone": {}
+  },
+  "ops": [
+   "CreateUser"
+  ],
+  "files": [
+   "enatega-multivendor-app/src/apollo/mutations.js"
+  ]
+ },
+ "mutation.createWithdrawRequest": {
+  "apps": [
+   "enatega-multivendor-rider",
+   "enatega-multivendor-store"
+  ],
+  "args": {
+   "requestAmount": [
+    "\"Float!\""
+   ],
+   "userId": [
+    "\"String!\""
+   ]
+  },
+  "selection": {
+   "status": {}
+  },
+  "ops": [
+   "Mutation"
+  ],
+  "files": [
+   "enatega-multivendor-rider/lib/apollo/mutations/withdraw-request.mutation.ts",
+   "enatega-multivendor-store/lib/apollo/mutations/withdraw-request.mutation.ts"
+  ]
+ },
+ "mutation.deleteAddress": {
+  "apps": [
+   "enatega-multivendor-app"
+  ],
+  "args": {
+   "id": [
+    "\"ID!\""
+   ]
+  },
+  "selection": {
+   "_id": {},
+   "addresses": {
+    "_id": {},
+    "label": {},
+    "deliveryAddress": {},
+    "details": {},
+    "location": {
+     "coordinates": {}
+    }
+   }
+  },
+  "ops": [
+   "DeleteAddress"
+  ],
+  "files": [
+   "enatega-multivendor-app/src/apollo/mutations.js"
+  ]
+ },
+ "mutation.deleteBulkAddresses": {
+  "apps": [
+   "enatega-multivendor-app"
+  ],
+  "args": {
+   "ids": [
+    "\"[ID!]!\""
+   ]
+  },
+  "selection": {
+   "_id": {},
+   "addresses": {
+    "_id": {},
+    "label": {},
+    "deliveryAddress": {},
+    "details": {},
+    "location": {
+     "coordinates": {}
+    }
+   }
+  },
+  "ops": [
+   "DeleteBulkAddresses"
+  ],
+  "files": [
+   "enatega-multivendor-app/src/apollo/mutations.js"
+  ]
+ },
+ "mutation.editAddress": {
+  "apps": [
+   "enatega-multivendor-app"
+  ],
+  "args": {
+   "addressInput": [
+    "\"AddressInput!\""
+   ]
+  },
+  "selection": {
+   "_id": {},
+   "addresses": {
+    "_id": {},
+    "label": {},
+    "deliveryAddress": {},
+    "details": {},
+    "location": {
+     "coordinates": {}
+    },
+    "selected": {}
+   }
+  },
+  "ops": [
+   "EditAddress"
+  ],
+  "files": [
+   "enatega-multivendor-app/src/apollo/mutations.js"
+  ]
+ },
+ "mutation.editRider": {
+  "apps": [
+   "enatega-multivendor-rider"
+  ],
+  "args": {
+   "riderInput": [
+    "\"RiderInput!\""
+   ]
+  },
+  "selection": {
+   "_id": {},
+   "name": {},
+   "username": {},
+   "phone": {},
+   "vehicleType": {},
+   "zone": {
+    "_id": {}
+   }
+  },
+  "ops": [
+   "EditRider"
+  ],
+  "files": [
+   "enatega-multivendor-rider/lib/apollo/mutations/rider.mutation.ts"
+  ]
+ },
+ "mutation.emailExist": {
+  "apps": [
+   "enatega-multivendor-app"
+  ],
+  "args": {
+   "email": [
+    "\"String!\""
+   ]
+  },
+  "selection": {},
+  "ops": [
+   "EmailExist"
+  ],
+  "files": [
+   "enatega-multivendor-app/src/apollo/mutations.js"
+  ]
+ },
+ "mutation.forgotPassword": {
+  "apps": [
+   "enatega-multivendor-app"
+  ],
+  "args": {
+   "email": [
+    "\"String!\""
+   ]
+  },
+  "selection": {
+   "result": {}
+  },
+  "ops": [
+   "ForgotPassword"
+  ],
+  "files": [
+   "enatega-multivendor-app/src/apollo/mutations.js"
+  ]
+ },
+ "mutation.login": {
+  "apps": [
+   "enatega-multivendor-app"
+  ],
+  "args": {
+   "email": [
+    "\"String\""
+   ],
+   "password": [
+    "\"String\""
+   ],
+   "type": [
+    "\"String!\""
+   ],
+   "appleId": [
+    "\"String\""
+   ],
+   "appleNonce": [
+    "\"String\""
+   ],
+   "idToken": [
+    "\"String\""
+   ],
+   "name": [
+    "\"String\""
+   ],
+   "notificationToken": [
+    "\"String\""
+   ]
+  },
+  "selection": {
+   "userId": {},
+   "token": {},
+   "tokenExpiration": {},
+   "isActive": {},
+   "name": {},
+   "email": {},
+   "phone": {},
+   "isNewUser": {}
+  },
+  "ops": [
+   "Login"
+  ],
+  "files": [
+   "enatega-multivendor-app/src/apollo/mutations.js"
+  ]
+ },
+ "mutation.metricsGeneral": {
+  "apps": [
+   "enatega-multivendor-app",
+   "enatega-multivendor-rider",
+   "enatega-multivendor-store"
+  ],
+  "args": {},
+  "selection": {
+   "excellence": {},
+   "topgun": {},
+   "experience": {},
+   "skydiver": {},
+   "rider": {},
+   "haha": {},
+   "hehe": {},
+   "huhu": {},
+   "yoyo": {},
+   "turu": {}
+  },
+  "ops": [
+   "MetricsGeneral"
+  ],
+  "files": [
+   "enatega-multivendor-app/src/apollo/publicAccess.js",
+   "enatega-multivendor-rider/lib/apollo/mutations/metrics/index.ts",
+   "enatega-multivendor-rider/lib/services/public-access-token.service.ts",
+   "enatega-multivendor-store/lib/services/public-access-token.service.ts"
+  ]
+ },
+ "mutation.muteRing": {
+  "apps": [
+   "enatega-multivendor-store"
+  ],
+  "args": {
+   "orderId": [
+    "\"String\""
+   ]
+  },
+  "selection": {},
+  "ops": [
+   "muteRing"
+  ],
+  "files": [
+   "enatega-multivendor-store/lib/apollo/mutations/order.mutation.ts"
+  ]
+ },
+ "mutation.orderPickedUp": {
+  "apps": [
+   "enatega-multivendor-store"
+  ],
+  "args": {
+   "_id": [
+    "\"String!\""
+   ]
+  },
+  "selection": {
+   "_id": {},
+   "orderStatus": {},
+   "eta": {
+    "phase": {},
+    "source": {},
+    "readyAt": {},
+    "estimatedArrivalAt": {},
+    "windowStartAt": {},
+    "windowEndAt": {},
+    "calculatedAt": {},
+    "lastLocationAt": {}
+   }
+  },
+  "ops": [
+   "OrderPickedUp"
+  ],
+  "files": [
+   "enatega-multivendor-store/lib/apollo/mutations/order.mutation.ts"
+  ]
+ },
+ "mutation.phoneExist": {
+  "apps": [
+   "enatega-multivendor-app"
+  ],
+  "args": {
+   "phone": [
+    "\"String!\""
+   ]
+  },
+  "selection": {},
+  "ops": [
+   "PhoneExist"
+  ],
+  "files": [
+   "enatega-multivendor-app/src/apollo/mutations.js"
+  ]
+ },
+ "mutation.placeOrder": {
+  "apps": [
+   "enatega-multivendor-app"
+  ],
+  "args": {
+   "restaurant": [
+    "\"String!\""
+   ],
+   "orderInput": [
+    "\"[OrderInput!]!\""
+   ],
+   "paymentMethod": [
+    "\"String!\""
+   ],
+   "couponCode": [
+    "\"String\""
+   ],
+   "tipping": [
+    "\"Float!\""
+   ],
+   "taxationAmount": [
+    "\"Float!\""
+   ],
+   "address": [
+    "\"AddressInput!\""
+   ],
+   "orderDate": [
+    "\"String!\""
+   ],
+   "isPickedUp": [
+    "\"Boolean!\""
+   ],
+   "deliveryCharges": [
+    "\"Float!\""
+   ],
+   "instructions": [
+    "\"String\""
+   ]
+  },
+  "selection": {
+   "_id": {},
+   "orderId": {},
+   "restaurant": {
+    "_id": {},
+    "name": {},
+    "image": {},
+    "address": {},
+    "location": {
+     "coordinates": {}
+    }
+   },
+   "deliveryAddress": {
+    "location": {
+     "coordinates": {}
+    },
+    "deliveryAddress": {},
+    "id": {}
+   },
+   "items": {
+    "_id": {},
+    "title": {},
+    "food": {},
+    "description": {},
+    "image": {},
+    "quantity": {},
+    "variation": {
+     "_id": {},
+     "title": {},
+     "price": {},
+     "discounted": {}
+    },
+    "addons": {
+     "_id": {},
+     "options": {
+      "_id": {},
+      "title": {},
+      "description": {},
+      "price": {}
+     },
+     "title": {},
+     "description": {},
+     "quantityMinimum": {},
+     "quantityMaximum": {}
+    }
+   },
+   "user": {
+    "_id": {},
+    "name": {},
+    "phone": {}
+   },
+   "rider": {
+    "_id": {},
+    "name": {}
+   },
+   "review": {
+    "_id": {}
+   },
+   "paymentMethod": {},
+   "paidAmount": {},
+   "orderAmount": {},
+   "orderStatus": {},
+   "orderDate": {},
+   "expectedTime": {},
+   "isPickedUp": {},
+   "tipping": {},
+   "taxationAmount": {},
+   "createdAt": {},
+   "completionTime": {},
+   "preparationTime": {},
+   "deliveryCharges": {},
+   "acceptedAt": {},
+   "pickedAt": {},
+   "deliveredAt": {},
+   "cancelledAt": {},
+   "assignedAt": {},
+   "instructions": {},
+   "discountAmount": {}
+  },
+  "ops": [
+   "PlaceOrder"
+  ],
+  "files": [
+   "enatega-multivendor-app/src/apollo/mutations.js"
+  ]
+ },
+ "mutation.pushToken": {
+  "apps": [
+   "enatega-multivendor-app"
+  ],
+  "args": {
+   "token": [
+    "\"String\""
+   ]
+  },
+  "selection": {
+   "_id": {},
+   "notificationToken": {}
+  },
+  "ops": [
+   "PushToken"
+  ],
+  "files": [
+   "enatega-multivendor-app/src/apollo/mutations.js"
+  ]
+ },
+ "mutation.registerLiveActivitySession": {
+  "apps": [
+   "enatega-multivendor-app"
+  ],
+  "args": {
+   "orderId": [
+    "\"ID!\""
+   ],
+   "activityId": [
+    "\"String!\""
+   ],
+   "platform": [
+    "\"String!\""
+   ],
+   "pushToken": [
+    "\"String!\""
+   ],
+   "schemaVersion": [
+    "\"Int\""
+   ],
+   "language": [
+    "\"String\""
+   ]
+  },
+  "selection": {
+   "success": {},
+   "message": {}
+  },
+  "ops": [
+   "RegisterLiveActivitySession"
+  ],
+  "files": [
+   "enatega-multivendor-app/src/utils/liveActivityService.js"
+  ]
+ },
+ "mutation.removeLiveActivitySession": {
+  "apps": [
+   "enatega-multivendor-app"
+  ],
+  "args": {
+   "orderId": [
+    "\"ID!\""
+   ],
+   "activityId": [
+    "\"String!\""
+   ]
+  },
+  "selection": {
+   "success": {},
+   "message": {}
+  },
+  "ops": [
+   "RemoveLiveActivitySession"
+  ],
+  "files": [
+   "enatega-multivendor-app/src/utils/liveActivityService.js"
+  ]
+ },
+ "mutation.resetPassword": {
+  "apps": [
+   "enatega-multivendor-app"
+  ],
+  "args": {
+   "password": [
+    "\"String!\""
+   ],
+   "email": [
+    "\"String!\""
+   ],
+   "otp": [
+    "\"String!\""
+   ]
+  },
+  "selection": {
+   "result": {}
+  },
+  "ops": [
+   "ResetPassword"
+  ],
+  "files": [
+   "enatega-multivendor-app/src/apollo/mutations.js"
+  ]
+ },
+ "mutation.restaurantLogin": {
+  "apps": [
+   "enatega-multivendor-store"
+  ],
+  "args": {
+   "username": [
+    "\"String!\""
+   ],
+   "password": [
+    "\"String!\""
+   ],
+   "notificationToken": [
+    "\"String\""
+   ]
+  },
+  "selection": {
+   "token": {},
+   "restaurantId": {}
+  },
+  "ops": [
+   "RestaurantLogin",
+   "StoreLoginSmokeTest"
+  ],
+  "files": [
+   "enatega-multivendor-store/lib/apollo/mutations/login.mutation.ts",
+   "enatega-multivendor-store/scripts/check-single-vendor-store-auth.js"
+  ]
+ },
+ "mutation.reviewOrder": {
+  "apps": [
+   "enatega-multivendor-app",
+   "enatega-multivendor-rider"
+  ],
+  "args": {
+   "reviewInput": [
+    "{\"order\": \"String!\", \"rating\": \"Int!\", \"description\": \"String\"}"
+   ]
+  },
+  "selection": {
+   "_id": {},
+   "orderId": {},
+   "restaurant": {
+    "_id": {},
+    "name": {},
+    "image": {},
+    "address": {},
+    "location": {
+     "coordinates": {}
+    }
+   },
+   "deliveryAddress": {
+    "location": {
+     "coordinates": {}
+    },
+    "deliveryAddress": {},
+    "id": {}
+   },
+   "items": {
+    "_id": {},
+    "title": {},
+    "food": {},
+    "description": {},
+    "image": {},
+    "quantity": {},
+    "variation": {
+     "_id": {},
+     "title": {},
+     "price": {},
+     "discounted": {}
+    },
+    "addons": {
+     "_id": {},
+     "options": {
+      "_id": {},
+      "title": {},
+      "description": {},
+      "price": {}
+     },
+     "title": {},
+     "description": {},
+     "quantityMinimum": {},
+     "quantityMaximum": {}
+    }
+   },
+   "user": {
+    "_id": {},
+    "name": {},
+    "phone": {}
+   },
+   "rider": {
+    "_id": {},
+    "name": {}
+   },
+   "review": {
+    "_id": {}
+   },
+   "paymentMethod": {},
+   "paidAmount": {},
+   "orderAmount": {},
+   "orderStatus": {},
+   "tipping": {},
+   "taxationAmount": {},
+   "createdAt": {},
+   "completionTime": {},
+   "preparationTime": {},
+   "orderDate": {},
+   "expectedTime": {},
+   "isPickedUp": {},
+   "deliveryCharges": {},
+   "acceptedAt": {},
+   "pickedAt": {},
+   "deliveredAt": {},
+   "cancelledAt": {},
+   "assignedAt": {}
+  },
+  "ops": [
+   "ReviewOrder"
+  ],
+  "files": [
+   "enatega-multivendor-app/src/apollo/mutations.js",
+   "enatega-multivendor-rider/lib/apollo/mutations/order.mutation.ts"
+  ]
+ },
+ "mutation.riderLogin": {
+  "apps": [
+   "enatega-multivendor-rider"
+  ],
+  "args": {
+   "username": [
+    "\"String\""
+   ],
+   "password": [
+    "\"String\""
+   ],
+   "notificationToken": [
+    "\"String\""
+   ],
+   "timeZone": [
+    "\"String!\""
+   ]
+  },
+  "selection": {
+   "userId": {},
+   "token": {}
+  },
+  "ops": [
+   "RiderLogin"
+  ],
+  "files": [
+   "enatega-multivendor-rider/lib/api/graphql/mutation/login/index.ts"
+  ]
+ },
+ "mutation.saveRestaurantToken": {
+  "apps": [
+   "enatega-multivendor-store"
+  ],
+  "args": {
+   "token": [
+    "\"String\""
+   ],
+   "isEnabled": [
+    "\"Boolean\""
+   ]
+  },
+  "selection": {
+   "_id": {},
+   "notificationToken": {},
+   "enableNotification": {}
+  },
+  "ops": [
+   "saveRestaurantToken"
+  ],
+  "files": [
+   "enatega-multivendor-store/lib/apollo/mutations/notification.mutation.ts"
+  ]
+ },
+ "mutation.selectAddress": {
+  "apps": [
+   "enatega-multivendor-app"
+  ],
+  "args": {
+   "id": [
+    "\"String!\""
+   ]
+  },
+  "selection": {
+   "_id": {},
+   "addresses": {
+    "_id": {},
+    "label": {},
+    "deliveryAddress": {},
+    "details": {},
+    "location": {
+     "coordinates": {}
+    },
+    "selected": {}
+   }
+  },
+  "ops": [
+   "SelectAddress"
+  ],
+  "files": [
+   "enatega-multivendor-app/src/apollo/mutations.js"
+  ]
+ },
+ "mutation.sendChatMessage": {
+  "apps": [
+   "enatega-multivendor-app",
+   "enatega-multivendor-rider"
+  ],
+  "args": {
+   "message": [
+    "\"ChatMessageInput!\""
+   ],
+   "orderId": [
+    "\"ID!\""
+   ]
+  },
+  "selection": {
+   "success": {},
+   "message": {},
+   "data": {
+    "id": {},
+    "message": {},
+    "image": {},
+    "user": {
+     "id": {},
+     "name": {}
+    },
+    "createdAt": {}
+   }
+  },
+  "ops": [
+   "SendChatMessage",
+   "SingleVendorSendChatMessage"
+  ],
+  "files": [
+   "enatega-multivendor-app/src/apollo/mutations.js",
+   "enatega-multivendor-rider/lib/apollo/mutations/chat.mutation.ts"
+  ]
+ },
+ "mutation.sendOtpToEmail": {
+  "apps": [
+   "enatega-multivendor-app"
+  ],
+  "args": {
+   "email": [
+    "\"String!\""
+   ]
+  },
+  "selection": {
+   "result": {}
+  },
+  "ops": [
+   "SendOtpToEmail"
+  ],
+  "files": [
+   "enatega-multivendor-app/src/apollo/mutations.js"
+  ]
+ },
+ "mutation.sendOtpToPhoneNumber": {
+  "apps": [
+   "enatega-multivendor-app"
+  ],
+  "args": {
+   "phone": [
+    "\"String!\""
+   ]
+  },
+  "selection": {
+   "result": {}
+  },
+  "ops": [
+   "SendOtpToPhoneNumber"
+  ],
+  "files": [
+   "enatega-multivendor-app/src/apollo/mutations.js"
+  ]
+ },
+ "mutation.toggleAvailablity": {
+  "apps": [
+   "enatega-multivendor-rider"
+  ],
+  "args": {
+   "id": [
+    "\"String!\""
+   ]
+  },
+  "selection": {
+   "_id": {}
+  },
+  "ops": [
+   "ToggleRider"
+  ],
+  "files": [
+   "enatega-multivendor-rider/lib/apollo/mutations/rider.mutation.ts"
+  ]
+ },
+ "mutation.toggleStoreAvailability": {
+  "apps": [
+   "enatega-multivendor-store"
+  ],
+  "args": {
+   "restaurantId": [
+    "\"String!\""
+   ]
+  },
+  "selection": {
+   "_id": {},
+   "isAvailable": {}
+  },
+  "ops": [
+   "ToggleStore"
+  ],
+  "files": [
+   "enatega-multivendor-store/lib/apollo/mutations/store.mutation.ts"
+  ]
+ },
+ "mutation.updateNotificationStatus": {
+  "apps": [
+   "enatega-multivendor-app"
+  ],
+  "args": {
+   "offerNotification": [
+    "\"Boolean!\""
+   ],
+   "orderNotification": [
+    "\"Boolean!\""
+   ]
+  },
+  "selection": {
+   "_id": {},
+   "notificationToken": {},
+   "isOrderNotification": {},
+   "isOfferNotification": {}
+  },
+  "ops": [
+   "UpdateNotificationStatus"
+  ],
+  "files": [
+   "enatega-multivendor-app/src/apollo/mutations.js"
+  ]
+ },
+ "mutation.updateOrderStatusRider": {
+  "apps": [
+   "enatega-multivendor-rider"
+  ],
+  "args": {
+   "id": [
+    "\"String!\""
+   ],
+   "status": [
+    "\"String!\""
+   ]
+  },
+  "selection": {
+   "_id": {},
+   "orderStatus": {}
+  },
+  "ops": [
+   "UpdateOrderStatusRider"
+  ],
+  "files": [
+   "enatega-multivendor-rider/lib/apollo/mutations/order.mutation.ts"
+  ]
+ },
+ "mutation.updateRestaurantBussinessDetails": {
+  "apps": [
+   "enatega-multivendor-store"
+  ],
+  "args": {
+   "id": [
+    "\"String!\""
+   ],
+   "bussinessDetails": [
+    "\"BussinessDetailsInput\""
+   ]
+  },
+  "selection": {
+   "success": {},
+   "message": {},
+   "data": {
+    "_id": {}
+   }
+  },
+  "ops": [
+   "UpdateRestaurantBussinessDetails"
+  ],
+  "files": [
+   "enatega-multivendor-store/lib/apollo/mutations/store.mutation.ts"
+  ]
+ },
+ "mutation.updateRiderBussinessDetails": {
+  "apps": [
+   "enatega-multivendor-rider"
+  ],
+  "args": {
+   "bussinessDetails": [
+    "\"BussinessDetailsInput\""
+   ],
+   "id": [
+    "\"String!\""
+   ]
+  },
+  "selection": {
+   "_id": {}
+  },
+  "ops": [
+   "UpdateRiderBussinessDetails"
+  ],
+  "files": [
+   "enatega-multivendor-rider/lib/apollo/mutations/rider.mutation.ts"
+  ]
+ },
+ "mutation.updateRiderLicenseDetails": {
+  "apps": [
+   "enatega-multivendor-rider"
+  ],
+  "args": {
+   "id": [
+    "\"String!\""
+   ],
+   "licenseDetails": [
+    "\"LicenseDetailsInput\""
+   ]
+  },
+  "selection": {
+   "_id": {}
+  },
+  "ops": [
+   "UpdateRiderLicenseDetails"
+  ],
+  "files": [
+   "enatega-multivendor-rider/lib/apollo/mutations/rider.mutation.ts"
+  ]
+ },
+ "mutation.updateRiderLocation": {
+  "apps": [
+   "enatega-multivendor-rider"
+  ],
+  "args": {
+   "latitude": [
+    "\"String!\""
+   ],
+   "longitude": [
+    "\"String!\""
+   ],
+   "accuracy": [
+    "\"Float\""
+   ],
+   "heading": [
+    "\"Float\""
+   ],
+   "speed": [
+    "\"Float\""
+   ],
+   "deviceTimestamp": [
+    "\"String\""
+   ]
+  },
+  "selection": {
+   "_id": {}
+  },
+  "ops": [
+   "BackgroundRiderLocation",
+   "UpdateRiderLocation"
+  ],
+  "files": [
+   "enatega-multivendor-rider/lib/apollo/mutations/rider.mutation.ts",
+   "enatega-multivendor-rider/lib/services/background-location.ts"
+  ]
+ },
+ "mutation.updateRiderVehicleDetails": {
+  "apps": [
+   "enatega-multivendor-rider"
+  ],
+  "args": {
+   "id": [
+    "\"String!\""
+   ],
+   "vehicleDetails": [
+    "\"VehicleDetailsInput\""
+   ]
+  },
+  "selection": {
+   "_id": {}
+  },
+  "ops": [
+   "UpdateRiderVehicleDetails"
+  ],
+  "files": [
+   "enatega-multivendor-rider/lib/apollo/mutations/rider.mutation.ts"
+  ]
+ },
+ "mutation.updateTimings": {
+  "apps": [
+   "enatega-multivendor-store"
+  ],
+  "args": {
+   "id": [
+    "\"String!\""
+   ],
+   "openingTimes": [
+    "\"[TimingsInput]\""
+   ]
+  },
+  "selection": {
+   "_id": {}
+  },
+  "ops": [
+   "UpdateTimings"
+  ],
+  "files": [
+   "enatega-multivendor-store/lib/apollo/mutations/work-schedule.ts"
+  ]
+ },
+ "mutation.updateUser": {
+  "apps": [
+   "enatega-multivendor-app"
+  ],
+  "args": {
+   "updateUserInput": [
+    "{\"name\": \"String!\", \"phone\": \"String\", \"phoneIsVerified\": \"Boolean\", \"emailIsVerified\": \"Boolean\"}"
+   ]
+  },
+  "selection": {
+   "_id": {},
+   "name": {},
+   "phone": {},
+   "phoneIsVerified": {},
+   "emailIsVerified": {}
+  },
+  "ops": [
+   "UpdateUser"
+  ],
+  "files": [
+   "enatega-multivendor-app/src/apollo/mutations.js"
+  ]
+ },
+ "mutation.updateWorkSchedule": {
+  "apps": [
+   "enatega-multivendor-rider"
+  ],
+  "args": {
+   "riderId": [
+    "\"String!\""
+   ],
+   "workSchedule": [
+    "\"[DayScheduleInput!]!\""
+   ],
+   "timeZone": [
+    "\"String!\""
+   ]
+  },
+  "selection": {
+   "_id": {},
+   "timeZone": {},
+   "workSchedule": {
+    "day": {},
+    "enabled": {},
+    "slots": {
+     "startTime": {},
+     "endTime": {}
+    }
+   }
+  },
+  "ops": [
+   "UpdateWorkSchedule"
+  ],
+  "files": [
+   "enatega-multivendor-rider/lib/apollo/mutations/rider.mutation.ts"
+  ]
+ },
+ "mutation.uploadImageToS3": {
+  "apps": [
+   "enatega-multivendor-app",
+   "enatega-multivendor-rider"
+  ],
+  "args": {
+   "image": [
+    "\"String!\""
+   ]
+  },
+  "selection": {
+   "imageUrl": {}
+  },
+  "ops": [
+   "UploadImageToS3"
+  ],
+  "files": [
+   "enatega-multivendor-app/src/apollo/mutations.js",
+   "enatega-multivendor-rider/lib/apollo/mutations/rider.mutation.ts"
+  ]
+ },
+ "mutation.verifyOtp": {
+  "apps": [
+   "enatega-multivendor-app"
+  ],
+  "args": {
+   "otp": [
+    "\"String!\""
+   ],
+   "email": [
+    "\"String\""
+   ],
+   "phone": [
+    "\"String\""
+   ]
+  },
+  "selection": {
+   "result": {}
+  },
+  "ops": [
+   "VerifyOtp"
+  ],
+  "files": [
+   "enatega-multivendor-app/src/apollo/mutations.js"
+  ]
+ },
+ "query.appleAuthNonce": {
+  "apps": [
+   "enatega-multivendor-app"
+  ],
+  "args": {},
+  "selection": {},
+  "ops": [
+   "AppleAuthNonce"
+  ],
+  "files": [
+   "enatega-multivendor-app/src/screens/CreateAccount/CreateAccount.js"
+  ]
+ },
+ "query.banners": {
+  "apps": [
+   "enatega-multivendor-app"
+  ],
+  "args": {},
+  "selection": {
+   "_id": {},
+   "title": {},
+   "description": {},
+   "action": {},
+   "screen": {},
+   "file": {},
+   "parameters": {}
+  },
+  "ops": [
+   "Banners"
+  ],
+  "files": [
+   "enatega-multivendor-app/src/apollo/queries.js"
+  ]
+ },
+ "query.chat": {
+  "apps": [
+   "enatega-multivendor-app",
+   "enatega-multivendor-rider"
+  ],
+  "args": {
+   "order": [
+    "\"ID!\""
+   ]
+  },
+  "selection": {
+   "id": {},
+   "message": {},
+   "image": {},
+   "user": {
+    "id": {},
+    "name": {}
+   },
+   "createdAt": {}
+  },
+  "ops": [
+   "Chat",
+   "SingleVendorChat"
+  ],
+  "files": [
+   "enatega-multivendor-app/src/apollo/queries.js",
+   "enatega-multivendor-rider/lib/apollo/queries/chat.query.ts"
+  ]
+ },
+ "query.configuration": {
+  "apps": [
+   "enatega-multivendor-app",
+   "enatega-multivendor-rider",
+   "enatega-multivendor-store"
+  ],
+  "args": {},
+  "selection": {
+   "_id": {},
+   "currency": {},
+   "currencySymbol": {},
+   "deliveryRate": {},
+   "twilioEnabled": {},
+   "appAmplitudeApiKey": {},
+   "customerAppSentryUrl": {},
+   "termsAndConditions": {},
+   "privacyPolicy": {},
+   "skipMobileVerification": {},
+   "skipEmailVerification": {},
+   "costType": {},
+   "publishableKey": {},
+   "enableCustomerDemoMode": {},
+   "customerDemoZoneId": {},
+   "riderAppSentryUrl": {},
+   "restaurantAppSentryUrl": {}
+  },
+  "ops": [
+   "Configuration",
+   "StoreConfigurationSmokeTest"
+  ],
+  "files": [
+   "enatega-multivendor-app/src/apollo/queries.js",
+   "enatega-multivendor-rider/lib/api/graphql/query/configuration/index.ts",
+   "enatega-multivendor-rider/lib/apollo/queries/resturant/configuration.query.ts",
+   "enatega-multivendor-store/lib/apollo/queries/configuration.query.ts",
+   "enatega-multivendor-store/scripts/check-single-vendor-store-auth.js"
+  ]
+ },
+ "query.cuisines": {
+  "apps": [
+   "enatega-multivendor-app"
+  ],
+  "args": {},
+  "selection": {
+   "_id": {},
+   "name": {},
+   "description": {},
+   "image": {},
+   "shopType": {}
+  },
+  "ops": [
+   "Cuisines"
+  ],
+  "files": [
+   "enatega-multivendor-app/src/apollo/queries.js"
+  ]
+ },
+ "query.earnings": {
+  "apps": [
+   "enatega-multivendor-store"
+  ],
+  "args": {
+   "userType": [
+    "\"UserTypeEnum\""
+   ],
+   "userId": [
+    "\"String\""
+   ],
+   "orderType": [
+    "\"OrderTypeEnum\""
+   ],
+   "paymentMethod": [
+    "\"PaymentMethodEnum\""
+   ],
+   "pagination": [
+    "\"PaginationInput\""
+   ],
+   "dateFilter": [
+    "\"DateFilter\""
+   ]
+  },
+  "selection": {
+   "data": {
+    "grandTotalEarnings": {
+     "storeTotal": {}
+    },
+    "earnings": {
+     "storeEarnings": {
+      "totalEarnings": {}
+     }
+    }
+   },
+   "message": {}
+  },
+  "ops": [
+   "Earnings",
+   "StoreEarnings",
+   "StoreWalletSmokeTest"
+  ],
+  "files": [
+   "enatega-multivendor-store/lib/apollo/queries/earnings.query.ts",
+   "enatega-multivendor-store/lib/apollo/queries/store.query.ts",
+   "enatega-multivendor-store/scripts/check-single-vendor-store-auth.js"
+  ]
+ },
+ "query.fetchAllShopTypes": {
+  "apps": [
+   "enatega-multivendor-app"
+  ],
+  "args": {},
+  "selection": {
+   "data": {
+    "_id": {},
+    "image": {},
+    "name": {},
+    "slug": {}
+   }
+  },
+  "ops": [
+   "FetchAllShopTypes"
+  ],
+  "files": [
+   "enatega-multivendor-app/src/apollo/queries.js"
+  ]
+ },
+ "query.fetchCategoryDetailsByStoreIdForMobile": {
+  "apps": [
+   "enatega-multivendor-app"
+  ],
+  "args": {
+   "storeId": [
+    "\"String!\""
+   ]
+  },
+  "selection": {
+   "id": {},
+   "category_name": {},
+   "url": {},
+   "food_id": {}
+  },
+  "ops": [
+   "fetchCategoryDetailsByStoreIdForMobile"
+  ],
+  "files": [
+   "enatega-multivendor-app/src/apollo/queries.js"
+  ]
+ },
+ "query.getCountryByIso": {
+  "apps": [
+   "enatega-multivendor-app"
+  ],
+  "args": {
+   "iso": [
+    "\"String!\""
+   ]
+  },
+  "selection": {
+   "cities": {
+    "id": {},
+    "name": {},
+    "latitude": {},
+    "longitude": {}
+   }
+  },
+  "ops": [
+   "GetCountryByIso"
+  ],
+  "files": [
+   "enatega-multivendor-app/src/apollo/queries.js"
+  ]
+ },
+ "query.getSingleSupportTicket": {
+  "apps": [
+   "enatega-multivendor-app"
+  ],
+  "args": {
+   "ticketId": [
+    "\"ID!\""
+   ]
+  },
+  "selection": {
+   "_id": {},
+   "title": {},
+   "description": {},
+   "status": {},
+   "category": {},
+   "orderId": {},
+   "otherDetails": {},
+   "createdAt": {},
+   "updatedAt": {},
+   "user": {
+    "_id": {},
+    "name": {},
+    "email": {},
+    "phone": {}
+   }
+  },
+  "ops": [
+   "GetSingleSupportTicket"
+  ],
+  "files": [
+   "enatega-multivendor-app/src/apollo/queries.js"
+  ]
+ },
+ "query.getSingleUserSupportTickets": {
+  "apps": [
+   "enatega-multivendor-app"
+  ],
+  "args": {
+   "input": [
+    "\"SingleUserSupportTicketsInput!\""
+   ]
+  },
+  "selection": {
+   "tickets": {
+    "_id": {},
+    "title": {},
+    "description": {},
+    "status": {},
+    "category": {},
+    "orderId": {},
+    "otherDetails": {},
+    "createdAt": {},
+    "updatedAt": {},
+    "user": {
+     "_id": {},
+     "name": {},
+     "email": {}
+    }
+   },
+   "docsCount": {},
+   "totalPages": {},
+   "currentPage": {}
+  },
+  "ops": [
+   "GetSingleUserSupportTickets"
+  ],
+  "files": [
+   "enatega-multivendor-app/src/apollo/queries.js"
+  ]
+ },
+ "query.getTicketMessages": {
+  "apps": [
+   "enatega-multivendor-app"
+  ],
+  "args": {
+   "input": [
+    "\"TicketMessagesInput!\""
+   ]
+  },
+  "selection": {
+   "messages": {
+    "_id": {},
+    "content": {},
+    "senderType": {},
+    "isRead": {},
+    "createdAt": {},
+    "updatedAt": {}
+   },
+   "ticket": {
+    "_id": {},
+    "title": {},
+    "status": {},
+    "user": {
+     "_id": {},
+     "name": {}
+    }
+   },
+   "page": {},
+   "totalPages": {},
+   "docsCount": {}
+  },
+  "ops": [
+   "GetTicketMessages"
+  ],
+  "files": [
+   "enatega-multivendor-app/src/apollo/queries.js"
+  ]
+ },
+ "query.getUsersActiveOrders": {
+  "apps": [
+   "enatega-multivendor-app"
+  ],
+  "args": {
+   "page": [
+    "\"Int!\""
+   ],
+   "limit": [
+    "\"Int!\""
+   ],
+   "offset": [
+    "\"Int!\""
+   ]
+  },
+  "selection": {},
+  "ops": [
+   "GetUsersActiveOrders"
+  ],
+  "files": [
+   "enatega-multivendor-app/src/apollo/queries.js"
+  ]
+ },
+ "query.getUsersPastOrders": {
+  "apps": [
+   "enatega-multivendor-app"
+  ],
+  "args": {
+   "page": [
+    "\"Int!\""
+   ],
+   "limit": [
+    "\"Int!\""
+   ],
+   "offset": [
+    "\"Int!\""
+   ]
+  },
+  "selection": {},
+  "ops": [
+   "GetUsersPastOrders"
+  ],
+  "files": [
+   "enatega-multivendor-app/src/apollo/queries.js"
+  ]
+ },
+ "query.getVersions": {
+  "apps": [
+   "enatega-multivendor-app"
+  ],
+  "args": {},
+  "selection": {
+   "customerAppVersion": {
+    "android": {},
+    "ios": {}
+   },
+   "riderAppVersion": {},
+   "restaurantAppVersion": {}
+  },
+  "ops": [
+   "",
+   "GetVersions"
+  ],
+  "files": [
+   "enatega-multivendor-app/src/apollo/queries.js"
+  ]
+ },
+ "query.mostOrderedRestaurants": {
+  "apps": [
+   "enatega-multivendor-app"
+  ],
+  "args": {
+   "latitude": [
+    "\"Float!\""
+   ],
+   "longitude": [
+    "\"Float!\""
+   ]
+  },
+  "selection": {
+   "_id": {},
+   "name": {},
+   "image": {},
+   "deliveryTime": {},
+   "tax": {},
+   "shopType": {},
+   "reviewData": {
+    "total": {},
+    "ratings": {},
+    "reviews": {
+     "_id": {},
+     "rating": {}
+    }
+   },
+   "categories": {
+    "_id": {},
+    "title": {}
+   }
+  },
+  "ops": [
+   "GetMostOrderedRestaurants"
+  ],
+  "files": [
+   "enatega-multivendor-app/src/apollo/queries.js"
+  ]
+ },
+ "query.mostOrderedRestaurantsPreview": {
+  "apps": [
+   "enatega-multivendor-app"
+  ],
+  "args": {
+   "latitude": [
+    "\"Float!\""
+   ],
+   "longitude": [
+    "\"Float!\""
+   ],
+   "shopType": [
+    "\"String\""
+   ],
+   "page": [
+    "\"Int\""
+   ],
+   "limit": [
+    "\"Int\""
+   ]
+  },
+  "selection": {
+   "_id": {},
+   "name": {},
+   "image": {},
+   "logo": {},
+   "deliveryTime": {},
+   "minimumOrder": {},
+   "tax": {},
+   "isAvailable": {},
+   "shopType": {},
+   "tags": {},
+   "reviewCount": {},
+   "reviewAverage": {},
+   "location": {
+    "coordinates": {}
+   },
+   "openingTimes": {
+    "day": {},
+    "times": {
+     "startTime": {},
+     "endTime": {}
+    }
+   }
+  },
+  "ops": [
+   "GetMostOrderedRestaurants"
+  ],
+  "files": [
+   "enatega-multivendor-app/src/apollo/queries.js"
+  ]
+ },
+ "query.nearByRestaurants": {
+  "apps": [
+   "enatega-multivendor-app"
+  ],
+  "args": {
+   "latitude": [
+    "\"Float\""
+   ],
+   "longitude": [
+    "\"Float\""
+   ],
+   "shopType": [
+    "\"String\""
+   ]
+  },
+  "selection": {
+   "offers": {
+    "_id": {},
+    "name": {},
+    "tag": {},
+    "restaurants": {}
+   },
+   "sections": {
+    "_id": {},
+    "name": {},
+    "restaurants": {}
+   },
+   "restaurants": {
+    "_id": {},
+    "orderId": {},
+    "orderPrefix": {},
+    "name": {},
+    "image": {},
+    "address": {},
+    "location": {
+     "coordinates": {}
+    },
+    "deliveryTime": {},
+    "minimumOrder": {},
+    "tax": {},
+    "shopType": {},
+    "distanceWithCurrentLocation": {},
+    "freeDelivery": {},
+    "acceptVouchers": {},
+    "cuisines": {},
+    "reviewData": {
+     "total": {},
+     "ratings": {},
+     "reviews": {
+      "_id": {},
+      "order": {
+       "_id": {},
+       "user": {
+        "_id": {},
+        "name": {},
+        "email": {}
+       }
+      },
+      "rating": {},
+      "description": {},
+      "createdAt": {}
+     }
+    },
+    "categories": {
+     "_id": {},
+     "title": {},
+     "foods": {
+      "_id": {},
+      "title": {},
+      "image": {},
+      "description": {},
+      "subCategory": {},
+      "variations": {
+       "_id": {},
+       "title": {},
+       "price": {},
+       "discounted": {},
+       "addons": {}
+      }
+     }
+    },
+    "options": {
+     "_id": {},
+     "title": {},
+     "description": {},
+     "price": {}
+    },
+    "addons": {
+     "_id": {},
+     "options": {},
+     "title": {},
+     "description": {},
+     "quantityMinimum": {},
+     "quantityMaximum": {}
+    },
+    "rating": {},
+    "isAvailable": {},
+    "openingTimes": {
+     "day": {},
+     "times": {
+      "startTime": {},
+      "endTime": {}
+     }
+    }
+   }
+  },
+  "ops": [
+   "Restaurants"
+  ],
+  "files": [
+   "enatega-multivendor-app/src/apollo/queries.js"
+  ]
+ },
+ "query.nearByRestaurantsCuisines": {
+  "apps": [
+   "enatega-multivendor-app"
+  ],
+  "args": {
+   "latitude": [
+    "\"Float!\""
+   ],
+   "longitude": [
+    "\"Float!\""
+   ],
+   "shopType": [
+    "\"String!\""
+   ]
+  },
+  "selection": {
+   "_id": {},
+   "name": {},
+   "description": {},
+   "image": {},
+   "shopType": {}
+  },
+  "ops": [
+   "NearByRestaurantsCuisines"
+  ],
+  "files": [
+   "enatega-multivendor-app/src/apollo/queries.js"
+  ]
+ },
+ "query.nearByRestaurantsPreview": {
+  "apps": [
+   "enatega-multivendor-app"
+  ],
+  "args": {
+   "latitude": [
+    "\"Float\""
+   ],
+   "longitude": [
+    "\"Float\""
+   ],
+   "shopType": [
+    "\"String\""
+   ],
+   "page": [
+    "\"Int\""
+   ],
+   "limit": [
+    "\"Int\""
+   ]
+  },
+  "selection": {
+   "offers": {
+    "_id": {},
+    "name": {},
+    "tag": {},
+    "restaurants": {}
+   },
+   "sections": {
+    "_id": {},
+    "name": {},
+    "restaurants": {}
+   },
+   "restaurants": {
+    "_id": {},
+    "name": {},
+    "image": {},
+    "logo": {},
+    "deliveryTime": {},
+    "minimumOrder": {},
+    "isAvailable": {},
+    "tax": {},
+    "shopType": {},
+    "cuisines": {},
+    "tags": {},
+    "reviewCount": {},
+    "reviewAverage": {},
+    "distanceWithCurrentLocation": {},
+    "freeDelivery": {},
+    "acceptVouchers": {},
+    "location": {
+     "coordinates": {}
+    },
+    "openingTimes": {
+     "day": {},
+     "times": {
+      "startTime": {},
+      "endTime": {}
+     }
+    }
+   }
+  },
+  "ops": [
+   "Restaurants"
+  ],
+  "files": [
+   "enatega-multivendor-app/src/apollo/queries.js"
+  ]
+ },
+ "query.order": {
+  "apps": [
+   "enatega-multivendor-app"
+  ],
+  "args": {
+   "id": [
+    "\"String!\""
+   ]
+  },
+  "selection": {
+   "_id": {},
+   "orderId": {},
+   "deliveryAddress": {
+    "location": {
+     "coordinates": {}
+    },
+    "deliveryAddress": {},
+    "details": {},
+    "label": {},
+    "id": {}
+   },
+   "restaurant": {
+    "_id": {},
+    "name": {},
+    "image": {},
+    "address": {},
+    "location": {
+     "coordinates": {}
+    }
+   },
+   "items": {
+    "title": {},
+    "food": {},
+    "description": {},
+    "image": {},
+    "quantity": {},
+    "variation": {
+     "title": {},
+     "price": {},
+     "discounted": {}
+    },
+    "addons": {
+     "title": {},
+     "options": {
+      "title": {},
+      "description": {},
+      "price": {}
+     }
+    }
+   },
+   "user": {
+    "_id": {},
+    "name": {},
+    "email": {}
+   },
+   "paymentMethod": {},
+   "orderAmount": {},
+   "orderDate": {},
+   "expectedTime": {},
+   "isPickedUp": {},
+   "deliveryCharges": {},
+   "acceptedAt": {},
+   "pickedAt": {},
+   "deliveredAt": {},
+   "cancelledAt": {},
+   "assignedAt": {}
+  },
+  "ops": [
+   "Order"
+  ],
+  "files": [
+   "enatega-multivendor-app/src/apollo/queries.js"
+  ]
+ },
+ "query.orderTracking": {
+  "apps": [
+   "enatega-multivendor-app"
+  ],
+  "args": {
+   "id": [
+    "\"ID!\""
+   ]
+  },
+  "selection": {
+   "orderId": {},
+   "status": {},
+   "riderLocation": {
+    "latitude": {},
+    "longitude": {},
+    "accuracy": {},
+    "heading": {},
+    "speed": {},
+    "recordedAt": {}
+   }
+  },
+  "ops": [
+   "OrderTracking"
+  ],
+  "files": [
+   "enatega-multivendor-app/src/apollo/queries.js"
+  ]
+ },
+ "query.orders": {
+  "apps": [
+   "enatega-multivendor-app"
+  ],
+  "args": {
+   "offset": [
+    "\"Int\""
+   ]
+  },
+  "selection": {
+   "_id": {},
+   "orderId": {},
+   "id": {},
+   "restaurant": {
+    "_id": {},
+    "name": {},
+    "image": {},
+    "address": {},
+    "location": {
+     "coordinates": {}
+    }
+   },
+   "deliveryAddress": {
+    "location": {
+     "coordinates": {}
+    },
+    "deliveryAddress": {},
+    "id": {}
+   },
+   "items": {
+    "_id": {},
+    "id": {},
+    "title": {},
+    "food": {},
+    "description": {},
+    "quantity": {},
+    "image": {},
+    "variation": {
+     "_id": {},
+     "id": {},
+     "title": {},
+     "price": {},
+     "discounted": {}
+    },
+    "addons": {
+     "_id": {},
+     "id": {},
+     "options": {
+      "_id": {},
+      "id": {},
+      "title": {},
+      "description": {},
+      "price": {}
+     },
+     "title": {},
+     "description": {},
+     "quantityMinimum": {},
+     "quantityMaximum": {}
+    }
+   },
+   "user": {
+    "_id": {},
+    "name": {},
+    "phone": {}
+   },
+   "rider": {
+    "_id": {},
+    "name": {},
+    "phone": {}
+   },
+   "review": {
+    "_id": {},
+    "rating": {}
+   },
+   "paymentMethod": {},
+   "paidAmount": {},
+   "orderAmount": {},
+   "orderStatus": {},
+   "paymentStatus": {},
+   "tipping": {},
+   "taxationAmount": {},
+   "createdAt": {},
+   "completionTime": {},
+   "preparationTime": {},
+   "orderDate": {},
+   "expectedTime": {},
+   "isPickedUp": {},
+   "deliveryCharges": {},
+   "acceptedAt": {},
+   "pickedAt": {},
+   "deliveredAt": {},
+   "cancelledAt": {},
+   "assignedAt": {},
+   "instructions": {},
+   "discountAmount": {}
+  },
+  "ops": [
+   "Orders"
+  ],
+  "files": [
+   "enatega-multivendor-app/src/apollo/queries.js"
+  ]
+ },
+ "query.popularFoodItems": {
+  "apps": [
+   "enatega-multivendor-app"
+  ],
+  "args": {
+   "restaurantId": [
+    "\"String!\""
+   ]
+  },
+  "selection": {
+   "_id": {},
+   "title": {},
+   "description": {},
+   "image": {},
+   "subCategory": {},
+   "isActive": {},
+   "createdAt": {},
+   "isOutOfStock": {},
+   "variations": {
+    "_id": {},
+    "title": {},
+    "price": {},
+    "discounted": {},
+    "addons": {},
+    "isOutOfStock": {}
+   }
+  },
+  "ops": [
+   "popularFoodItems"
+  ],
+  "files": [
+   "enatega-multivendor-app/src/apollo/queries.js"
+  ]
+ },
+ "query.popularItems": {
+  "apps": [
+   "enatega-multivendor-app"
+  ],
+  "args": {
+   "restaurantId": [
+    "\"String!\""
+   ]
+  },
+  "selection": {
+   "id": {},
+   "count": {}
+  },
+  "ops": [
+   "PopularItems"
+  ],
+  "files": [
+   "enatega-multivendor-app/src/apollo/queries.js"
+  ]
+ },
+ "query.profile": {
+  "apps": [
+   "enatega-multivendor-app"
+  ],
+  "args": {},
+  "selection": {
+   "_id": {},
+   "name": {},
+   "phone": {},
+   "phoneIsVerified": {},
+   "email": {},
+   "emailIsVerified": {},
+   "notificationToken": {},
+   "isActive": {},
+   "isOrderNotification": {},
+   "isOfferNotification": {},
+   "addresses": {
+    "_id": {},
+    "label": {},
+    "deliveryAddress": {},
+    "details": {},
+    "location": {
+     "coordinates": {}
+    },
+    "selected": {}
+   },
+   "favourite": {},
+   "userType": {},
+   "stripe_plan_id": {}
+  },
+  "ops": [
+   "",
+   "SingleVendorProfile"
+  ],
+  "files": [
+   "enatega-multivendor-app/src/apollo/queries.js",
+   "enatega-multivendor-app/src/context/User.js"
+  ]
+ },
+ "query.publicConfiguration": {
+  "apps": [
+   "enatega-multivendor-app"
+  ],
+  "args": {},
+  "selection": {
+   "_id": {},
+   "currency": {},
+   "currencySymbol": {},
+   "deliveryRate": {},
+   "twilioEnabled": {},
+   "appAmplitudeApiKey": {},
+   "customerAppSentryUrl": {},
+   "termsAndConditions": {},
+   "privacyPolicy": {},
+   "skipMobileVerification": {},
+   "skipEmailVerification": {},
+   "costType": {},
+   "publishableKey": {}
+  },
+  "ops": [
+   "SingleVendorConfiguration"
+  ],
+  "files": [
+   "enatega-multivendor-app/src/context/Configuration.js"
+  ]
+ },
+ "query.recentOrderRestaurants": {
+  "apps": [
+   "enatega-multivendor-app"
+  ],
+  "args": {
+   "latitude": [
+    "\"Float!\""
+   ],
+   "longitude": [
+    "\"Float!\""
+   ]
+  },
+  "selection": {
+   "_id": {},
+   "name": {},
+   "image": {},
+   "deliveryTime": {},
+   "tax": {},
+   "shopType": {},
+   "reviewData": {
+    "total": {},
+    "ratings": {},
+    "reviews": {
+     "_id": {},
+     "rating": {}
+    }
+   },
+   "categories": {
+    "_id": {},
+    "title": {}
+   }
+  },
+  "ops": [
+   "GetRecentOrderRestaurants"
+  ],
+  "files": [
+   "enatega-multivendor-app/src/apollo/queries.js"
+  ]
+ },
+ "query.recentOrderRestaurantsPreview": {
+  "apps": [
+   "enatega-multivendor-app"
+  ],
+  "args": {
+   "latitude": [
+    "\"Float!\""
+   ],
+   "longitude": [
+    "\"Float!\""
+   ]
+  },
+  "selection": {
+   "_id": {},
+   "name": {},
+   "image": {},
+   "logo": {},
+   "deliveryTime": {},
+   "minimumOrder": {},
+   "tax": {},
+   "isAvailable": {},
+   "shopType": {},
+   "tags": {},
+   "reviewCount": {},
+   "reviewAverage": {},
+   "location": {
+    "coordinates": {}
+   },
+   "openingTimes": {
+    "day": {},
+    "times": {
+     "startTime": {},
+     "endTime": {}
+    }
+   }
+  },
+  "ops": [
+   "GetRecentOrderRestaurants"
+  ],
+  "files": [
+   "enatega-multivendor-app/src/apollo/queries.js"
+  ]
+ },
+ "query.relatedItems": {
+  "apps": [
+   "enatega-multivendor-app"
+  ],
+  "args": {
+   "itemId": [
+    "\"String!\""
+   ],
+   "restaurantId": [
+    "\"String!\""
+   ]
+  },
+  "selection": {},
+  "ops": [
+   "RelatedItems"
+  ],
+  "files": [
+   "enatega-multivendor-app/src/apollo/queries.js"
+  ]
+ },
+ "query.restaurant": {
+  "apps": [
+   "enatega-multivendor-app",
+   "enatega-multivendor-store"
+  ],
+  "args": {
+   "id": [
+    "\"String!\"",
+    "\"String\""
+   ]
+  },
+  "selection": {
+   "_id": {},
+   "orderId": {},
+   "orderPrefix": {},
+   "name": {},
+   "image": {},
+   "logo": {},
+   "address": {},
+   "location": {
+    "coordinates": {}
+   },
+   "deliveryTime": {},
+   "minimumOrder": {},
+   "tax": {},
+   "reviewCount": {},
+   "reviewData": {
+    "total": {},
+    "ratings": {}
+   },
+   "categories": {
+    "_id": {},
+    "title": {},
+    "foods": {
+     "_id": {},
+     "title": {},
+     "image": {},
+     "subCategory": {},
+     "description": {},
+     "isOutOfStock": {},
+     "variations": {
+      "_id": {},
+      "title": {},
+      "price": {},
+      "discounted": {},
+      "addons": {}
+     }
+    }
+   },
+   "options": {
+    "_id": {},
+    "title": {},
+    "description": {},
+    "price": {}
+   },
+   "addons": {
+    "_id": {},
+    "options": {},
+    "title": {},
+    "description": {},
+    "quantityMinimum": {},
+    "quantityMaximum": {}
+   },
+   "zone": {
+    "_id": {},
+    "title": {},
+    "tax": {}
+   },
+   "rating": {},
+   "isAvailable": {},
+   "openingTimes": {
+    "day": {},
+    "times": {
+     "startTime": {},
+     "endTime": {}
+    }
+   },
+   "phone": {},
+   "restaurantUrl": {},
+   "cuisines": {},
+   "stripeDetailsSubmitted": {},
+   "shopType": {},
+   "enableNotification": {},
+   "bussinessDetails": {
+    "bankName": {},
+    "accountNumber": {},
+    "accountName": {},
+    "accountCode": {}
+   },
+   "totalWalletAmount": {},
+   "withdrawnWalletAmount": {},
+   "currentWalletAmount": {},
+   "unique_restaurant_id": {},
+   "username": {},
+   "isActive": {},
+   "slug": {},
+   "commissionRate": {},
+   "notificationToken": {},
+   "hasBusinessDetails": {}
+  },
+  "ops": [
+   "Restaurant",
+   "SingleVendorStoreProfile",
+   "StoreProfileSmokeTest"
+  ],
+  "files": [
+   "enatega-multivendor-app/src/apollo/queries.js",
+   "enatega-multivendor-store/lib/apollo/queries/store.query.ts",
+   "enatega-multivendor-store/scripts/check-single-vendor-store-auth.js"
+  ]
+ },
+ "query.restaurantOrders": {
+  "apps": [
+   "enatega-multivendor-store"
+  ],
+  "args": {
+   "offset": [
+    "\"Int\""
+   ],
+   "limit": [
+    "\"Int\""
+   ]
+  },
+  "selection": {
+   "_id": {},
+   "orderId": {},
+   "orderStatus": {},
+   "status": {},
+   "id": {},
+   "restaurant": {
+    "_id": {},
+    "name": {},
+    "image": {},
+    "address": {},
+    "location": {
+     "coordinates": {}
+    }
+   },
+   "deliveryAddress": {
+    "location": {
+     "coordinates": {}
+    },
+    "deliveryAddress": {},
+    "details": {},
+    "label": {}
+   },
+   "items": {
+    "_id": {},
+    "id": {},
+    "title": {},
+    "description": {},
+    "image": {},
+    "quantity": {},
+    "specialInstructions": {},
+    "variation": {
+     "_id": {},
+     "id": {},
+     "title": {},
+     "price": {},
+     "discounted": {}
+    },
+    "addons": {
+     "_id": {},
+     "id": {},
+     "options": {
+      "_id": {},
+      "id": {},
+      "title": {},
+      "description": {},
+      "price": {}
+     },
+     "description": {},
+     "title": {},
+     "quantityMinimum": {},
+     "quantityMaximum": {}
+    },
+    "isActive": {},
+    "createdAt": {},
+    "updatedAt": {}
+   },
+   "user": {
+    "_id": {},
+    "name": {},
+    "phone": {},
+    "email": {}
+   },
+   "paymentMethod": {},
+   "paidAmount": {},
+   "orderAmount": {},
+   "tipping": {},
+   "taxationAmount": {},
+   "paymentStatus": {},
+   "reason": {},
+   "isActive": {},
+   "createdAt": {},
+   "orderDate": {},
+   "pickedAt": {},
+   "deliveryCharges": {},
+   "isPickedUp": {},
+   "preparationTime": {},
+   "eta": {
+    "phase": {},
+    "source": {},
+    "readyAt": {},
+    "estimatedArrivalAt": {},
+    "windowStartAt": {},
+    "windowEndAt": {},
+    "calculatedAt": {},
+    "lastLocationAt": {},
+    "baseArrivalAt": {},
+    "durationSeconds": {},
+    "distanceMeters": {},
+    "encodedPolyline": {},
+    "version": {}
+   },
+   "acceptedAt": {},
+   "isRinged": {},
+   "instructions": {},
+   "rider": {
+    "_id": {},
+    "name": {},
+    "username": {},
+    "available": {}
+   },
+   "discountAmount": {}
+  },
+  "ops": [
+   "Orders",
+   "SingleVendorStoreOrders",
+   "StoreOrdersSmokeTest"
+  ],
+  "files": [
+   "enatega-multivendor-store/lib/apollo/queries/orders.ts",
+   "enatega-multivendor-store/scripts/check-single-vendor-store-auth.js"
+  ]
+ },
+ "query.reviewsByRestaurant": {
+  "apps": [
+   "enatega-multivendor-app"
+  ],
+  "args": {
+   "restaurant": [
+    "\"String!\""
+   ]
+  },
+  "selection": {
+   "reviews": {
+    "_id": {},
+    "rating": {},
+    "description": {},
+    "isActive": {},
+    "createdAt": {},
+    "updatedAt": {},
+    "order": {
+     "_id": {},
+     "user": {
+      "_id": {},
+      "name": {},
+      "email": {}
+     }
+    },
+    "restaurant": {
+     "_id": {},
+     "name": {}
+    }
+   },
+   "ratings": {},
+   "total": {}
+  },
+  "ops": [
+   "GetReviewsByRestaurant"
+  ],
+  "files": [
+   "enatega-multivendor-app/src/apollo/queries.js"
+  ]
+ },
+ "query.rider": {
+  "apps": [
+   "enatega-multivendor-app",
+   "enatega-multivendor-rider"
+  ],
+  "args": {
+   "id": [
+    "\"String!\"",
+    "\"String\""
+   ]
+  },
+  "selection": {
+   "_id": {},
+   "location": {
+    "coordinates": {}
+   },
+   "zone": {
+    "_id": {}
+   },
+   "currentWalletAmount": {},
+   "totalWalletAmount": {},
+   "withdrawnWalletAmount": {},
+   "accountNumber": {},
+   "assigned": {},
+   "available": {},
+   "bussinessDetails": {
+    "bankName": {},
+    "accountName": {},
+    "accountCode": {},
+    "accountNumber": {}
+   },
+   "createdAt": {},
+   "email": {},
+   "image": {},
+   "isActive": {},
+   "vehicleType": {},
+   "name": {},
+   "phone": {},
+   "updatedAt": {},
+   "username": {},
+   "licenseDetails": {
+    "expiryDate": {},
+    "image": {},
+    "number": {}
+   },
+   "vehicleDetails": {
+    "image": {},
+    "number": {}
+   },
+   "timeZone": {},
+   "workSchedule": {
+    "day": {},
+    "enabled": {},
+    "slots": {
+     "startTime": {},
+     "endTime": {}
+    }
+   }
+  },
+  "ops": [
+   "Rider",
+   "rider"
+  ],
+  "files": [
+   "enatega-multivendor-app/src/apollo/queries.js",
+   "enatega-multivendor-rider/lib/apollo/queries/rider.query.ts"
+  ]
+ },
+ "query.riderCurrentWithdrawRequest": {
+  "apps": [
+   "enatega-multivendor-rider"
+  ],
+  "args": {
+   "riderId": [
+    "\"String\""
+   ]
+  },
+  "selection": {
+   "_id": {},
+   "requestAmount": {},
+   "status": {},
+   "createdAt": {}
+  },
+  "ops": [
+   "RiderCurrentWithdrawRequest"
+  ],
+  "files": [
+   "enatega-multivendor-rider/lib/apollo/queries/rider.query.ts"
+  ]
+ },
+ "query.riderEarningsGraph": {
+  "apps": [
+   "enatega-multivendor-rider"
+  ],
+  "args": {
+   "riderId": [
+    "\"ID!\""
+   ],
+   "page": [
+    "\"Int\""
+   ],
+   "limit": [
+    "\"Int\""
+   ],
+   "startDate": [
+    "\"String\""
+   ],
+   "endDate": [
+    "\"String\""
+   ]
+  },
+  "selection": {
+   "totalCount": {},
+   "earnings": {
+    "_id": {},
+    "earningsArray": {
+     "tip": {},
+     "orderDetails": {
+      "orderType": {},
+      "orderId": {},
+      "paymentMethod": {}
+     },
+     "totalEarnings": {},
+     "deliveryFee": {},
+     "date": {}
+    },
+    "totalDeliveries": {},
+    "totalEarningsSum": {},
+    "totalHours": {},
+    "totalTipsSum": {},
+    "date": {}
+   }
+  },
+  "ops": [
+   "RiderEarningsGraph"
+  ],
+  "files": [
+   "enatega-multivendor-rider/lib/apollo/queries/earnings.query.ts"
+  ]
+ },
+ "query.riderOrders": {
+  "apps": [
+   "enatega-multivendor-rider"
+  ],
+  "args": {
+   "limit": [
+    "\"Int\""
+   ],
+   "offset": [
+    "\"Int\""
+   ]
+  },
+  "selection": {
+   "_id": {},
+   "orderId": {},
+   "createdAt": {},
+   "acceptedAt": {},
+   "pickedAt": {},
+   "assignedAt": {},
+   "isPickedUp": {},
+   "deliveredAt": {},
+   "expectedTime": {},
+   "deliveryCharges": {},
+   "restaurant": {
+    "_id": {},
+    "name": {},
+    "image": {},
+    "address": {},
+    "location": {
+     "coordinates": {}
+    }
+   },
+   "deliveryAddress": {
+    "location": {
+     "coordinates": {}
+    },
+    "deliveryAddress": {},
+    "label": {},
+    "details": {}
+   },
+   "items": {
+    "_id": {},
+    "title": {},
+    "food": {},
+    "description": {},
+    "image": {},
+    "quantity": {},
+    "variation": {
+     "_id": {},
+     "title": {},
+     "price": {}
+    },
+    "addons": {
+     "_id": {},
+     "options": {
+      "_id": {},
+      "title": {},
+      "price": {}
+     },
+     "title": {},
+     "description": {},
+     "quantityMinimum": {},
+     "quantityMaximum": {}
+    },
+    "isActive": {},
+    "createdAt": {}
+   },
+   "user": {
+    "_id": {},
+    "name": {},
+    "phone": {}
+   },
+   "paymentMethod": {},
+   "paidAmount": {},
+   "orderAmount": {},
+   "paymentStatus": {},
+   "orderStatus": {},
+   "tipping": {},
+   "taxationAmount": {},
+   "reason": {},
+   "isRiderRinged": {},
+   "preparationTime": {},
+   "eta": {
+    "phase": {},
+    "source": {},
+    "readyAt": {},
+    "baseArrivalAt": {},
+    "estimatedArrivalAt": {},
+    "windowStartAt": {},
+    "windowEndAt": {},
+    "durationSeconds": {},
+    "distanceMeters": {},
+    "encodedPolyline": {},
+    "calculatedAt": {},
+    "lastLocationAt": {},
+    "version": {}
+   },
+   "rider": {
+    "_id": {},
+    "name": {},
+    "username": {}
+   },
+   "orderState": {}
+  },
+  "ops": [
+   "RiderOrders",
+   "SingleVendorRiderOrders"
+  ],
+  "files": [
+   "enatega-multivendor-rider/lib/apollo/queries/rider.query.ts"
+  ]
+ },
+ "query.storeCurrentWithdrawRequest": {
+  "apps": [
+   "enatega-multivendor-store"
+  ],
+  "args": {
+   "storeId": [
+    "\"String\""
+   ]
+  },
+  "selection": {
+   "_id": {},
+   "requestAmount": {},
+   "status": {},
+   "createdAt": {}
+  },
+  "ops": [
+   "StoreCurrentWithdrawRequest",
+   "StoreWalletSmokeTest"
+  ],
+  "files": [
+   "enatega-multivendor-store/lib/apollo/queries/store.query.ts",
+   "enatega-multivendor-store/scripts/check-single-vendor-store-auth.js"
+  ]
+ },
+ "query.storeEarningsGraph": {
+  "apps": [
+   "enatega-multivendor-store"
+  ],
+  "args": {
+   "storeId": [
+    "\"ID!\""
+   ],
+   "page": [
+    "\"Int\"",
+    "\"literal:IntValueNode\""
+   ],
+   "limit": [
+    "\"Int\"",
+    "\"literal:IntValueNode\""
+   ],
+   "startDate": [
+    "\"String\""
+   ],
+   "endDate": [
+    "\"String\""
+   ]
+  },
+  "selection": {
+   "totalCount": {},
+   "earnings": {
+    "_id": {},
+    "totalEarningsSum": {},
+    "earningsArray": {
+     "totalOrderAmount": {},
+     "totalEarnings": {},
+     "orderDetails": {
+      "orderId": {},
+      "orderType": {},
+      "paymentMethod": {}
+     },
+     "date": {}
+    }
+   }
+  },
+  "ops": [
+   "StoreEarningsGraph",
+   "StoreEarningsGraphSmokeTest"
+  ],
+  "files": [
+   "enatega-multivendor-store/lib/apollo/queries/earnings.query.ts",
+   "enatega-multivendor-store/scripts/check-single-vendor-store-auth.js"
+  ]
+ },
+ "query.subCategories": {
+  "apps": [
+   "enatega-multivendor-app"
+  ],
+  "args": {},
+  "selection": {
+   "_id": {},
+   "title": {},
+   "parentCategoryId": {}
+  },
+  "ops": [
+   "subCategories"
+  ],
+  "files": [
+   "enatega-multivendor-app/src/apollo/queries.js"
+  ]
+ },
+ "query.subCategoriesByParentId": {
+  "apps": [
+   "enatega-multivendor-app"
+  ],
+  "args": {
+   "parentCategoryId": [
+    "\"String!\""
+   ]
+  },
+  "selection": {
+   "_id": {},
+   "title": {},
+   "parentCategoryId": {}
+  },
+  "ops": [
+   "subCategoriesByParentId"
+  ],
+  "files": [
+   "enatega-multivendor-app/src/apollo/queries.js"
+  ]
+ },
+ "query.taxes": {
+  "apps": [
+   "enatega-multivendor-app"
+  ],
+  "args": {},
+  "selection": {
+   "_id": {},
+   "taxationCharges": {},
+   "enabled": {}
+  },
+  "ops": [
+   "Taxes"
+  ],
+  "files": [
+   "enatega-multivendor-app/src/apollo/queries.js"
+  ]
+ },
+ "query.tips": {
+  "apps": [
+   "enatega-multivendor-app"
+  ],
+  "args": {},
+  "selection": {
+   "_id": {},
+   "tipVariations": {},
+   "enabled": {}
+  },
+  "ops": [
+   "Tips"
+  ],
+  "files": [
+   "enatega-multivendor-app/src/apollo/queries.js"
+  ]
+ },
+ "query.topRatedVendors": {
+  "apps": [
+   "enatega-multivendor-app"
+  ],
+  "args": {
+   "latitude": [
+    "\"Float!\""
+   ],
+   "longitude": [
+    "\"Float!\""
+   ]
+  },
+  "selection": {
+   "_id": {},
+   "name": {},
+   "image": {},
+   "deliveryTime": {},
+   "tax": {},
+   "shopType": {},
+   "reviewData": {
+    "total": {},
+    "ratings": {},
+    "reviews": {
+     "_id": {},
+     "rating": {}
+    }
+   },
+   "categories": {
+    "_id": {},
+    "title": {}
+   }
+  },
+  "ops": [
+   "TopRatedVendors"
+  ],
+  "files": [
+   "enatega-multivendor-app/src/apollo/queries.js"
+  ]
+ },
+ "query.topRatedVendorsPreview": {
+  "apps": [
+   "enatega-multivendor-app"
+  ],
+  "args": {
+   "latitude": [
+    "\"Float!\""
+   ],
+   "longitude": [
+    "\"Float!\""
+   ]
+  },
+  "selection": {
+   "_id": {},
+   "name": {},
+   "image": {},
+   "logo": {},
+   "deliveryTime": {},
+   "minimumOrder": {},
+   "tax": {},
+   "isAvailable": {},
+   "shopType": {},
+   "tags": {},
+   "reviewCount": {},
+   "reviewAverage": {},
+   "location": {
+    "coordinates": {}
+   },
+   "openingTimes": {
+    "day": {},
+    "times": {
+     "startTime": {},
+     "endTime": {}
+    }
+   }
+  },
+  "ops": [
+   "TopRatedVendors"
+  ],
+  "files": [
+   "enatega-multivendor-app/src/apollo/queries.js"
+  ]
+ },
+ "query.transactionHistory": {
+  "apps": [
+   "enatega-multivendor-rider",
+   "enatega-multivendor-store"
+  ],
+  "args": {},
+  "selection": {
+   "data": {
+    "status": {},
+    "amountTransferred": {},
+    "createdAt": {}
+   }
+  },
+  "ops": [
+   "StoreWalletSmokeTest",
+   "TransactionHistory"
+  ],
+  "files": [
+   "enatega-multivendor-rider/lib/apollo/queries/rider.query.ts",
+   "enatega-multivendor-store/lib/apollo/queries/store.query.ts",
+   "enatega-multivendor-store/scripts/check-single-vendor-store-auth.js"
+  ]
+ },
+ "query.userFavourite": {
+  "apps": [
+   "enatega-multivendor-app"
+  ],
+  "args": {
+   "latitude": [
+    "\"Float\""
+   ],
+   "longitude": [
+    "\"Float\""
+   ]
+  },
+  "selection": {
+   "_id": {},
+   "orderId": {},
+   "orderPrefix": {},
+   "name": {},
+   "isActive": {},
+   "image": {},
+   "address": {},
+   "location": {
+    "coordinates": {}
+   },
+   "deliveryTime": {},
+   "minimumOrder": {},
+   "shopType": {},
+   "tax": {},
+   "isAvailable": {},
+   "reviewCount": {},
+   "reviewAverage": {},
+   "categories": {
+    "_id": {},
+    "title": {},
+    "foods": {
+     "_id": {},
+     "title": {},
+     "image": {},
+     "description": {},
+     "subCategory": {},
+     "variations": {
+      "_id": {},
+      "title": {},
+      "price": {},
+      "discounted": {},
+      "addons": {}
+     }
+    }
+   },
+   "options": {
+    "_id": {},
+    "title": {},
+    "description": {},
+    "price": {}
+   },
+   "addons": {
+    "_id": {},
+    "options": {},
+    "title": {},
+    "description": {},
+    "quantityMinimum": {},
+    "quantityMaximum": {}
+   },
+   "rating": {},
+   "openingTimes": {
+    "day": {},
+    "times": {
+     "startTime": {},
+     "endTime": {}
+    }
+   }
+  },
+  "ops": [
+   "UserFavourite"
+  ],
+  "files": [
+   "enatega-multivendor-app/src/apollo/queries.js"
+  ]
+ },
+ "query.users": {
+  "apps": [
+   "enatega-multivendor-app"
+  ],
+  "args": {},
+  "selection": {
+   "_id": {},
+   "email": {}
+  },
+  "ops": [
+   "Users"
+  ],
+  "files": [
+   "enatega-multivendor-app/src/apollo/queries.js"
+  ]
+ },
+ "query.zones": {
+  "apps": [
+   "enatega-multivendor-app"
+  ],
+  "args": {},
+  "selection": {
+   "_id": {},
+   "title": {},
+   "description": {},
+   "location": {
+    "coordinates": {}
+   },
+   "isActive": {}
+  },
+  "ops": [
+   "Zones"
+  ],
+  "files": [
+   "enatega-multivendor-app/src/apollo/queries.js"
+  ]
+ },
+ "subscription.orderStatusChanged": {
+  "apps": [
+   "enatega-multivendor-app"
+  ],
+  "args": {
+   "userId": [
+    "\"String!\""
+   ]
+  },
+  "selection": {
+   "userId": {},
+   "origin": {},
+   "order": {
+    "_id": {},
+    "orderId": {},
+    "id": {},
+    "restaurant": {
+     "_id": {},
+     "name": {},
+     "image": {},
+     "address": {},
+     "location": {
+      "coordinates": {}
+     }
+    },
+    "deliveryAddress": {
+     "location": {
+      "coordinates": {}
+     },
+     "deliveryAddress": {},
+     "id": {}
+    },
+    "items": {
+     "_id": {},
+     "id": {},
+     "title": {},
+     "food": {},
+     "description": {},
+     "image": {},
+     "quantity": {},
+     "variation": {
+      "_id": {},
+      "id": {},
+      "title": {},
+      "price": {},
+      "discounted": {}
+     },
+     "addons": {
+      "_id": {},
+      "id": {},
+      "options": {
+       "_id": {},
+       "id": {},
+       "title": {},
+       "description": {},
+       "price": {}
+      },
+      "title": {},
+      "description": {},
+      "quantityMinimum": {},
+      "quantityMaximum": {}
+     }
+    },
+    "user": {
+     "_id": {},
+     "name": {},
+     "phone": {}
+    },
+    "rider": {
+     "_id": {},
+     "name": {},
+     "phone": {}
+    },
+    "review": {
+     "_id": {},
+     "rating": {}
+    },
+    "paymentMethod": {},
+    "paidAmount": {},
+    "orderAmount": {},
+    "orderStatus": {},
+    "paymentStatus": {},
+    "tipping": {},
+    "taxationAmount": {},
+    "createdAt": {},
+    "completionTime": {},
+    "preparationTime": {},
+    "orderDate": {},
+    "expectedTime": {},
+    "isPickedUp": {},
+    "deliveryCharges": {},
+    "acceptedAt": {},
+    "pickedAt": {},
+    "deliveredAt": {},
+    "cancelledAt": {},
+    "assignedAt": {},
+    "instructions": {},
+    "discountAmount": {}
+   }
+  },
+  "ops": [
+   "OrderStatusChanged"
+  ],
+  "files": [
+   "enatega-multivendor-app/src/apollo/subscriptions.js"
+  ]
+ },
+ "subscription.subscribePlaceOrder": {
+  "apps": [
+   "enatega-multivendor-store"
+  ],
+  "args": {
+   "restaurant": [
+    "\"String!\""
+   ]
+  },
+  "selection": {
+   "origin": {},
+   "order": {
+    "_id": {},
+    "orderId": {},
+    "id": {},
+    "restaurant": {
+     "_id": {},
+     "name": {},
+     "image": {},
+     "address": {},
+     "location": {
+      "coordinates": {}
+     }
+    },
+    "deliveryAddress": {
+     "location": {
+      "coordinates": {}
+     },
+     "deliveryAddress": {},
+     "details": {},
+     "label": {}
+    },
+    "items": {
+     "_id": {},
+     "id": {},
+     "title": {},
+     "description": {},
+     "image": {},
+     "quantity": {},
+     "variation": {
+      "_id": {},
+      "id": {},
+      "title": {},
+      "price": {},
+      "discounted": {}
+     },
+     "addons": {
+      "_id": {},
+      "id": {},
+      "options": {
+       "_id": {},
+       "id": {},
+       "title": {},
+       "description": {},
+       "price": {}
+      },
+      "description": {},
+      "title": {},
+      "quantityMinimum": {},
+      "quantityMaximum": {}
+     },
+     "specialInstructions": {},
+     "isActive": {},
+     "createdAt": {},
+     "updatedAt": {}
+    },
+    "user": {
+     "_id": {},
+     "name": {},
+     "phone": {},
+     "email": {}
+    },
+    "paymentMethod": {},
+    "paidAmount": {},
+    "orderAmount": {},
+    "orderStatus": {},
+    "tipping": {},
+    "taxationAmount": {},
+    "status": {},
+    "paymentStatus": {},
+    "reason": {},
+    "isActive": {},
+    "createdAt": {},
+    "orderDate": {},
+    "pickedAt": {},
+    "deliveryCharges": {},
+    "isPickedUp": {},
+    "preparationTime": {},
+    "acceptedAt": {},
+    "isRinged": {},
+    "instructions": {},
+    "eta": {
+     "phase": {},
+     "source": {},
+     "readyAt": {},
+     "estimatedArrivalAt": {},
+     "windowStartAt": {},
+     "windowEndAt": {},
+     "calculatedAt": {},
+     "lastLocationAt": {}
+    },
+    "rider": {
+     "_id": {},
+     "name": {},
+     "username": {},
+     "available": {}
+    },
+    "discountAmount": {}
+   },
+   "userId": {}
+  },
+  "ops": [
+   "StoreOrderHandshake",
+   "SubscribePlaceOrder"
+  ],
+  "files": [
+   "enatega-multivendor-store/lib/apollo/subscriptions.ts",
+   "enatega-multivendor-store/scripts/check-single-vendor-store-auth.js"
+  ]
+ },
+ "subscription.subscriptionAssignRider": {
+  "apps": [
+   "enatega-multivendor-rider"
+  ],
+  "args": {
+   "riderId": [
+    "\"String!\""
+   ]
+  },
+  "selection": {
+   "order": {
+    "_id": {},
+    "orderId": {},
+    "createdAt": {},
+    "acceptedAt": {},
+    "pickedAt": {},
+    "isPickedUp": {},
+    "deliveredAt": {},
+    "expectedTime": {},
+    "deliveryCharges": {},
+    "restaurant": {
+     "_id": {},
+     "name": {},
+     "address": {},
+     "location": {
+      "coordinates": {}
+     }
+    },
+    "deliveryAddress": {
+     "location": {
+      "coordinates": {}
+     },
+     "deliveryAddress": {},
+     "label": {},
+     "details": {}
+    },
+    "items": {
+     "_id": {},
+     "title": {},
+     "image": {},
+     "food": {},
+     "description": {},
+     "quantity": {},
+     "variation": {
+      "_id": {},
+      "title": {},
+      "price": {}
+     },
+     "addons": {
+      "_id": {},
+      "options": {
+       "_id": {},
+       "title": {},
+       "price": {}
+      },
+      "title": {},
+      "description": {},
+      "quantityMinimum": {},
+      "quantityMaximum": {}
+     },
+     "isActive": {},
+     "createdAt": {}
+    },
+    "user": {
+     "_id": {},
+     "name": {},
+     "phone": {}
+    },
+    "paymentMethod": {},
+    "paidAmount": {},
+    "orderAmount": {},
+    "paymentStatus": {},
+    "orderStatus": {},
+    "tipping": {},
+    "taxationAmount": {},
+    "reason": {},
+    "isRiderRinged": {},
+    "preparationTime": {},
+    "rider": {
+     "_id": {},
+     "name": {},
+     "username": {}
+    },
+    "orderState": {}
+   },
+   "origin": {}
+  },
+  "ops": [
+   "SingleVendorSubscriptionAssignRider",
+   "SubscriptionAssignRider"
+  ],
+  "files": [
+   "enatega-multivendor-rider/lib/apollo/subscriptions.ts"
+  ]
+ },
+ "subscription.subscriptionNewMessage": {
+  "apps": [
+   "enatega-multivendor-app",
+   "enatega-multivendor-rider"
+  ],
+  "args": {
+   "order": [
+    "\"ID!\""
+   ]
+  },
+  "selection": {
+   "id": {},
+   "message": {},
+   "image": {},
+   "user": {
+    "id": {},
+    "name": {}
+   },
+   "createdAt": {}
+  },
+  "ops": [
+   "SingleVendorSubscriptionNewMessage",
+   "SubscriptionNewMessage"
+  ],
+  "files": [
+   "enatega-multivendor-app/src/apollo/subscriptions.js",
+   "enatega-multivendor-rider/lib/apollo/subscriptions.ts"
+  ]
+ },
+ "subscription.subscriptionOrder": {
+  "apps": [
+   "enatega-multivendor-app",
+   "enatega-multivendor-rider",
+   "enatega-multivendor-store"
+  ],
+  "args": {
+   "id": [
+    "\"String!\""
+   ]
+  },
+  "selection": {
+   "_id": {},
+   "orderStatus": {},
+   "rider": {
+    "_id": {}
+   },
+   "completionTime": {},
+   "preparationTime": {},
+   "eta": {
+    "phase": {},
+    "source": {},
+    "readyAt": {},
+    "baseArrivalAt": {},
+    "estimatedArrivalAt": {},
+    "windowStartAt": {},
+    "windowEndAt": {},
+    "durationSeconds": {},
+    "distanceMeters": {},
+    "encodedPolyline": {},
+    "calculatedAt": {},
+    "lastLocationAt": {},
+    "version": {}
+   },
+   "isPickedUp": {}
+  },
+  "ops": [
+   "SubscriptionOrder"
+  ],
+  "files": [
+   "enatega-multivendor-app/src/apollo/subscriptions.js",
+   "enatega-multivendor-rider/lib/apollo/subscriptions.ts",
+   "enatega-multivendor-store/lib/apollo/subscriptions.ts"
+  ]
+ },
+ "subscription.subscriptionOrderTracking": {
+  "apps": [
+   "enatega-multivendor-app"
+  ],
+  "args": {
+   "id": [
+    "\"String!\""
+   ]
+  },
+  "selection": {
+   "orderId": {},
+   "status": {},
+   "riderLocation": {
+    "latitude": {},
+    "longitude": {},
+    "accuracy": {},
+    "heading": {},
+    "speed": {},
+    "recordedAt": {}
+   },
+   "eta": {
+    "phase": {},
+    "source": {},
+    "readyAt": {},
+    "baseArrivalAt": {},
+    "estimatedArrivalAt": {},
+    "windowStartAt": {},
+    "windowEndAt": {},
+    "durationSeconds": {},
+    "distanceMeters": {},
+    "encodedPolyline": {},
+    "calculatedAt": {},
+    "lastLocationAt": {},
+    "version": {}
+   }
+  },
+  "ops": [
+   "SubscriptionOrderTracking"
+  ],
+  "files": [
+   "enatega-multivendor-app/src/apollo/subscriptions.js"
+  ]
+ },
+ "subscription.subscriptionRiderLocation": {
+  "apps": [
+   "enatega-multivendor-app"
+  ],
+  "args": {
+   "riderId": [
+    "\"String!\""
+   ]
+  },
+  "selection": {
+   "_id": {},
+   "location": {
+    "coordinates": {}
+   }
+  },
+  "ops": [
+   "SubscriptionRiderLocation"
+  ],
+  "files": [
+   "enatega-multivendor-app/src/apollo/subscriptions.js"
+  ]
+ },
+ "subscription.subscriptionZoneOrders": {
+  "apps": [
+   "enatega-multivendor-rider"
+  ],
+  "args": {
+   "zoneId": [
+    "\"String!\""
+   ]
+  },
+  "selection": {
+   "zoneId": {},
+   "origin": {},
+   "order": {
+    "_id": {},
+    "createdAt": {},
+    "acceptedAt": {},
+    "expectedTime": {},
+    "pickedAt": {},
+    "assignedAt": {},
+    "isPickedUp": {},
+    "deliveredAt": {},
+    "deliveryCharges": {},
+    "orderId": {},
+    "restaurant": {
+     "_id": {},
+     "name": {},
+     "address": {},
+     "location": {
+      "coordinates": {}
+     }
+    },
+    "deliveryAddress": {
+     "location": {
+      "coordinates": {}
+     },
+     "deliveryAddress": {},
+     "label": {},
+     "details": {}
+    },
+    "items": {
+     "_id": {},
+     "title": {},
+     "food": {},
+     "description": {},
+     "quantity": {},
+     "variation": {
+      "_id": {},
+      "title": {},
+      "price": {}
+     },
+     "addons": {
+      "_id": {},
+      "options": {
+       "_id": {},
+       "title": {},
+       "price": {}
+      },
+      "title": {},
+      "description": {},
+      "quantityMinimum": {},
+      "quantityMaximum": {}
+     },
+     "isActive": {},
+     "createdAt": {}
+    },
+    "user": {
+     "_id": {},
+     "name": {},
+     "phone": {}
+    },
+    "paymentMethod": {},
+    "paidAmount": {},
+    "orderAmount": {},
+    "paymentStatus": {},
+    "orderStatus": {},
+    "tipping": {},
+    "taxationAmount": {},
+    "reason": {},
+    "isRiderRinged": {},
+    "preparationTime": {},
+    "rider": {
+     "_id": {},
+     "name": {},
+     "username": {}
+    },
+    "orderState": {}
+   }
+  },
+  "ops": [
+   "SingleVendorSubscriptionZoneOrders",
+   "SubscriptionZoneOrders"
+  ],
+  "files": [
+   "enatega-multivendor-rider/lib/apollo/subscriptions.ts"
+  ]
+ }
+}

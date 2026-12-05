@@ -1,0 +1,62 @@
+from django.contrib import admin, messages
+from django.utils.translation import gettext_lazy as _
+from leaflet.admin import LeafletGeoAdminMixin
+from unfold.admin import ModelAdmin
+
+from .models import CashHandIn, Rider, WithdrawRequest
+from .wallet import rider_wallet
+
+
+@admin.register(Rider)
+class RiderAdmin(LeafletGeoAdminMixin, ModelAdmin):
+    list_display = ["__str__", "phone", "zone", "available", "is_active", "earned", "cash_held", "last_seen"]
+    list_filter = ["available", "is_active", "zone"]
+    search_fields = ["user__name", "user__username", "user__phone"]
+    autocomplete_fields = ["user"]
+    readonly_fields = ["location_updated_at", "earned", "cash_held"]
+    settings_overrides = {"DEFAULT_CENTER": (39.4952, 67.6093), "DEFAULT_ZOOM": 13}
+
+    @admin.display(description=_("phone"))
+    def phone(self, obj):
+        return obj.user.phone
+
+    @admin.display(description=_("earned, TJS"))
+    def earned(self, obj):
+        return rider_wallet(obj)["total"]
+
+    @admin.display(description=_("cash on hand, TJS"))
+    def cash_held(self, obj):
+        return rider_wallet(obj)["cash_held"]
+
+    @admin.display(description=_("last location"))
+    def last_seen(self, obj):
+        return obj.location_updated_at
+
+
+@admin.register(CashHandIn)
+class CashHandInAdmin(ModelAdmin):
+    list_display = ["created_at", "rider", "amount", "received_by", "note"]
+    list_filter = ["rider"]
+    autocomplete_fields = ["rider"]
+    readonly_fields = ["received_by"]
+
+    def save_model(self, request, obj, form, change):
+        if not change:
+            obj.received_by = request.user
+        super().save_model(request, obj, form, change)
+
+
+@admin.register(WithdrawRequest)
+class WithdrawRequestAdmin(ModelAdmin):
+    list_display = ["created_at", "rider", "restaurant", "request_amount", "status"]
+    list_filter = ["status"]
+    actions = ["mark_transferred", "mark_cancelled"]
+
+    @admin.action(description=_("Mark as paid out"))
+    def mark_transferred(self, request, queryset):
+        n = queryset.filter(status=WithdrawRequest.Status.REQUESTED).update(status=WithdrawRequest.Status.TRANSFERRED)
+        messages.success(request, _("%(n)s payouts marked as paid") % {"n": n})
+
+    @admin.action(description=_("Cancel"))
+    def mark_cancelled(self, request, queryset):
+        queryset.filter(status=WithdrawRequest.Status.REQUESTED).update(status=WithdrawRequest.Status.CANCELLED)

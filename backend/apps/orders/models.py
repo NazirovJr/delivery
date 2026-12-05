@@ -1,0 +1,171 @@
+from django.conf import settings
+from django.contrib.gis.db import models
+from django.utils import timezone
+from django.utils.translation import gettext_lazy as _
+from django_fsm import FSMField, transition
+
+
+class OrderStatus(models.TextChoices):
+    # Values are the strings the Enatega apps compare against.
+    PENDING = "PENDING", _("Placed, waiting for merchant")
+    ACCEPTED = "ACCEPTED", _("Accepted by merchant")
+    ASSIGNED = "ASSIGNED", _("Courier assigned")
+    PICKED = "PICKED", _("Picked up")
+    DELIVERED = "DELIVERED", _("Delivered")
+    CANCELLED = "CANCELLED", _("Cancelled")
+    CANCELLEDBYREST = "CANCELLEDBYREST", _("Rejected by merchant")
+
+
+ACTIVE_STATUSES = [OrderStatus.PENDING, OrderStatus.ACCEPTED, OrderStatus.ASSIGNED, OrderStatus.PICKED]
+CLOSED_STATUSES = [OrderStatus.DELIVERED, OrderStatus.CANCELLED, OrderStatus.CANCELLEDBYREST]
+
+
+class PaymentMethod(models.TextChoices):
+    COD = "COD", _("Cash on delivery")
+
+
+class Order(models.Model):
+    """One customer order from one merchant. Money in TJS with 2 decimals."""
+
+    order_id = models.CharField(_("order number"), max_length=20, unique=True)
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="orders")
+    restaurant = models.ForeignKey("catalog.Restaurant", on_delete=models.PROTECT, related_name="orders")
+    zone = models.ForeignKey("core.Zone", on_delete=models.PROTECT, related_name="orders")
+    rider = models.ForeignKey(
+        "delivery.Rider", null=True, blank=True, on_delete=models.SET_NULL, related_name="orders"
+    )
+    # Address snapshot (the customer may edit or delete the saved address later)
+    delivery_address = models.CharField(max_length=255)
+    delivery_details = models.CharField(max_length=255, blank=True)
+    delivery_label = models.CharField(max_length=60, blank=True)
+    delivery_location = models.PointField(geography=True)
+
+    payment_method = models.CharField(max_length=10, choices=PaymentMethod.choices, default=PaymentMethod.COD)
+    payment_status = models.CharField(max_length=10, default="PENDING")  # PENDING | PAID
+    items_total = models.DecimalField(max_digits=12, decimal_places=2)
+    discount_amount = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    delivery_charges = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    tipping = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    taxation_amount = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    order_amount = models.DecimalField(_("total to collect"), max_digits=12, decimal_places=2)
+    paid_amount = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    commission_rate = models.DecimalField(max_digits=5, decimal_places=2, default=0)
+    coupon = models.ForeignKey("catalog.Coupon", null=True, blank=True, on_delete=models.SET_NULL)
+
+    order_status = FSMField(default=OrderStatus.PENDING, choices=OrderStatus.choices, protected=False)
+    is_picked_up = models.BooleanField(_("customer collects"), default=False)
+    instructions = models.TextField(blank=True)
+    reason = models.CharField(_("cancel reason"), max_length=255, blank=True)
+
+    order_date = models.DateTimeField(default=timezone.now)
+    expected_time = models.DateTimeField(null=True, blank=True)
+    preparation_time = models.DateTimeField(null=True, blank=True)
+    completion_time = models.DateTimeField(null=True, blank=True)
+    accepted_at = models.DateTimeField(null=True, blank=True)
+    assigned_at = models.DateTimeField(null=True, blank=True)
+    picked_at = models.DateTimeField(null=True, blank=True)
+    delivered_at = models.DateTimeField(null=True, blank=True)
+    cancelled_at = models.DateTimeField(null=True, blank=True)
+    is_ringed = models.BooleanField(default=True)
+    is_rider_ringed = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = _("order")
+        verbose_name_plural = _("orders")
+        ordering = ["-created_at"]
+        indexes = [models.Index(fields=["order_status", "zone"])]
+
+    def __str__(self):
+        return self.order_id
+
+    @property
+    def is_active(self):
+        return self.order_status in ACTIVE_STATUSES
+
+    # --- state machine (django-fsm-2). Callers save() and log the event. ---
+    @transition(order_status, source=OrderStatus.PENDING, target=OrderStatus.ACCEPTED)
+    def accept(self, minutes):
+        now = timezone.now()
+        self.accepted_at = now
+        self.preparation_time = now + timezone.timedelta(minutes=minutes)
+        self.completion_time = self.preparation_time + timezone.timedelta(minutes=self.restaurant.delivery_time)
+        self.expected_time = self.completion_time
+
+    @transition(order_status, source=[OrderStatus.ACCEPTED], target=OrderStatus.ASSIGNED)
+    def assign(self, rider):
+        self.rider = rider
+        self.assigned_at = timezone.now()
+
+    @transition(order_status, source=[OrderStatus.ACCEPTED, OrderStatus.ASSIGNED], target=OrderStatus.PICKED)
+    def pick(self):
+        self.picked_at = timezone.now()
+
+    @transition(order_status, source=[OrderStatus.PICKED, OrderStatus.ACCEPTED], target=OrderStatus.DELIVERED)
+    def deliver(self):
+        self.delivered_at = timezone.now()
+        self.completion_time = self.delivered_at
+        self.paid_amount = self.order_amount
+        self.payment_status = "PAID"
+
+    @transition(order_status, source=OrderStatus.PENDING, target=OrderStatus.CANCELLEDBYREST)
+    def reject(self, reason):
+        self.reason = reason
+        self.cancelled_at = timezone.now()
+
+    @transition(
+        order_status,
+        source=[OrderStatus.PENDING, OrderStatus.ACCEPTED, OrderStatus.ASSIGNED, OrderStatus.PICKED],
+        target=OrderStatus.CANCELLED,
+    )
+    def cancel(self, reason=""):
+        self.reason = reason
+        self.cancelled_at = timezone.now()
+
+
+class OrderItem(models.Model):
+    order = models.ForeignKey(Order, on_delete=models.CASCADE, related_name="items")
+    food = models.ForeignKey("catalog.Food", null=True, on_delete=models.SET_NULL)
+    title = models.CharField(max_length=150)
+    description = models.TextField(blank=True)
+    image = models.CharField(max_length=255, blank=True)
+    quantity = models.PositiveSmallIntegerField()
+    # Snapshots at order time: {"_id", "title", "price", "discounted"}
+    variation = models.JSONField()
+    # [{"_id", "title", "description", "quantityMinimum", "quantityMaximum",
+    #   "options": [{"_id", "title", "description", "price"}]}]
+    addons = models.JSONField(default=list)
+    special_instructions = models.CharField(max_length=255, blank=True)
+    unit_price = models.DecimalField(max_digits=12, decimal_places=2)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["id"]
+
+
+class OrderEvent(models.Model):
+    """Every status change: who, when, from where. Audit trail and push source."""
+
+    order = models.ForeignKey(Order, on_delete=models.CASCADE, related_name="events")
+    status = models.CharField(max_length=20)
+    actor = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL)
+    note = models.CharField(max_length=255, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["created_at"]
+
+
+class ChatMessage(models.Model):
+    """Customer-courier chat about one order."""
+
+    order = models.ForeignKey(Order, on_delete=models.CASCADE, related_name="chat")
+    sender = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    message = models.TextField(blank=True)
+    image = models.CharField(max_length=255, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["created_at"]

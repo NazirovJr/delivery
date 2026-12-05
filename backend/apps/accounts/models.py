@@ -1,0 +1,111 @@
+from django.contrib.auth.models import AbstractUser, UserManager
+from django.contrib.gis.db import models
+from django.utils import timezone
+from django.utils.translation import gettext_lazy as _
+from phonenumber_field.modelfields import PhoneNumberField
+
+
+class DastrasUserManager(UserManager):
+    def create_customer(self, phone, name=""):
+        user = self.model(username=str(phone), phone=phone, name=name, role=User.Role.CUSTOMER)
+        user.set_unusable_password()
+        user.save()
+        return user
+
+
+class User(AbstractUser):
+    """Every person who signs in: customers, couriers, merchant staff and our own staff.
+
+    Customers sign in with phone + SMS code (no password). Couriers and merchant
+    staff use the username/password the Enatega rider and store apps ask for;
+    our staff create those accounts in the admin.
+    """
+
+    class Role(models.TextChoices):
+        CUSTOMER = "customer", _("Customer")
+        RIDER = "rider", _("Courier")
+        STORE = "store", _("Merchant staff")
+        STAFF = "staff", _("Platform staff")
+
+    role = models.CharField(_("role"), max_length=16, choices=Role.choices, default=Role.CUSTOMER)
+    name = models.CharField(_("name"), max_length=150, blank=True)
+    phone = PhoneNumberField(_("phone"), unique=True, null=True, blank=True)
+    phone_is_verified = models.BooleanField(_("phone verified"), default=False)
+    email_is_verified = models.BooleanField(_("email verified"), default=False)
+    notification_token = models.CharField(_("push token"), max_length=255, blank=True)
+    is_order_notification = models.BooleanField(_("order notifications"), default=True)
+    is_offer_notification = models.BooleanField(_("offer notifications"), default=True)
+    favourites = models.ManyToManyField(
+        "catalog.Restaurant", blank=True, related_name="favourited_by", verbose_name=_("favourites")
+    )
+    updated_at = models.DateTimeField(auto_now=True)
+
+    objects = DastrasUserManager()
+
+    class Meta:
+        verbose_name = _("user")
+        verbose_name_plural = _("users")
+
+    def __str__(self):
+        return self.name or str(self.phone or self.username)
+
+    @property
+    def phone_str(self):
+        return str(self.phone) if self.phone else ""
+
+
+class Address(models.Model):
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="addresses")
+    label = models.CharField(_("label"), max_length=60, blank=True)
+    delivery_address = models.CharField(_("address"), max_length=255)
+    details = models.CharField(
+        _("landmark / details"), max_length=255, blank=True,
+        help_text=_("Free text such as 'next to school no. 5'; streets in Panjakent are often unnamed."),
+    )
+    location = models.PointField(_("pin"), geography=True)
+    selected = models.BooleanField(default=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = _("address")
+        verbose_name_plural = _("addresses")
+        ordering = ["-selected", "-created_at"]
+
+    def __str__(self):
+        return f"{self.label}: {self.delivery_address}"
+
+
+class OtpCode(models.Model):
+    """One SMS code. Only a hash of the code is stored."""
+
+    phone = PhoneNumberField(db_index=True)
+    code_hash = models.CharField(max_length=128)
+    created_at = models.DateTimeField(default=timezone.now, db_index=True)
+    expires_at = models.DateTimeField()
+    attempts = models.PositiveSmallIntegerField(default=0)
+    used_at = models.DateTimeField(null=True, blank=True)
+    provider = models.CharField(max_length=20, blank=True)
+    provider_message_id = models.CharField(max_length=64, blank=True)
+    ip_address = models.GenericIPAddressField(null=True, blank=True)
+
+    class Meta:
+        verbose_name = _("SMS code")
+        verbose_name_plural = _("SMS codes")
+        ordering = ["-created_at"]
+
+
+class Notification(models.Model):
+    """Log of push messages sent to a user (shown in the app's notification list)."""
+
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="notifications")
+    title = models.CharField(max_length=200)
+    body = models.TextField(blank=True)
+    data = models.JSONField(default=dict, blank=True)
+    delivered = models.BooleanField(default=False)
+    error = models.CharField(max_length=255, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = _("notification")
+        verbose_name_plural = _("notifications")
+        ordering = ["-created_at"]

@@ -1,0 +1,39 @@
+"""Timed jobs (Celery; run inline when no broker is configured)."""
+import logging
+
+from celery import shared_task
+from django.conf import settings
+
+log = logging.getLogger(__name__)
+
+
+@shared_task
+def merchant_sms_fallback_task(order_pk):
+    """If the merchant has not reacted to a new order, text them (the loud ring may be off)."""
+    from apps.accounts.sms import get_sender
+
+    from .models import Order, OrderStatus
+
+    order = Order.objects.select_related("restaurant").filter(pk=order_pk).first()
+    if order is None or order.order_status != OrderStatus.PENDING or not order.restaurant.phone:
+        return "skipped"
+    try:
+        get_sender().send(order.restaurant.phone, f"Dastras: new order {order.order_id}. Open the app.", f"ord{order.pk}")
+    except Exception as e:  # never let a provider error crash the worker loop
+        log.error("merchant SMS fallback failed for %s: %s", order.order_id, e)
+        return "failed"
+    return "sent"
+
+
+class _Scheduler:
+    def schedule(self, order_pk):
+        from apps.core.models import Configuration
+
+        if settings.CELERY_TASK_ALWAYS_EAGER:
+            return  # no broker in dev/tests: do not SMS immediately
+        minutes = Configuration.get().merchant_sms_fallback_minutes
+        if minutes:
+            merchant_sms_fallback_task.apply_async((order_pk,), countdown=minutes * 60)
+
+
+merchant_sms_fallback = _Scheduler()

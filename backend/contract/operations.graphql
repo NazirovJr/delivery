@@ -1,0 +1,3767 @@
+# enatega-multivendor-app: enatega-multivendor-app/src/apollo/publicAccess.js
+mutation MetricsGeneral {
+  metricsGeneral {
+    excellence
+    topgun
+    experience
+    skydiver
+    rider
+    haha
+    hehe
+    huhu
+    yoyo
+    turu
+  }
+}
+
+# enatega-multivendor-app: enatega-multivendor-app/src/apollo/mutations.js
+mutation UploadImageToS3($image: String!) {
+  uploadImageToS3(image: $image) {
+    imageUrl
+  }
+}
+
+# enatega-multivendor-app: enatega-multivendor-app/src/apollo/mutations.js
+mutation SendChatMessage($orderId: ID!, $messageInput: ChatMessageInput!) {
+  sendChatMessage(message: $messageInput, orderId: $orderId) {
+    success
+    message
+    data {
+      id
+      message
+      image
+      user {
+        id
+        name
+      }
+      createdAt
+    }
+  }
+}
+
+# enatega-multivendor-app: enatega-multivendor-app/src/apollo/mutations.js
+mutation PlaceOrder($restaurant: String!, $orderInput: [OrderInput!]!, $paymentMethod: String!, $couponCode: String, $tipping: Float!, $taxationAmount: Float!, $address: AddressInput!, $orderDate: String!, $isPickedUp: Boolean!, $deliveryCharges: Float!, $instructions: String) {
+  placeOrder(
+    restaurant: $restaurant
+    orderInput: $orderInput
+    paymentMethod: $paymentMethod
+    couponCode: $couponCode
+    tipping: $tipping
+    taxationAmount: $taxationAmount
+    address: $address
+    orderDate: $orderDate
+    isPickedUp: $isPickedUp
+    deliveryCharges: $deliveryCharges
+    instructions: $instructions
+  ) {
+    _id
+    orderId
+    restaurant {
+      _id
+      name
+      image
+      address
+      location {
+        coordinates
+      }
+    }
+    deliveryAddress {
+      location {
+        coordinates
+      }
+      deliveryAddress
+      id
+    }
+    items {
+      _id
+      title
+      food
+      description
+      image
+      quantity
+      variation {
+        _id
+        title
+        price
+        discounted
+      }
+      addons {
+        _id
+        options {
+          _id
+          title
+          description
+          price
+        }
+        title
+        description
+        quantityMinimum
+        quantityMaximum
+      }
+    }
+    user {
+      _id
+      name
+      phone
+    }
+    rider {
+      _id
+      name
+    }
+    review {
+      _id
+    }
+    paymentMethod
+    paidAmount
+    orderAmount
+    orderStatus
+    orderDate
+    expectedTime
+    isPickedUp
+    tipping
+    taxationAmount
+    createdAt
+    completionTime
+    preparationTime
+    deliveryCharges
+    acceptedAt
+    pickedAt
+    deliveredAt
+    cancelledAt
+    assignedAt
+    instructions
+    discountAmount
+  }
+}
+
+# enatega-multivendor-app: enatega-multivendor-app/src/apollo/mutations.js
+mutation PushToken($token: String) {
+  pushToken(token: $token) {
+    _id
+    notificationToken
+  }
+}
+
+# enatega-multivendor-app: enatega-multivendor-app/src/apollo/mutations.js
+mutation ForgotPassword($email: String!) {
+  forgotPassword(email: $email) {
+    result
+  }
+}
+
+# enatega-multivendor-app: enatega-multivendor-app/src/apollo/mutations.js
+mutation ResetPassword($password: String!, $email: String!, $otp: String!) {
+  resetPassword(password: $password, email: $email, otp: $otp) {
+    result
+  }
+}
+
+# enatega-multivendor-app: enatega-multivendor-app/src/apollo/mutations.js
+mutation Coupon($coupon: String!, $restaurantId: ID!) {
+  coupon(coupon: $coupon, restaurantId: $restaurantId) {
+    coupon {
+      _id
+      discount
+      enabled
+      title
+    }
+    message
+    success
+  }
+}
+
+# enatega-multivendor-app: enatega-multivendor-app/src/apollo/mutations.js
+mutation DeleteAddress($id: ID!) {
+  deleteAddress(id: $id) {
+    _id
+    addresses {
+      _id
+      label
+      deliveryAddress
+      details
+      location {
+        coordinates
+      }
+    }
+  }
+}
+
+# enatega-multivendor-app: enatega-multivendor-app/src/apollo/mutations.js
+mutation DeleteBulkAddresses($ids: [ID!]!) {
+  deleteBulkAddresses(ids: $ids) {
+    _id
+    addresses {
+      _id
+      label
+      deliveryAddress
+      details
+      location {
+        coordinates
+      }
+    }
+  }
+}
+
+# enatega-multivendor-app: enatega-multivendor-app/src/apollo/mutations.js
+mutation CreateAddress($addressInput: AddressInput!) {
+  createAddress(addressInput: $addressInput) {
+    _id
+    addresses {
+      _id
+      label
+      deliveryAddress
+      details
+      location {
+        coordinates
+      }
+      selected
+    }
+  }
+}
+
+# enatega-multivendor-app: enatega-multivendor-app/src/apollo/mutations.js
+mutation EditAddress($addressInput: AddressInput!) {
+  editAddress(addressInput: $addressInput) {
+    _id
+    addresses {
+      _id
+      label
+      deliveryAddress
+      details
+      location {
+        coordinates
+      }
+      selected
+    }
+  }
+}
+
+# enatega-multivendor-app: enatega-multivendor-app/src/apollo/mutations.js
+mutation ChangePassword($oldPassword: String!, $newPassword: String!) {
+  changePassword(oldPassword: $oldPassword, newPassword: $newPassword)
+}
+
+# enatega-multivendor-app: enatega-multivendor-app/src/apollo/mutations.js
+mutation SelectAddress($id: String!) {
+  selectAddress(id: $id) {
+    _id
+    addresses {
+      _id
+      label
+      deliveryAddress
+      details
+      location {
+        coordinates
+      }
+      selected
+    }
+  }
+}
+
+# enatega-multivendor-app: enatega-multivendor-app/src/apollo/mutations.js
+mutation ReviewOrder($order: String!, $rating: Int!, $description: String) {
+  reviewOrder(
+    reviewInput: { order: $order, rating: $rating, description: $description }
+  ) {
+    _id
+    orderId
+    restaurant {
+      _id
+      name
+      image
+      address
+      location {
+        coordinates
+      }
+    }
+    deliveryAddress {
+      location {
+        coordinates
+      }
+      deliveryAddress
+      id
+    }
+    items {
+      _id
+      title
+      food
+      description
+      image
+      quantity
+      variation {
+        _id
+        title
+        price
+        discounted
+      }
+      addons {
+        _id
+        options {
+          _id
+          title
+          description
+          price
+        }
+        title
+        description
+        quantityMinimum
+        quantityMaximum
+      }
+    }
+    user {
+      _id
+      name
+      phone
+    }
+    rider {
+      _id
+      name
+    }
+    review {
+      _id
+    }
+    paymentMethod
+    paidAmount
+    orderAmount
+    orderStatus
+    tipping
+    taxationAmount
+    createdAt
+    completionTime
+    preparationTime
+    orderDate
+    expectedTime
+    isPickedUp
+    deliveryCharges
+    acceptedAt
+    pickedAt
+    deliveredAt
+    cancelledAt
+    assignedAt
+  }
+}
+
+# enatega-multivendor-app: enatega-multivendor-app/src/apollo/mutations.js
+mutation AddFavourite($id: String!) {
+  addFavourite(id: $id) {
+    _id
+    addresses {
+      _id
+      label
+      deliveryAddress
+      details
+      location {
+        coordinates
+      }
+      selected
+    }
+  }
+}
+
+# enatega-multivendor-app: enatega-multivendor-app/src/apollo/mutations.js
+mutation EmailExist($email: String!) {
+  emailExist(email: $email)
+}
+
+# enatega-multivendor-app: enatega-multivendor-app/src/apollo/mutations.js
+mutation PhoneExist($phone: String!) {
+  phoneExist(phone: $phone)
+}
+
+# enatega-multivendor-app: enatega-multivendor-app/src/apollo/mutations.js
+mutation SendOtpToEmail($email: String!) {
+  sendOtpToEmail(email: $email) {
+    result
+  }
+}
+
+# enatega-multivendor-app: enatega-multivendor-app/src/apollo/mutations.js
+mutation SendOtpToPhoneNumber($phone: String!) {
+  sendOtpToPhoneNumber(phone: $phone) {
+    result
+  }
+}
+
+# enatega-multivendor-app: enatega-multivendor-app/src/apollo/mutations.js
+mutation deactivated($isActive: Boolean!, $email: String!) {
+  Deactivate(isActive: $isActive, email: $email) {
+    isActive
+  }
+}
+
+# enatega-multivendor-app: enatega-multivendor-app/src/apollo/mutations.js
+mutation Login($email: String, $password: String, $type: String!, $appleId: String, $appleNonce: String, $idToken: String, $name: String, $notificationToken: String) {
+  login(
+    email: $email
+    password: $password
+    type: $type
+    appleId: $appleId
+    appleNonce: $appleNonce
+    idToken: $idToken
+    name: $name
+    notificationToken: $notificationToken
+  ) {
+    userId
+    token
+    tokenExpiration
+    isActive
+    name
+    email
+    phone
+    isNewUser
+  }
+}
+
+# enatega-multivendor-app: enatega-multivendor-app/src/apollo/mutations.js
+mutation CreateUser($phone: String, $email: String, $password: String, $name: String, $notificationToken: String, $appleId: String, $emailIsVerified: Boolean, $isPhoneExists: Boolean) {
+  createUser(
+    userInput: {
+      phone: $phone
+      email: $email
+      password: $password
+      name: $name
+      notificationToken: $notificationToken
+      appleId: $appleId
+      emailIsVerified: $emailIsVerified
+      isPhoneExists: $isPhoneExists
+    }
+  ) {
+    userId
+    token
+    tokenExpiration
+    name
+    email
+    phone
+  }
+}
+
+# enatega-multivendor-app: enatega-multivendor-app/src/apollo/mutations.js
+mutation UpdateUser($name: String!, $phone: String, $phoneIsVerified: Boolean, $emailIsVerified: Boolean) {
+  updateUser(
+    updateUserInput: {
+      name: $name
+      phone: $phone
+      phoneIsVerified: $phoneIsVerified
+      emailIsVerified: $emailIsVerified
+    }
+  ) {
+    _id
+    name
+    phone
+    phoneIsVerified
+    emailIsVerified
+  }
+}
+
+# enatega-multivendor-app: enatega-multivendor-app/src/apollo/mutations.js
+mutation UpdateNotificationStatus($offerNotification: Boolean!, $orderNotification: Boolean!) {
+  updateNotificationStatus(
+    offerNotification: $offerNotification
+    orderNotification: $orderNotification
+  ) {
+    _id
+    notificationToken
+    isOrderNotification
+    isOfferNotification
+  }
+}
+
+# enatega-multivendor-app: enatega-multivendor-app/src/apollo/mutations.js
+mutation ($abortOrderId: String!) {
+  abortOrder(id: $abortOrderId) {
+    _id
+    orderStatus
+  }
+}
+
+# enatega-multivendor-app: enatega-multivendor-app/src/apollo/mutations.js
+mutation createActivity($groupId: String!, $module: String!, $screenPath: String!, $type: String!, $details: String!) {
+  createActivity(
+    groupId: $groupId
+    module: $module
+    screenPath: $screenPath
+    type: $type
+    details: $details
+  )
+}
+
+# enatega-multivendor-app: enatega-multivendor-app/src/apollo/mutations.js
+mutation CreateSupportTicket($ticketInput: SupportTicketInput!) {
+  createSupportTicket(ticketInput: $ticketInput) {
+    _id
+    title
+    description
+    status
+    category
+    orderId
+    otherDetails
+    createdAt
+    updatedAt
+    user {
+      _id
+      name
+      email
+    }
+  }
+}
+
+# enatega-multivendor-app: enatega-multivendor-app/src/apollo/mutations.js
+mutation CreateMessage($messageInput: MessageInput!) {
+  createMessage(messageInput: $messageInput) {
+    _id
+    content
+    senderType
+    isRead
+    ticket
+    createdAt
+    updatedAt
+  }
+}
+
+# enatega-multivendor-app: enatega-multivendor-app/src/apollo/mutations.js
+mutation VerifyOtp($otp: String!, $email: String, $phone: String) {
+  verifyOtp(otp: $otp, email: $email, phone: $phone) {
+    result
+  }
+}
+
+# enatega-multivendor-app: enatega-multivendor-app/src/apollo/subscriptions.js
+subscription SubscriptionOrder($id: String!) {
+  subscriptionOrder(id: $id) {
+    _id
+    orderStatus
+    rider {
+      _id
+    }
+    completionTime
+    preparationTime
+    eta {
+      phase
+      source
+      readyAt
+      baseArrivalAt
+      estimatedArrivalAt
+      windowStartAt
+      windowEndAt
+      durationSeconds
+      distanceMeters
+      encodedPolyline
+      calculatedAt
+      lastLocationAt
+      version
+    }
+  }
+}
+
+# enatega-multivendor-app: enatega-multivendor-app/src/apollo/subscriptions.js
+subscription SubscriptionOrderTracking($id: String!) {
+  subscriptionOrderTracking(id: $id) {
+    orderId
+    status
+    riderLocation {
+      latitude
+      longitude
+      accuracy
+      heading
+      speed
+      recordedAt
+    }
+    eta {
+      phase
+      source
+      readyAt
+      baseArrivalAt
+      estimatedArrivalAt
+      windowStartAt
+      windowEndAt
+      durationSeconds
+      distanceMeters
+      encodedPolyline
+      calculatedAt
+      lastLocationAt
+      version
+    }
+  }
+}
+
+# enatega-multivendor-app: enatega-multivendor-app/src/apollo/subscriptions.js
+subscription SubscriptionRiderLocation($riderId: String!) {
+  subscriptionRiderLocation(riderId: $riderId) {
+    _id
+    location {
+      coordinates
+    }
+  }
+}
+
+# enatega-multivendor-app: enatega-multivendor-app/src/apollo/subscriptions.js
+subscription OrderStatusChanged($userId: String!) {
+  orderStatusChanged(userId: $userId) {
+    userId
+    origin
+    order {
+      _id
+      orderId
+      id
+      restaurant {
+        _id
+        name
+        image
+        address
+        location {
+          coordinates
+        }
+      }
+      deliveryAddress {
+        location {
+          coordinates
+        }
+        deliveryAddress
+        id
+      }
+      items {
+        _id
+        id
+        title
+        food
+        description
+        image
+        quantity
+        variation {
+          _id
+          id
+          title
+          price
+          discounted
+        }
+        addons {
+          _id
+          id
+          options {
+            _id
+            id
+            title
+            description
+            price
+          }
+          title
+          description
+          quantityMinimum
+          quantityMaximum
+        }
+      }
+      user {
+        _id
+        name
+        phone
+      }
+      rider {
+        _id
+        name
+        phone
+      }
+      review {
+        _id
+        rating
+      }
+      paymentMethod
+      paidAmount
+      orderAmount
+      orderStatus
+      paymentStatus
+      tipping
+      taxationAmount
+      createdAt
+      completionTime
+      preparationTime
+      orderDate
+      expectedTime
+      isPickedUp
+      deliveryCharges
+      acceptedAt
+      pickedAt
+      deliveredAt
+      cancelledAt
+      assignedAt
+      instructions
+      discountAmount
+    }
+  }
+}
+
+# enatega-multivendor-app: enatega-multivendor-app/src/apollo/subscriptions.js
+subscription SubscriptionNewMessage($order: ID!) {
+  subscriptionNewMessage(order: $order) {
+    id
+    message
+    image
+    user {
+      id
+      name
+    }
+    createdAt
+  }
+}
+
+# enatega-multivendor-app: enatega-multivendor-app/src/apollo/queries.js
+query Users {
+  users {
+    _id
+    email
+  }
+}
+
+# enatega-multivendor-app: enatega-multivendor-app/src/apollo/queries.js
+query GetReviewsByRestaurant($restaurant: String!) {
+  reviewsByRestaurant(restaurant: $restaurant) {
+    reviews {
+      _id
+      rating
+      description
+      isActive
+      createdAt
+      updatedAt
+      order {
+        _id
+        user {
+          _id
+          name
+          email
+        }
+      }
+      restaurant {
+        _id
+        name
+      }
+    }
+    ratings
+    total
+  }
+}
+
+# enatega-multivendor-app: enatega-multivendor-app/src/apollo/queries.js
+query GetSingleUserSupportTickets($input: SingleUserSupportTicketsInput!) {
+  getSingleUserSupportTickets(input: $input) {
+    tickets {
+      _id
+      title
+      description
+      status
+      category
+      orderId
+      otherDetails
+      createdAt
+      updatedAt
+      user {
+        _id
+        name
+        email
+      }
+    }
+    docsCount
+    totalPages
+    currentPage
+  }
+}
+
+# enatega-multivendor-app: enatega-multivendor-app/src/apollo/queries.js
+query GetSingleSupportTicket($ticketId: ID!) {
+  getSingleSupportTicket(ticketId: $ticketId) {
+    _id
+    title
+    description
+    status
+    category
+    orderId
+    otherDetails
+    createdAt
+    updatedAt
+    user {
+      _id
+      name
+      email
+      phone
+    }
+  }
+}
+
+# enatega-multivendor-app: enatega-multivendor-app/src/apollo/queries.js
+query GetTicketMessages($input: TicketMessagesInput!) {
+  getTicketMessages(input: $input) {
+    messages {
+      _id
+      content
+      senderType
+      isRead
+      createdAt
+      updatedAt
+    }
+    ticket {
+      _id
+      title
+      status
+      user {
+        _id
+        name
+      }
+    }
+    page
+    totalPages
+    docsCount
+  }
+}
+
+# enatega-multivendor-app: enatega-multivendor-app/src/apollo/queries.js
+{
+  profile {
+    _id
+    name
+    phone
+    phoneIsVerified
+    email
+    emailIsVerified
+    notificationToken
+    isActive
+    isOrderNotification
+    isOfferNotification
+    addresses {
+      _id
+      label
+      deliveryAddress
+      details
+      location {
+        coordinates
+      }
+      selected
+    }
+    favourite
+  }
+}
+
+# enatega-multivendor-app: enatega-multivendor-app/src/apollo/queries.js
+query GetCountryByIso($iso: String!) {
+  getCountryByIso(iso: $iso) {
+    cities {
+      id
+      name
+      latitude
+      longitude
+    }
+  }
+}
+
+# enatega-multivendor-app: enatega-multivendor-app/src/apollo/queries.js
+query Order($id: String!) {
+  order(id: $id) {
+    _id
+    orderId
+    deliveryAddress {
+      location {
+        coordinates
+      }
+      deliveryAddress
+      details
+      label
+      id
+    }
+    restaurant {
+      _id
+      name
+      image
+      address
+      location {
+        coordinates
+      }
+    }
+    items {
+      title
+      food
+      description
+      image
+      quantity
+      variation {
+        title
+        price
+        discounted
+      }
+      addons {
+        title
+        options {
+          title
+          description
+          price
+        }
+      }
+    }
+    user {
+      _id
+      name
+      email
+    }
+    paymentMethod
+    orderAmount
+    orderDate
+    expectedTime
+    isPickedUp
+    deliveryCharges
+    acceptedAt
+    pickedAt
+    deliveredAt
+    cancelledAt
+    assignedAt
+  }
+}
+
+# enatega-multivendor-app: enatega-multivendor-app/src/apollo/queries.js
+query OrderTracking($id: ID!) {
+  orderTracking(id: $id) {
+    orderId
+    status
+    riderLocation {
+      latitude
+      longitude
+      accuracy
+      heading
+      speed
+      recordedAt
+    }
+  }
+}
+
+# enatega-multivendor-app: enatega-multivendor-app/src/apollo/queries.js
+query Orders($offset: Int) {
+  orders(offset: $offset) {
+    _id
+    orderId
+    id
+    restaurant {
+      _id
+      name
+      image
+      address
+      location {
+        coordinates
+      }
+    }
+    deliveryAddress {
+      location {
+        coordinates
+      }
+      deliveryAddress
+      id
+    }
+    items {
+      _id
+      id
+      title
+      food
+      description
+      quantity
+      image
+      variation {
+        _id
+        id
+        title
+        price
+        discounted
+      }
+      addons {
+        _id
+        id
+        options {
+          _id
+          id
+          title
+          description
+          price
+        }
+        title
+        description
+        quantityMinimum
+        quantityMaximum
+      }
+    }
+    user {
+      _id
+      name
+      phone
+    }
+    rider {
+      _id
+      name
+      phone
+    }
+    review {
+      _id
+      rating
+    }
+    paymentMethod
+    paidAmount
+    orderAmount
+    orderStatus
+    paymentStatus
+    tipping
+    taxationAmount
+    createdAt
+    completionTime
+    preparationTime
+    orderDate
+    expectedTime
+    isPickedUp
+    deliveryCharges
+    acceptedAt
+    pickedAt
+    deliveredAt
+    cancelledAt
+    assignedAt
+    instructions
+    discountAmount
+  }
+}
+
+# enatega-multivendor-app: enatega-multivendor-app/src/apollo/queries.js
+query GetUsersActiveOrders($page: Int!, $limit: Int!, $offset: Int!) {
+  getUsersActiveOrders(page: $page, limit: $limit, offset: $offset) {}
+}
+
+# enatega-multivendor-app: enatega-multivendor-app/src/apollo/queries.js
+query GetUsersPastOrders($page: Int!, $limit: Int!, $offset: Int!) {
+  getUsersPastOrders(page: $page, limit: $limit, offset: $offset) {}
+}
+
+# enatega-multivendor-app: enatega-multivendor-app/src/apollo/queries.js
+query Configuration {
+  configuration {
+    _id
+    currency
+    currencySymbol
+    deliveryRate
+    twilioEnabled
+    appAmplitudeApiKey
+    customerAppSentryUrl
+    termsAndConditions
+    privacyPolicy
+    skipMobileVerification
+    skipEmailVerification
+    costType
+    publishableKey
+    enableCustomerDemoMode
+    customerDemoZoneId
+  }
+}
+
+# enatega-multivendor-app: enatega-multivendor-app/src/apollo/queries.js
+query Restaurants($latitude: Float, $longitude: Float, $shopType: String) {
+  nearByRestaurants(
+    latitude: $latitude
+    longitude: $longitude
+    shopType: $shopType
+  ) {
+    offers {
+      _id
+      name
+      tag
+      restaurants
+    }
+    sections {
+      _id
+      name
+      restaurants
+    }
+    restaurants {
+      _id
+      orderId
+      orderPrefix
+      name
+      image
+      address
+      location {
+        coordinates
+      }
+      deliveryTime
+      minimumOrder
+      tax
+      shopType
+      distanceWithCurrentLocation @client
+      freeDelivery
+      acceptVouchers
+      cuisines
+      reviewData {
+        total
+        ratings
+        reviews {
+          _id
+          order {
+            _id
+            user {
+              _id
+              name
+              email
+            }
+          }
+          rating
+          description
+          createdAt
+        }
+      }
+      categories {
+        _id
+        title
+        foods {
+          _id
+          title
+          image
+          description
+          subCategory
+          variations {
+            _id
+            title
+            price
+            discounted
+            addons
+          }
+        }
+      }
+      options {
+        _id
+        title
+        description
+        price
+      }
+      addons {
+        _id
+        options
+        title
+        description
+        quantityMinimum
+        quantityMaximum
+      }
+      rating
+      isAvailable
+      openingTimes {
+        day
+        times {
+          startTime
+          endTime
+        }
+      }
+    }
+  }
+}
+
+# enatega-multivendor-app: enatega-multivendor-app/src/apollo/queries.js
+query Restaurants($latitude: Float, $longitude: Float, $shopType: String, $page: Int, $limit: Int) {
+  nearByRestaurantsPreview(
+    latitude: $latitude
+    longitude: $longitude
+    shopType: $shopType
+    page: $page
+    limit: $limit
+  ) {
+    offers {
+      _id
+      name
+      tag
+      restaurants
+    }
+    sections {
+      _id
+      name
+      restaurants
+    }
+    restaurants {
+      _id
+      name
+      image
+      logo
+      deliveryTime
+      minimumOrder
+      isAvailable
+      tax
+      shopType
+      cuisines
+      tags
+      reviewCount
+      reviewAverage
+      distanceWithCurrentLocation @client
+      freeDelivery
+      acceptVouchers
+      location {
+        coordinates
+      }
+      openingTimes {
+        day
+        times {
+          startTime
+          endTime
+        }
+      }
+    }
+  }
+}
+
+# enatega-multivendor-app: enatega-multivendor-app/src/apollo/queries.js
+query TopRatedVendors($latitude: Float!, $longitude: Float!) {
+  topRatedVendorsPreview(latitude: $latitude, longitude: $longitude) {
+    ...RestaurantCarouselPreviewFields
+  }
+}
+
+# enatega-multivendor-app: enatega-multivendor-app/src/apollo/queries.js
+query TopRatedVendors($latitude: Float!, $longitude: Float!) {
+  topRatedVendors(latitude: $latitude, longitude: $longitude) {
+    _id
+    name
+    image
+    deliveryTime
+    tax
+    shopType
+    reviewData {
+      total
+      ratings
+      reviews {
+        _id
+        rating
+      }
+    }
+    categories {
+      _id
+      title
+    }
+  }
+}
+
+# enatega-multivendor-app: enatega-multivendor-app/src/apollo/queries.js
+query Restaurant($id: String) {
+  restaurant(id: $id) {
+    _id
+    orderId
+    orderPrefix
+    name
+    image
+    logo
+    address
+    location {
+      coordinates
+    }
+    deliveryTime
+    minimumOrder
+    tax
+    reviewCount
+    reviewData {
+      total
+      ratings
+    }
+    categories {
+      _id
+      title
+      foods {
+        _id
+        title
+        image
+        subCategory
+        description
+        isOutOfStock
+        variations {
+          _id
+          title
+          price
+          discounted
+          addons
+        }
+      }
+    }
+    options {
+      _id
+      title
+      description
+      price
+    }
+    addons {
+      _id
+      options
+      title
+      description
+      quantityMinimum
+      quantityMaximum
+    }
+    zone {
+      _id
+      title
+      tax
+    }
+    rating
+    isAvailable
+    openingTimes {
+      day
+      times {
+        startTime
+        endTime
+      }
+    }
+    phone
+    restaurantUrl
+    cuisines
+    stripeDetailsSubmitted
+    shopType
+  }
+}
+
+# enatega-multivendor-app: enatega-multivendor-app/src/apollo/queries.js
+query Cuisines {
+  cuisines {
+    _id
+    name
+    description
+    image
+    shopType
+  }
+}
+
+# enatega-multivendor-app: enatega-multivendor-app/src/apollo/queries.js
+query Rider($id: String) {
+  rider(id: $id) {
+    _id
+    location {
+      coordinates
+    }
+  }
+}
+
+# enatega-multivendor-app: enatega-multivendor-app/src/apollo/queries.js
+query Taxes {
+  taxes {
+    _id
+    taxationCharges
+    enabled
+  }
+}
+
+# enatega-multivendor-app: enatega-multivendor-app/src/apollo/queries.js
+query Tips {
+  tips {
+    _id
+    tipVariations
+    enabled
+  }
+}
+
+# enatega-multivendor-app: enatega-multivendor-app/src/apollo/queries.js
+query UserFavourite($latitude: Float, $longitude: Float) {
+  userFavourite(latitude: $latitude, longitude: $longitude) {
+    _id
+    orderId
+    orderPrefix
+    name
+    isActive
+    image
+    address
+    location {
+      coordinates
+    }
+    deliveryTime
+    minimumOrder
+    shopType
+    tax
+    isAvailable
+    reviewCount
+    reviewAverage
+    categories {
+      _id
+      title
+      foods {
+        _id
+        title
+        image
+        description
+        subCategory
+        variations {
+          _id
+          title
+          price
+          discounted
+          addons
+        }
+      }
+    }
+    options {
+      _id
+      title
+      description
+      price
+    }
+    addons {
+      _id
+      options
+      title
+      description
+      quantityMinimum
+      quantityMaximum
+    }
+    rating
+    openingTimes {
+      day
+      times {
+        startTime
+        endTime
+      }
+    }
+  }
+}
+
+# enatega-multivendor-app: enatega-multivendor-app/src/apollo/queries.js
+query fetchCategoryDetailsByStoreIdForMobile($storeId: String!) {
+  fetchCategoryDetailsByStoreIdForMobile(storeId: $storeId) {
+    id
+    category_name
+    url
+    food_id
+  }
+}
+
+# enatega-multivendor-app: enatega-multivendor-app/src/apollo/queries.js
+query popularFoodItems($restaurantId: String!) {
+  popularFoodItems(restaurantId: $restaurantId) {
+    _id
+    title
+    description
+    image
+    subCategory
+    isActive
+    createdAt
+    isOutOfStock
+    variations {
+      _id
+      title
+      price
+      discounted
+      addons
+      isOutOfStock
+    }
+  }
+}
+
+# enatega-multivendor-app: enatega-multivendor-app/src/apollo/queries.js
+query Chat($order: ID!) {
+  chat(order: $order) {
+    id
+    message
+    image
+    user {
+      id
+      name
+    }
+    createdAt
+  }
+}
+
+# enatega-multivendor-app: enatega-multivendor-app/src/apollo/queries.js
+query GetRecentOrderRestaurants($latitude: Float!, $longitude: Float!) {
+  recentOrderRestaurantsPreview(latitude: $latitude, longitude: $longitude) {
+    ...RestaurantCarouselPreviewFields
+  }
+}
+
+# enatega-multivendor-app: enatega-multivendor-app/src/apollo/queries.js
+query GetRecentOrderRestaurants($latitude: Float!, $longitude: Float!) {
+  recentOrderRestaurants(latitude: $latitude, longitude: $longitude) {
+    _id
+    name
+    image
+    deliveryTime
+    tax
+    shopType
+    reviewData {
+      total
+      ratings
+      reviews {
+        _id
+        rating
+      }
+    }
+    categories {
+      _id
+      title
+    }
+  }
+}
+
+# enatega-multivendor-app: enatega-multivendor-app/src/apollo/queries.js
+query GetMostOrderedRestaurants($latitude: Float!, $longitude: Float!, $shopType: String, $page: Int, $limit: Int) {
+  mostOrderedRestaurantsPreview(
+    latitude: $latitude
+    longitude: $longitude
+    shopType: $shopType
+    page: $page
+    limit: $limit
+  ) {
+    ...RestaurantCarouselPreviewFields
+  }
+}
+
+# enatega-multivendor-app: enatega-multivendor-app/src/apollo/queries.js
+query GetMostOrderedRestaurants($latitude: Float!, $longitude: Float!) {
+  mostOrderedRestaurants(latitude: $latitude, longitude: $longitude) {
+    _id
+    name
+    image
+    deliveryTime
+    tax
+    shopType
+    reviewData {
+      total
+      ratings
+      reviews {
+        _id
+        rating
+      }
+    }
+    categories {
+      _id
+      title
+    }
+  }
+}
+
+# enatega-multivendor-app: enatega-multivendor-app/src/apollo/queries.js
+query RelatedItems($itemId: String!, $restaurantId: String!) {
+  relatedItems(itemId: $itemId, restaurantId: $restaurantId)
+}
+
+# enatega-multivendor-app: enatega-multivendor-app/src/apollo/queries.js
+query PopularItems($restaurantId: String!) {
+  popularItems(restaurantId: $restaurantId) {
+    id
+    count
+  }
+}
+
+# enatega-multivendor-app: enatega-multivendor-app/src/apollo/queries.js
+query Banners {
+  banners {
+    _id
+    title
+    description
+    action
+    screen
+    file
+    parameters
+  }
+}
+
+# enatega-multivendor-app: enatega-multivendor-app/src/apollo/queries.js
+query Zones {
+  zones {
+    _id
+    title
+    description
+    location {
+      coordinates
+    }
+    isActive
+  }
+}
+
+# enatega-multivendor-app: enatega-multivendor-app/src/apollo/queries.js
+{
+  getVersions {
+    customerAppVersion
+    riderAppVersion
+    restaurantAppVersion
+  }
+}
+
+# enatega-multivendor-app: enatega-multivendor-app/src/apollo/queries.js
+query GetVersions {
+  getVersions {
+    customerAppVersion {
+      android
+      ios
+    }
+  }
+}
+
+# enatega-multivendor-app: enatega-multivendor-app/src/apollo/queries.js
+query subCategories {
+  subCategories {
+    _id
+    title
+    parentCategoryId
+  }
+}
+
+# enatega-multivendor-app: enatega-multivendor-app/src/apollo/queries.js
+query subCategoriesByParentId($parentCategoryId: String!) {
+  subCategoriesByParentId(parentCategoryId: $parentCategoryId) {
+    _id
+    title
+    parentCategoryId
+  }
+}
+
+# enatega-multivendor-app: enatega-multivendor-app/src/apollo/queries.js
+query FetchAllShopTypes {
+  fetchAllShopTypes {
+    data {
+      _id
+      image
+      name
+      slug
+    }
+  }
+}
+
+# enatega-multivendor-app: enatega-multivendor-app/src/apollo/queries.js
+query NearByRestaurantsCuisines($latitude: Float!, $longitude: Float!, $shopType: String!) {
+  nearByRestaurantsCuisines(
+    latitude: $latitude
+    longitude: $longitude
+    shopType: $shopType
+  ) {
+    _id
+    name
+    description
+    image
+    shopType
+  }
+}
+
+# enatega-multivendor-app: enatega-multivendor-app/src/utils/liveActivityService.js
+mutation RegisterLiveActivitySession($orderId: ID!, $activityId: String!, $platform: String!, $pushToken: String!, $schemaVersion: Int, $language: String) {
+  registerLiveActivitySession(
+    orderId: $orderId
+    activityId: $activityId
+    platform: $platform
+    pushToken: $pushToken
+    schemaVersion: $schemaVersion
+    language: $language
+  ) {
+    success
+    message
+  }
+}
+
+# enatega-multivendor-app: enatega-multivendor-app/src/utils/liveActivityService.js
+mutation RemoveLiveActivitySession($orderId: ID!, $activityId: String!) {
+  removeLiveActivitySession(orderId: $orderId, activityId: $activityId) {
+    success
+    message
+  }
+}
+
+# enatega-multivendor-app: enatega-multivendor-app/src/context/User.js
+query SingleVendorProfile {
+  profile {
+    _id
+    name
+    phone
+    phoneIsVerified
+    email
+    emailIsVerified
+    notificationToken
+    userType
+    isActive
+    isOrderNotification
+    isOfferNotification
+    addresses {
+      _id
+      label
+      deliveryAddress
+      details
+      location {
+        coordinates
+      }
+      selected
+    }
+    favourite
+    stripe_plan_id
+  }
+}
+
+# enatega-multivendor-app: enatega-multivendor-app/src/context/Configuration.js
+query SingleVendorConfiguration {
+  configuration: publicConfiguration {
+    _id
+    currency
+    currencySymbol
+    deliveryRate
+    twilioEnabled
+    appAmplitudeApiKey
+    customerAppSentryUrl
+    termsAndConditions
+    privacyPolicy
+    skipMobileVerification
+    skipEmailVerification
+    costType
+    publishableKey
+  }
+}
+
+# enatega-multivendor-app: enatega-multivendor-app/src/screens/CreateAccount/CreateAccount.js
+query AppleAuthNonce {
+  appleAuthNonce
+}
+
+# enatega-multivendor-rider: enatega-multivendor-rider/lib/apollo/subscriptions.ts
+subscription SingleVendorSubscriptionNewMessage($order: ID!) {
+  subscriptionNewMessage(order: $order) {
+    id
+    message
+    user {
+      id
+      name
+    }
+    createdAt
+  }
+}
+
+# enatega-multivendor-rider: enatega-multivendor-rider/lib/apollo/subscriptions.ts
+subscription SubscriptionZoneOrders($zoneId: String!) {
+  subscriptionZoneOrders(zoneId: $zoneId) {
+    zoneId
+    origin
+    order {
+      _id
+      createdAt
+      acceptedAt
+      expectedTime
+      pickedAt
+      assignedAt
+      isPickedUp
+      deliveredAt
+      deliveryCharges
+      orderId
+      restaurant {
+        _id
+        name
+        address
+        location {
+          coordinates
+        }
+      }
+      deliveryAddress {
+        location {
+          coordinates
+        }
+        deliveryAddress
+        label
+        details
+      }
+      items {
+        _id
+        title
+        food
+        description
+        quantity
+        variation {
+          _id
+          title
+          price
+        }
+        addons {
+          _id
+          options {
+            _id
+            title
+            price
+          }
+          title
+          description
+          quantityMinimum
+          quantityMaximum
+        }
+        isActive
+        createdAt
+      }
+      user {
+        _id
+        name
+        phone
+      }
+      paymentMethod
+      paidAmount
+      orderAmount
+      paymentStatus
+      orderStatus
+      tipping
+      taxationAmount
+      reason
+      isRiderRinged
+      preparationTime
+      rider {
+        _id
+        name
+        username
+      }
+    }
+  }
+}
+
+# enatega-multivendor-rider: enatega-multivendor-rider/lib/apollo/subscriptions.ts
+subscription SingleVendorSubscriptionZoneOrders($zoneId: String!) {
+  subscriptionZoneOrders(zoneId: $zoneId) {
+    zoneId
+    origin
+    order {
+      _id
+      createdAt
+      acceptedAt
+      expectedTime
+      pickedAt
+      assignedAt
+      isPickedUp
+      deliveredAt
+      deliveryCharges
+      orderId
+      restaurant {
+        _id
+        name
+        address
+        location {
+          coordinates
+        }
+      }
+      deliveryAddress {
+        location {
+          coordinates
+        }
+        deliveryAddress
+        label
+        details
+      }
+      items {
+        _id
+        title
+        food
+        description
+        quantity
+        variation {
+          _id
+          title
+          price
+        }
+        addons {
+          _id
+          options {
+            _id
+            title
+            price
+          }
+          title
+          description
+          quantityMinimum
+          quantityMaximum
+        }
+        isActive
+        createdAt
+      }
+      user {
+        _id
+        name
+        phone
+      }
+      paymentMethod
+      paidAmount
+      orderAmount
+      paymentStatus
+      orderStatus
+      orderState
+      tipping
+      taxationAmount
+      reason
+      isRiderRinged
+      preparationTime
+      rider {
+        _id
+        name
+        username
+      }
+    }
+  }
+}
+
+# enatega-multivendor-rider: enatega-multivendor-rider/lib/apollo/subscriptions.ts
+subscription SubscriptionAssignRider($riderId: String!) {
+  subscriptionAssignRider(riderId: $riderId) {
+    order {
+      _id
+      orderId
+      createdAt
+      acceptedAt
+      pickedAt
+      isPickedUp
+      deliveredAt
+      expectedTime
+      deliveryCharges
+      restaurant {
+        _id
+        name
+        address
+        location {
+          coordinates
+        }
+      }
+      deliveryAddress {
+        location {
+          coordinates
+        }
+        deliveryAddress
+        label
+        details
+      }
+      items {
+        _id
+        title
+        image
+        food
+        description
+        quantity
+        variation {
+          _id
+          title
+          price
+        }
+        addons {
+          _id
+          options {
+            _id
+            title
+            price
+          }
+          title
+          description
+          quantityMinimum
+          quantityMaximum
+        }
+        isActive
+        createdAt
+      }
+      user {
+        _id
+        name
+        phone
+      }
+      paymentMethod
+      paidAmount
+      orderAmount
+      paymentStatus
+      orderStatus
+      tipping
+      taxationAmount
+      reason
+      isRiderRinged
+      preparationTime
+      rider {
+        _id
+        name
+        username
+      }
+    }
+    origin
+  }
+}
+
+# enatega-multivendor-rider: enatega-multivendor-rider/lib/apollo/subscriptions.ts
+subscription SingleVendorSubscriptionAssignRider($riderId: String!) {
+  subscriptionAssignRider(riderId: $riderId) {
+    order {
+      _id
+      orderId
+      createdAt
+      acceptedAt
+      pickedAt
+      isPickedUp
+      deliveredAt
+      expectedTime
+      deliveryCharges
+      restaurant {
+        _id
+        name
+        address
+        location {
+          coordinates
+        }
+      }
+      deliveryAddress {
+        location {
+          coordinates
+        }
+        deliveryAddress
+        label
+        details
+      }
+      items {
+        _id
+        title
+        image
+        food
+        description
+        quantity
+        variation {
+          _id
+          title
+          price
+        }
+        addons {
+          _id
+          options {
+            _id
+            title
+            price
+          }
+          title
+          description
+          quantityMinimum
+          quantityMaximum
+        }
+        isActive
+        createdAt
+      }
+      user {
+        _id
+        name
+        phone
+      }
+      paymentMethod
+      paidAmount
+      orderAmount
+      paymentStatus
+      orderStatus
+      orderState
+      tipping
+      taxationAmount
+      reason
+      isRiderRinged
+      preparationTime
+      rider {
+        _id
+        name
+        username
+      }
+    }
+    origin
+  }
+}
+
+# enatega-multivendor-rider: enatega-multivendor-rider/lib/apollo/subscriptions.ts
+subscription SubscriptionOrder($id: String!) {
+  subscriptionOrder(id: $id) {
+    _id
+    orderStatus
+    rider {
+      _id
+    }
+    completionTime
+    preparationTime
+  }
+}
+
+# enatega-multivendor-rider: enatega-multivendor-rider/lib/services/public-access-token.service.ts
+mutation MetricsGeneral {
+  metricsGeneral {
+    experience
+    hehe
+  }
+}
+
+# enatega-multivendor-rider: enatega-multivendor-rider/lib/services/background-location.ts
+mutation BackgroundRiderLocation($latitude: String!, $longitude: String!, $accuracy: Float, $heading: Float, $speed: Float, $deviceTimestamp: String) {
+  updateRiderLocation(
+    latitude: $latitude
+    longitude: $longitude
+    accuracy: $accuracy
+    heading: $heading
+    speed: $speed
+    deviceTimestamp: $deviceTimestamp
+  ) {
+    _id
+  }
+}
+
+# enatega-multivendor-rider: enatega-multivendor-rider/lib/api/graphql/query/configuration/index.ts
+query Configuration {
+  configuration {
+    _id
+    currency
+    currencySymbol
+    riderAppSentryUrl
+  }
+}
+
+# enatega-multivendor-rider: enatega-multivendor-rider/lib/api/graphql/mutation/login/index.ts
+mutation RiderLogin($username: String, $password: String, $notificationToken: String, $timeZone: String!) {
+  riderLogin(
+    username: $username
+    password: $password
+    notificationToken: $notificationToken
+    timeZone: $timeZone
+  ) {
+    userId
+    token
+  }
+}
+
+# enatega-multivendor-rider: enatega-multivendor-rider/lib/apollo/mutations/withdraw-request.mutation.ts
+mutation Mutation($requestAmount: Float!) {
+  createWithdrawRequest(requestAmount: $requestAmount) {
+    status
+  }
+}
+
+# enatega-multivendor-rider: enatega-multivendor-rider/lib/apollo/mutations/order.mutation.ts
+mutation AssignOrder($id: String!) {
+  assignOrder(id: $id) {
+    _id
+    orderStatus
+    rider {
+      _id
+      name
+      username
+    }
+  }
+}
+
+# enatega-multivendor-rider: enatega-multivendor-rider/lib/apollo/mutations/order.mutation.ts
+mutation UpdateOrderStatusRider($id: String!, $status: String!) {
+  updateOrderStatusRider(id: $id, status: $status) {
+    _id
+    orderStatus
+  }
+}
+
+# enatega-multivendor-rider: enatega-multivendor-rider/lib/apollo/mutations/order.mutation.ts
+mutation ReviewOrder($order: String!, $rating: Int!, $description: String) {
+  reviewOrder(
+    reviewInput: { order: $order, rating: $rating, description: $description }
+  ) {
+    _id
+    orderId
+    restaurant {
+      _id
+      name
+      image
+      address
+      location {
+        coordinates
+      }
+    }
+    deliveryAddress {
+      location {
+        coordinates
+      }
+      deliveryAddress
+      id
+    }
+    items {
+      _id
+      title
+      food
+      description
+      quantity
+      variation {
+        _id
+        title
+        price
+        discounted
+      }
+      addons {
+        _id
+        options {
+          _id
+          title
+          description
+          price
+        }
+        title
+        description
+        quantityMinimum
+        quantityMaximum
+      }
+    }
+    user {
+      _id
+      name
+      phone
+    }
+    rider {
+      _id
+      name
+    }
+    review {
+      _id
+    }
+    paymentMethod
+    paidAmount
+    orderAmount
+    orderStatus
+    tipping
+    taxationAmount
+    createdAt
+    completionTime
+    preparationTime
+    orderDate
+    expectedTime
+    isPickedUp
+    deliveryCharges
+    acceptedAt
+    pickedAt
+    deliveredAt
+    cancelledAt
+    assignedAt
+  }
+}
+
+# enatega-multivendor-rider: enatega-multivendor-rider/lib/apollo/mutations/chat.mutation.ts
+mutation SingleVendorSendChatMessage($orderId: ID!, $messageInput: ChatMessageInput!) {
+  sendChatMessage(message: $messageInput, orderId: $orderId) {
+    success
+    message
+    data {
+      id
+      message
+      user {
+        id
+        name
+      }
+      createdAt
+    }
+  }
+}
+
+# enatega-multivendor-rider: enatega-multivendor-rider/lib/apollo/mutations/rider.mutation.ts
+mutation EditRider($riderInput: RiderInput!) {
+  editRider(riderInput: $riderInput) {
+    _id
+    name
+    username
+    phone
+    vehicleType
+    zone {
+      _id
+    }
+  }
+}
+
+# enatega-multivendor-rider: enatega-multivendor-rider/lib/apollo/mutations/rider.mutation.ts
+mutation UpdateRiderLocation($latitude: String!, $longitude: String!, $accuracy: Float, $heading: Float, $speed: Float, $deviceTimestamp: String) {
+  updateRiderLocation(
+    latitude: $latitude
+    longitude: $longitude
+    accuracy: $accuracy
+    heading: $heading
+    speed: $speed
+    deviceTimestamp: $deviceTimestamp
+  ) {
+    _id
+  }
+}
+
+# enatega-multivendor-rider: enatega-multivendor-rider/lib/apollo/mutations/rider.mutation.ts
+mutation ToggleRider($id: String!) {
+  toggleAvailablity(id: $id) {
+    _id
+  }
+}
+
+# enatega-multivendor-rider: enatega-multivendor-rider/lib/apollo/mutations/rider.mutation.ts
+mutation UpdateRiderLicenseDetails($updateRiderLicenseDetailsId: String!, $licenseDetails: LicenseDetailsInput) {
+  updateRiderLicenseDetails(
+    id: $updateRiderLicenseDetailsId
+    licenseDetails: $licenseDetails
+  ) {
+    _id
+  }
+}
+
+# enatega-multivendor-rider: enatega-multivendor-rider/lib/apollo/mutations/rider.mutation.ts
+mutation UpdateRiderVehicleDetails($updateRiderVehicleDetailsId: String!, $vehicleDetails: VehicleDetailsInput) {
+  updateRiderVehicleDetails(
+    id: $updateRiderVehicleDetailsId
+    vehicleDetails: $vehicleDetails
+  ) {
+    _id
+  }
+}
+
+# enatega-multivendor-rider: enatega-multivendor-rider/lib/apollo/mutations/rider.mutation.ts
+mutation UpdateRiderBussinessDetails($bussinessDetails: BussinessDetailsInput, $updateRiderBussinessDetailsId: String!) {
+  updateRiderBussinessDetails(
+    bussinessDetails: $bussinessDetails
+    id: $updateRiderBussinessDetailsId
+  ) {
+    _id
+  }
+}
+
+# enatega-multivendor-rider: enatega-multivendor-rider/lib/apollo/mutations/rider.mutation.ts
+mutation UpdateWorkSchedule($riderId: String!, $workSchedule: [DayScheduleInput!]!, $timeZone: String!) {
+  updateWorkSchedule(
+    riderId: $riderId
+    workSchedule: $workSchedule
+    timeZone: $timeZone
+  ) {
+    _id
+    timeZone
+    workSchedule {
+      day
+      enabled
+      slots {
+        startTime
+        endTime
+      }
+    }
+  }
+}
+
+# enatega-multivendor-rider: enatega-multivendor-rider/lib/apollo/queries/chat.query.ts
+query SingleVendorChat($order: ID!) {
+  chat(order: $order) {
+    id
+    message
+    user {
+      id
+      name
+    }
+    createdAt
+  }
+}
+
+# enatega-multivendor-rider: enatega-multivendor-rider/lib/apollo/queries/earnings.query.ts
+query RiderEarningsGraph($riderId: ID!, $page: Int, $limit: Int, $startDate: String, $endDate: String) {
+  riderEarningsGraph(
+    riderId: $riderId
+    page: $page
+    limit: $limit
+    startDate: $startDate
+    endDate: $endDate
+  ) {
+    totalCount
+    earnings {
+      _id
+      earningsArray {
+        tip
+        orderDetails {
+          orderType
+          orderId
+          paymentMethod
+        }
+        totalEarnings
+        deliveryFee
+        date
+      }
+      totalDeliveries
+      totalEarningsSum
+      totalHours
+      totalTipsSum
+      date
+    }
+  }
+}
+
+# enatega-multivendor-rider: enatega-multivendor-rider/lib/apollo/queries/rider.query.ts
+query Rider($id: String!) {
+  rider(id: $id) {
+    _id
+    location {
+      coordinates
+    }
+    zone {
+      _id
+    }
+    currentWalletAmount
+    totalWalletAmount
+    withdrawnWalletAmount
+  }
+}
+
+# enatega-multivendor-rider: enatega-multivendor-rider/lib/apollo/queries/rider.query.ts
+query TransactionHistory {
+  transactionHistory {
+    data {
+      status
+      amountTransferred
+      createdAt
+    }
+  }
+}
+
+# enatega-multivendor-rider: enatega-multivendor-rider/lib/apollo/queries/rider.query.ts
+query RiderCurrentWithdrawRequest($riderId: String) {
+  riderCurrentWithdrawRequest(riderId: $riderId) {
+    _id
+    requestAmount
+    status
+    createdAt
+  }
+}
+
+# enatega-multivendor-rider: enatega-multivendor-rider/lib/apollo/queries/rider.query.ts
+query rider($id: String!) {
+  rider(id: $id) {
+    accountNumber
+    assigned
+    available
+    _id
+    zone {
+      _id
+    }
+    bussinessDetails {
+      bankName
+      accountName
+      accountCode
+      accountNumber
+    }
+    createdAt
+    currentWalletAmount
+    email
+    image
+    isActive
+    vehicleType
+    location {
+      coordinates
+    }
+    name
+    phone
+    totalWalletAmount
+    updatedAt
+    username
+    withdrawnWalletAmount
+    location {
+      coordinates
+    }
+    isActive
+    licenseDetails {
+      expiryDate
+      image
+      number
+    }
+    vehicleDetails {
+      image
+      number
+    }
+    timeZone
+    workSchedule {
+      day
+      enabled
+      slots {
+        startTime
+        endTime
+      }
+    }
+  }
+}
+
+# enatega-multivendor-rider: enatega-multivendor-rider/lib/apollo/queries/rider.query.ts
+query Rider($id: String!) {
+  rider(id: $id) {
+    _id
+    location {
+      coordinates
+    }
+  }
+}
+
+# enatega-multivendor-rider: enatega-multivendor-rider/lib/apollo/queries/rider.query.ts
+query RiderOrders {
+  riderOrders {
+    _id
+    orderId
+    createdAt
+    acceptedAt
+    pickedAt
+    assignedAt
+    isPickedUp
+    deliveredAt
+    expectedTime
+    deliveryCharges
+    restaurant {
+      _id
+      name
+      image
+      address
+      location {
+        coordinates
+      }
+    }
+    deliveryAddress {
+      location {
+        coordinates
+      }
+      deliveryAddress
+      label
+      details
+    }
+    items {
+      _id
+      title
+      food
+      description
+      image
+      quantity
+      variation {
+        _id
+        title
+        price
+      }
+      addons {
+        _id
+        options {
+          _id
+          title
+          price
+        }
+        title
+        description
+        quantityMinimum
+        quantityMaximum
+      }
+      isActive
+      createdAt
+    }
+    user {
+      _id
+      name
+      phone
+    }
+    paymentMethod
+    paidAmount
+    orderAmount
+    paymentStatus
+    orderStatus
+    tipping
+    taxationAmount
+    reason
+    isRiderRinged
+    preparationTime
+    eta {
+      phase
+      source
+      readyAt
+      baseArrivalAt
+      estimatedArrivalAt
+      windowStartAt
+      windowEndAt
+      durationSeconds
+      distanceMeters
+      encodedPolyline
+      calculatedAt
+      lastLocationAt
+      version
+    }
+    rider {
+      _id
+      name
+      username
+    }
+  }
+}
+
+# enatega-multivendor-rider: enatega-multivendor-rider/lib/apollo/queries/rider.query.ts
+query SingleVendorRiderOrders($limit: Int, $offset: Int) {
+  riderOrders(limit: $limit, offset: $offset) {
+    _id
+    orderId
+    createdAt
+    acceptedAt
+    pickedAt
+    assignedAt
+    isPickedUp
+    deliveredAt
+    expectedTime
+    deliveryCharges
+    restaurant {
+      _id
+      name
+      image
+      address
+      location {
+        coordinates
+      }
+    }
+    deliveryAddress {
+      location {
+        coordinates
+      }
+      deliveryAddress
+      label
+      details
+    }
+    items {
+      _id
+      title
+      food
+      description
+      image
+      quantity
+      variation {
+        _id
+        title
+        price
+      }
+      addons {
+        _id
+        options {
+          _id
+          title
+          price
+        }
+        title
+        description
+        quantityMinimum
+        quantityMaximum
+      }
+      isActive
+      createdAt
+    }
+    user {
+      _id
+      name
+      phone
+    }
+    paymentMethod
+    paidAmount
+    orderAmount
+    paymentStatus
+    orderStatus
+    orderState
+    tipping
+    taxationAmount
+    reason
+    isRiderRinged
+    preparationTime
+    eta {
+      phase
+      source
+      readyAt
+      baseArrivalAt
+      estimatedArrivalAt
+      windowStartAt
+      windowEndAt
+      durationSeconds
+      distanceMeters
+      encodedPolyline
+      calculatedAt
+      lastLocationAt
+      version
+    }
+    rider {
+      _id
+      name
+      username
+    }
+  }
+}
+
+# enatega-multivendor-store: enatega-multivendor-store/scripts/check-single-vendor-store-auth.js
+subscription StoreOrderHandshake($restaurant: String!) {
+  subscribePlaceOrder(restaurant: $restaurant) {
+    origin
+    order {
+      _id
+      orderId
+    }
+  }
+}
+
+# enatega-multivendor-store: enatega-multivendor-store/scripts/check-single-vendor-store-auth.js
+mutation StoreLoginSmokeTest($username: String!, $password: String!) {
+  restaurantLogin(username: $username, password: $password) {
+    token
+    restaurantId
+  }
+}
+
+# enatega-multivendor-store: enatega-multivendor-store/scripts/check-single-vendor-store-auth.js
+query StoreConfigurationSmokeTest {
+  configuration {
+    _id
+    currency
+    currencySymbol
+    restaurantAppSentryUrl
+  }
+}
+
+# enatega-multivendor-store: enatega-multivendor-store/scripts/check-single-vendor-store-auth.js
+query StoreProfileSmokeTest($restaurantId: String!) {
+  restaurant(id: $restaurantId) {
+    _id
+    name
+    isAvailable
+    enableNotification
+    bussinessDetails {
+      bankName
+      accountNumber
+    }
+    openingTimes {
+      day
+      times {
+        startTime
+        endTime
+      }
+    }
+  }
+}
+
+# enatega-multivendor-store: enatega-multivendor-store/scripts/check-single-vendor-store-auth.js
+query StoreOrdersSmokeTest {
+  restaurantOrders {
+    _id
+    orderId
+    orderStatus
+    status
+  }
+}
+
+# enatega-multivendor-store: enatega-multivendor-store/scripts/check-single-vendor-store-auth.js
+query StoreEarningsGraphSmokeTest($storeId: ID!, $startDate: String, $endDate: String) {
+  storeEarningsGraph(
+    storeId: $storeId
+    page: 1
+    limit: 5
+    startDate: $startDate
+    endDate: $endDate
+  ) {
+    totalCount
+    earnings {
+      _id
+      totalEarningsSum
+    }
+  }
+}
+
+# enatega-multivendor-store: enatega-multivendor-store/scripts/check-single-vendor-store-auth.js
+query StoreWalletSmokeTest($storeId: String) {
+  earnings {
+    data {
+      grandTotalEarnings {
+        storeTotal
+      }
+    }
+  }
+  transactionHistory {
+    data {
+      status
+      amountTransferred
+      createdAt
+    }
+  }
+  storeCurrentWithdrawRequest(storeId: $storeId) {
+    _id
+    requestAmount
+    status
+    createdAt
+  }
+}
+
+# enatega-multivendor-store: enatega-multivendor-store/lib/apollo/subscriptions.ts
+subscription SubscribePlaceOrder($restaurant: String!) {
+  subscribePlaceOrder(restaurant: $restaurant) {
+    userId
+    origin
+    order {
+      _id
+      id
+      orderId
+      restaurant {
+        _id
+        name
+        image
+        address
+        location {
+          coordinates
+        }
+      }
+      deliveryAddress {
+        location {
+          coordinates
+        }
+        deliveryAddress
+        details
+        label
+      }
+      items {
+        _id
+        id
+        title
+        description
+        image
+        quantity
+        variation {
+          _id
+          id
+          title
+          price
+          discounted
+        }
+        addons {
+          _id
+          id
+          options {
+            _id
+            id
+            title
+            description
+            price
+          }
+          description
+          title
+          quantityMinimum
+          quantityMaximum
+        }
+        specialInstructions
+        isActive
+        createdAt
+        updatedAt
+      }
+      user {
+        _id
+        name
+        phone
+        email
+      }
+      paymentMethod
+      paidAmount
+      orderAmount
+      orderStatus
+      tipping
+      taxationAmount
+      status
+      paymentStatus
+      reason
+      isActive
+      createdAt
+      orderDate
+      pickedAt
+      deliveryCharges
+      isPickedUp
+      preparationTime
+      acceptedAt
+      isRinged
+      instructions
+      eta {
+        phase
+        source
+        readyAt
+        estimatedArrivalAt
+        windowStartAt
+        windowEndAt
+        calculatedAt
+        lastLocationAt
+      }
+      rider {
+        _id
+        name
+        username
+        available
+      }
+      discountAmount
+    }
+  }
+}
+
+# enatega-multivendor-store: enatega-multivendor-store/lib/apollo/subscriptions.ts
+subscription SubscriptionOrder($id: String!) {
+  subscriptionOrder(id: $id) {
+    _id
+    orderStatus
+    isPickedUp
+    rider {
+      _id
+    }
+    completionTime
+    preparationTime
+    eta {
+      phase
+      source
+      readyAt
+      estimatedArrivalAt
+      windowStartAt
+      windowEndAt
+      calculatedAt
+      lastLocationAt
+    }
+  }
+}
+
+# enatega-multivendor-store: enatega-multivendor-store/lib/apollo/mutations/login.mutation.ts
+mutation RestaurantLogin($username: String!, $password: String!, $notificationToken: String) {
+  restaurantLogin(
+    username: $username
+    password: $password
+    notificationToken: $notificationToken
+  ) {
+    token
+    restaurantId
+  }
+}
+
+# enatega-multivendor-store: enatega-multivendor-store/lib/apollo/mutations/withdraw-request.mutation.ts
+mutation Mutation($requestAmount: Float!, $userId: String!) {
+  createWithdrawRequest(requestAmount: $requestAmount, userId: $userId) {
+    status
+  }
+}
+
+# enatega-multivendor-store: enatega-multivendor-store/lib/apollo/mutations/order.mutation.ts
+mutation AcceptOrder($_id: String!, $time: String) {
+  acceptOrder(_id: $_id, time: $time) {
+    _id
+    orderStatus
+    preparationTime
+    eta {
+      phase
+      source
+      readyAt
+      estimatedArrivalAt
+      windowStartAt
+      windowEndAt
+      calculatedAt
+      lastLocationAt
+    }
+  }
+}
+
+# enatega-multivendor-store: enatega-multivendor-store/lib/apollo/mutations/order.mutation.ts
+mutation CancelOrder($_id: String!, $reason: String!) {
+  cancelOrder(_id: $_id, reason: $reason) {
+    _id
+    orderStatus
+    eta {
+      phase
+      source
+      readyAt
+      estimatedArrivalAt
+      windowStartAt
+      windowEndAt
+      calculatedAt
+      lastLocationAt
+    }
+  }
+}
+
+# enatega-multivendor-store: enatega-multivendor-store/lib/apollo/mutations/order.mutation.ts
+mutation muteRing($orderId: String) {
+  muteRing(orderId: $orderId)
+}
+
+# enatega-multivendor-store: enatega-multivendor-store/lib/apollo/mutations/order.mutation.ts
+mutation OrderPickedUp($_id: String!) {
+  orderPickedUp(_id: $_id) {
+    _id
+    orderStatus
+    eta {
+      phase
+      source
+      readyAt
+      estimatedArrivalAt
+      windowStartAt
+      windowEndAt
+      calculatedAt
+      lastLocationAt
+    }
+  }
+}
+
+# enatega-multivendor-store: enatega-multivendor-store/lib/apollo/mutations/work-schedule.ts
+mutation UpdateTimings($updateTimingsId: String!, $openingTimes: [TimingsInput]) {
+  updateTimings(id: $updateTimingsId, openingTimes: $openingTimes) {
+    _id
+  }
+}
+
+# enatega-multivendor-store: enatega-multivendor-store/lib/apollo/mutations/notification.mutation.ts
+mutation saveRestaurantToken($token: String, $isEnabled: Boolean) {
+  saveRestaurantToken(token: $token, isEnabled: $isEnabled) {
+    _id
+    notificationToken
+    enableNotification
+  }
+}
+
+# enatega-multivendor-store: enatega-multivendor-store/lib/apollo/mutations/store.mutation.ts
+mutation ToggleStore($restaurantId: String!) {
+  toggleStoreAvailability(restaurantId: $restaurantId) {
+    _id
+    isAvailable
+  }
+}
+
+# enatega-multivendor-store: enatega-multivendor-store/lib/apollo/mutations/store.mutation.ts
+mutation UpdateRestaurantBussinessDetails($updateRestaurantBussinessDetailsId: String!, $bussinessDetails: BussinessDetailsInput) {
+  updateRestaurantBussinessDetails(
+    id: $updateRestaurantBussinessDetailsId
+    bussinessDetails: $bussinessDetails
+  ) {
+    success
+    message
+    data {
+      _id
+    }
+  }
+}
+
+# enatega-multivendor-store: enatega-multivendor-store/lib/apollo/queries/store.query.ts
+query Restaurant($restaurantId: String) {
+  restaurant(id: $restaurantId) {
+    zone {
+      _id
+    }
+    location {
+      coordinates
+    }
+    totalWalletAmount
+    withdrawnWalletAmount
+    currentWalletAmount
+    bussinessDetails {
+      bankName
+      accountNumber
+      accountName
+      accountCode
+    }
+  }
+}
+
+# enatega-multivendor-store: enatega-multivendor-store/lib/apollo/queries/store.query.ts
+query StoreEarnings {
+  earnings {
+    data {
+      grandTotalEarnings {
+        storeTotal
+      }
+      earnings {
+        storeEarnings {
+          totalEarnings
+        }
+      }
+    }
+  }
+}
+
+# enatega-multivendor-store: enatega-multivendor-store/lib/apollo/queries/store.query.ts
+query StoreCurrentWithdrawRequest($storeId: String) {
+  storeCurrentWithdrawRequest(storeId: $storeId) {
+    _id
+    requestAmount
+    status
+    createdAt
+  }
+}
+
+# enatega-multivendor-store: enatega-multivendor-store/lib/apollo/queries/store.query.ts
+query Restaurant($restaurantId: String!) {
+  restaurant(id: $restaurantId) {
+    _id
+    unique_restaurant_id
+    orderId
+    orderPrefix
+    name
+    image
+    logo
+    address
+    username
+    minimumOrder
+    isActive
+    isAvailable
+    slug
+    commissionRate
+    tax
+    notificationToken
+    enableNotification
+    shopType
+    phone
+    hasBusinessDetails
+    openingTimes {
+      day
+      times {
+        startTime
+        endTime
+      }
+    }
+  }
+}
+
+# enatega-multivendor-store: enatega-multivendor-store/lib/apollo/queries/store.query.ts
+query SingleVendorStoreProfile($restaurantId: String!) {
+  restaurant(id: $restaurantId) {
+    _id
+    unique_restaurant_id
+    orderId
+    orderPrefix
+    name
+    image
+    logo
+    address
+    username
+    minimumOrder
+    isActive
+    isAvailable
+    slug
+    commissionRate
+    tax
+    notificationToken
+    enableNotification
+    shopType
+    phone
+    bussinessDetails {
+      bankName
+      accountNumber
+      accountName
+      accountCode
+    }
+    openingTimes {
+      day
+      times {
+        startTime
+        endTime
+      }
+    }
+  }
+}
+
+# enatega-multivendor-store: enatega-multivendor-store/lib/apollo/queries/store.query.ts
+query Restaurant($id: String) {
+  restaurant(id: $id) {
+    _id
+    orderId
+    orderPrefix
+    name
+    image
+    address
+    location {
+      coordinates
+    }
+    deliveryTime
+    username
+    isAvailable
+    notificationToken
+    enableNotification
+    openingTimes {
+      day
+      times {
+        startTime
+        endTime
+      }
+    }
+  }
+}
+
+# enatega-multivendor-store: enatega-multivendor-store/lib/apollo/queries/orders.ts
+query Orders {
+  restaurantOrders {
+    _id
+    orderId
+    id
+    restaurant {
+      _id
+      name
+      image
+      address
+      location {
+        coordinates
+      }
+    }
+    deliveryAddress {
+      location {
+        coordinates
+      }
+      deliveryAddress
+      details
+      label
+    }
+    items {
+      _id
+      id
+      title
+      description
+      image
+      quantity
+      specialInstructions
+      variation {
+        _id
+        id
+        title
+        price
+        discounted
+      }
+      addons {
+        _id
+        id
+        options {
+          _id
+          id
+          title
+          description
+          price
+        }
+        description
+        title
+        quantityMinimum
+        quantityMaximum
+      }
+      specialInstructions
+      isActive
+      createdAt
+      updatedAt
+    }
+    user {
+      _id
+      name
+      phone
+      email
+    }
+    paymentMethod
+    paidAmount
+    orderAmount
+    orderStatus
+    tipping
+    taxationAmount
+    status
+    paymentStatus
+    reason
+    isActive
+    createdAt
+    orderDate
+    pickedAt
+    deliveryCharges
+    isPickedUp
+    preparationTime
+    eta {
+      phase
+      source
+      readyAt
+      estimatedArrivalAt
+      windowStartAt
+      windowEndAt
+      calculatedAt
+      lastLocationAt
+    }
+    acceptedAt
+    isRinged
+    instructions
+    rider {
+      _id
+      name
+      username
+      available
+    }
+    discountAmount
+  }
+}
+
+# enatega-multivendor-store: enatega-multivendor-store/lib/apollo/queries/orders.ts
+query SingleVendorStoreOrders($offset: Int, $limit: Int) {
+  restaurantOrders(offset: $offset, limit: $limit) {
+    _id
+    orderId
+    id
+    restaurant {
+      _id
+      name
+      image
+      address
+      location {
+        coordinates
+      }
+    }
+    deliveryAddress {
+      location {
+        coordinates
+      }
+      deliveryAddress
+      details
+      label
+    }
+    items {
+      _id
+      id
+      title
+      description
+      image
+      quantity
+      specialInstructions
+      variation {
+        _id
+        id
+        title
+        price
+        discounted
+      }
+      addons {
+        _id
+        id
+        options {
+          _id
+          id
+          title
+          description
+          price
+        }
+        description
+        title
+        quantityMinimum
+        quantityMaximum
+      }
+      isActive
+      createdAt
+      updatedAt
+    }
+    user {
+      _id
+      name
+      phone
+      email
+    }
+    paymentMethod
+    paidAmount
+    orderAmount
+    orderStatus
+    tipping
+    taxationAmount
+    status
+    paymentStatus
+    reason
+    isActive
+    createdAt
+    orderDate
+    pickedAt
+    deliveryCharges
+    isPickedUp
+    preparationTime
+    acceptedAt
+    isRinged
+    instructions
+    eta {
+      phase
+      source
+      readyAt
+      baseArrivalAt
+      estimatedArrivalAt
+      windowStartAt
+      windowEndAt
+      durationSeconds
+      distanceMeters
+      encodedPolyline
+      calculatedAt
+      lastLocationAt
+      version
+    }
+    rider {
+      _id
+      name
+      username
+      available
+    }
+  }
+}
+
+# enatega-multivendor-store: enatega-multivendor-store/lib/apollo/queries/configuration.query.ts
+query Configuration {
+  configuration {
+    _id
+    currency
+    currencySymbol
+    restaurantAppSentryUrl
+  }
+}
+
+# enatega-multivendor-store: enatega-multivendor-store/lib/apollo/queries/earnings.query.ts
+query StoreEarningsGraph($storeId: ID!, $page: Int, $limit: Int, $startDate: String, $endDate: String) {
+  storeEarningsGraph(
+    storeId: $storeId
+    page: $page
+    limit: $limit
+    startDate: $startDate
+    endDate: $endDate
+  ) {
+    totalCount
+    earnings {
+      _id
+      totalEarningsSum
+      earningsArray {
+        totalOrderAmount
+        totalEarnings
+        orderDetails {
+          orderId
+          orderType
+          paymentMethod
+        }
+        date
+      }
+    }
+  }
+}
+
+# enatega-multivendor-store: enatega-multivendor-store/lib/apollo/queries/earnings.query.ts
+query Earnings($userType: UserTypeEnum, $userId: String, $orderType: OrderTypeEnum, $paymentMethod: PaymentMethodEnum, $pagination: PaginationInput, $dateFilter: DateFilter) {
+  earnings(
+    userType: $userType
+    userId: $userId
+    orderType: $orderType
+    paymentMethod: $paymentMethod
+    pagination: $pagination
+    dateFilter: $dateFilter
+  ) {
+    message
+    data {
+      grandTotalEarnings {
+        storeTotal
+      }
+    }
+  }
+}
+
+fragment RestaurantFields on Restaurant {
+  _id
+  orderId
+  orderPrefix
+  name
+  image
+  address
+  location {
+    coordinates
+  }
+  categories {
+    _id
+    title
+    foods {
+      _id
+      title
+      description
+      subCategory
+      variations {
+        _id
+        title
+        price
+        discounted
+        addons
+      }
+      image
+      isActive
+      createdAt
+      updatedAt
+    }
+    createdAt
+    updatedAt
+  }
+  options {
+    _id
+    title
+    description
+    price
+  }
+  addons {
+    _id
+    options
+    title
+    description
+    quantityMinimum
+    quantityMaximum
+  }
+  reviewData {
+    reviews {
+      _id
+      order {
+        _id
+        orderId
+        restaurant {
+          _id
+          name
+          image
+          address
+          slug
+        }
+        deliveryAddress {
+          deliveryAddress
+          details
+          label
+        }
+        items {
+          _id
+          title
+          food
+          description
+          image
+          quantity
+          variation {
+            _id
+            title
+            price
+            discounted
+          }
+          addons {
+            _id
+            options {
+              _id
+              title
+              description
+              price
+            }
+            title
+            description
+            quantityMinimum
+            quantityMaximum
+          }
+          specialInstructions
+          isActive
+          createdAt
+          updatedAt
+        }
+        user {
+          _id
+          name
+          phone
+          phoneIsVerified
+          email
+          emailIsVerified
+          isActive
+          isOrderNotification
+          isOfferNotification
+          createdAt
+          updatedAt
+          addresses {
+            _id
+            deliveryAddress
+            details
+            label
+            selected
+          }
+          notificationToken
+          favourite
+          userType
+        }
+        paymentMethod
+        paidAmount
+        orderAmount
+        status
+        paymentStatus
+        orderStatus
+        reason
+        isActive
+        createdAt
+        updatedAt
+        deliveryCharges
+        tipping
+        taxationAmount
+        rider {
+          _id
+          name
+          email
+          username
+          phone
+          image
+          available
+          isActive
+          createdAt
+          updatedAt
+          accountNumber
+          currentWalletAmount
+          totalWalletAmount
+          withdrawnWalletAmount
+        }
+        review {
+          _id
+          rating
+          description
+          isActive
+          createdAt
+          updatedAt
+        }
+        completionTime
+        orderDate
+        expectedTime
+        preparationTime
+        isPickedUp
+        acceptedAt
+        pickedAt
+        deliveredAt
+        cancelledAt
+        assignedAt
+        isRinged
+        isRiderRinged
+      }
+      restaurant {
+        _id
+        orderId
+        orderPrefix
+        name
+        image
+        address
+        username
+        deliveryTime
+        minimumOrder
+        sections
+        rating
+        isActive
+        isAvailable
+        slug
+        stripeDetailsSubmitted
+        tax
+        notificationToken
+        enableNotification
+        shopType
+      }
+      rating
+      description
+      isActive
+      createdAt
+      updatedAt
+    }
+    ratings
+    total
+  }
+  zone {
+    _id
+    title
+    tax
+    description
+    location {
+      coordinates
+    }
+    isActive
+  }
+  username
+  deliveryTime
+  minimumOrder
+  sections
+  rating
+  isActive
+  isAvailable
+  openingTimes {
+    day
+    times {
+      startTime
+      endTime
+    }
+  }
+  slug
+  stripeDetailsSubmitted
+  owner {
+    _id
+    email
+  }
+  deliveryBounds {
+    coordinates
+  }
+  tax
+  notificationToken
+  enableNotification
+  shopType
+}
+
+fragment RestaurantCarouselPreviewFields on RestaurantCarouselPreview {
+  _id
+  name
+  image
+  logo
+  deliveryTime
+  minimumOrder
+  tax
+  isAvailable
+  shopType
+  tags
+  reviewCount
+  reviewAverage
+  location {
+    coordinates
+  }
+  openingTimes {
+    day
+    times {
+      startTime
+      endTime
+    }
+  }
+}
+
+fragment NewOrder on Order {
+  _id
+  orderId
+  restaurant {
+    _id
+    name
+    image
+    address
+    location {
+      coordinates
+    }
+  }
+  deliveryAddress {
+    location {
+      coordinates
+    }
+    deliveryAddress
+    id
+  }
+  items {
+    _id
+    title
+    food
+    description
+    quantity
+    variation {
+      _id
+      title
+      price
+      discounted
+    }
+    addons {
+      _id
+      options {
+        _id
+        title
+        description
+        price
+      }
+      title
+      description
+      quantityMinimum
+      quantityMaximum
+    }
+  }
+  user {
+    _id
+    name
+    phone
+  }
+  rider {
+    _id
+    name
+  }
+  review {
+    _id
+  }
+  paymentMethod
+  paidAmount
+  orderAmount
+  orderStatus
+  orderDate
+  expectedTime
+  isPickedUp
+  tipping
+  taxationAmount
+  createdAt
+  completionTime
+  preparationTime
+  deliveryCharges
+  acceptedAt
+  pickedAt
+  deliveredAt
+  cancelledAt
+  assignedAt
+}
+
+fragment FoodItem on Food {
+  _id
+  title
+  image
+  description
+  subCategory
+  variations {
+    _id
+    title
+    price
+    discounted
+    addons
+  }
+}
+

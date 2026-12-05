@@ -1,0 +1,105 @@
+from django.contrib import admin
+from django.utils.translation import gettext_lazy as _
+from import_export.admin import ImportExportModelAdmin
+from leaflet.admin import LeafletGeoAdminMixin
+from modeltranslation.admin import TranslationTabularInline
+from unfold.admin import ModelAdmin, TabularInline
+from unfold.contrib.import_export.forms import ExportForm, ImportForm
+
+from apps.core.admin import TranslatedAdmin
+
+from .models import Addon, Category, Coupon, Food, Option, Restaurant, Review, SubCategory, Variation
+
+
+class CategoryInline(TranslationTabularInline, TabularInline):
+    model = Category
+    extra = 0
+    fields = ["title", "sort_order"]
+    show_change_link = True
+
+
+@admin.register(Restaurant)
+class RestaurantAdmin(LeafletGeoAdminMixin, TranslatedAdmin):
+    list_display = ["name", "zone", "shop_type", "is_active", "is_available", "phone"]
+    list_filter = ["is_active", "is_available", "zone", "shop_type"]
+    list_editable = ["is_active"]
+    search_fields = ["name", "phone", "slug"]
+    prepopulated_fields = {"slug": ["name"]}
+    filter_horizontal = ["staff", "cuisines"]
+    inlines = [CategoryInline]
+    actions = ["approve"]
+    settings_overrides = {"DEFAULT_CENTER": (39.4952, 67.6093), "DEFAULT_ZOOM": 15}
+    fieldsets = [
+        (None, {"fields": ["name", "slug", "shop_type", "cuisines", "tags", "image", "logo", "phone"]}),
+        (_("Where"), {"fields": ["address", "location", "zone"]}),
+        (_("Ordering"), {"fields": ["is_active", "is_available", "opening_times", "delivery_time", "minimum_order",
+                                    "tax", "commission_rate", "order_prefix"]}),
+        (_("Access and payouts"), {"fields": ["staff", "business_details", "enable_notification"]}),
+    ]
+
+    @admin.action(description=_("Approve (show in the app)"))
+    def approve(self, request, queryset):
+        queryset.update(is_active=True)
+
+
+class VariationInline(TranslationTabularInline, TabularInline):
+    model = Variation
+    extra = 1
+    fields = ["title", "price", "discounted", "addons", "is_out_of_stock"]
+    filter_horizontal = ["addons"]
+
+
+@admin.register(Food)
+class FoodAdmin(TranslatedAdmin, ImportExportModelAdmin):
+    import_form_class = ImportForm
+    export_form_class = ExportForm
+    list_display = ["title", "category", "restaurant_name", "is_active", "is_out_of_stock", "is_popular"]
+    list_filter = ["category__restaurant", "is_active", "is_out_of_stock"]
+    list_editable = ["is_active", "is_out_of_stock"]
+    search_fields = ["title", "category__restaurant__name"]
+    autocomplete_fields = ["category"]
+    inlines = [VariationInline]
+
+    @admin.display(description=_("merchant"))
+    def restaurant_name(self, obj):
+        return obj.category.restaurant.name
+
+
+@admin.register(Category)
+class CategoryAdmin(TranslatedAdmin):
+    list_display = ["title", "restaurant", "sort_order"]
+    list_filter = ["restaurant"]
+    search_fields = ["title", "restaurant__name"]
+
+
+@admin.register(SubCategory)
+class SubCategoryAdmin(TranslatedAdmin):
+    list_display = ["title", "parent"]
+
+
+@admin.register(Option)
+class OptionAdmin(TranslatedAdmin):
+    list_display = ["title", "price", "restaurant"]
+    list_filter = ["restaurant"]
+    search_fields = ["title"]
+
+
+@admin.register(Addon)
+class AddonAdmin(TranslatedAdmin):
+    list_display = ["title", "restaurant", "quantity_minimum", "quantity_maximum"]
+    list_filter = ["restaurant"]
+    filter_horizontal = ["options"]
+
+
+@admin.register(Coupon)
+class CouponAdmin(ModelAdmin):
+    list_display = ["title", "discount", "restaurant", "enabled", "valid_until"]
+    list_filter = ["enabled"]
+
+
+@admin.register(Review)
+class ReviewAdmin(ModelAdmin):
+    list_display = ["order", "restaurant", "rating", "is_active", "created_at"]
+    list_filter = ["rating", "is_active", "restaurant"]
+    list_editable = ["is_active"]
+    readonly_fields = ["order", "restaurant", "rating", "description", "created_at"]

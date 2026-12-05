@@ -1,0 +1,144 @@
+"""Russian and Tajik text for messages the apps show, and Russian admin labels.
+
+Fill .po files:  python tools/translations.py && python manage.py compilemessages
+Tajik strings were written by Claude and need a native speaker's review.
+"""
+import polib
+
+# English source -> (Russian, Tajik). Tajik None = not translated yet.
+T = {
+    # sign-in
+    "Invalid phone number": ("Неверный номер телефона", "Рақами телефон нодуруст аст"),
+    "Too many codes requested. Try again in a few minutes.": ("Слишком много запросов кода. Попробуйте через несколько минут.", "Рамз бисёр дархост шуд. Пас аз чанд дақиқа бори дигар кӯшиш кунед."),
+    "The code has expired. Request a new one.": ("Срок действия кода истёк. Запросите новый.", "Мӯҳлати рамз гузашт. Рамзи навро дархост кунед."),
+    "Too many wrong attempts. Request a new code.": ("Слишком много неверных попыток. Запросите новый код.", "Кӯшишҳои нодуруст аз ҳад зиёд. Рамзи навро дархост кунед."),
+    "Wrong code": ("Неверный код", "Рамз нодуруст аст"),
+    "Email codes are not used. Sign in with your phone number.": ("Коды по email не используются. Войдите по номеру телефона.", "Рамз тавассути email истифода намешавад. Бо рақами телефон ворид шавед."),
+    "This phone number belongs to another account": ("Этот номер привязан к другому аккаунту", "Ин рақам ба ҳисоби дигар тааллуқ дорад"),
+    "This account is blocked. Contact support.": ("Аккаунт заблокирован. Обратитесь в поддержку.", "Ҳисоб баста шудааст. Ба хадамоти дастгирӣ муроҷиат кунед."),
+    "Sign in with your phone number": ("Войдите по номеру телефона", "Бо рақами телефон ворид шавед"),
+    "Wrong login or password": ("Неверный логин или пароль", "Логин ё рамз нодуруст аст"),
+    "This phone number is already registered. Sign in instead.": ("Этот номер уже зарегистрирован. Войдите.", "Ин рақам аллакай сабт шудааст. Ворид шавед."),
+    "Email sign-in is not available. Sign in with your phone number.": ("Вход по email недоступен. Войдите по номеру телефона.", "Воридшавӣ бо email дастрас нест. Бо рақами телефон ворид шавед."),
+    "The current password is wrong": ("Текущий пароль неверный", "Рамзи ҷорӣ нодуруст аст"),
+    "Use at least 8 characters": ("Минимум 8 символов", "Ҳадди ақал 8 аломат"),
+    "Wrong username or password": ("Неверное имя пользователя или пароль", "Номи корбар ё рамз нодуруст аст"),
+    "Your account is not active. Contact the office.": ("Ваш аккаунт не активен. Обратитесь в офис.", "Ҳисоби шумо фаъол нест. Ба идора муроҷиат кунед."),
+    "Rider not found": ("Курьер не найден", "Хаткашон ёфт нашуд"),
+    # addresses
+    "Choose the address on the map": ("Выберите адрес на карте", "Суроғаро дар харита интихоб кунед"),
+    "Choose a delivery address on the map": ("Выберите адрес доставки на карте", "Суроғаи расониданро дар харита интихоб кунед"),
+    "You can keep up to 20 addresses": ("Можно сохранить не больше 20 адресов", "То 20 суроға нигоҳ доштан мумкин аст"),
+    "Address not found": ("Адрес не найден", "Суроға ёфт нашуд"),
+    "We do not deliver to this address yet": ("Мы пока не доставляем по этому адресу", "Мо ҳоло ба ин суроға намерасонем"),
+    # ordering
+    "This coupon is not valid": ("Купон недействителен", "Купон эътибор надорад"),
+    "Coupon applied": ("Купон применён", "Купон татбиқ шуд"),
+    "Confirm your phone number before ordering": ("Подтвердите номер телефона перед заказом", "Пеш аз фармоиш рақами телефонро тасдиқ кунед"),
+    "Order not found": ("Заказ не найден", "Фармоиш ёфт нашуд"),
+    "You can rate an order after it is delivered": ("Оценить заказ можно после доставки", "Фармоишро пас аз расонидан баҳо додан мумкин аст"),
+    "Rating must be from 1 to 5": ("Оценка должна быть от 1 до 5", "Баҳо бояд аз 1 то 5 бошад"),
+    "Empty message": ("Пустое сообщение", "Паёми холӣ"),
+    "Support request": ("Обращение в поддержку", "Муроҷиат ба дастгирӣ"),
+    "Ticket not found": ("Обращение не найдено", "Муроҷиат ёфт нашуд"),
+    "The cart is empty": ("Корзина пуста", "Сабад холӣ аст"),
+    "Invalid cart item": ("Неверная позиция в корзине", "Мавқеи нодуруст дар сабад"),
+    "Invalid quantity": ("Неверное количество", "Миқдори нодуруст"),
+    "An item in your cart is no longer available": ("Одного из блюд в корзине больше нет", "Яке аз маҳсулоти сабад дигар дастрас нест"),
+    "%(item)s is out of stock": ("%(item)s закончилось", "%(item)s тамом шуд"),
+    "%(item)s: this option is not available": ("%(item)s: этот вариант недоступен", "%(item)s: ин вариант дастрас нест"),
+    "Invalid add-on for %(item)s": ("Неверная добавка для %(item)s", "Иловаи нодуруст барои %(item)s"),
+    "Invalid add-on option for %(item)s": ("Неверный вариант добавки для %(item)s", "Варианти иловаи нодуруст барои %(item)s"),
+    "Choose between %(min)s and %(max)s options for %(addon)s": ("Выберите от %(min)s до %(max)s: %(addon)s", "Аз %(min)s то %(max)s интихоб кунед: %(addon)s"),
+    "Choose at least %(min)s options for %(addon)s": ("Выберите хотя бы %(min)s: %(addon)s", "Ақаллан %(min)s интихоб кунед: %(addon)s"),
+    "This merchant is not available": ("Это заведение недоступно", "Ин муассиса дастрас нест"),
+    "The merchant is closed now": ("Заведение сейчас закрыто", "Муассиса ҳоло баста аст"),
+    "Only cash on delivery is available": ("Доступна только оплата наличными при получении", "Танҳо пардохти нақд ҳангоми гирифтан дастрас аст"),
+    "The minimum order is %(amount)s": ("Минимальный заказ %(amount)s сомони", "Фармоиши ҳадди ақал %(amount)s сомонӣ"),
+    "The merchant has already accepted this order. Contact support to cancel.": ("Заведение уже приняло заказ. Для отмены обратитесь в поддержку.", "Муассиса фармоишро аллакай қабул кард. Барои бекор кардан ба дастгирӣ муроҷиат кунед."),
+    "This order can no longer be changed this way": ("Этот заказ уже нельзя так изменить", "Ин фармоишро дигар чунин тағйир додан мумкин нест"),
+    "Your account is not active": ("Ваш аккаунт не активен", "Ҳисоби шумо фаъол нест"),
+    "Another courier already took this order": ("Этот заказ уже взял другой курьер", "Ин фармоишро хаткашони дигар гирифт"),
+    "This is a pickup order": ("Это заказ на самовывоз", "Ин фармоиш барои худ гирифтан аст"),
+    "This order is outside your zone": ("Заказ вне вашей зоны", "Фармоиш берун аз минтақаи шумост"),
+    "This order is not assigned to you": ("Этот заказ назначен не вам", "Ин фармоиш ба шумо таъин нашудааст"),
+    "Unknown status": ("Неизвестный статус", "Ҳолати номаълум"),
+    # money
+    "Enter an amount": ("Введите сумму", "Маблағро ворид кунед"),
+    "You already have a payout request in progress": ("У вас уже есть заявка на выплату", "Шумо аллакай дархости пардохт доред"),
+    "The amount is more than your balance": ("Сумма больше вашего баланса", "Маблағ аз тавозуни шумо зиёд аст"),
+    "Unknown day": ("Неизвестный день", "Рӯзи номаълум"),
+    "Invalid time": ("Неверное время", "Вақти нодуруст"),
+    "New order": ("Новый заказ", "Фармоиши нав"),
+}
+
+# Back-office labels: Russian only (staff use the admin in Russian).
+ADMIN_RU = {
+    "Person": "Человек", "Notifications": "Уведомления", "Back-office access": "Доступ к админке",
+    "Customer": "Клиент", "Courier": "Курьер", "Merchant staff": "Сотрудник заведения", "Platform staff": "Сотрудник платформы",
+    "role": "роль", "name": "имя", "phone": "телефон", "phone verified": "телефон подтверждён",
+    "email verified": "email подтверждён", "push token": "push-токен", "order notifications": "уведомления о заказах",
+    "offer notifications": "уведомления об акциях", "favourites": "избранное", "user": "пользователь",
+    "users": "пользователи", "label": "метка", "address": "адрес", "landmark / details": "ориентир / детали",
+    "pin": "точка на карте", "addresses": "адреса", "SMS code": "SMS-код", "SMS codes": "SMS-коды",
+    "notification": "уведомление", "notifications": "уведомления", "Where": "Где", "Ordering": "Заказы",
+    "Access and payouts": "Доступ и выплаты", "Approve (show in the app)": "Одобрить (показать в приложении)",
+    "merchant": "заведение", "merchants": "заведения", "order number prefix": "префикс номера заказа",
+    "cover image": "обложка", "logo": "логотип", "location": "место", "zone": "зона", "shop type": "тип заведения",
+    "cuisines": "кухни", "typical delivery time, min": "обычное время доставки, мин", "minimum order, TJS": "минимальный заказ, сомони",
+    "tax, %": "налог, %", "platform commission, %": "комиссия платформы, %", "Empty = platform default.": "Пусто = по умолчанию платформы.",
+    "opening hours": "часы работы", "taking orders now": "принимает заказы сейчас", "approved and visible": "одобрено и видно",
+    "bank details": "банковские реквизиты", "staff accounts": "аккаунты сотрудников", "title": "название",
+    "menu category": "категория меню", "menu categories": "категории меню", "subcategory": "подкатегория",
+    "subcategories": "подкатегории", "description": "описание", "price": "цена", "add-on option": "вариант добавки",
+    "add-on options": "варианты добавок", "add-on group": "группа добавок", "add-on groups": "группы добавок",
+    "image": "фото", "on the menu": "в меню", "out of stock": "закончилось", "popular": "популярное",
+    "menu item": "блюдо", "menu items": "блюда", "price before discount": "цена до скидки",
+    "price option": "вариант цены", "price options": "варианты цены", "code": "код", "discount, %": "скидка, %",
+    "Empty = valid at every merchant.": "Пусто = действует во всех заведениях.", "coupon": "купон", "coupons": "купоны",
+    "review": "отзыв", "reviews": "отзывы", "Flat fee": "Фиксированная", "Per kilometre": "За километр",
+    "delivery fee type": "тип стоимости доставки", "delivery fee / rate per km": "стоимость доставки / за км",
+    "courier share of delivery fee, %": "доля курьера от доставки, %", "default merchant commission, %": "комиссия по умолчанию, %",
+    "SMS the merchant if a new order is not accepted after (minutes)": "SMS заведению, если заказ не принят через (минут)",
+    "platform settings": "настройки платформы", "Platform settings": "Настройки платформы", "area": "территория",
+    "active": "активна", "delivery zone": "зона доставки", "delivery zones": "зоны доставки", "shop types": "типы заведений",
+    "cuisine": "кухня", "banner": "баннер", "banners": "баннеры", "tip options": "чаевые", "Offer": "Акция",
+    "Section": "Раздел", "home section": "раздел главной", "home sections": "разделы главной",
+    "earned, TJS": "заработано, сомони", "cash on hand, TJS": "наличные на руках, сомони", "last location": "последняя геопозиция",
+    "Mark as paid out": "Отметить как выплачено", "%(n)s payouts marked as paid": "%(n)s выплат отмечено", "Cancel": "Отменить",
+    "Bicycle": "Велосипед", "Motorbike": "Мотоцикл", "Car": "Автомобиль", "On foot": "Пешком", "vehicle": "транспорт",
+    "online": "на линии", "approved": "одобрен", "courier": "курьер", "couriers": "курьеры", "Requested": "Запрошено",
+    "Paid out": "Выплачено", "Cancelled": "Отменён", "payout request": "заявка на выплату", "payout requests": "заявки на выплату",
+    "cash hand-in": "сдача наличных", "cash hand-ins": "сдача наличных", "state": "состояние", "In progress": "В работе",
+    "Waiting for a courier": "Ждёт курьера", "Delivery": "Доставка", "Money (TJS)": "Деньги (сомони)", "Times": "Время",
+    "Cancel selected orders": "Отменить выбранные заказы", "%(n)s orders cancelled": "%(n)s заказов отменено",
+    "Placed, waiting for merchant": "Создан, ждёт заведение", "Accepted by merchant": "Принят заведением",
+    "Courier assigned": "Курьер назначен", "Picked up": "Забран", "Delivered": "Доставлен",
+    "Rejected by merchant": "Отклонён заведением", "Cash on delivery": "Наличными при получении",
+    "order number": "номер заказа", "total to collect": "к оплате", "customer collects": "самовывоз",
+    "cancel reason": "причина отмены", "order": "заказ", "orders": "заказы",
+}
+
+
+def fill(lang):
+    path = f"locale/{lang}/LC_MESSAGES/django.po"
+    po = polib.pofile(path)
+    for e in po:
+        if e.msgid in T:
+            ru, tg = T[e.msgid]
+            value = ru if lang == "ru" else tg
+        elif lang == "ru" and e.msgid in ADMIN_RU:
+            value = ADMIN_RU[e.msgid]
+        else:
+            continue
+        if value:
+            e.msgstr = value
+            if "fuzzy" in e.flags:
+                e.flags.remove("fuzzy")
+    po.save(path)
+    print(lang, f"{po.percent_translated()}% translated")
+
+
+if __name__ == "__main__":
+    fill("ru")
+    fill("tg")

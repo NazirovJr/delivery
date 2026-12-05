@@ -1,0 +1,9 @@
+{$API_DOMAIN} {
+	encode gzip
+	handle_path /media/* {
+		root * /srv/media
+		file_server
+	}
+	# HTTP and websocket (/graphql) both go to the app
+	reverse_proxy web:8000
+}

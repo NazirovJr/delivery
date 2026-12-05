@@ -1,0 +1,935 @@
+# Dastras GraphQL API.
+#
+# This schema reproduces the part of the Enatega API that the MIT-licensed Enatega
+# customer, rider and store apps call in multi-vendor mode
+# (EXPO_PUBLIC_VENDOR_MODE=MULTI). Field and argument names follow the apps
+# exactly, including their spelling ("Bussiness", "Availablity").
+# Source of truth for what the apps send: contract/fields.json, extracted from
+# the app code by tools/extract_enatega_ops.py.
+#
+# Input objects are declared as scalars on purpose: the apps build them in many
+# places, and an unknown or missing key must not fail the whole request.
+# Each resolver reads the keys it needs and validates them in Python.
+
+scalar JSON
+scalar AddressInput
+scalar OrderInput
+scalar ScheduleData
+scalar ReviewInput
+scalar ChatMessageInput
+scalar MessageInput
+scalar SupportTicketInput
+scalar SingleUserSupportTicketsInput
+scalar TicketMessagesInput
+scalar UserInput
+scalar UpdateUser
+scalar RiderInput
+scalar BussinessDetailsInput
+scalar LicenseDetailsInput
+scalar VehicleDetailsInput
+scalar TimingsInput
+scalar DayScheduleInput
+scalar PaginationInput
+scalar DateFilter
+scalar UserTypeEnum
+scalar OrderTypeEnum
+scalar PaymentMethodEnum
+
+type Query {
+  # configuration
+  configuration: Configuration
+  publicConfiguration: Configuration
+  getVersions: Versions
+  tips: Tipping
+  taxes: Taxation
+  zones: [Zone]
+  banners: [Banner]
+  cuisines: [Cuisine]
+  fetchAllShopTypes: ShopTypeList
+  getCountryByIso(iso: String!): Country
+
+  # customer: browse
+  nearByRestaurants(latitude: Float, longitude: Float, shopType: String): NearByData
+  nearByRestaurantsPreview(latitude: Float, longitude: Float, shopType: String, page: Int, limit: Int): NearByData
+  nearByRestaurantsCuisines(latitude: Float!, longitude: Float!, shopType: String): [Cuisine]
+  topRatedVendors(latitude: Float!, longitude: Float!): [Restaurant]
+  topRatedVendorsPreview(latitude: Float!, longitude: Float!): [RestaurantCarouselPreview]
+  mostOrderedRestaurants(latitude: Float!, longitude: Float!): [Restaurant]
+  mostOrderedRestaurantsPreview(latitude: Float!, longitude: Float!, shopType: String, page: Int, limit: Int): [RestaurantCarouselPreview]
+  recentOrderRestaurants(latitude: Float!, longitude: Float!): [Restaurant]
+  recentOrderRestaurantsPreview(latitude: Float!, longitude: Float!): [RestaurantCarouselPreview]
+  restaurant(id: String, slug: String): Restaurant
+  userFavourite(latitude: Float, longitude: Float): [Restaurant]
+  fetchCategoryDetailsByStoreIdForMobile(storeId: String!): [CategoryDetail]
+  popularItems(restaurantId: String!): [PopularItem]
+  popularFoodItems(restaurantId: String!): [Food]
+  relatedItems(itemId: String!, restaurantId: String!): JSON
+  subCategories: [SubCategory]
+  subCategoriesByParentId(parentCategoryId: String!): [SubCategory]
+  reviewsByRestaurant(restaurant: String!): ReviewData
+
+  # customer: account and orders
+  profile: User
+  users: [User]
+  orders(offset: Int): [Order]
+  order(id: String!): Order
+  getUsersActiveOrders(page: Int, limit: Int, offset: Int): [Order]
+  getUsersPastOrders(page: Int, limit: Int, offset: Int): [Order]
+  orderTracking(id: ID!): OrderTracking
+  chat(order: ID!): [ChatMessage]
+
+  # customer: support
+  getSingleUserSupportTickets(input: SingleUserSupportTicketsInput): TicketList
+  getSingleSupportTicket(ticketId: ID!): SupportTicket
+  getTicketMessages(input: TicketMessagesInput!): TicketMessages
+
+  # rider
+  rider(id: String): Rider
+  riderOrders(limit: Int, offset: Int): [Order]
+  riderEarningsGraph(riderId: ID!, page: Int, limit: Int, startDate: String, endDate: String): EarningsGraph
+  riderCurrentWithdrawRequest(riderId: String): WithdrawRequest
+
+  # store
+  restaurantOrders(offset: Int, limit: Int): [Order]
+  storeEarningsGraph(storeId: ID!, page: Int, limit: Int, startDate: String, endDate: String): EarningsGraph
+  storeCurrentWithdrawRequest(storeId: String): WithdrawRequest
+  earnings(
+    userType: UserTypeEnum
+    userId: String
+    orderType: OrderTypeEnum
+    paymentMethod: PaymentMethodEnum
+    pagination: PaginationInput
+    dateFilter: DateFilter
+  ): EarningsResponse
+
+  # rider + store
+  transactionHistory: TransactionHistory
+}
+
+type Mutation {
+  # public access token (Enatega's anti-abuse token, see api/auth.py)
+  metricsGeneral: MetricsGeneral
+
+  # customer auth
+  sendOtpToPhoneNumber(phone: String!): OtpResult
+  verifyOtp(otp: String!, email: String, phone: String): VerifyOtpResult
+  phoneExist(phone: String!): Boolean
+  emailExist(email: String!): Boolean
+  login(
+    email: String
+    password: String
+    type: String!
+    appleId: String
+    appleNonce: String
+    idToken: String
+    name: String
+    notificationToken: String
+  ): AuthData
+  createUser(userInput: UserInput): AuthData
+  updateUser(updateUserInput: UpdateUser): User
+  sendOtpToEmail(email: String!): OtpResult
+  forgotPassword(email: String!): OtpResult
+  resetPassword(password: String!, email: String!, otp: String!): OtpResult
+  changePassword(oldPassword: String!, newPassword: String!): Boolean
+  Deactivate(isActive: Boolean!, email: String!): User
+  pushToken(token: String): User
+  updateNotificationStatus(offerNotification: Boolean!, orderNotification: Boolean!): User
+
+  # customer: addresses, favourites
+  createAddress(addressInput: AddressInput!): User
+  editAddress(addressInput: AddressInput!): User
+  deleteAddress(id: ID!): User
+  deleteBulkAddresses(ids: [ID!]!): User
+  selectAddress(id: String!): User
+  addFavourite(id: String!): User
+
+  # customer: ordering
+  coupon(coupon: String!, restaurantId: ID): CouponResult
+  placeOrder(
+    restaurant: String!
+    orderInput: [OrderInput!]!
+    paymentMethod: String!
+    couponCode: String
+    tipping: Float!
+    taxationAmount: Float!
+    address: AddressInput!
+    orderDate: String!
+    isPickedUp: Boolean!
+    deliveryCharges: Float!
+    instructions: String
+    specialInstructions: String
+    scheduleData: ScheduleData
+    isPriority: Boolean
+    idempotencyKey: String
+    checkoutQuoteId: String
+  ): Order
+  abortOrder(id: String!): Order
+  reviewOrder(reviewInput: ReviewInput!): Order
+  sendChatMessage(message: ChatMessageInput!, orderId: ID!): ChatResult
+
+  # customer: support
+  createSupportTicket(ticketInput: SupportTicketInput!): SupportTicket
+  createMessage(messageInput: MessageInput!): TicketMessage
+
+  # rider
+  riderLogin(username: String, password: String, notificationToken: String, timeZone: String): AuthData
+  toggleAvailablity(id: String): Rider
+  assignOrder(id: String!): Order
+  updateOrderStatusRider(id: String!, status: String!): Order
+  updateRiderLocation(
+    latitude: String!
+    longitude: String!
+    accuracy: Float
+    heading: Float
+    speed: Float
+    deviceTimestamp: String
+  ): Rider
+  editRider(riderInput: RiderInput!): Rider
+  updateWorkSchedule(riderId: String!, workSchedule: [DayScheduleInput!]!, timeZone: String!): Rider
+  updateRiderBussinessDetails(id: String!, bussinessDetails: BussinessDetailsInput): Rider
+  updateRiderLicenseDetails(id: String!, licenseDetails: LicenseDetailsInput): Rider
+  updateRiderVehicleDetails(id: String!, vehicleDetails: VehicleDetailsInput): Rider
+
+  # store
+  restaurantLogin(username: String!, password: String!, notificationToken: String): StoreAuthData
+  saveRestaurantToken(token: String, isEnabled: Boolean): Restaurant
+  toggleStoreAvailability(restaurantId: String!): Restaurant
+  acceptOrder(_id: String!, time: String): Order
+  cancelOrder(_id: String!, reason: String!): Order
+  orderPickedUp(_id: String!): Order
+  muteRing(orderId: String): Boolean
+  updateTimings(id: String!, openingTimes: [TimingsInput]): Restaurant
+  updateRestaurantBussinessDetails(id: String!, bussinessDetails: BussinessDetailsInput): RestaurantResult
+
+  # rider + store
+  createWithdrawRequest(requestAmount: Float!, userId: String): WithdrawRequest
+}
+
+type Subscription {
+  orderStatusChanged(userId: String!): OrderStatusChanged
+  subscriptionOrder(id: String!): Order
+  subscriptionOrderTracking(id: String!): OrderTracking
+  subscriptionRiderLocation(riderId: String!): Rider
+  subscriptionNewMessage(order: ID!): ChatMessage
+  subscribePlaceOrder(restaurant: String!): PlaceOrderEvent
+  subscriptionAssignRider(riderId: String!): AssignRiderEvent
+  subscriptionZoneOrders(zoneId: String!): ZoneOrderEvent
+}
+
+# ---------- configuration ----------
+
+type Configuration {
+  _id: ID
+  currency: String
+  currencySymbol: String
+  deliveryRate: Float
+  costType: String
+  twilioEnabled: Boolean
+  skipMobileVerification: Boolean
+  skipEmailVerification: Boolean
+  termsAndConditions: String
+  privacyPolicy: String
+  publishableKey: String
+  appAmplitudeApiKey: String
+  customerAppSentryUrl: String
+  riderAppSentryUrl: String
+  restaurantAppSentryUrl: String
+  enableCustomerDemoMode: Boolean
+  customerDemoZoneId: String
+}
+
+type Versions {
+  customerAppVersion: PlatformVersion
+  riderAppVersion: String
+  restaurantAppVersion: String
+}
+
+type PlatformVersion {
+  android: String
+  ios: String
+}
+
+type Tipping {
+  _id: ID
+  tipVariations: JSON
+  enabled: Boolean
+}
+
+type Taxation {
+  _id: ID
+  taxationCharges: Float
+  enabled: Boolean
+}
+
+type Zone {
+  _id: ID
+  title: String
+  description: String
+  tax: Float
+  location: Location
+  isActive: Boolean
+}
+
+type Location {
+  "GeoJSON order: [longitude, latitude] for a point; rings of points for a zone."
+  coordinates: JSON
+}
+
+type LatLng {
+  latitude: Float
+  longitude: Float
+}
+
+type Banner {
+  _id: ID
+  title: String
+  description: String
+  action: String
+  screen: String
+  file: String
+  parameters: String
+  buttonText: String
+}
+
+type Cuisine {
+  _id: ID
+  name: String
+  description: String
+  image: String
+  shopType: String
+}
+
+type ShopTypeList {
+  data: [ShopType]
+}
+
+type ShopType {
+  _id: ID
+  name: String
+  slug: String
+  image: String
+}
+
+type Country {
+  cities: [City]
+}
+
+type City {
+  id: ID
+  name: String
+  latitude: Float
+  longitude: Float
+}
+
+type MetricsGeneral {
+  excellence: String
+  topgun: String
+  experience: String
+  skydiver: String
+  rider: String
+  haha: String
+  hehe: String
+  huhu: String
+  yoyo: String
+  turu: String
+}
+
+# ---------- catalog ----------
+
+type NearByData {
+  offers: [HomeSection]
+  sections: [HomeSection]
+  restaurants: [Restaurant]
+}
+
+type HomeSection {
+  _id: ID
+  name: String
+  tag: String
+  restaurants: JSON
+}
+
+type Restaurant {
+  _id: ID
+  orderId: Int
+  orderPrefix: String
+  name: String
+  slug: String
+  image: String
+  logo: String
+  address: String
+  location: Location
+  phone: String
+  restaurantUrl: String
+  username: String
+  unique_restaurant_id: String
+  deliveryTime: Int
+  minimumOrder: Float
+  tax: Float
+  commissionRate: Float
+  shopType: String
+  cuisines: JSON
+  tags: JSON
+  isAvailable: Boolean
+  isActive: Boolean
+  rating: Float
+  reviewCount: Int
+  reviewAverage: Float
+  reviewData: ReviewData
+  categories: [Category]
+  options: [Option]
+  addons: [Addon]
+  zone: Zone
+  openingTimes: [OpeningTimes]
+  distanceWithCurrentLocation: Float
+  freeDelivery: Boolean
+  acceptVouchers: Boolean
+  stripeDetailsSubmitted: Boolean
+  enableNotification: Boolean
+  notificationToken: String
+  bussinessDetails: BussinessDetails
+  hasBusinessDetails: Boolean
+  totalWalletAmount: Float
+  withdrawnWalletAmount: Float
+  currentWalletAmount: Float
+}
+
+"Same data as Restaurant, used by the home-screen carousels."
+type RestaurantCarouselPreview {
+  _id: ID
+  name: String
+  slug: String
+  image: String
+  logo: String
+  address: String
+  location: Location
+  deliveryTime: Int
+  minimumOrder: Float
+  tax: Float
+  shopType: String
+  cuisines: JSON
+  tags: JSON
+  isAvailable: Boolean
+  isActive: Boolean
+  rating: Float
+  reviewCount: Int
+  reviewAverage: Float
+  openingTimes: [OpeningTimes]
+  distanceWithCurrentLocation: Float
+  freeDelivery: Boolean
+  acceptVouchers: Boolean
+}
+
+type OpeningTimes {
+  day: String
+  times: [Timings]
+}
+
+type Timings {
+  "Two strings: [\"HH\", \"MM\"]"
+  startTime: JSON
+  endTime: JSON
+}
+
+type BussinessDetails {
+  bankName: String
+  accountName: String
+  accountCode: String
+  accountNumber: String
+}
+
+type Category {
+  _id: ID
+  title: String
+  foods: [Food]
+}
+
+type CategoryDetail {
+  id: ID
+  category_name: String
+  url: String
+  food_id: JSON
+}
+
+type SubCategory {
+  _id: ID
+  title: String
+  parentCategoryId: String
+}
+
+type Food {
+  _id: ID
+  title: String
+  description: String
+  image: String
+  subCategory: String
+  isActive: Boolean
+  isOutOfStock: Boolean
+  createdAt: String
+  variations: [Variation]
+}
+
+type Variation {
+  _id: ID
+  title: String
+  price: Float
+  discounted: Float
+  "ids of the add-on groups offered with this variation"
+  addons: JSON
+  isOutOfStock: Boolean
+}
+
+type Addon {
+  _id: ID
+  title: String
+  description: String
+  quantityMinimum: Int
+  quantityMaximum: Int
+  "ids of the options in this group"
+  options: JSON
+}
+
+type Option {
+  _id: ID
+  title: String
+  description: String
+  price: Float
+}
+
+type PopularItem {
+  id: ID
+  count: Int
+}
+
+type ReviewData {
+  total: Int
+  ratings: Float
+  reviews: [Review]
+}
+
+type Review {
+  _id: ID
+  order: Order
+  restaurant: Restaurant
+  rating: Int
+  description: String
+  isActive: Boolean
+  "milliseconds since epoch, as a string (the app parses it with Number())"
+  createdAt: String
+  updatedAt: String
+}
+
+type CouponResult {
+  success: Boolean
+  message: String
+  coupon: Coupon
+}
+
+type Coupon {
+  _id: ID
+  title: String
+  discount: Float
+  enabled: Boolean
+}
+
+# ---------- users ----------
+
+type AuthData {
+  userId: ID
+  token: String
+  tokenExpiration: Float
+  isActive: Boolean
+  name: String
+  email: String
+  phone: String
+  isNewUser: Boolean
+}
+
+type StoreAuthData {
+  token: String
+  restaurantId: ID
+}
+
+type OtpResult {
+  result: Boolean
+}
+
+"verifyOtp keeps Enatega's `result` and adds a session for phone sign-in."
+type VerifyOtpResult {
+  result: Boolean
+  userId: ID
+  token: String
+  tokenExpiration: Float
+  name: String
+  phone: String
+  isNewUser: Boolean
+}
+
+type User {
+  _id: ID
+  name: String
+  phone: String
+  phoneIsVerified: Boolean
+  email: String
+  emailIsVerified: Boolean
+  notificationToken: String
+  isActive: Boolean
+  isOrderNotification: Boolean
+  isOfferNotification: Boolean
+  addresses: [Address]
+  favourite: JSON
+  userType: String
+  stripe_plan_id: String
+}
+
+type Address {
+  _id: ID
+  label: String
+  deliveryAddress: String
+  details: String
+  location: Location
+  selected: Boolean
+}
+
+# ---------- orders ----------
+
+type Order {
+  _id: ID
+  id: ID
+  orderId: String
+  restaurant: Restaurant
+  deliveryAddress: OrderAddress
+  items: [Item]
+  user: User
+  rider: Rider
+  review: Review
+  zone: Zone
+  paymentMethod: String
+  paymentStatus: String
+  paidAmount: Float
+  orderAmount: Float
+  deliveryCharges: Float
+  tipping: Float
+  taxationAmount: Float
+  discountAmount: Float
+  orderStatus: String
+  orderState: String
+  status: Boolean
+  isActive: Boolean
+  reason: String
+  isPickedUp: Boolean
+  deliveryType: String
+  instructions: String
+  orderDate: String
+  expectedTime: String
+  preparationTime: String
+  completionTime: String
+  createdAt: String
+  updatedAt: String
+  acceptedAt: String
+  assignedAt: String
+  pickedAt: String
+  deliveredAt: String
+  cancelledAt: String
+  scheduledAt: String
+  isRinged: Boolean
+  isRiderRinged: Boolean
+  eta: OrderEta
+}
+
+type OrderAddress {
+  _id: ID
+  id: ID
+  location: Location
+  deliveryAddress: String
+  details: String
+  label: String
+}
+
+type Item {
+  _id: ID
+  id: ID
+  title: String
+  food: String
+  description: String
+  image: String
+  quantity: Int
+  variation: ItemVariation
+  addons: [ItemAddon]
+  specialInstructions: String
+  isActive: Boolean
+  createdAt: String
+  updatedAt: String
+}
+
+type ItemVariation {
+  _id: ID
+  id: ID
+  title: String
+  price: Float
+  discounted: Float
+}
+
+type ItemAddon {
+  _id: ID
+  id: ID
+  title: String
+  description: String
+  quantityMinimum: Int
+  quantityMaximum: Int
+  options: [ItemOption]
+}
+
+type ItemOption {
+  _id: ID
+  id: ID
+  title: String
+  description: String
+  price: Float
+}
+
+type OrderEta {
+  phase: String
+  source: String
+  readyAt: String
+  baseArrivalAt: String
+  estimatedArrivalAt: String
+  windowStartAt: String
+  windowEndAt: String
+  durationSeconds: Int
+  distanceMeters: Float
+  encodedPolyline: String
+  origin: LatLng
+  destination: LatLng
+  calculatedAt: String
+  lastLocationAt: String
+  version: Int
+}
+
+type OrderTracking {
+  orderId: ID
+  status: String
+  riderLocation: RiderLocation
+  eta: OrderEta
+}
+
+type RiderLocation {
+  latitude: Float
+  longitude: Float
+  accuracy: Float
+  heading: Float
+  speed: Float
+  recordedAt: String
+}
+
+type ChatMessage {
+  id: ID
+  message: String
+  image: String
+  user: ChatUser
+  createdAt: String
+}
+
+type ChatUser {
+  id: ID
+  name: String
+}
+
+type ChatResult {
+  success: Boolean
+  message: String
+  data: ChatMessage
+}
+
+type OrderStatusChanged {
+  userId: String
+  origin: String
+  order: Order
+}
+
+type PlaceOrderEvent {
+  userId: String
+  origin: String
+  order: Order
+}
+
+type AssignRiderEvent {
+  origin: String
+  order: Order
+}
+
+type ZoneOrderEvent {
+  zoneId: String
+  origin: String
+  order: Order
+}
+
+# ---------- couriers ----------
+
+type Rider {
+  _id: ID
+  name: String
+  username: String
+  email: String
+  phone: String
+  image: String
+  location: Location
+  zone: Zone
+  available: Boolean
+  assigned: Boolean
+  isActive: Boolean
+  vehicleType: String
+  accountNumber: String
+  currentWalletAmount: Float
+  totalWalletAmount: Float
+  withdrawnWalletAmount: Float
+  bussinessDetails: BussinessDetails
+  licenseDetails: LicenseDetails
+  vehicleDetails: VehicleDetails
+  timeZone: String
+  workSchedule: [DaySchedule]
+  createdAt: String
+  updatedAt: String
+}
+
+type LicenseDetails {
+  number: String
+  expiryDate: String
+  image: String
+}
+
+type VehicleDetails {
+  number: String
+  image: String
+}
+
+type DaySchedule {
+  day: String
+  enabled: Boolean
+  slots: [TimeSlot]
+}
+
+type TimeSlot {
+  startTime: String
+  endTime: String
+}
+
+# ---------- money ----------
+
+type WithdrawRequest {
+  _id: ID
+  requestAmount: Float
+  status: String
+  createdAt: String
+}
+
+type TransactionHistory {
+  data: [Transaction]
+}
+
+type Transaction {
+  status: String
+  amountTransferred: Float
+  createdAt: String
+}
+
+type EarningsGraph {
+  totalCount: Int
+  earnings: [EarningsDay]
+}
+
+type EarningsDay {
+  _id: String
+  date: String
+  totalEarningsSum: Float
+  totalTipsSum: Float
+  totalDeliveries: Int
+  totalHours: Float
+  earningsArray: [EarningsEntry]
+}
+
+type EarningsEntry {
+  tip: Float
+  deliveryFee: Float
+  totalEarnings: Float
+  totalOrderAmount: Float
+  date: String
+  orderDetails: EarningsOrderDetails
+}
+
+type EarningsOrderDetails {
+  orderId: String
+  orderType: String
+  paymentMethod: String
+}
+
+type EarningsResponse {
+  message: String
+  data: EarningsData
+}
+
+type EarningsData {
+  grandTotalEarnings: GrandTotalEarnings
+  earnings: [EarningsRow]
+}
+
+type GrandTotalEarnings {
+  storeTotal: Float
+  riderTotal: Float
+  platformTotal: Float
+}
+
+type EarningsRow {
+  storeEarnings: StoreEarnings
+}
+
+type StoreEarnings {
+  totalEarnings: Float
+}
+
+type RestaurantResult {
+  success: Boolean
+  message: String
+  data: Restaurant
+}
+
+# ---------- support ----------
+
+type SupportTicket {
+  _id: ID
+  title: String
+  description: String
+  status: String
+  category: String
+  orderId: String
+  otherDetails: String
+  user: User
+  userType: String
+  createdAt: String
+  updatedAt: String
+}
+
+type TicketList {
+  tickets: [SupportTicket]
+  docsCount: Int
+  totalPages: Int
+  currentPage: Int
+}
+
+type TicketMessage {
+  _id: ID
+  content: String
+  senderType: String
+  isRead: Boolean
+  ticket: String
+  createdAt: String
+  updatedAt: String
+}
+
+type TicketMessages {
+  messages: [TicketMessage]
+  ticket: SupportTicket
+  page: Int
+  totalPages: Int
+  docsCount: Int
+}

@@ -1,0 +1,891 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) YEAR THE PACKAGE'S COPYRIGHT HOLDER
+# This file is distributed under the same license as the PACKAGE package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
+#
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: PACKAGE VERSION\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-05 22:26+0500\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"Language: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=4; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && n%10<=4 && (n%100<12 || n%100>14) ? 1 : n%10==0 || (n%10>=5 && n%10<=9) || (n%100>=11 && n%100<=14)? 2 : 3);\n"
+
+#: apps/accounts/admin.py:36
+msgid "Person"
+msgstr "Человек"
+
+#: apps/accounts/admin.py:37
+msgid "Notifications"
+msgstr "Уведомления"
+
+#: apps/accounts/admin.py:38
+msgid "Back-office access"
+msgstr "Доступ к админке"
+
+#: apps/accounts/models.py:25 apps/support/models.py:33
+msgid "Customer"
+msgstr "Клиент"
+
+#: apps/accounts/models.py:26
+msgid "Courier"
+msgstr "Курьер"
+
+#: apps/accounts/models.py:27
+msgid "Merchant staff"
+msgstr "Сотрудник заведения"
+
+#: apps/accounts/models.py:28
+msgid "Platform staff"
+msgstr "Сотрудник платформы"
+
+#: apps/accounts/models.py:30
+msgid "role"
+msgstr "роль"
+
+#: apps/accounts/models.py:31 apps/catalog/models.py:16 apps/core/models.py:67
+#: apps/core/models.py:83 apps/core/models.py:139
+msgid "name"
+msgstr "имя"
+
+#: apps/accounts/models.py:32 apps/catalog/models.py:24
+#: apps/delivery/admin.py:19
+msgid "phone"
+msgstr "телефон"
+
+#: apps/accounts/models.py:33
+msgid "phone verified"
+msgstr "телефон подтверждён"
+
+#: apps/accounts/models.py:34
+msgid "email verified"
+msgstr "email подтверждён"
+
+#: apps/accounts/models.py:35
+msgid "push token"
+msgstr "push-токен"
+
+#: apps/accounts/models.py:36
+msgid "order notifications"
+msgstr "уведомления о заказах"
+
+#: apps/accounts/models.py:37
+msgid "offer notifications"
+msgstr "уведомления об акциях"
+
+#: apps/accounts/models.py:39
+msgid "favourites"
+msgstr "избранное"
+
+#: apps/accounts/models.py:46
+msgid "user"
+msgstr "пользователь"
+
+#: apps/accounts/models.py:47
+msgid "users"
+msgstr "пользователи"
+
+#: apps/accounts/models.py:59
+msgid "label"
+msgstr "метка"
+
+#: apps/accounts/models.py:60 apps/accounts/models.py:70
+#: apps/catalog/models.py:21
+msgid "address"
+msgstr "адрес"
+
+#: apps/accounts/models.py:62
+msgid "landmark / details"
+msgstr "ориентир / детали"
+
+#: apps/accounts/models.py:63
+msgid ""
+"Free text such as 'next to school no. 5'; streets in Panjakent are often "
+"unnamed."
+msgstr ""
+
+#: apps/accounts/models.py:65
+msgid "pin"
+msgstr "точка на карте"
+
+#: apps/accounts/models.py:71
+msgid "addresses"
+msgstr "адреса"
+
+#: apps/accounts/models.py:92
+msgid "SMS code"
+msgstr "SMS-код"
+
+#: apps/accounts/models.py:93
+msgid "SMS codes"
+msgstr "SMS-коды"
+
+#: apps/accounts/models.py:109
+msgid "notification"
+msgstr "уведомление"
+
+#: apps/accounts/models.py:110
+msgid "notifications"
+msgstr "уведомления"
+
+#: apps/accounts/otp.py:25 apps/accounts/otp.py:27
+msgid "Invalid phone number"
+msgstr "Неверный номер телефона"
+
+#: apps/accounts/otp.py:40 apps/accounts/otp.py:44
+msgid "Too many codes requested. Try again in a few minutes."
+msgstr "Слишком много запросов кода. Попробуйте через несколько минут."
+
+#: apps/accounts/otp.py:76
+msgid "The code has expired. Request a new one."
+msgstr "Срок действия кода истёк. Запросите новый."
+
+#: apps/accounts/otp.py:78
+msgid "Too many wrong attempts. Request a new code."
+msgstr "Слишком много неверных попыток. Запросите новый код."
+
+#: apps/accounts/otp.py:82
+msgid "Wrong code"
+msgstr "Неверный код"
+
+#: apps/api/resolvers/customer.py:66
+msgid "Email codes are not used. Sign in with your phone number."
+msgstr "Коды по email не используются. Войдите по номеру телефона."
+
+#: apps/api/resolvers/customer.py:73 apps/api/resolvers/customer.py:148
+msgid "This phone number belongs to another account"
+msgstr "Этот номер привязан к другому аккаунту"
+
+#: apps/api/resolvers/customer.py:84
+msgid "This account is blocked. Contact support."
+msgstr "Аккаунт заблокирован. Обратитесь в поддержку."
+
+#: apps/api/resolvers/customer.py:106
+msgid "Sign in with your phone number"
+msgstr "Войдите по номеру телефона"
+
+#: apps/api/resolvers/customer.py:113
+msgid "Wrong login or password"
+msgstr "Неверный логин или пароль"
+
+#: apps/api/resolvers/customer.py:126
+msgid "This phone number is already registered. Sign in instead."
+msgstr "Этот номер уже зарегистрирован. Войдите."
+
+#: apps/api/resolvers/customer.py:162 apps/api/resolvers/customer.py:167
+msgid "Email sign-in is not available. Sign in with your phone number."
+msgstr "Вход по email недоступен. Войдите по номеру телефона."
+
+#: apps/api/resolvers/customer.py:175
+msgid "The current password is wrong"
+msgstr "Текущий пароль неверный"
+
+#: apps/api/resolvers/customer.py:177
+msgid "Use at least 8 characters"
+msgstr "Минимум 8 символов"
+
+#: apps/api/resolvers/customer.py:229
+msgid "Choose the address on the map"
+msgstr "Выберите адрес на карте"
+
+#: apps/api/resolvers/customer.py:244
+msgid "You can keep up to 20 addresses"
+msgstr "Можно сохранить не больше 20 адресов"
+
+#: apps/api/resolvers/customer.py:260 apps/api/resolvers/customer.py:290
+msgid "Address not found"
+msgstr "Адрес не найден"
+
+#: apps/api/resolvers/customer.py:315
+msgid "This coupon is not valid"
+msgstr "Купон недействителен"
+
+#: apps/api/resolvers/customer.py:317
+msgid "Coupon applied"
+msgstr "Купон применён"
+
+#: apps/api/resolvers/customer.py:329
+msgid "Confirm your phone number before ordering"
+msgstr "Подтвердите номер телефона перед заказом"
+
+#: apps/api/resolvers/customer.py:352 apps/api/resolvers/customer.py:430
+#: apps/orders/services.py:233 apps/orders/services.py:250
+#: apps/orders/services.py:266 apps/orders/services.py:282
+#: apps/orders/services.py:296
+msgid "Order not found"
+msgstr "Заказ не найден"
+
+#: apps/api/resolvers/customer.py:410
+msgid "You can rate an order after it is delivered"
+msgstr "Оценить заказ можно после доставки"
+
+#: apps/api/resolvers/customer.py:416
+msgid "Rating must be from 1 to 5"
+msgstr "Оценка должна быть от 1 до 5"
+
+#: apps/api/resolvers/customer.py:448 apps/api/resolvers/customer.py:541
+msgid "Empty message"
+msgstr "Пустое сообщение"
+
+#: apps/api/resolvers/customer.py:477
+msgid "Support request"
+msgstr "Обращение в поддержку"
+
+#: apps/api/resolvers/customer.py:505
+msgid "Ticket not found"
+msgstr "Обращение не найдено"
+
+#: apps/api/resolvers/rider.py:35 apps/api/resolvers/store.py:28
+msgid "Wrong username or password"
+msgstr "Неверное имя пользователя или пароль"
+
+#: apps/api/resolvers/rider.py:37
+msgid "Your account is not active. Contact the office."
+msgstr "Ваш аккаунт не активен. Обратитесь в офис."
+
+#: apps/api/resolvers/rider.py:52
+msgid "Rider not found"
+msgstr "Курьер не найден"
+
+#: apps/api/resolvers/rider.py:246
+msgid "Enter an amount"
+msgstr "Введите сумму"
+
+#: apps/api/resolvers/rider.py:254
+msgid "You already have a payout request in progress"
+msgstr "У вас уже есть заявка на выплату"
+
+#: apps/api/resolvers/rider.py:256
+msgid "The amount is more than your balance"
+msgstr "Сумма больше вашего баланса"
+
+#: apps/api/resolvers/store.py:115
+msgid "Unknown day"
+msgstr "Неизвестный день"
+
+#: apps/api/resolvers/store.py:122
+msgid "Invalid time"
+msgstr "Неверное время"
+
+#: apps/catalog/admin.py:34
+msgid "Where"
+msgstr "Где"
+
+#: apps/catalog/admin.py:35
+msgid "Ordering"
+msgstr "Заказы"
+
+#: apps/catalog/admin.py:37
+msgid "Access and payouts"
+msgstr "Доступ и выплаты"
+
+#: apps/catalog/admin.py:40
+msgid "Approve (show in the app)"
+msgstr "Одобрить (показать в приложении)"
+
+#: apps/catalog/admin.py:63 apps/catalog/models.py:50
+msgid "merchant"
+msgstr "заведение"
+
+#: apps/catalog/models.py:18
+msgid "order number prefix"
+msgstr "префикс номера заказа"
+
+#: apps/catalog/models.py:19
+msgid "cover image"
+msgstr "обложка"
+
+#: apps/catalog/models.py:20
+msgid "logo"
+msgstr "логотип"
+
+#: apps/catalog/models.py:22
+msgid "location"
+msgstr "место"
+
+#: apps/catalog/models.py:23 apps/delivery/models.py:23
+msgid "zone"
+msgstr "зона"
+
+#: apps/catalog/models.py:26 apps/core/models.py:74
+msgid "shop type"
+msgstr "тип заведения"
+
+#: apps/catalog/models.py:28 apps/core/models.py:91
+msgid "cuisines"
+msgstr "кухни"
+
+#: apps/catalog/models.py:30
+msgid "typical delivery time, min"
+msgstr "обычное время доставки, мин"
+
+#: apps/catalog/models.py:31
+msgid "minimum order, TJS"
+msgstr "минимальный заказ, сомони"
+
+#: apps/catalog/models.py:32 apps/core/models.py:55
+msgid "tax, %"
+msgstr "налог, %"
+
+#: apps/catalog/models.py:34
+msgid "platform commission, %"
+msgstr "комиссия платформы, %"
+
+#: apps/catalog/models.py:35
+msgid "Empty = platform default."
+msgstr "Пусто = по умолчанию платформы."
+
+#: apps/catalog/models.py:37
+msgid "opening hours"
+msgstr "часы работы"
+
+#: apps/catalog/models.py:38
+msgid "taking orders now"
+msgstr "принимает заказы сейчас"
+
+#: apps/catalog/models.py:39
+msgid "approved and visible"
+msgstr "одобрено и видно"
+
+#: apps/catalog/models.py:40
+msgid "bank details"
+msgstr "банковские реквизиты"
+
+#: apps/catalog/models.py:42
+msgid "staff accounts"
+msgstr "аккаунты сотрудников"
+
+#: apps/catalog/models.py:51
+msgid "merchants"
+msgstr "заведения"
+
+#: apps/catalog/models.py:72 apps/catalog/models.py:87
+#: apps/catalog/models.py:101 apps/catalog/models.py:117
+#: apps/catalog/models.py:134 apps/catalog/models.py:160
+#: apps/core/models.py:52 apps/core/models.py:99
+msgid "title"
+msgstr "название"
+
+#: apps/catalog/models.py:77
+msgid "menu category"
+msgstr "категория меню"
+
+#: apps/catalog/models.py:78
+msgid "menu categories"
+msgstr "категории меню"
+
+#: apps/catalog/models.py:90
+msgid "subcategory"
+msgstr "подкатегория"
+
+#: apps/catalog/models.py:91
+msgid "subcategories"
+msgstr "подкатегории"
+
+#: apps/catalog/models.py:102 apps/catalog/models.py:118
+#: apps/catalog/models.py:135 apps/core/models.py:53 apps/core/models.py:84
+#: apps/core/models.py:100
+msgid "description"
+msgstr "описание"
+
+#: apps/catalog/models.py:103 apps/catalog/models.py:161
+msgid "price"
+msgstr "цена"
+
+#: apps/catalog/models.py:106
+msgid "add-on option"
+msgstr "вариант добавки"
+
+#: apps/catalog/models.py:107
+msgid "add-on options"
+msgstr "варианты добавок"
+
+#: apps/catalog/models.py:124
+msgid "add-on group"
+msgstr "группа добавок"
+
+#: apps/catalog/models.py:125
+msgid "add-on groups"
+msgstr "группы добавок"
+
+#: apps/catalog/models.py:136
+msgid "image"
+msgstr "фото"
+
+#: apps/catalog/models.py:137
+msgid "on the menu"
+msgstr "в меню"
+
+#: apps/catalog/models.py:138
+msgid "out of stock"
+msgstr "закончилось"
+
+#: apps/catalog/models.py:139
+msgid "popular"
+msgstr "популярное"
+
+#: apps/catalog/models.py:144
+msgid "menu item"
+msgstr "блюдо"
+
+#: apps/catalog/models.py:145
+msgid "menu items"
+msgstr "блюда"
+
+#: apps/catalog/models.py:163
+msgid "price before discount"
+msgstr "цена до скидки"
+
+#: apps/catalog/models.py:164
+msgid "Optional crossed-out price shown in the app."
+msgstr ""
+
+#: apps/catalog/models.py:170
+msgid "price option"
+msgstr "вариант цены"
+
+#: apps/catalog/models.py:171
+msgid "price options"
+msgstr "варианты цены"
+
+#: apps/catalog/models.py:179
+msgid "code"
+msgstr "код"
+
+#: apps/catalog/models.py:180
+msgid "discount, %"
+msgstr "скидка, %"
+
+#: apps/catalog/models.py:184
+msgid "Empty = valid at every merchant."
+msgstr "Пусто = действует во всех заведениях."
+
+#: apps/catalog/models.py:189
+msgid "coupon"
+msgstr "купон"
+
+#: apps/catalog/models.py:190
+msgid "coupons"
+msgstr "купоны"
+
+#: apps/catalog/models.py:206
+msgid "review"
+msgstr "отзыв"
+
+#: apps/catalog/models.py:207
+msgid "reviews"
+msgstr "отзывы"
+
+#: apps/core/models.py:9
+msgid "Flat fee"
+msgstr "Фиксированная"
+
+#: apps/core/models.py:10
+msgid "Per kilometre"
+msgstr "За километр"
+
+#: apps/core/models.py:15
+msgid "delivery fee type"
+msgstr "тип стоимости доставки"
+
+#: apps/core/models.py:16
+msgid ""
+"Same formula the customer app uses: flat fee, or rate x straight-line km."
+msgstr ""
+
+#: apps/core/models.py:18
+msgid "delivery fee / rate per km"
+msgstr "стоимость доставки / за км"
+
+#: apps/core/models.py:20
+msgid "courier share of delivery fee, %"
+msgstr "доля курьера от доставки, %"
+
+#: apps/core/models.py:23
+msgid "default merchant commission, %"
+msgstr "комиссия по умолчанию, %"
+
+#: apps/core/models.py:35
+msgid "SMS the merchant if a new order is not accepted after (minutes)"
+msgstr "SMS заведению, если заказ не принят через (минут)"
+
+#: apps/core/models.py:39 apps/core/models.py:40
+msgid "platform settings"
+msgstr "настройки платформы"
+
+#: apps/core/models.py:43
+msgid "Platform settings"
+msgstr "Настройки платформы"
+
+#: apps/core/models.py:54
+msgid "area"
+msgstr "территория"
+
+#: apps/core/models.py:56
+msgid "active"
+msgstr "активна"
+
+#: apps/core/models.py:59
+msgid "delivery zone"
+msgstr "зона доставки"
+
+#: apps/core/models.py:60
+msgid "delivery zones"
+msgstr "зоны доставки"
+
+#: apps/core/models.py:75
+msgid "shop types"
+msgstr "типы заведений"
+
+#: apps/core/models.py:90
+msgid "cuisine"
+msgstr "кухня"
+
+#: apps/core/models.py:101
+msgid "e.g. 'Navigate Specific Restaurant'"
+msgstr ""
+
+#: apps/core/models.py:104
+msgid "e.g. a restaurant id"
+msgstr ""
+
+#: apps/core/models.py:109
+msgid "banner"
+msgstr "баннер"
+
+#: apps/core/models.py:110
+msgid "banners"
+msgstr "баннеры"
+
+#: apps/core/models.py:118
+msgid "Suggested tips in TJS, e.g. [0, 5, 10, 15]"
+msgstr ""
+
+#: apps/core/models.py:122 apps/core/models.py:123
+msgid "tip options"
+msgstr "чаевые"
+
+#: apps/core/models.py:135
+msgid "Offer"
+msgstr "Акция"
+
+#: apps/core/models.py:136
+msgid "Section"
+msgstr "Раздел"
+
+#: apps/core/models.py:145
+msgid "home section"
+msgstr "раздел главной"
+
+#: apps/core/models.py:146
+msgid "home sections"
+msgstr "разделы главной"
+
+#: apps/delivery/admin.py:23
+msgid "earned, TJS"
+msgstr "заработано, сомони"
+
+#: apps/delivery/admin.py:27
+msgid "cash on hand, TJS"
+msgstr "наличные на руках, сомони"
+
+#: apps/delivery/admin.py:31
+msgid "last location"
+msgstr "последняя геопозиция"
+
+#: apps/delivery/admin.py:55
+msgid "Mark as paid out"
+msgstr "Отметить как выплачено"
+
+#: apps/delivery/admin.py:58
+#, python-format
+msgid "%(n)s payouts marked as paid"
+msgstr "%(n)s выплат отмечено"
+
+#: apps/delivery/admin.py:60
+msgid "Cancel"
+msgstr "Отменить"
+
+#: apps/delivery/models.py:17
+msgid "Bicycle"
+msgstr "Велосипед"
+
+#: apps/delivery/models.py:18
+msgid "Motorbike"
+msgstr "Мотоцикл"
+
+#: apps/delivery/models.py:19
+msgid "Car"
+msgstr "Автомобиль"
+
+#: apps/delivery/models.py:20
+msgid "On foot"
+msgstr "Пешком"
+
+#: apps/delivery/models.py:25
+msgid "vehicle"
+msgstr "транспорт"
+
+#: apps/delivery/models.py:26
+msgid "online"
+msgstr "на линии"
+
+#: apps/delivery/models.py:27
+msgid "approved"
+msgstr "одобрен"
+
+#: apps/delivery/models.py:42
+msgid "courier"
+msgstr "курьер"
+
+#: apps/delivery/models.py:43
+msgid "couriers"
+msgstr "курьеры"
+
+#: apps/delivery/models.py:53
+msgid "Requested"
+msgstr "Запрошено"
+
+#: apps/delivery/models.py:54
+msgid "Paid out"
+msgstr "Выплачено"
+
+#: apps/delivery/models.py:55 apps/orders/models.py:15
+msgid "Cancelled"
+msgstr "Отменён"
+
+#: apps/delivery/models.py:67
+msgid "payout request"
+msgstr "заявка на выплату"
+
+#: apps/delivery/models.py:68
+msgid "payout requests"
+msgstr "заявки на выплату"
+
+#: apps/delivery/models.py:82
+msgid "cash hand-in"
+msgstr "сдача наличных"
+
+#: apps/delivery/models.py:83
+msgid "cash hand-ins"
+msgstr "сдача наличных"
+
+#: apps/orders/admin.py:43
+msgid "state"
+msgstr "состояние"
+
+#: apps/orders/admin.py:47 apps/support/models.py:9
+msgid "In progress"
+msgstr "В работе"
+
+#: apps/orders/admin.py:47
+msgid "Waiting for a courier"
+msgstr "Ждёт курьера"
+
+#: apps/orders/admin.py:79
+msgid "Delivery"
+msgstr "Доставка"
+
+#: apps/orders/admin.py:81
+msgid "Money (TJS)"
+msgstr "Деньги (сомони)"
+
+#: apps/orders/admin.py:84
+msgid "Times"
+msgstr "Время"
+
+#: apps/orders/admin.py:100
+msgid "Cancel selected orders"
+msgstr "Отменить выбранные заказы"
+
+#: apps/orders/admin.py:109
+#, python-format
+msgid "%(n)s orders cancelled"
+msgstr "%(n)s заказов отменено"
+
+#: apps/orders/events.py:84
+msgid "New order"
+msgstr "Новый заказ"
+
+#: apps/orders/models.py:10
+msgid "Placed, waiting for merchant"
+msgstr "Создан, ждёт заведение"
+
+#: apps/orders/models.py:11
+msgid "Accepted by merchant"
+msgstr "Принят заведением"
+
+#: apps/orders/models.py:12
+msgid "Courier assigned"
+msgstr "Курьер назначен"
+
+#: apps/orders/models.py:13
+msgid "Picked up"
+msgstr "Забран"
+
+#: apps/orders/models.py:14
+msgid "Delivered"
+msgstr "Доставлен"
+
+#: apps/orders/models.py:16
+msgid "Rejected by merchant"
+msgstr "Отклонён заведением"
+
+#: apps/orders/models.py:24
+msgid "Cash on delivery"
+msgstr "Наличными при получении"
+
+#: apps/orders/models.py:30
+msgid "order number"
+msgstr "номер заказа"
+
+#: apps/orders/models.py:50
+msgid "total to collect"
+msgstr "к оплате"
+
+#: apps/orders/models.py:56
+msgid "customer collects"
+msgstr "самовывоз"
+
+#: apps/orders/models.py:58
+msgid "cancel reason"
+msgstr "причина отмены"
+
+#: apps/orders/models.py:75
+msgid "order"
+msgstr "заказ"
+
+#: apps/orders/models.py:76
+msgid "orders"
+msgstr "заказы"
+
+#: apps/orders/services.py:84
+msgid "The cart is empty"
+msgstr "Корзина пуста"
+
+#: apps/orders/services.py:88
+msgid "Invalid cart item"
+msgstr "Неверная позиция в корзине"
+
+#: apps/orders/services.py:94
+msgid "Invalid quantity"
+msgstr "Неверное количество"
+
+#: apps/orders/services.py:97
+msgid "An item in your cart is no longer available"
+msgstr "Одного из блюд в корзине больше нет"
+
+#: apps/orders/services.py:99
+#, python-format
+msgid "%(item)s is out of stock"
+msgstr "%(item)s закончилось"
+
+#: apps/orders/services.py:102
+#, python-format
+msgid "%(item)s: this option is not available"
+msgstr "%(item)s: этот вариант недоступен"
+
+#: apps/orders/services.py:109
+#, python-format
+msgid "Invalid add-on for %(item)s"
+msgstr "Неверная добавка для %(item)s"
+
+#: apps/orders/services.py:113
+#, python-format
+msgid "Invalid add-on option for %(item)s"
+msgstr "Неверный вариант добавки для %(item)s"
+
+#: apps/orders/services.py:115
+#, python-format
+msgid "Choose between %(min)s and %(max)s options for %(addon)s"
+msgstr "Выберите от %(min)s до %(max)s: %(addon)s"
+
+#: apps/orders/services.py:127
+#, python-format
+msgid "Choose at least %(min)s options for %(addon)s"
+msgstr "Выберите хотя бы %(min)s: %(addon)s"
+
+#: apps/orders/services.py:159
+msgid "This merchant is not available"
+msgstr "Это заведение недоступно"
+
+#: apps/orders/services.py:161
+msgid "The merchant is closed now"
+msgstr "Заведение сейчас закрыто"
+
+#: apps/orders/services.py:163
+msgid "Only cash on delivery is available"
+msgstr "Доступна только оплата наличными при получении"
+
+#: apps/orders/services.py:169
+msgid "Choose a delivery address on the map"
+msgstr "Выберите адрес доставки на карте"
+
+#: apps/orders/services.py:176
+msgid "We do not deliver to this address yet"
+msgstr "Мы пока не доставляем по этому адресу"
+
+#: apps/orders/services.py:181
+#, python-format
+msgid "The minimum order is %(amount)s"
+msgstr "Минимальный заказ %(amount)s сомони"
+
+#: apps/orders/services.py:243
+msgid "This order can no longer be changed this way"
+msgstr "Этот заказ уже нельзя так изменить"
+
+#: apps/orders/services.py:298
+msgid ""
+"The merchant has already accepted this order. Contact support to cancel."
+msgstr "Заведение уже приняло заказ. Для отмены обратитесь в поддержку."
+
+#: apps/orders/services.py:310
+msgid "Your account is not active"
+msgstr "Ваш аккаунт не активен"
+
+#: apps/orders/services.py:312
+msgid "Another courier already took this order"
+msgstr "Этот заказ уже взял другой курьер"
+
+#: apps/orders/services.py:314
+msgid "This is a pickup order"
+msgstr "Это заказ на самовывоз"
+
+#: apps/orders/services.py:316
+msgid "This order is outside your zone"
+msgstr "Заказ вне вашей зоны"
+
+#: apps/orders/services.py:344
+msgid "This order is not assigned to you"
+msgstr "Этот заказ назначен не вам"
+
+#: apps/orders/services.py:351
+msgid "Unknown status"
+msgstr "Неизвестный статус"
+
+#: apps/support/models.py:8
+msgid "Open"
+msgstr ""
+
+#: apps/support/models.py:10
+msgid "Closed"
+msgstr ""
+
+#: apps/support/models.py:23
+msgid "support ticket"
+msgstr ""
+
+#: apps/support/models.py:24
+msgid "support tickets"
+msgstr ""
+
+#: apps/support/models.py:34
+msgid "Support"
+msgstr ""
