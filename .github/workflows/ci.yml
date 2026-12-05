@@ -76,6 +76,31 @@ jobs:
       - if: failure()
         run: docker compose logs --tail 200
 
+  demo:
+    name: One-command demo
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: ./demo.sh
+      - run: pip install httpx==0.28.1 websockets==17.4 graphql-core==3.3.2
+      - run: python tools/smoke_test.py http://localhost:8000 --phone +992900000099 --code 123456
+      - name: Admin login works over plain HTTP
+        run: |
+          curl -fsS -c jar -b jar http://localhost:8000/admin/login/ -o login.html
+          token=$(grep -o 'name="csrfmiddlewaretoken" value="[^"]*"' login.html | sed 's/.*value="//;s/"$//')
+          curl -fsS -c jar -b jar -o /dev/null -w '%{redirect_url}\n' -e http://localhost:8000/admin/login/ \
+            --data-urlencode "csrfmiddlewaretoken=$token" -d username=admin -d password=admin-change-me \
+            http://localhost:8000/admin/login/ | grep -q '/admin/$'
+          curl -fsS -b jar http://localhost:8000/admin/reports/money/?from=2000-01-01 | grep -q 'pizza\|Пицца'
+      - if: failure()
+        run: docker compose -p dastras-demo logs --tail 200
+
   apps:
     name: App bundle (${{ matrix.app }})
     runs-on: ubuntu-24.04

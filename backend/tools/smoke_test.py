@@ -88,7 +88,10 @@ async def main(a):
     shops = near["nearByRestaurantsPreview"]["restaurants"]
     if not shops:
         raise RuntimeError("no open merchant near Panjakent centre (run seed_demo?)")
-    rid = shops[0]["_id"]
+    login = s.gql(op("restaurantLogin", "store"), {"username": a.store_user, "password": a.store_password})
+    store, rid = login["restaurantLogin"]["token"], login["restaurantLogin"]["restaurantId"]
+    if rid not in {r["_id"] for r in shops}:
+        raise RuntimeError(f"{a.store_user}'s merchant is not open near Panjakent centre")
     menu = s.gql(op("restaurant", "customer"), {"id": rid}, customer)["restaurant"]
     food = next(f for c in menu["categories"] for f in c["foods"] if f["variations"])
     step(f"menu of {menu['name']}: {food['title']}")
@@ -108,8 +111,6 @@ async def main(a):
     await asyncio.wait_for(ready.wait(), 10)
     await asyncio.sleep(1)
 
-    store = s.gql(op("restaurantLogin", "store"), {"username": a.store_user, "password": a.store_password})
-    store = store["restaurantLogin"]["token"]
     s.gql(op("acceptOrder", "store"), {"_id": oid, "time": "15"}, store)
     step("store accepted")
 
