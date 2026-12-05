@@ -4,7 +4,7 @@ from django.utils.translation import gettext_lazy as _
 from unfold.admin import ModelAdmin, TabularInline
 
 from . import services
-from .models import ACTIVE_STATUSES, ChatMessage, Order, OrderEvent, OrderItem
+from .models import ACTIVE_STATUSES, ChatMessage, Order, OrderEvent, OrderItem, Refund
 
 
 class ItemInline(TabularInline):
@@ -40,6 +40,22 @@ class ChatInline(TabularInline):
         return False
 
 
+class RefundInline(TabularInline):
+    """Record money given back after delivery. Rows cannot be edited later: add a correcting row instead."""
+
+    model = Refund
+    extra = 0
+    can_delete = False
+    fields = ["created_at", "amount", "charged_to", "reason", "created_by"]
+    readonly_fields = ["created_at", "created_by"]
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_add_permission(self, request, obj=None):
+        return obj is not None and obj.order_status == "DELIVERED" and super().has_add_permission(request, obj)
+
+
 class ActiveFilter(admin.SimpleListFilter):
     title = _("state")
     parameter_name = "state"
@@ -65,7 +81,7 @@ class OrderAdmin(ModelAdmin):
     search_fields = ["order_id", "user__phone", "user__name", "restaurant__name"]
     date_hierarchy = "created_at"
     autocomplete_fields = ["rider"]
-    inlines = [ItemInline, EventInline, ChatInline]
+    inlines = [ItemInline, RefundInline, EventInline, ChatInline]
     actions = ["cancel_orders"]
     readonly_fields = [
         "order_id", "user", "restaurant", "zone", "order_status", "delivery_address", "delivery_details",
@@ -100,6 +116,13 @@ class OrderAdmin(ModelAdmin):
             return "–"
         return _("%(m)s min") % {"m": int((timezone.now() - since).total_seconds() // 60)}
 
+    def save_formset(self, request, form, formset, change):
+        for row in formset.save(commit=False):
+            if isinstance(row, Refund) and not row.pk:
+                row.created_by = request.user
+            row.save()
+        formset.save_m2m()
+
     def save_model(self, request, obj, form, change):
         if change and "rider" in form.changed_data and obj.rider_id:
             try:
@@ -119,3 +142,23 @@ class OrderAdmin(ModelAdmin):
             except services.OrderError as e:
                 messages.warning(request, f"{o.order_id}: {e}")
         messages.success(request, _("%(n)s orders cancelled") % {"n": done})
+
+
+@admin.register(Refund)
+class RefundAdmin(ModelAdmin):
+    """All refunds in one list. Add one here (order number) or on the order page."""
+
+    list_display = ["created_at", "order", "amount", "charged_to", "reason", "created_by"]
+    list_filter = ["charged_to", "created_at"]
+    search_fields = ["order__order_id", "reason"]
+    date_hierarchy = "created_at"
+    autocomplete_fields = ["order"]
+    fields = ["order", "amount", "charged_to", "reason"]
+
+    def save_model(self, request, obj, form, change):
+        if not change:
+            obj.created_by = request.user
+        super().save_model(request, obj, form, change)
+
+    def has_change_permission(self, request, obj=None):
+        return False

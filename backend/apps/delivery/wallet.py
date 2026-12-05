@@ -5,6 +5,8 @@ customer. Out of each delivered order:
   - courier earns: delivery fee x courier share % + tip
   - merchant earns: items - discount + tax - commission
   - platform keeps: commission + the rest of the delivery fee
+Refunds after delivery (orders.Refund) come off the merchant's share when
+charged to the merchant, otherwise off the platform's.
 Couriers hand cash in at the office (CashHandIn); payouts to couriers and
 merchants are WithdrawRequests marked TRANSFERRED by staff.
 """
@@ -54,8 +56,16 @@ def rider_wallet(rider):
     }
 
 
+def merchant_refunds(orders):
+    """Refunds charged to the merchant on these orders."""
+    from apps.orders.models import Refund
+
+    return Refund.objects.filter(order__in=orders, charged_to=Refund.ChargedTo.MERCHANT).aggregate(
+        s=Sum("amount"))["s"] or Decimal(0)
+
+
 def restaurant_wallet(restaurant):
     delivered = Order.objects.filter(restaurant=restaurant, order_status=OrderStatus.DELIVERED)
-    total = sum((store_earning(o) for o in delivered), Decimal(0))
+    total = sum((store_earning(o) for o in delivered), Decimal(0)) - merchant_refunds(delivered)
     withdrawn, pending = _withdrawals(restaurant.withdrawals.all())
     return {"total": float(total), "withdrawn": float(withdrawn), "current": float(total - withdrawn - pending)}

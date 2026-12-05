@@ -12,14 +12,16 @@ from decimal import Decimal
 
 from django.contrib import admin
 from django.contrib.admin.views.decorators import staff_member_required
+from django.core.exceptions import PermissionDenied
 from django.http import HttpResponse
 from django.shortcuts import render
 from django.utils import timezone
 from django.utils.translation import gettext as _
 
 from apps.core.models import Configuration
+from apps.core.roles import REPORT_PERMISSION
 from apps.delivery.wallet import TWO, rider_earning, store_earning
-from apps.orders.models import Order, OrderStatus
+from apps.orders.models import Order, OrderStatus, Refund
 
 ZERO = Decimal(0)
 
@@ -47,6 +49,9 @@ def build(start, end):
                                    delivered_at__gte=datetime.combine(start, time.min, tz),
                                    delivered_at__lt=datetime.combine(end + timedelta(days=1), time.min, tz))
               .select_related("restaurant", "rider__user"))
+    refunds = defaultdict(lambda: ZERO)  # (order id, charged_to) -> amount
+    for rf in Refund.objects.filter(order__in=orders):
+        refunds[(rf.order_id, rf.charged_to)] += rf.amount
     cfg = Configuration.get()
     shops = defaultdict(lambda: defaultdict(lambda: ZERO))
     riders = defaultdict(lambda: defaultdict(lambda: ZERO))
@@ -59,7 +64,10 @@ def build(start, end):
         m["items"] += base
         m["tax"] += o.taxation_amount
         m["commission"] += commission
-        m["owed"] += store_earning(o)
+        m_refund = refunds[(o.pk, Refund.ChargedTo.MERCHANT)]
+        p_refund = refunds[(o.pk, Refund.ChargedTo.PLATFORM)]
+        m["refunds"] += m_refund + p_refund
+        m["owed"] += store_earning(o) - m_refund
 
         earned = rider_earning(o, cfg)
         if o.rider_id:
@@ -71,17 +79,20 @@ def build(start, end):
             r["collected"] += o.order_amount
         total["orders"] += 1
         total["collected"] += o.order_amount
-        total["owed_merchants"] += store_earning(o)
+        total["owed_merchants"] += store_earning(o) - m_refund
+        total["refunds"] += m_refund + p_refund
         total["owed_couriers"] += earned if o.rider_id else ZERO
-    total["platform"] = total["collected"] - total["owed_merchants"] - total["owed_couriers"]
+    # refunds charged to a merchant come out of what the merchant is owed, so they cost the platform nothing
+    total["platform"] = total["collected"] - total["owed_merchants"] - total["owed_couriers"] - total["refunds"]
 
-    merchant_rows = [[name, int(v["orders"]), v["items"], v["tax"], v["commission"], v["owed"]]
+    merchant_rows = [[name, int(v["orders"]), v["items"], v["tax"], v["commission"], v["refunds"], v["owed"]]
                      for name, v in sorted(shops.items())]
     courier_rows = [[name, int(v["orders"]), v["fees"], v["tips"], v["earned"], v["collected"]]
                     for name, v in sorted(riders.items())]
     return {
         "merchants": {"headers": [_("Merchant"), _("Orders"), _("Items sold (TJS)"), _("Tax (TJS)"),
-                                  _("Commission (TJS)"), _("Owed to merchant (TJS)")], "rows": merchant_rows},
+                                  _("Commission (TJS)"), _("Refunds (TJS)"),
+                                  _("Owed to merchant (TJS)")], "rows": merchant_rows},
         "couriers": {"headers": [_("Courier"), _("Deliveries"), _("Delivery fees (TJS)"), _("Tips (TJS)"),
                                  _("Earned by courier (TJS)"), _("Cash collected (TJS)")], "rows": courier_rows},
         "total": dict(total),
@@ -101,6 +112,8 @@ def _csv(name, table, start, end):
 
 @staff_member_required
 def money_report(request):
+    if not request.user.has_perm(REPORT_PERMISSION):
+        raise PermissionDenied
     start, end = period(request.GET)
     data = build(start, end)
     kind = request.GET.get("download")
@@ -123,6 +136,7 @@ def money_report(request):
             {"title": _("Owed to merchants (TJS)"), "value": f"{t.get('owed_merchants', ZERO):.2f}"},
             {"title": _("Earned by couriers (TJS)"), "value": f"{t.get('owed_couriers', ZERO):.2f}"},
             {"title": _("Platform keeps (TJS)"), "value": f"{t.get('platform', ZERO):.2f}"},
+            {"title": _("Refunded to customers (TJS)"), "value": f"{t.get('refunds', ZERO):.2f}"},
         ],
     }
     return render(request, "admin/reports/money.html", context)

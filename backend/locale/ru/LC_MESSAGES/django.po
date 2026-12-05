@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-05 23:50+0500\n"
+"POT-Creation-Date: 2026-12-06 02:16+0500\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -39,7 +39,7 @@ msgid "Customer"
 msgstr "Клиент"
 
 #: apps/accounts/models.py:26 apps/core/dashboard.py:76
-#: apps/core/reports.py:85
+#: apps/core/reports.py:96
 msgid "Courier"
 msgstr "Курьер"
 
@@ -500,12 +500,12 @@ msgstr "отзывы"
 msgid "Settings and zones"
 msgstr "Настройки и зоны"
 
-#: apps/core/dashboard.py:47 apps/orders/admin.py:48
+#: apps/core/dashboard.py:47 apps/orders/admin.py:64
 msgid "Waiting for a courier"
 msgstr "Ждёт курьера"
 
 #: apps/core/dashboard.py:48 apps/core/dashboard.py:52
-#: apps/orders/admin.py:101
+#: apps/orders/admin.py:117
 #, python-format
 msgid "%(m)s min"
 msgstr "%(m)s мин"
@@ -562,7 +562,7 @@ msgstr "из %(n)s активных"
 msgid "Order"
 msgstr "Заказ"
 
-#: apps/core/dashboard.py:75 apps/core/reports.py:83
+#: apps/core/dashboard.py:75 apps/core/reports.py:93 apps/orders/models.py:183
 msgid "Merchant"
 msgstr "Заведение"
 
@@ -728,74 +728,73 @@ msgstr "юридическая страница"
 msgid "legal pages"
 msgstr "юридические страницы"
 
-#: apps/core/reports.py:83 apps/orders/apps.py:8
+#: apps/core/reports.py:93 apps/orders/apps.py:8
 msgid "Orders"
 msgstr "Заказы"
 
-#: apps/core/reports.py:83
-#| msgid "Sales today (TJS)"
+#: apps/core/reports.py:93
 msgid "Items sold (TJS)"
 msgstr "Продано товаров (TJS)"
 
-#: apps/core/reports.py:83
-#| msgid "Money (TJS)"
+#: apps/core/reports.py:93
 msgid "Tax (TJS)"
 msgstr "Налог (TJS)"
 
-#: apps/core/reports.py:84
+#: apps/core/reports.py:94
 msgid "Commission (TJS)"
 msgstr "Комиссия (TJS)"
 
-#: apps/core/reports.py:84
-#| msgid "Cash to hand in (TJS)"
+#: apps/core/reports.py:94
+msgid "Refunds (TJS)"
+msgstr "Возвраты (TJS)"
+
+#: apps/core/reports.py:95
 msgid "Owed to merchant (TJS)"
 msgstr "К выплате заведению (TJS)"
 
-#: apps/core/reports.py:85
-#| msgid "Delivered"
+#: apps/core/reports.py:96
 msgid "Deliveries"
 msgstr "Доставок"
 
-#: apps/core/reports.py:85
-#| msgid "delivery fees %(f)s"
+#: apps/core/reports.py:96
 msgid "Delivery fees (TJS)"
 msgstr "Плата за доставку (TJS)"
 
-#: apps/core/reports.py:85
+#: apps/core/reports.py:96
 msgid "Tips (TJS)"
 msgstr "Чаевые (TJS)"
 
-#: apps/core/reports.py:86
-#| msgid "Cash held by couriers"
+#: apps/core/reports.py:97
 msgid "Earned by courier (TJS)"
 msgstr "Заработал курьер (TJS)"
 
-#: apps/core/reports.py:86 apps/core/reports.py:122
-#| msgid "Cash to hand in (TJS)"
+#: apps/core/reports.py:97 apps/core/reports.py:135
 msgid "Cash collected (TJS)"
 msgstr "Собрано наличных (TJS)"
 
-#: apps/core/reports.py:117
+#: apps/core/reports.py:130
 msgid "Money report"
 msgstr "Денежный отчёт"
 
-#: apps/core/reports.py:121
-#| msgid "Delivered today"
+#: apps/core/reports.py:134
 msgid "Delivered orders"
 msgstr "Доставленных заказов"
 
-#: apps/core/reports.py:123
+#: apps/core/reports.py:136
 msgid "Owed to merchants (TJS)"
 msgstr "К выплате заведениям (TJS)"
 
-#: apps/core/reports.py:124
-#| msgid "Cash held by couriers"
+#: apps/core/reports.py:137
 msgid "Earned by couriers (TJS)"
 msgstr "Заработали курьеры (TJS)"
 
-#: apps/core/reports.py:125
+#: apps/core/reports.py:138
 msgid "Platform keeps (TJS)"
 msgstr "Остаётся платформе (TJS)"
+
+#: apps/core/reports.py:139
+msgid "Refunded to customers (TJS)"
+msgstr "Возвращено клиентам (TJS)"
 
 #: apps/core/views.py:23
 msgid "Last updated"
@@ -894,35 +893,35 @@ msgstr "сдача наличных"
 msgid "cash hand-ins"
 msgstr "сдача наличных"
 
-#: apps/orders/admin.py:44
+#: apps/orders/admin.py:60
 msgid "state"
 msgstr "состояние"
 
-#: apps/orders/admin.py:48 apps/support/models.py:9
+#: apps/orders/admin.py:64 apps/support/models.py:9
 msgid "In progress"
 msgstr "В работе"
 
-#: apps/orders/admin.py:80
+#: apps/orders/admin.py:96
 msgid "Delivery"
 msgstr "Доставка"
 
-#: apps/orders/admin.py:82
+#: apps/orders/admin.py:98
 msgid "Money (TJS)"
 msgstr "Деньги (сомони)"
 
-#: apps/orders/admin.py:85
+#: apps/orders/admin.py:101
 msgid "Times"
 msgstr "Время"
 
-#: apps/orders/admin.py:92
+#: apps/orders/admin.py:108
 msgid "Waiting"
 msgstr "Ожидание"
 
-#: apps/orders/admin.py:112
+#: apps/orders/admin.py:135
 msgid "Cancel selected orders"
 msgstr "Отменить выбранные заказы"
 
-#: apps/orders/admin.py:121
+#: apps/orders/admin.py:144
 #, python-format
 msgid "%(n)s orders cancelled"
 msgstr "%(n)s заказов отменено"
@@ -975,13 +974,57 @@ msgstr "самовывоз"
 msgid "cancel reason"
 msgstr "причина отмены"
 
-#: apps/orders/models.py:75
+#: apps/orders/models.py:75 apps/orders/models.py:186
 msgid "order"
 msgstr "заказ"
 
 #: apps/orders/models.py:76
 msgid "orders"
 msgstr "заказы"
+
+#: apps/orders/models.py:184
+msgid "Platform"
+msgstr "Платформа"
+
+#: apps/orders/models.py:187
+msgid "amount, TJS"
+msgstr "сумма, TJS"
+
+#: apps/orders/models.py:188
+msgid "reason"
+msgstr "причина"
+
+#: apps/orders/models.py:189
+msgid "who pays"
+msgstr "за чей счёт"
+
+#: apps/orders/models.py:191
+msgid "recorded by"
+msgstr "записал"
+
+#: apps/orders/models.py:192
+msgid "date"
+msgstr "дата"
+
+#: apps/orders/models.py:195
+msgid "refund"
+msgstr "возврат"
+
+#: apps/orders/models.py:196
+msgid "refunds"
+msgstr "возвраты"
+
+#: apps/orders/models.py:206
+msgid ""
+"Only a delivered order can be refunded. Cancel an order that is not "
+"delivered."
+msgstr ""
+"Вернуть деньги можно только по доставленному заказу. Недоставленный заказ "
+"отмените."
+
+#: apps/orders/models.py:208
+msgid "The refund must be more than 0 and not more than the order total."
+msgstr "Сумма возврата должна быть больше 0 и не больше суммы заказа."
 
 #: apps/orders/services.py:84
 msgid "The cart is empty"
@@ -1144,7 +1187,6 @@ msgid "Show"
 msgstr "Показать"
 
 #: templates/admin/reports/money.html:33
-#| msgid "Merchant"
 msgid "Merchants"
 msgstr "Заведения"
 
@@ -1157,7 +1199,6 @@ msgid "No delivered orders in this period."
 msgstr "За этот период доставленных заказов нет."
 
 #: templates/admin/reports/money.html:45
-#| msgid "Courier"
 msgid "Couriers"
 msgstr "Курьеры"
 
@@ -1170,3 +1211,7 @@ msgstr ""
 "Учитываются только доставленные заказы, по дню доставки. Доля заведения = "
 "товары минус скидка, плюс налог, минус комиссия. Доля курьера = плата за "
 "доставку, умноженная на долю курьера из Настроек, плюс чаевые."
+
+#: templates/admin/reports/money.html:54
+msgid "Refunds charged to a merchant are taken off what the merchant is owed."
+msgstr "Возвраты за счёт заведения вычитаются из суммы к выплате заведению."
