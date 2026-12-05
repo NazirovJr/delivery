@@ -35,15 +35,14 @@ def _hash(phone: str, code: str) -> str:
 def send_code(raw_phone: str, ip: str | None = None) -> OtpCode:
     phone = normalize_phone(raw_phone)
     now = timezone.now()
-    recent = OtpCode.objects.filter(phone=phone, created_at__gte=now - settings.OTP_SEND_WINDOW).count()
-    if recent >= settings.OTP_MAX_SENDS_PER_WINDOW:
-        raise OtpError(_("Too many codes requested. Try again in a few minutes."))
-    if ip:
-        ip_recent = OtpCode.objects.filter(ip_address=ip, created_at__gte=now - settings.OTP_SEND_WINDOW).count()
-        if ip_recent >= settings.OTP_MAX_SENDS_PER_WINDOW * 5:
-            raise OtpError(_("Too many codes requested. Try again in a few minutes."))
-
+    # Test numbers (store review, smoke test) send no SMS, so they are not rate limited.
     fixed = settings.OTP_TEST_NUMBERS.get(phone)
+    real = OtpCode.objects.filter(created_at__gte=now - settings.OTP_SEND_WINDOW).exclude(provider="test-number")
+    if not fixed and real.filter(phone=phone).count() >= settings.OTP_MAX_SENDS_PER_WINDOW:
+        raise OtpError(_("Too many codes requested. Try again in a few minutes."))
+    if not fixed and ip and real.filter(ip_address=ip).count() >= settings.OTP_MAX_SENDS_PER_WINDOW * 5:
+        raise OtpError(_("Too many codes requested. Try again in a few minutes."))
+
     code = fixed or "".join(secrets.choice("0123456789") for _ in range(settings.OTP_LENGTH))
     otp = OtpCode.objects.create(
         phone=phone, code_hash=_hash(phone, code), expires_at=now + settings.OTP_TTL, ip_address=ip
