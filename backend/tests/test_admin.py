@@ -29,3 +29,14 @@ def test_admin_pages_render(client, restaurant, menu, rider, customer, view):
             if obj is not None:
                 r = client.get(reverse(f"admin:{meta.app_label}_{meta.model_name}_change", args=[obj.pk]))
                 assert r.status_code == 200, (meta.model_name, r.status_code)
+
+
+def test_legal_pages(client, db, settings):
+    settings.PUBLIC_BASE_URL = "https://api.example.tj"
+    ru = client.get("/terms?lang=ru").content.decode()
+    tg = client.get("/privacy", HTTP_ACCEPT_LANGUAGE="tg").content.decode()
+    assert "Условия использования" in ru and "Сиёсати махфият" in tg
+    assert client.get("/privacy?lang=ru").status_code == 200
+    from apps.api.resolvers.config import _site_url
+
+    assert _site_url("terms") == "https://api.example.tj/terms"

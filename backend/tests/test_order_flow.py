@@ -12,21 +12,21 @@ def sms_code():
 
 def test_full_order_flow(api, restaurant, menu, rider, store_user, settings):
     # --- customer signs in with phone + SMS code ---
-    api(op("sendOtpToPhoneNumber", "app"), {"phone": "+992 90 000 0031"})
+    api(op("sendOtpToPhoneNumber", "customer"), {"phone": "+992 90 000 0031"})
     data = api(
         "mutation($otp:String!,$phone:String){verifyOtp(otp:$otp,phone:$phone){result token userId isNewUser}}",
         {"otp": sms_code(), "phone": "+992900000031"},
     )["verifyOtp"]
     assert data["result"] and data["isNewUser"]
     customer = data["token"]
-    profile = api(op("profile", "app"), token=customer)["profile"]
+    profile = api(op("profile", "customer"), token=customer)["profile"]
     assert profile["phone"] == "+992900000031" and profile["phoneIsVerified"]
 
     # --- browse ---
     lng, lat = PANJAKENT
-    near = api(op("nearByRestaurantsPreview", "app"), {"latitude": lat, "longitude": lng}, token=customer)
+    near = api(op("nearByRestaurantsPreview", "customer"), {"latitude": lat, "longitude": lng}, token=customer)
     assert [r["name"] for r in near["nearByRestaurantsPreview"]["restaurants"]] == ["Oshkhona Markazi"]
-    detail = api(op("restaurant", "app"), {"id": str(restaurant.pk)}, token=customer)["restaurant"]
+    detail = api(op("restaurant", "customer"), {"id": str(restaurant.pk)}, token=customer)["restaurant"]
     assert detail["categories"][0]["foods"][0]["variations"][0]["price"] == 25
 
     # --- place an order; the app's own totals are ignored ---
@@ -43,7 +43,7 @@ def test_full_order_flow(api, restaurant, menu, rider, store_user, settings):
         "orderDate": "2026-12-05T12:00:00Z", "isPickedUp": False, "deliveryCharges": 0,
         "instructions": "call me",
     }
-    placed = api(op("placeOrder", "app"), variables, token=customer)["placeOrder"]
+    placed = api(op("placeOrder", "customer"), variables, token=customer)["placeOrder"]
     # 2 x (25 + 5) + delivery 10 + tip 5
     assert placed["orderAmount"] == 75 and placed["deliveryCharges"] == 10 and placed["orderStatus"] == "PENDING"
     order_id = placed["_id"]
@@ -57,31 +57,31 @@ def test_full_order_flow(api, restaurant, menu, rider, store_user, settings):
     assert accepted["orderStatus"] == "ACCEPTED"
 
     # --- courier sees it in the zone and takes it ---
-    r_login = api(op("riderLogin", "rider"), {"username": "rider1", "password": "rider-pass-1",
+    r_login = api(op("riderLogin", "courier"), {"username": "rider1", "password": "rider-pass-1",
                                               "notificationToken": "ExponentPushToken[x]", "timeZone": "Asia/Dushanbe"})
     courier = r_login["riderLogin"]["token"]
-    offered = api(op("riderOrders", "rider"), token=courier)["riderOrders"]
+    offered = api(op("riderOrders", "courier"), token=courier)["riderOrders"]
     assert [o["_id"] for o in offered] == [order_id]
-    taken = api(op("assignOrder", "rider"), {"id": order_id}, token=courier)["assignOrder"]
+    taken = api(op("assignOrder", "courier"), {"id": order_id}, token=courier)["assignOrder"]
     assert taken["orderStatus"] == "ASSIGNED" and taken["rider"]["name"] == "Farrukh"
-    api(op("updateRiderLocation", "rider"), {"latitude": str(lat), "longitude": str(lng)}, token=courier)
+    api(op("updateRiderLocation", "courier"), {"latitude": str(lat), "longitude": str(lng)}, token=courier)
 
-    track = api(op("orderTracking", "app"), {"id": order_id}, token=customer)["orderTracking"]
+    track = api(op("orderTracking", "customer"), {"id": order_id}, token=customer)["orderTracking"]
     assert track["riderLocation"]["latitude"] == lat
 
     for status in ("PICKED", "DELIVERED"):
-        res = api(op("updateOrderStatusRider", "rider"), {"id": order_id, "status": status}, token=courier)
+        res = api(op("updateOrderStatusRider", "courier"), {"id": order_id, "status": status}, token=courier)
         assert res["updateOrderStatusRider"]["orderStatus"] == status
 
     # --- customer rates; wallets update ---
-    api(op("reviewOrder", "app"), {"order": order_id, "rating": 5, "description": "Zo'r!"},
+    api(op("reviewOrder", "customer"), {"order": order_id, "rating": 5, "description": "Zo'r!"},
         token=customer)
-    reviews = api(op("reviewsByRestaurant", "app"), {"restaurant": str(restaurant.pk)})["reviewsByRestaurant"]
+    reviews = api(op("reviewsByRestaurant", "customer"), {"restaurant": str(restaurant.pk)})["reviewsByRestaurant"]
     assert reviews["total"] == 1 and reviews["ratings"] == 5
 
-    me = api(op("rider", "rider"), {"id": str(rider.pk)}, token=courier)["rider"]
+    me = api(op("rider", "courier"), {"id": str(rider.pk)}, token=courier)["rider"]
     assert me["totalWalletAmount"] == 15  # delivery fee 10 (100% share) + tip 5
-    graph = api(op("riderEarningsGraph", "rider"), {"riderId": str(rider.pk)}, token=courier)["riderEarningsGraph"]
+    graph = api(op("riderEarningsGraph", "courier"), {"riderId": str(rider.pk)}, token=courier)["riderEarningsGraph"]
     assert graph["earnings"][0]["totalDeliveries"] == 1
 
     o = Order.objects.get(pk=order_id)
@@ -103,15 +103,15 @@ def test_second_courier_cannot_take_taken_order(api, restaurant, menu, rider, cu
     )
     services.merchant_accept(order.pk, restaurant, None, 10)
     other = Rider.objects.create(user=User.objects.create_user("rider2", password="x", role="rider"), zone=zone)
-    api(op("assignOrder", "rider"), {"id": str(order.pk)}, token=token_for(rider.user))
-    body = api(op("assignOrder", "rider"), {"id": str(order.pk)}, token=token_for(other.user), expect_errors=True)
+    api(op("assignOrder", "courier"), {"id": str(order.pk)}, token=token_for(rider.user))
+    body = api(op("assignOrder", "courier"), {"id": str(order.pk)}, token=token_for(other.user), expect_errors=True)
     assert "другой курьер" in body["errors"][0]["message"]
 
 
 def test_order_outside_zone_is_refused(api, restaurant, menu, customer):
     from .conftest import token_for
 
-    body = api(op("placeOrder", "app"), {
+    body = api(op("placeOrder", "customer"), {
         "restaurant": str(restaurant.pk),
         "orderInput": [{"food": str(menu["food"].pk), "variation": str(menu["variation"].pk), "quantity": 1, "addons": []}],
         "paymentMethod": "COD", "tipping": 0, "taxationAmount": 0, "orderDate": "2026-12-05T12:00:00Z",
@@ -132,3 +132,17 @@ def test_errors_in_tajik_and_russian(api):
     assert tg["errors"][0]["message"] == "Рақами телефон нодуруст аст"
     assert ru["errors"][0]["message"] == "Неверный номер телефона"
     assert json
+
+
+def test_customer_app_phone_sign_in(api, zone, config):
+    """The customer app's own documents: send code, verifyOtp without a token, then profile."""
+    api(op("sendOtpToPhoneNumber", "customer"), {"phone": "+992900000032"})
+    first = api(op("verifyOtp", "customer"), {"otp": sms_code(), "phone": "+992900000032"})["verifyOtp"]
+    assert first["token"] and first["isNewUser"] and not first["name"]
+    api(op("updateUser", "customer"), {"name": "Firuz", "phone": "+992900000032", "phoneIsVerified": True},
+        token=first["token"])
+
+    # signing in again on another phone finds the same account, now with a name
+    api(op("sendOtpToPhoneNumber", "customer"), {"phone": "+992900000032"})
+    again = api(op("verifyOtp", "customer"), {"otp": sms_code(), "phone": "+992900000032"})["verifyOtp"]
+    assert again["userId"] == first["userId"] and not again["isNewUser"] and again["name"] == "Firuz"

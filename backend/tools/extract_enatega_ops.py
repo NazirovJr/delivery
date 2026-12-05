@@ -1,6 +1,8 @@
 """Extract every GraphQL operation the Enatega customer, rider and store apps send.
 
-Usage: python tools/extract_enatega_ops.py <path to enatega checkout> <out dir>
+Usage: python tools/extract_enatega_ops.py <repo apps/ folder or enatega checkout> <out dir>
+
+In this repository: python tools/extract_enatega_ops.py ../apps contract
 
 Writes:
   operations.graphql  every operation and fragment found (deduplicated)
@@ -24,13 +26,15 @@ from graphql.language import (
     VariableNode,
 )
 
-APPS = ["enatega-multivendor-app/src", "enatega-multivendor-rider", "enatega-multivendor-store"]
+UPSTREAM_APPS = ["enatega-multivendor-app/src", "enatega-multivendor-rider", "enatega-multivendor-store"]
+REPO_APPS = ["customer/src", "courier", "store"]  # our copies in apps/
 TPL = re.compile(r"`([^`]*)`", re.S)
 OPSTART = re.compile(r"^\s*(query|mutation|subscription|fragment)\b", re.S)
 
 
 def iter_sources(root: Path):
-    for app in APPS:
+    apps = REPO_APPS if (root / "customer").is_dir() else UPSTREAM_APPS
+    for app in apps:
         for p in (root / app).rglob("*"):
             if "node_modules" in p.parts or "singlevendor" in p.parts or not p.is_file() or p.suffix not in {".js", ".jsx", ".ts", ".tsx"}:
                 continue

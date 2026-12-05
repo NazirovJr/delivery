@@ -1,0 +1,100 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Backend tests
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: backend
+    services:
+      db:
+        image: postgis/postgis:16-3.4
+        env:
+          POSTGRES_DB: dastras
+          POSTGRES_USER: dastras
+          POSTGRES_PASSWORD: dastras
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U dastras" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgis://dastras:dastras@localhost:5432/dastras
+      DJANGO_SECRET_KEY: ci-only-secret
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/requirements*.txt
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends gdal-bin gettext
+      - run: pip install -r requirements-dev.txt
+      - run: ruff check .
+      - run: python manage.py makemigrations --check --dry-run
+      - run: python manage.py compilemessages --ignore=.venv
+      - run: python tools/validate_contract.py
+      - run: pytest
+
+  docker:
+    name: Docker stack + smoke test
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Test configuration
+        run: |
+          cat > .env <<'ENV'
+          DJANGO_SECRET_KEY=ci-only-secret-0123456789abcdefghijklmnopqrstuvwxyz
+          JWT_SECRET=ci-only-jwt-0123456789abcdefghijklmnopqrstuvwxyz
+          DJANGO_ALLOWED_HOSTS=localhost
+          DJANGO_CSRF_TRUSTED_ORIGINS=https://localhost
+          API_DOMAIN=localhost
+          PUBLIC_BASE_URL=https://localhost
+          POSTGRES_PASSWORD=ci-only
+          SMS_BACKEND=console
+          PUSH_BACKEND=console
+          OTP_TEST_NUMBERS=+992900000099:123456
+          ENV
+      - run: docker compose up -d --build --wait --wait-timeout 300
+      - run: docker compose exec -T web python manage.py seed_demo
+      - run: pip install httpx==0.28.1 websockets==17.4 graphql-core==3.3.2
+      - run: python tools/smoke_test.py https://localhost --phone +992900000099 --code 123456 --insecure
+      - if: failure()
+        run: docker compose logs --tail 200
+
+  apps:
+    name: App bundle (${{ matrix.app }})
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [customer, courier, store]
+    defaults:
+      run:
+        working-directory: apps/${{ matrix.app }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: apps/${{ matrix.app }}/package-lock.json
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npx expo export --platform android --output-dir .export-check
+        env:
+          EXPO_PUBLIC_API_URL: https://api.example.invalid
+          CI: "1"

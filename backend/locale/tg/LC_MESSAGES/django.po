@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-05 22:26+0500\n"
+"POT-Creation-Date: 2026-12-05 23:19+0500\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -139,19 +139,19 @@ msgstr ""
 msgid "Invalid phone number"
 msgstr "Рақами телефон нодуруст аст"
 
-#: apps/accounts/otp.py:40 apps/accounts/otp.py:44
+#: apps/accounts/otp.py:42 apps/accounts/otp.py:44
 msgid "Too many codes requested. Try again in a few minutes."
 msgstr "Рамз бисёр дархост шуд. Пас аз чанд дақиқа бори дигар кӯшиш кунед."
 
-#: apps/accounts/otp.py:76
+#: apps/accounts/otp.py:75
 msgid "The code has expired. Request a new one."
 msgstr "Мӯҳлати рамз гузашт. Рамзи навро дархост кунед."
 
-#: apps/accounts/otp.py:78
+#: apps/accounts/otp.py:77
 msgid "Too many wrong attempts. Request a new code."
 msgstr "Кӯшишҳои нодуруст аз ҳад зиёд. Рамзи навро дархост кунед."
 
-#: apps/accounts/otp.py:82
+#: apps/accounts/otp.py:81
 msgid "Wrong code"
 msgstr "Рамз нодуруст аст"
 
@@ -588,6 +588,30 @@ msgstr ""
 #: apps/core/models.py:146
 msgid "home sections"
 msgstr ""
+
+#: apps/core/models.py:156
+msgid "Terms of use"
+msgstr "Шартҳои истифода"
+
+#: apps/core/models.py:157
+msgid "Privacy policy"
+msgstr "Сиёсати махфият"
+
+#: apps/core/models.py:161
+msgid "Plain text. A blank line starts a new paragraph."
+msgstr "Матни оддӣ. Сатри холӣ сарсатри навро оғоз мекунад."
+
+#: apps/core/models.py:165
+msgid "legal page"
+msgstr "саҳифаи ҳуқуқӣ"
+
+#: apps/core/models.py:166
+msgid "legal pages"
+msgstr "саҳифаҳои ҳуқуқӣ"
+
+#: apps/core/views.py:23
+msgid "Last updated"
+msgstr "Навсозӣ шуд"
 
 #: apps/delivery/admin.py:23
 msgid "earned, TJS"

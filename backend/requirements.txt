@@ -1,5 +1,6 @@
 ariadne==1.1.1
 celery==5.7.0
+packaging==26.4  # kombu's Redis transport imports it
 Django==5.2.20
 django-auditlog==3.4.2
 django-cors-headers==4.9.0
@@ -9,7 +10,7 @@ django-import-export==4.4.6
 django-leaflet==0.34.0
 django-modeltranslation==0.20.6
 django-phonenumber-field==9.0.0
-django-unfold==0.111.0
+django-unfold==0.110.1  # 0.111 needs Python 3.13; the image uses 3.12
 exponent_server_sdk==2.2.0
 graphql-core==3.3.2
 httpx==0.28.1

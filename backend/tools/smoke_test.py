@@ -1,0 +1,145 @@
+"""End-to-end check of a running Dastras server, using the apps' own GraphQL documents.
+
+Runs one cash order through customer, store and courier, over HTTPS and the
+websocket, the way the phones do. Meant for a fresh server after
+`python manage.py seed_demo`, with a test number in OTP_TEST_NUMBERS so no SMS
+is sent:
+
+    OTP_TEST_NUMBERS=+992900000099:123456        (server .env)
+    python tools/smoke_test.py https://api.your-domain.tj --phone +992900000099 --code 123456
+
+Add --insecure for a server with a self-signed certificate (local Caddy).
+Exit code 0 means every step passed.
+"""
+import argparse
+import asyncio
+import json
+import ssl
+import sys
+from pathlib import Path
+
+import httpx
+import websockets
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+from tests.contract import operation as op  # noqa: E402
+
+LAT, LNG = 39.495, 67.609  # Panjakent centre (inside the demo zone)
+
+
+class Server:
+    def __init__(self, url, insecure):
+        self.url = url.rstrip("/")
+        self.verify = not insecure
+        self.http = httpx.Client(verify=self.verify, timeout=20, trust_env=False)
+
+    def gql(self, doc, variables=None, token=None):
+        headers = {"Authorization": f"Bearer {token}"} if token else {}
+        r = self.http.post(f"{self.url}/graphql", json={"query": doc, "variables": variables or {}}, headers=headers)
+        r.raise_for_status()
+        body = r.json()
+        if body.get("errors"):
+            raise RuntimeError(body["errors"][0]["message"])
+        return body["data"]
+
+    async def watch(self, token, doc, variables, n, timeout=30):
+        """Subscribe like the apps do (graphql-ws protocol) and collect n events."""
+        ws_url = self.url.replace("http", "ws", 1) + "/graphql"
+        ctx = None
+        if ws_url.startswith("wss"):
+            ctx = ssl.create_default_context()
+            if not self.verify:
+                ctx.check_hostname, ctx.verify_mode = False, ssl.CERT_NONE
+        events = []
+        async with websockets.connect(ws_url, subprotocols=["graphql-ws"], ssl=ctx, proxy=None) as ws:
+            await ws.send(json.dumps({"type": "connection_init", "payload": {"authorization": f"Bearer {token}"}}))
+            await ws.send(json.dumps({"id": "1", "type": "start", "payload": {"query": doc, "variables": variables}}))
+            ready.set()
+            async with asyncio.timeout(timeout):
+                while len(events) < n:
+                    msg = json.loads(await ws.recv())
+                    if msg["type"] == "data":
+                        events.append(msg["payload"]["data"])
+                    elif msg["type"] in ("error", "connection_error"):
+                        raise RuntimeError(msg)
+        return events
+
+
+ready = asyncio.Event()
+
+
+def step(text):
+    print(f"  ok  {text}")
+
+
+async def main(a):
+    s = Server(a.url, a.insecure)
+    print(f"Smoke test against {s.url}")
+    if s.http.get(f"{s.url}/health").json() != {"ok": True}:
+        raise RuntimeError("health check failed")
+    step("health")
+
+    s.gql(op("sendOtpToPhoneNumber", "customer"), {"phone": a.phone})
+    me = s.gql(op("verifyOtp", "customer"), {"otp": a.code, "phone": a.phone})["verifyOtp"]
+    customer = me["token"]
+    step(f"customer signed in with {a.phone}")
+
+    near = s.gql(op("nearByRestaurantsPreview", "customer"), {"latitude": LAT, "longitude": LNG}, customer)
+    shops = near["nearByRestaurantsPreview"]["restaurants"]
+    if not shops:
+        raise RuntimeError("no open merchant near Panjakent centre (run seed_demo?)")
+    rid = shops[0]["_id"]
+    menu = s.gql(op("restaurant", "customer"), {"id": rid}, customer)["restaurant"]
+    food = next(f for c in menu["categories"] for f in c["foods"] if f["variations"])
+    step(f"menu of {menu['name']}: {food['title']}")
+
+    placed = s.gql(op("placeOrder", "customer"), {
+        "restaurant": rid,
+        "orderInput": [{"food": food["_id"], "variation": food["variations"][0]["_id"], "quantity": 1, "addons": []}],
+        "paymentMethod": "COD", "tipping": 0, "taxationAmount": 0, "orderDate": "2026-12-05T12:00:00Z",
+        "isPickedUp": False, "deliveryCharges": 0,
+        "address": {"label": "Home", "deliveryAddress": "Smoke test", "latitude": str(LAT), "longitude": str(LNG)},
+    }, customer)["placeOrder"]
+    oid = placed["_id"]
+    step(f"order {placed['orderId']} placed, total {placed['orderAmount']}")
+
+    # the customer app follows its order live while the others work
+    watcher = asyncio.create_task(s.watch(customer, op("subscriptionOrder", "customer"), {"id": oid}, n=4))
+    await asyncio.wait_for(ready.wait(), 10)
+    await asyncio.sleep(1)
+
+    store = s.gql(op("restaurantLogin", "store"), {"username": a.store_user, "password": a.store_password})
+    store = store["restaurantLogin"]["token"]
+    s.gql(op("acceptOrder", "store"), {"_id": oid, "time": "15"}, store)
+    step("store accepted")
+
+    courier = s.gql(op("riderLogin", "courier"), {"username": a.rider_user, "password": a.rider_password,
+                                                  "notificationToken": None, "timeZone": "Asia/Dushanbe"})
+    courier = courier["riderLogin"]["token"]
+    s.gql(op("assignOrder", "courier"), {"id": oid}, courier)
+    for status in ("PICKED", "DELIVERED"):
+        s.gql(op("updateOrderStatusRider", "courier"), {"id": oid, "status": status}, courier)
+    step("courier took, picked up and delivered it")
+
+    seen = [e["subscriptionOrder"]["orderStatus"] for e in await watcher]
+    if seen != ["ACCEPTED", "ASSIGNED", "PICKED", "DELIVERED"]:
+        raise RuntimeError(f"live updates were {seen}")
+    step("customer app received every status live over the websocket")
+    print("All steps passed.")
+
+
+if __name__ == "__main__":
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("url")
+    p.add_argument("--phone", required=True)
+    p.add_argument("--code", required=True)
+    p.add_argument("--store-user", default="demo-store")
+    p.add_argument("--store-password", default="demo-store-123")
+    p.add_argument("--rider-user", default="demo-rider")
+    p.add_argument("--rider-password", default="demo-rider-123")
+    p.add_argument("--insecure", action="store_true")
+    try:
+        asyncio.run(main(p.parse_args()))
+    except Exception as e:  # report one clear line
+        print(f"FAILED: {e}")
+        sys.exit(1)

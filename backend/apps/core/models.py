@@ -147,3 +147,23 @@ class Section(models.Model):
 
     def __str__(self):
         return self.name
+
+
+class LegalPage(models.Model):
+    """Terms of use and privacy policy, shown by the apps at /terms and /privacy."""
+
+    class Kind(models.TextChoices):
+        TERMS = "terms", _("Terms of use")
+        PRIVACY = "privacy", _("Privacy policy")
+
+    slug = models.CharField(max_length=20, choices=Kind.choices, unique=True)
+    title = models.CharField(max_length=200)
+    body = models.TextField(help_text=_("Plain text. A blank line starts a new paragraph."))
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = _("legal page")
+        verbose_name_plural = _("legal pages")
+
+    def __str__(self):
+        return self.title

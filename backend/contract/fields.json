@@ -1,7 +1,7 @@
 {
  "mutation.Deactivate": {
   "apps": [
-   "enatega-multivendor-app"
+   "customer"
   ],
   "args": {
    "isActive": [
@@ -18,12 +18,12 @@
    "deactivated"
   ],
   "files": [
-   "enatega-multivendor-app/src/apollo/mutations.js"
+   "customer/src/apollo/mutations.js"
   ]
  },
  "mutation.abortOrder": {
   "apps": [
-   "enatega-multivendor-app"
+   "customer"
   ],
   "args": {
    "id": [
@@ -38,12 +38,12 @@
    ""
   ],
   "files": [
-   "enatega-multivendor-app/src/apollo/mutations.js"
+   "customer/src/apollo/mutations.js"
   ]
  },
  "mutation.acceptOrder": {
   "apps": [
-   "enatega-multivendor-store"
+   "store"
   ],
   "args": {
    "_id": [
@@ -72,12 +72,12 @@
    "AcceptOrder"
   ],
   "files": [
-   "enatega-multivendor-store/lib/apollo/mutations/order.mutation.ts"
+   "store/lib/apollo/mutations/order.mutation.ts"
   ]
  },
  "mutation.addFavourite": {
   "apps": [
-   "enatega-multivendor-app"
+   "customer"
   ],
   "args": {
    "id": [
@@ -101,12 +101,12 @@
    "AddFavourite"
   ],
   "files": [
-   "enatega-multivendor-app/src/apollo/mutations.js"
+   "customer/src/apollo/mutations.js"
   ]
  },
  "mutation.assignOrder": {
   "apps": [
-   "enatega-multivendor-rider"
+   "courier"
   ],
   "args": {
    "id": [
@@ -126,12 +126,12 @@
    "AssignOrder"
   ],
   "files": [
-   "enatega-multivendor-rider/lib/apollo/mutations/order.mutation.ts"
+   "courier/lib/apollo/mutations/order.mutation.ts"
   ]
  },
  "mutation.cancelOrder": {
   "apps": [
-   "enatega-multivendor-store"
+   "store"
   ],
   "args": {
    "_id": [
@@ -159,12 +159,12 @@
    "CancelOrder"
   ],
   "files": [
-   "enatega-multivendor-store/lib/apollo/mutations/order.mutation.ts"
+   "store/lib/apollo/mutations/order.mutation.ts"
   ]
  },
  "mutation.changePassword": {
   "apps": [
-   "enatega-multivendor-app"
+   "customer"
   ],
   "args": {
    "oldPassword": [
@@ -179,12 +179,12 @@
    "ChangePassword"
   ],
   "files": [
-   "enatega-multivendor-app/src/apollo/mutations.js"
+   "customer/src/apollo/mutations.js"
   ]
  },
  "mutation.coupon": {
   "apps": [
-   "enatega-multivendor-app"
+   "customer"
   ],
   "args": {
    "coupon": [
@@ -208,12 +208,12 @@
    "Coupon"
   ],
   "files": [
-   "enatega-multivendor-app/src/apollo/mutations.js"
+   "customer/src/apollo/mutations.js"
   ]
  },
  "mutation.createActivity": {
   "apps": [
-   "enatega-multivendor-app"
+   "customer"
   ],
   "args": {
    "groupId": [
@@ -237,12 +237,12 @@
    "createActivity"
   ],
   "files": [
-   "enatega-multivendor-app/src/apollo/mutations.js"
+   "customer/src/apollo/mutations.js"
   ]
  },
  "mutation.createAddress": {
   "apps": [
-   "enatega-multivendor-app"
+   "customer"
   ],
   "args": {
    "addressInput": [
@@ -266,12 +266,12 @@
    "CreateAddress"
   ],
   "files": [
-   "enatega-multivendor-app/src/apollo/mutations.js"
+   "customer/src/apollo/mutations.js"
   ]
  },
  "mutation.createMessage": {
   "apps": [
-   "enatega-multivendor-app"
+   "customer"
   ],
   "args": {
    "messageInput": [
@@ -291,12 +291,12 @@
    "CreateMessage"
   ],
   "files": [
-   "enatega-multivendor-app/src/apollo/mutations.js"
+   "customer/src/apollo/mutations.js"
   ]
  },
  "mutation.createSupportTicket": {
   "apps": [
-   "enatega-multivendor-app"
+   "customer"
   ],
   "args": {
    "ticketInput": [
@@ -323,12 +323,12 @@
    "CreateSupportTicket"
   ],
   "files": [
-   "enatega-multivendor-app/src/apollo/mutations.js"
+   "customer/src/apollo/mutations.js"
   ]
  },
  "mutation.createUser": {
   "apps": [
-   "enatega-multivendor-app"
+   "customer"
   ],
   "args": {
    "userInput": [
@@ -347,13 +347,13 @@
    "CreateUser"
   ],
   "files": [
-   "enatega-multivendor-app/src/apollo/mutations.js"
+   "customer/src/apollo/mutations.js"
   ]
  },
  "mutation.createWithdrawRequest": {
   "apps": [
-   "enatega-multivendor-rider",
-   "enatega-multivendor-store"
+   "courier",
+   "store"
   ],
   "args": {
    "requestAmount": [
@@ -370,13 +370,13 @@
    "Mutation"
   ],
   "files": [
-   "enatega-multivendor-rider/lib/apollo/mutations/withdraw-request.mutation.ts",
-   "enatega-multivendor-store/lib/apollo/mutations/withdraw-request.mutation.ts"
+   "courier/lib/apollo/mutations/withdraw-request.mutation.ts",
+   "store/lib/apollo/mutations/withdraw-request.mutation.ts"
   ]
  },
  "mutation.deleteAddress": {
   "apps": [
-   "enatega-multivendor-app"
+   "customer"
   ],
   "args": {
    "id": [
@@ -399,12 +399,12 @@
    "DeleteAddress"
   ],
   "files": [
-   "enatega-multivendor-app/src/apollo/mutations.js"
+   "customer/src/apollo/mutations.js"
   ]
  },
  "mutation.deleteBulkAddresses": {
   "apps": [
-   "enatega-multivendor-app"
+   "customer"
   ],
   "args": {
    "ids": [
@@ -427,12 +427,12 @@
    "DeleteBulkAddresses"
   ],
   "files": [
-   "enatega-multivendor-app/src/apollo/mutations.js"
+   "customer/src/apollo/mutations.js"
   ]
  },
  "mutation.editAddress": {
   "apps": [
-   "enatega-multivendor-app"
+   "customer"
   ],
   "args": {
    "addressInput": [
@@ -456,12 +456,12 @@
    "EditAddress"
   ],
   "files": [
-   "enatega-multivendor-app/src/apollo/mutations.js"
+   "customer/src/apollo/mutations.js"
   ]
  },
  "mutation.editRider": {
   "apps": [
-   "enatega-multivendor-rider"
+   "courier"
   ],
   "args": {
    "riderInput": [
@@ -482,12 +482,12 @@
    "EditRider"
   ],
   "files": [
-   "enatega-multivendor-rider/lib/apollo/mutations/rider.mutation.ts"
+   "courier/lib/apollo/mutations/rider.mutation.ts"
   ]
  },
  "mutation.emailExist": {
   "apps": [
-   "enatega-multivendor-app"
+   "customer"
   ],
   "args": {
    "email": [
@@ -499,12 +499,12 @@
    "EmailExist"
   ],
   "files": [
-   "enatega-multivendor-app/src/apollo/mutations.js"
+   "customer/src/apollo/mutations.js"
   ]
  },
  "mutation.forgotPassword": {
   "apps": [
-   "enatega-multivendor-app"
+   "customer"
   ],
   "args": {
    "email": [
@@ -518,12 +518,12 @@
    "ForgotPassword"
   ],
   "files": [
-   "enatega-multivendor-app/src/apollo/mutations.js"
+   "customer/src/apollo/mutations.js"
   ]
  },
  "mutation.login": {
   "apps": [
-   "enatega-multivendor-app"
+   "customer"
   ],
   "args": {
    "email": [
@@ -565,14 +565,14 @@
    "Login"
   ],
   "files": [
-   "enatega-multivendor-app/src/apollo/mutations.js"
+   "customer/src/apollo/mutations.js"
   ]
  },
  "mutation.metricsGeneral": {
   "apps": [
-   "enatega-multivendor-app",
-   "enatega-multivendor-rider",
-   "enatega-multivendor-store"
+   "courier",
+   "customer",
+   "store"
   ],
   "args": {},
   "selection": {
@@ -591,15 +591,15 @@
    "MetricsGeneral"
   ],
   "files": [
-   "enatega-multivendor-app/src/apollo/publicAccess.js",
-   "enatega-multivendor-rider/lib/apollo/mutations/metrics/index.ts",
-   "enatega-multivendor-rider/lib/services/public-access-token.service.ts",
-   "enatega-multivendor-store/lib/services/public-access-token.service.ts"
+   "courier/lib/apollo/mutations/metrics/index.ts",
+   "courier/lib/services/public-access-token.service.ts",
+   "customer/src/apollo/publicAccess.js",
+   "store/lib/services/public-access-token.service.ts"
   ]
  },
  "mutation.muteRing": {
   "apps": [
-   "enatega-multivendor-store"
+   "store"
   ],
   "args": {
    "orderId": [
@@ -611,12 +611,12 @@
    "muteRing"
   ],
   "files": [
-   "enatega-multivendor-store/lib/apollo/mutations/order.mutation.ts"
+   "store/lib/apollo/mutations/order.mutation.ts"
   ]
  },
  "mutation.orderPickedUp": {
   "apps": [
-   "enatega-multivendor-store"
+   "store"
   ],
   "args": {
    "_id": [
@@ -641,12 +641,12 @@
    "OrderPickedUp"
   ],
   "files": [
-   "enatega-multivendor-store/lib/apollo/mutations/order.mutation.ts"
+   "store/lib/apollo/mutations/order.mutation.ts"
   ]
  },
  "mutation.phoneExist": {
   "apps": [
-   "enatega-multivendor-app"
+   "customer"
   ],
   "args": {
    "phone": [
@@ -658,12 +658,12 @@
    "PhoneExist"
   ],
   "files": [
-   "enatega-multivendor-app/src/apollo/mutations.js"
+   "customer/src/apollo/mutations.js"
   ]
  },
  "mutation.placeOrder": {
   "apps": [
-   "enatega-multivendor-app"
+   "customer"
   ],
   "args": {
    "restaurant": [
@@ -783,12 +783,12 @@
    "PlaceOrder"
   ],
   "files": [
-   "enatega-multivendor-app/src/apollo/mutations.js"
+   "customer/src/apollo/mutations.js"
   ]
  },
  "mutation.pushToken": {
   "apps": [
-   "enatega-multivendor-app"
+   "customer"
   ],
   "args": {
    "token": [
@@ -803,12 +803,12 @@
    "PushToken"
   ],
   "files": [
-   "enatega-multivendor-app/src/apollo/mutations.js"
+   "customer/src/apollo/mutations.js"
   ]
  },
  "mutation.registerLiveActivitySession": {
   "apps": [
-   "enatega-multivendor-app"
+   "customer"
   ],
   "args": {
    "orderId": [
@@ -838,12 +838,12 @@
    "RegisterLiveActivitySession"
   ],
   "files": [
-   "enatega-multivendor-app/src/utils/liveActivityService.js"
+   "customer/src/utils/liveActivityService.js"
   ]
  },
  "mutation.removeLiveActivitySession": {
   "apps": [
-   "enatega-multivendor-app"
+   "customer"
   ],
   "args": {
    "orderId": [
@@ -861,12 +861,12 @@
    "RemoveLiveActivitySession"
   ],
   "files": [
-   "enatega-multivendor-app/src/utils/liveActivityService.js"
+   "customer/src/utils/liveActivityService.js"
   ]
  },
  "mutation.resetPassword": {
   "apps": [
-   "enatega-multivendor-app"
+   "customer"
   ],
   "args": {
    "password": [
@@ -886,12 +886,12 @@
    "ResetPassword"
   ],
   "files": [
-   "enatega-multivendor-app/src/apollo/mutations.js"
+   "customer/src/apollo/mutations.js"
   ]
  },
  "mutation.restaurantLogin": {
   "apps": [
-   "enatega-multivendor-store"
+   "store"
   ],
   "args": {
    "username": [
@@ -913,14 +913,14 @@
    "StoreLoginSmokeTest"
   ],
   "files": [
-   "enatega-multivendor-store/lib/apollo/mutations/login.mutation.ts",
-   "enatega-multivendor-store/scripts/check-single-vendor-store-auth.js"
+   "store/lib/apollo/mutations/login.mutation.ts",
+   "store/scripts/check-single-vendor-store-auth.js"
   ]
  },
  "mutation.reviewOrder": {
   "apps": [
-   "enatega-multivendor-app",
-   "enatega-multivendor-rider"
+   "courier",
+   "customer"
   ],
   "args": {
    "reviewInput": [
@@ -1008,13 +1008,13 @@
    "ReviewOrder"
   ],
   "files": [
-   "enatega-multivendor-app/src/apollo/mutations.js",
-   "enatega-multivendor-rider/lib/apollo/mutations/order.mutation.ts"
+   "courier/lib/apollo/mutations/order.mutation.ts",
+   "customer/src/apollo/mutations.js"
   ]
  },
  "mutation.riderLogin": {
   "apps": [
-   "enatega-multivendor-rider"
+   "courier"
   ],
   "args": {
    "username": [
@@ -1038,12 +1038,12 @@
    "RiderLogin"
   ],
   "files": [
-   "enatega-multivendor-rider/lib/api/graphql/mutation/login/index.ts"
+   "courier/lib/api/graphql/mutation/login/index.ts"
   ]
  },
  "mutation.saveRestaurantToken": {
   "apps": [
-   "enatega-multivendor-store"
+   "store"
   ],
   "args": {
    "token": [
@@ -1062,12 +1062,12 @@
    "saveRestaurantToken"
   ],
   "files": [
-   "enatega-multivendor-store/lib/apollo/mutations/notification.mutation.ts"
+   "store/lib/apollo/mutations/notification.mutation.ts"
   ]
  },
  "mutation.selectAddress": {
   "apps": [
-   "enatega-multivendor-app"
+   "customer"
   ],
   "args": {
    "id": [
@@ -1091,13 +1091,13 @@
    "SelectAddress"
   ],
   "files": [
-   "enatega-multivendor-app/src/apollo/mutations.js"
+   "customer/src/apollo/mutations.js"
   ]
  },
  "mutation.sendChatMessage": {
   "apps": [
-   "enatega-multivendor-app",
-   "enatega-multivendor-rider"
+   "courier",
+   "customer"
   ],
   "args": {
    "message": [
@@ -1126,13 +1126,13 @@
    "SingleVendorSendChatMessage"
   ],
   "files": [
-   "enatega-multivendor-app/src/apollo/mutations.js",
-   "enatega-multivendor-rider/lib/apollo/mutations/chat.mutation.ts"
+   "courier/lib/apollo/mutations/chat.mutation.ts",
+   "customer/src/apollo/mutations.js"
   ]
  },
  "mutation.sendOtpToEmail": {
   "apps": [
-   "enatega-multivendor-app"
+   "customer"
   ],
   "args": {
    "email": [
@@ -1146,12 +1146,12 @@
    "SendOtpToEmail"
   ],
   "files": [
-   "enatega-multivendor-app/src/apollo/mutations.js"
+   "customer/src/apollo/mutations.js"
   ]
  },
  "mutation.sendOtpToPhoneNumber": {
   "apps": [
-   "enatega-multivendor-app"
+   "customer"
   ],
   "args": {
    "phone": [
@@ -1165,12 +1165,12 @@
    "SendOtpToPhoneNumber"
   ],
   "files": [
-   "enatega-multivendor-app/src/apollo/mutations.js"
+   "customer/src/apollo/mutations.js"
   ]
  },
  "mutation.toggleAvailablity": {
   "apps": [
-   "enatega-multivendor-rider"
+   "courier"
   ],
   "args": {
    "id": [
@@ -1184,12 +1184,12 @@
    "ToggleRider"
   ],
   "files": [
-   "enatega-multivendor-rider/lib/apollo/mutations/rider.mutation.ts"
+   "courier/lib/apollo/mutations/rider.mutation.ts"
   ]
  },
  "mutation.toggleStoreAvailability": {
   "apps": [
-   "enatega-multivendor-store"
+   "store"
   ],
   "args": {
    "restaurantId": [
@@ -1204,12 +1204,12 @@
    "ToggleStore"
   ],
   "files": [
-   "enatega-multivendor-store/lib/apollo/mutations/store.mutation.ts"
+   "store/lib/apollo/mutations/store.mutation.ts"
   ]
  },
  "mutation.updateNotificationStatus": {
   "apps": [
-   "enatega-multivendor-app"
+   "customer"
   ],
   "args": {
    "offerNotification": [
@@ -1229,12 +1229,12 @@
    "UpdateNotificationStatus"
   ],
   "files": [
-   "enatega-multivendor-app/src/apollo/mutations.js"
+   "customer/src/apollo/mutations.js"
   ]
  },
  "mutation.updateOrderStatusRider": {
   "apps": [
-   "enatega-multivendor-rider"
+   "courier"
   ],
   "args": {
    "id": [
@@ -1252,12 +1252,12 @@
    "UpdateOrderStatusRider"
   ],
   "files": [
-   "enatega-multivendor-rider/lib/apollo/mutations/order.mutation.ts"
+   "courier/lib/apollo/mutations/order.mutation.ts"
   ]
  },
  "mutation.updateRestaurantBussinessDetails": {
   "apps": [
-   "enatega-multivendor-store"
+   "store"
   ],
   "args": {
    "id": [
@@ -1278,12 +1278,12 @@
    "UpdateRestaurantBussinessDetails"
   ],
   "files": [
-   "enatega-multivendor-store/lib/apollo/mutations/store.mutation.ts"
+   "store/lib/apollo/mutations/store.mutation.ts"
   ]
  },
  "mutation.updateRiderBussinessDetails": {
   "apps": [
-   "enatega-multivendor-rider"
+   "courier"
   ],
   "args": {
    "bussinessDetails": [
@@ -1300,12 +1300,12 @@
    "UpdateRiderBussinessDetails"
   ],
   "files": [
-   "enatega-multivendor-rider/lib/apollo/mutations/rider.mutation.ts"
+   "courier/lib/apollo/mutations/rider.mutation.ts"
   ]
  },
  "mutation.updateRiderLicenseDetails": {
   "apps": [
-   "enatega-multivendor-rider"
+   "courier"
   ],
   "args": {
    "id": [
@@ -1322,12 +1322,12 @@
    "UpdateRiderLicenseDetails"
   ],
   "files": [
-   "enatega-multivendor-rider/lib/apollo/mutations/rider.mutation.ts"
+   "courier/lib/apollo/mutations/rider.mutation.ts"
   ]
  },
  "mutation.updateRiderLocation": {
   "apps": [
-   "enatega-multivendor-rider"
+   "courier"
   ],
   "args": {
    "latitude": [
@@ -1357,13 +1357,13 @@
    "UpdateRiderLocation"
   ],
   "files": [
-   "enatega-multivendor-rider/lib/apollo/mutations/rider.mutation.ts",
-   "enatega-multivendor-rider/lib/services/background-location.ts"
+   "courier/lib/apollo/mutations/rider.mutation.ts",
+   "courier/lib/services/background-location.ts"
   ]
  },
  "mutation.updateRiderVehicleDetails": {
   "apps": [
-   "enatega-multivendor-rider"
+   "courier"
   ],
   "args": {
    "id": [
@@ -1380,12 +1380,12 @@
    "UpdateRiderVehicleDetails"
   ],
   "files": [
-   "enatega-multivendor-rider/lib/apollo/mutations/rider.mutation.ts"
+   "courier/lib/apollo/mutations/rider.mutation.ts"
   ]
  },
  "mutation.updateTimings": {
   "apps": [
-   "enatega-multivendor-store"
+   "store"
   ],
   "args": {
    "id": [
@@ -1402,12 +1402,12 @@
    "UpdateTimings"
   ],
   "files": [
-   "enatega-multivendor-store/lib/apollo/mutations/work-schedule.ts"
+   "store/lib/apollo/mutations/work-schedule.ts"
   ]
  },
  "mutation.updateUser": {
   "apps": [
-   "enatega-multivendor-app"
+   "customer"
   ],
   "args": {
    "updateUserInput": [
@@ -1425,12 +1425,12 @@
    "UpdateUser"
   ],
   "files": [
-   "enatega-multivendor-app/src/apollo/mutations.js"
+   "customer/src/apollo/mutations.js"
   ]
  },
  "mutation.updateWorkSchedule": {
   "apps": [
-   "enatega-multivendor-rider"
+   "courier"
   ],
   "args": {
    "riderId": [
@@ -1459,13 +1459,13 @@
    "UpdateWorkSchedule"
   ],
   "files": [
-   "enatega-multivendor-rider/lib/apollo/mutations/rider.mutation.ts"
+   "courier/lib/apollo/mutations/rider.mutation.ts"
   ]
  },
  "mutation.uploadImageToS3": {
   "apps": [
-   "enatega-multivendor-app",
-   "enatega-multivendor-rider"
+   "courier",
+   "customer"
   ],
   "args": {
    "image": [
@@ -1479,13 +1479,13 @@
    "UploadImageToS3"
   ],
   "files": [
-   "enatega-multivendor-app/src/apollo/mutations.js",
-   "enatega-multivendor-rider/lib/apollo/mutations/rider.mutation.ts"
+   "courier/lib/apollo/mutations/rider.mutation.ts",
+   "customer/src/apollo/mutations.js"
   ]
  },
  "mutation.verifyOtp": {
   "apps": [
-   "enatega-multivendor-app"
+   "customer"
   ],
   "args": {
    "otp": [
@@ -1499,18 +1499,22 @@
    ]
   },
   "selection": {
-   "result": {}
+   "result": {},
+   "token": {},
+   "userId": {},
+   "name": {},
+   "isNewUser": {}
   },
   "ops": [
    "VerifyOtp"
   ],
   "files": [
-   "enatega-multivendor-app/src/apollo/mutations.js"
+   "customer/src/apollo/mutations.js"
   ]
  },
  "query.appleAuthNonce": {
   "apps": [
-   "enatega-multivendor-app"
+   "customer"
   ],
   "args": {},
   "selection": {},
@@ -1518,12 +1522,12 @@
    "AppleAuthNonce"
   ],
   "files": [
-   "enatega-multivendor-app/src/screens/CreateAccount/CreateAccount.js"
+   "customer/src/screens/CreateAccount/CreateAccount.js"
   ]
  },
  "query.banners": {
   "apps": [
-   "enatega-multivendor-app"
+   "customer"
   ],
   "args": {},
   "selection": {
@@ -1539,13 +1543,13 @@
    "Banners"
   ],
   "files": [
-   "enatega-multivendor-app/src/apollo/queries.js"
+   "customer/src/apollo/queries.js"
   ]
  },
  "query.chat": {
   "apps": [
-   "enatega-multivendor-app",
-   "enatega-multivendor-rider"
+   "courier",
+   "customer"
   ],
   "args": {
    "order": [
@@ -1567,15 +1571,15 @@
    "SingleVendorChat"
   ],
   "files": [
-   "enatega-multivendor-app/src/apollo/queries.js",
-   "enatega-multivendor-rider/lib/apollo/queries/chat.query.ts"
+   "courier/lib/apollo/queries/chat.query.ts",
+   "customer/src/apollo/queries.js"
   ]
  },
  "query.configuration": {
   "apps": [
-   "enatega-multivendor-app",
-   "enatega-multivendor-rider",
-   "enatega-multivendor-store"
+   "courier",
+   "customer",
+   "store"
   ],
   "args": {},
   "selection": {
@@ -1602,16 +1606,16 @@
    "StoreConfigurationSmokeTest"
   ],
   "files": [
-   "enatega-multivendor-app/src/apollo/queries.js",
-   "enatega-multivendor-rider/lib/api/graphql/query/configuration/index.ts",
-   "enatega-multivendor-rider/lib/apollo/queries/resturant/configuration.query.ts",
-   "enatega-multivendor-store/lib/apollo/queries/configuration.query.ts",
-   "enatega-multivendor-store/scripts/check-single-vendor-store-auth.js"
+   "courier/lib/api/graphql/query/configuration/index.ts",
+   "courier/lib/apollo/queries/resturant/configuration.query.ts",
+   "customer/src/apollo/queries.js",
+   "store/lib/apollo/queries/configuration.query.ts",
+   "store/scripts/check-single-vendor-store-auth.js"
   ]
  },
  "query.cuisines": {
   "apps": [
-   "enatega-multivendor-app"
+   "customer"
   ],
   "args": {},
   "selection": {
@@ -1625,12 +1629,12 @@
    "Cuisines"
   ],
   "files": [
-   "enatega-multivendor-app/src/apollo/queries.js"
+   "customer/src/apollo/queries.js"
   ]
  },
  "query.earnings": {
   "apps": [
-   "enatega-multivendor-store"
+   "store"
   ],
   "args": {
    "userType": [
@@ -1671,14 +1675,14 @@
    "StoreWalletSmokeTest"
   ],
   "files": [
-   "enatega-multivendor-store/lib/apollo/queries/earnings.query.ts",
-   "enatega-multivendor-store/lib/apollo/queries/store.query.ts",
-   "enatega-multivendor-store/scripts/check-single-vendor-store-auth.js"
+   "store/lib/apollo/queries/earnings.query.ts",
+   "store/lib/apollo/queries/store.query.ts",
+   "store/scripts/check-single-vendor-store-auth.js"
   ]
  },
  "query.fetchAllShopTypes": {
   "apps": [
-   "enatega-multivendor-app"
+   "customer"
   ],
   "args": {},
   "selection": {
@@ -1693,12 +1697,12 @@
    "FetchAllShopTypes"
   ],
   "files": [
-   "enatega-multivendor-app/src/apollo/queries.js"
+   "customer/src/apollo/queries.js"
   ]
  },
  "query.fetchCategoryDetailsByStoreIdForMobile": {
   "apps": [
-   "enatega-multivendor-app"
+   "customer"
   ],
   "args": {
    "storeId": [
@@ -1715,12 +1719,12 @@
    "fetchCategoryDetailsByStoreIdForMobile"
   ],
   "files": [
-   "enatega-multivendor-app/src/apollo/queries.js"
+   "customer/src/apollo/queries.js"
   ]
  },
  "query.getCountryByIso": {
   "apps": [
-   "enatega-multivendor-app"
+   "customer"
   ],
   "args": {
    "iso": [
@@ -1739,12 +1743,12 @@
    "GetCountryByIso"
   ],
   "files": [
-   "enatega-multivendor-app/src/apollo/queries.js"
+   "customer/src/apollo/queries.js"
   ]
  },
  "query.getSingleSupportTicket": {
   "apps": [
-   "enatega-multivendor-app"
+   "customer"
   ],
   "args": {
    "ticketId": [
@@ -1772,12 +1776,12 @@
    "GetSingleSupportTicket"
   ],
   "files": [
-   "enatega-multivendor-app/src/apollo/queries.js"
+   "customer/src/apollo/queries.js"
   ]
  },
  "query.getSingleUserSupportTickets": {
   "apps": [
-   "enatega-multivendor-app"
+   "customer"
   ],
   "args": {
    "input": [
@@ -1809,12 +1813,12 @@
    "GetSingleUserSupportTickets"
   ],
   "files": [
-   "enatega-multivendor-app/src/apollo/queries.js"
+   "customer/src/apollo/queries.js"
   ]
  },
  "query.getTicketMessages": {
   "apps": [
-   "enatega-multivendor-app"
+   "customer"
   ],
   "args": {
    "input": [
@@ -1847,12 +1851,12 @@
    "GetTicketMessages"
   ],
   "files": [
-   "enatega-multivendor-app/src/apollo/queries.js"
+   "customer/src/apollo/queries.js"
   ]
  },
  "query.getUsersActiveOrders": {
   "apps": [
-   "enatega-multivendor-app"
+   "customer"
   ],
   "args": {
    "page": [
@@ -1870,12 +1874,12 @@
    "GetUsersActiveOrders"
   ],
   "files": [
-   "enatega-multivendor-app/src/apollo/queries.js"
+   "customer/src/apollo/queries.js"
   ]
  },
  "query.getUsersPastOrders": {
   "apps": [
-   "enatega-multivendor-app"
+   "customer"
   ],
   "args": {
    "page": [
@@ -1893,12 +1897,12 @@
    "GetUsersPastOrders"
   ],
   "files": [
-   "enatega-multivendor-app/src/apollo/queries.js"
+   "customer/src/apollo/queries.js"
   ]
  },
  "query.getVersions": {
   "apps": [
-   "enatega-multivendor-app"
+   "customer"
   ],
   "args": {},
   "selection": {
@@ -1914,12 +1918,12 @@
    "GetVersions"
   ],
   "files": [
-   "enatega-multivendor-app/src/apollo/queries.js"
+   "customer/src/apollo/queries.js"
   ]
  },
  "query.mostOrderedRestaurants": {
   "apps": [
-   "enatega-multivendor-app"
+   "customer"
   ],
   "args": {
    "latitude": [
@@ -1953,12 +1957,12 @@
    "GetMostOrderedRestaurants"
   ],
   "files": [
-   "enatega-multivendor-app/src/apollo/queries.js"
+   "customer/src/apollo/queries.js"
   ]
  },
  "query.mostOrderedRestaurantsPreview": {
   "apps": [
-   "enatega-multivendor-app"
+   "customer"
   ],
   "args": {
    "latitude": [
@@ -2005,12 +2009,12 @@
    "GetMostOrderedRestaurants"
   ],
   "files": [
-   "enatega-multivendor-app/src/apollo/queries.js"
+   "customer/src/apollo/queries.js"
   ]
  },
  "query.nearByRestaurants": {
   "apps": [
-   "enatega-multivendor-app"
+   "customer"
   ],
   "args": {
    "latitude": [
@@ -2118,12 +2122,12 @@
    "Restaurants"
   ],
   "files": [
-   "enatega-multivendor-app/src/apollo/queries.js"
+   "customer/src/apollo/queries.js"
   ]
  },
  "query.nearByRestaurantsCuisines": {
   "apps": [
-   "enatega-multivendor-app"
+   "customer"
   ],
   "args": {
    "latitude": [
@@ -2147,12 +2151,12 @@
    "NearByRestaurantsCuisines"
   ],
   "files": [
-   "enatega-multivendor-app/src/apollo/queries.js"
+   "customer/src/apollo/queries.js"
   ]
  },
  "query.nearByRestaurantsPreview": {
   "apps": [
-   "enatega-multivendor-app"
+   "customer"
   ],
   "args": {
    "latitude": [
@@ -2216,12 +2220,12 @@
    "Restaurants"
   ],
   "files": [
-   "enatega-multivendor-app/src/apollo/queries.js"
+   "customer/src/apollo/queries.js"
   ]
  },
  "query.order": {
   "apps": [
-   "enatega-multivendor-app"
+   "customer"
   ],
   "args": {
    "id": [
@@ -2290,12 +2294,12 @@
    "Order"
   ],
   "files": [
-   "enatega-multivendor-app/src/apollo/queries.js"
+   "customer/src/apollo/queries.js"
   ]
  },
  "query.orderTracking": {
   "apps": [
-   "enatega-multivendor-app"
+   "customer"
   ],
   "args": {
    "id": [
@@ -2318,12 +2322,12 @@
    "OrderTracking"
   ],
   "files": [
-   "enatega-multivendor-app/src/apollo/queries.js"
+   "customer/src/apollo/queries.js"
   ]
  },
  "query.orders": {
   "apps": [
-   "enatega-multivendor-app"
+   "customer"
   ],
   "args": {
    "offset": [
@@ -2421,12 +2425,12 @@
    "Orders"
   ],
   "files": [
-   "enatega-multivendor-app/src/apollo/queries.js"
+   "customer/src/apollo/queries.js"
   ]
  },
  "query.popularFoodItems": {
   "apps": [
-   "enatega-multivendor-app"
+   "customer"
   ],
   "args": {
    "restaurantId": [
@@ -2455,12 +2459,12 @@
    "popularFoodItems"
   ],
   "files": [
-   "enatega-multivendor-app/src/apollo/queries.js"
+   "customer/src/apollo/queries.js"
   ]
  },
  "query.popularItems": {
   "apps": [
-   "enatega-multivendor-app"
+   "customer"
   ],
   "args": {
    "restaurantId": [
@@ -2475,12 +2479,12 @@
    "PopularItems"
   ],
   "files": [
-   "enatega-multivendor-app/src/apollo/queries.js"
+   "customer/src/apollo/queries.js"
   ]
  },
  "query.profile": {
   "apps": [
-   "enatega-multivendor-app"
+   "customer"
   ],
   "args": {},
   "selection": {
@@ -2513,13 +2517,13 @@
    "SingleVendorProfile"
   ],
   "files": [
-   "enatega-multivendor-app/src/apollo/queries.js",
-   "enatega-multivendor-app/src/context/User.js"
+   "customer/src/apollo/queries.js",
+   "customer/src/context/User.js"
   ]
  },
  "query.publicConfiguration": {
   "apps": [
-   "enatega-multivendor-app"
+   "customer"
   ],
   "args": {},
   "selection": {
@@ -2541,12 +2545,12 @@
    "SingleVendorConfiguration"
   ],
   "files": [
-   "enatega-multivendor-app/src/context/Configuration.js"
+   "customer/src/context/Configuration.js"
   ]
  },
  "query.recentOrderRestaurants": {
   "apps": [
-   "enatega-multivendor-app"
+   "customer"
   ],
   "args": {
    "latitude": [
@@ -2580,12 +2584,12 @@
    "GetRecentOrderRestaurants"
   ],
   "files": [
-   "enatega-multivendor-app/src/apollo/queries.js"
+   "customer/src/apollo/queries.js"
   ]
  },
  "query.recentOrderRestaurantsPreview": {
   "apps": [
-   "enatega-multivendor-app"
+   "customer"
   ],
   "args": {
    "latitude": [
@@ -2623,12 +2627,12 @@
    "GetRecentOrderRestaurants"
   ],
   "files": [
-   "enatega-multivendor-app/src/apollo/queries.js"
+   "customer/src/apollo/queries.js"
   ]
  },
  "query.relatedItems": {
   "apps": [
-   "enatega-multivendor-app"
+   "customer"
   ],
   "args": {
    "itemId": [
@@ -2643,13 +2647,13 @@
    "RelatedItems"
   ],
   "files": [
-   "enatega-multivendor-app/src/apollo/queries.js"
+   "customer/src/apollo/queries.js"
   ]
  },
  "query.restaurant": {
   "apps": [
-   "enatega-multivendor-app",
-   "enatega-multivendor-store"
+   "customer",
+   "store"
   ],
   "args": {
    "id": [
@@ -2752,14 +2756,14 @@
    "StoreProfileSmokeTest"
   ],
   "files": [
-   "enatega-multivendor-app/src/apollo/queries.js",
-   "enatega-multivendor-store/lib/apollo/queries/store.query.ts",
-   "enatega-multivendor-store/scripts/check-single-vendor-store-auth.js"
+   "customer/src/apollo/queries.js",
+   "store/lib/apollo/queries/store.query.ts",
+   "store/scripts/check-single-vendor-store-auth.js"
   ]
  },
  "query.restaurantOrders": {
   "apps": [
-   "enatega-multivendor-store"
+   "store"
   ],
   "args": {
    "offset": [
@@ -2878,13 +2882,13 @@
    "StoreOrdersSmokeTest"
   ],
   "files": [
-   "enatega-multivendor-store/lib/apollo/queries/orders.ts",
-   "enatega-multivendor-store/scripts/check-single-vendor-store-auth.js"
+   "store/lib/apollo/queries/orders.ts",
+   "store/scripts/check-single-vendor-store-auth.js"
   ]
  },
  "query.reviewsByRestaurant": {
   "apps": [
-   "enatega-multivendor-app"
+   "customer"
   ],
   "args": {
    "restaurant": [
@@ -2919,13 +2923,13 @@
    "GetReviewsByRestaurant"
   ],
   "files": [
-   "enatega-multivendor-app/src/apollo/queries.js"
+   "customer/src/apollo/queries.js"
   ]
  },
  "query.rider": {
   "apps": [
-   "enatega-multivendor-app",
-   "enatega-multivendor-rider"
+   "courier",
+   "customer"
   ],
   "args": {
    "id": [
@@ -2986,13 +2990,13 @@
    "rider"
   ],
   "files": [
-   "enatega-multivendor-app/src/apollo/queries.js",
-   "enatega-multivendor-rider/lib/apollo/queries/rider.query.ts"
+   "courier/lib/apollo/queries/rider.query.ts",
+   "customer/src/apollo/queries.js"
   ]
  },
  "query.riderCurrentWithdrawRequest": {
   "apps": [
-   "enatega-multivendor-rider"
+   "courier"
   ],
   "args": {
    "riderId": [
@@ -3009,12 +3013,12 @@
    "RiderCurrentWithdrawRequest"
   ],
   "files": [
-   "enatega-multivendor-rider/lib/apollo/queries/rider.query.ts"
+   "courier/lib/apollo/queries/rider.query.ts"
   ]
  },
  "query.riderEarningsGraph": {
   "apps": [
-   "enatega-multivendor-rider"
+   "courier"
   ],
   "args": {
    "riderId": [
@@ -3059,12 +3063,12 @@
    "RiderEarningsGraph"
   ],
   "files": [
-   "enatega-multivendor-rider/lib/apollo/queries/earnings.query.ts"
+   "courier/lib/apollo/queries/earnings.query.ts"
   ]
  },
  "query.riderOrders": {
   "apps": [
-   "enatega-multivendor-rider"
+   "courier"
   ],
   "args": {
    "limit": [
@@ -3171,12 +3175,12 @@
    "SingleVendorRiderOrders"
   ],
   "files": [
-   "enatega-multivendor-rider/lib/apollo/queries/rider.query.ts"
+   "courier/lib/apollo/queries/rider.query.ts"
   ]
  },
  "query.storeCurrentWithdrawRequest": {
   "apps": [
-   "enatega-multivendor-store"
+   "store"
   ],
   "args": {
    "storeId": [
@@ -3194,13 +3198,13 @@
    "StoreWalletSmokeTest"
   ],
   "files": [
-   "enatega-multivendor-store/lib/apollo/queries/store.query.ts",
-   "enatega-multivendor-store/scripts/check-single-vendor-store-auth.js"
+   "store/lib/apollo/queries/store.query.ts",
+   "store/scripts/check-single-vendor-store-auth.js"
   ]
  },
  "query.storeEarningsGraph": {
   "apps": [
-   "enatega-multivendor-store"
+   "store"
   ],
   "args": {
    "storeId": [
@@ -3243,13 +3247,13 @@
    "StoreEarningsGraphSmokeTest"
   ],
   "files": [
-   "enatega-multivendor-store/lib/apollo/queries/earnings.query.ts",
-   "enatega-multivendor-store/scripts/check-single-vendor-store-auth.js"
+   "store/lib/apollo/queries/earnings.query.ts",
+   "store/scripts/check-single-vendor-store-auth.js"
   ]
  },
  "query.subCategories": {
   "apps": [
-   "enatega-multivendor-app"
+   "customer"
   ],
   "args": {},
   "selection": {
@@ -3261,12 +3265,12 @@
    "subCategories"
   ],
   "files": [
-   "enatega-multivendor-app/src/apollo/queries.js"
+   "customer/src/apollo/queries.js"
   ]
  },
  "query.subCategoriesByParentId": {
   "apps": [
-   "enatega-multivendor-app"
+   "customer"
   ],
   "args": {
    "parentCategoryId": [
@@ -3282,12 +3286,12 @@
    "subCategoriesByParentId"
   ],
   "files": [
-   "enatega-multivendor-app/src/apollo/queries.js"
+   "customer/src/apollo/queries.js"
   ]
  },
  "query.taxes": {
   "apps": [
-   "enatega-multivendor-app"
+   "customer"
   ],
   "args": {},
   "selection": {
@@ -3299,12 +3303,12 @@
    "Taxes"
   ],
   "files": [
-   "enatega-multivendor-app/src/apollo/queries.js"
+   "customer/src/apollo/queries.js"
   ]
  },
  "query.tips": {
   "apps": [
-   "enatega-multivendor-app"
+   "customer"
   ],
   "args": {},
   "selection": {
@@ -3316,12 +3320,12 @@
    "Tips"
   ],
   "files": [
-   "enatega-multivendor-app/src/apollo/queries.js"
+   "customer/src/apollo/queries.js"
   ]
  },
  "query.topRatedVendors": {
   "apps": [
-   "enatega-multivendor-app"
+   "customer"
   ],
   "args": {
    "latitude": [
@@ -3355,12 +3359,12 @@
    "TopRatedVendors"
   ],
   "files": [
-   "enatega-multivendor-app/src/apollo/queries.js"
+   "customer/src/apollo/queries.js"
   ]
  },
  "query.topRatedVendorsPreview": {
   "apps": [
-   "enatega-multivendor-app"
+   "customer"
   ],
   "args": {
    "latitude": [
@@ -3398,13 +3402,13 @@
    "TopRatedVendors"
   ],
   "files": [
-   "enatega-multivendor-app/src/apollo/queries.js"
+   "customer/src/apollo/queries.js"
   ]
  },
  "query.transactionHistory": {
   "apps": [
-   "enatega-multivendor-rider",
-   "enatega-multivendor-store"
+   "courier",
+   "store"
   ],
   "args": {},
   "selection": {
@@ -3419,14 +3423,14 @@
    "TransactionHistory"
   ],
   "files": [
-   "enatega-multivendor-rider/lib/apollo/queries/rider.query.ts",
-   "enatega-multivendor-store/lib/apollo/queries/store.query.ts",
-   "enatega-multivendor-store/scripts/check-single-vendor-store-auth.js"
+   "courier/lib/apollo/queries/rider.query.ts",
+   "store/lib/apollo/queries/store.query.ts",
+   "store/scripts/check-single-vendor-store-auth.js"
   ]
  },
  "query.userFavourite": {
   "apps": [
-   "enatega-multivendor-app"
+   "customer"
   ],
   "args": {
    "latitude": [
@@ -3499,12 +3503,12 @@
    "UserFavourite"
   ],
   "files": [
-   "enatega-multivendor-app/src/apollo/queries.js"
+   "customer/src/apollo/queries.js"
   ]
  },
  "query.users": {
   "apps": [
-   "enatega-multivendor-app"
+   "customer"
   ],
   "args": {},
   "selection": {
@@ -3515,12 +3519,12 @@
    "Users"
   ],
   "files": [
-   "enatega-multivendor-app/src/apollo/queries.js"
+   "customer/src/apollo/queries.js"
   ]
  },
  "query.zones": {
   "apps": [
-   "enatega-multivendor-app"
+   "customer"
   ],
   "args": {},
   "selection": {
@@ -3536,12 +3540,12 @@
    "Zones"
   ],
   "files": [
-   "enatega-multivendor-app/src/apollo/queries.js"
+   "customer/src/apollo/queries.js"
   ]
  },
  "subscription.orderStatusChanged": {
   "apps": [
-   "enatega-multivendor-app"
+   "customer"
   ],
   "args": {
    "userId": [
@@ -3643,12 +3647,12 @@
    "OrderStatusChanged"
   ],
   "files": [
-   "enatega-multivendor-app/src/apollo/subscriptions.js"
+   "customer/src/apollo/subscriptions.js"
   ]
  },
  "subscription.subscribePlaceOrder": {
   "apps": [
-   "enatega-multivendor-store"
+   "store"
   ],
   "args": {
    "restaurant": [
@@ -3762,13 +3766,13 @@
    "SubscribePlaceOrder"
   ],
   "files": [
-   "enatega-multivendor-store/lib/apollo/subscriptions.ts",
-   "enatega-multivendor-store/scripts/check-single-vendor-store-auth.js"
+   "store/lib/apollo/subscriptions.ts",
+   "store/scripts/check-single-vendor-store-auth.js"
   ]
  },
  "subscription.subscriptionAssignRider": {
   "apps": [
-   "enatega-multivendor-rider"
+   "courier"
   ],
   "args": {
    "riderId": [
@@ -3858,13 +3862,13 @@
    "SubscriptionAssignRider"
   ],
   "files": [
-   "enatega-multivendor-rider/lib/apollo/subscriptions.ts"
+   "courier/lib/apollo/subscriptions.ts"
   ]
  },
  "subscription.subscriptionNewMessage": {
   "apps": [
-   "enatega-multivendor-app",
-   "enatega-multivendor-rider"
+   "courier",
+   "customer"
   ],
   "args": {
    "order": [
@@ -3886,15 +3890,15 @@
    "SubscriptionNewMessage"
   ],
   "files": [
-   "enatega-multivendor-app/src/apollo/subscriptions.js",
-   "enatega-multivendor-rider/lib/apollo/subscriptions.ts"
+   "courier/lib/apollo/subscriptions.ts",
+   "customer/src/apollo/subscriptions.js"
   ]
  },
  "subscription.subscriptionOrder": {
   "apps": [
-   "enatega-multivendor-app",
-   "enatega-multivendor-rider",
-   "enatega-multivendor-store"
+   "courier",
+   "customer",
+   "store"
   ],
   "args": {
    "id": [
@@ -3930,14 +3934,14 @@
    "SubscriptionOrder"
   ],
   "files": [
-   "enatega-multivendor-app/src/apollo/subscriptions.js",
-   "enatega-multivendor-rider/lib/apollo/subscriptions.ts",
-   "enatega-multivendor-store/lib/apollo/subscriptions.ts"
+   "courier/lib/apollo/subscriptions.ts",
+   "customer/src/apollo/subscriptions.js",
+   "store/lib/apollo/subscriptions.ts"
   ]
  },
  "subscription.subscriptionOrderTracking": {
   "apps": [
-   "enatega-multivendor-app"
+   "customer"
   ],
   "args": {
    "id": [
@@ -3975,12 +3979,12 @@
    "SubscriptionOrderTracking"
   ],
   "files": [
-   "enatega-multivendor-app/src/apollo/subscriptions.js"
+   "customer/src/apollo/subscriptions.js"
   ]
  },
  "subscription.subscriptionRiderLocation": {
   "apps": [
-   "enatega-multivendor-app"
+   "customer"
   ],
   "args": {
    "riderId": [
@@ -3997,12 +4001,12 @@
    "SubscriptionRiderLocation"
   ],
   "files": [
-   "enatega-multivendor-app/src/apollo/subscriptions.js"
+   "customer/src/apollo/subscriptions.js"
   ]
  },
  "subscription.subscriptionZoneOrders": {
   "apps": [
-   "enatega-multivendor-rider"
+   "courier"
   ],
   "args": {
    "zoneId": [
@@ -4093,7 +4097,7 @@
    "SubscriptionZoneOrders"
   ],
   "files": [
-   "enatega-multivendor-rider/lib/apollo/subscriptions.ts"
+   "courier/lib/apollo/subscriptions.ts"
   ]
  }
 }

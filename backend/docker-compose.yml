@@ -1,5 +1,5 @@
 # One server: API + websockets, Celery worker, PostGIS, Redis, Caddy (HTTPS).
-# Not yet run end to end (no Docker daemon in the build environment); see README.
+# Tested end to end with tools/smoke_test.py (order flow over HTTPS + websocket).
 services:
   db:
     image: postgis/postgis:16-3.4
@@ -8,6 +8,11 @@ services:
       POSTGRES_USER: dastras
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
     volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U dastras -d dastras"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
     restart: unless-stopped
 
   redis:
@@ -20,9 +25,17 @@ services:
     environment:
       DATABASE_URL: postgis://dastras:${POSTGRES_PASSWORD}@db:5432/dastras
       REDIS_URL: redis://redis:6379/0
-    command: sh -c "python manage.py migrate --noinput && uvicorn config.asgi:application --host 0.0.0.0 --port 8000 --workers 2 --proxy-headers"
+    command: sh -c "python manage.py migrate --noinput && uvicorn config.asgi:application --host 0.0.0.0 --port 8000 --workers 2 --proxy-headers --forwarded-allow-ips=*"
     volumes: [media:/app/media]
-    depends_on: [db, redis]
+    depends_on:
+      db: {condition: service_healthy}
+      redis: {condition: service_started}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 10s
+      timeout: 5s
+      start_period: 60s
+      retries: 5
     restart: unless-stopped
 
   worker:
@@ -32,7 +45,9 @@ services:
       DATABASE_URL: postgis://dastras:${POSTGRES_PASSWORD}@db:5432/dastras
       REDIS_URL: redis://redis:6379/0
     command: celery -A config worker -l info
-    depends_on: [db, redis]
+    depends_on:
+      db: {condition: service_healthy}
+      web: {condition: service_healthy}
     restart: unless-stopped
 
   caddy:
@@ -44,7 +59,8 @@ services:
       - caddy_data:/data
     environment:
       API_DOMAIN: ${API_DOMAIN:-localhost}
-    depends_on: [web]
+    depends_on:
+      web: {condition: service_healthy}
     restart: unless-stopped
 
 volumes:

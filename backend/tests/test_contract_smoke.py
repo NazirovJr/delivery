@@ -69,9 +69,9 @@ def world(restaurant, menu, rider, customer, store_user):
         "shoptype": "", "iso": "TJ", "type": "default",
     }
     tokens = {
-        "enatega-multivendor-app": token_for(customer),
-        "enatega-multivendor-rider": token_for(rider.user),
-        "enatega-multivendor-store": token_for(store_user, rid=restaurant.pk),
+        "customer": token_for(customer),
+        "courier": token_for(rider.user),
+        "store": token_for(store_user, rid=restaurant.pk),
     }
     return ids, tokens
 

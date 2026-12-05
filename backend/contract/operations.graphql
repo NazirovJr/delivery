@@ -1,4 +1,4 @@
-# enatega-multivendor-app: enatega-multivendor-app/src/apollo/publicAccess.js
+# customer: customer/src/apollo/publicAccess.js
 mutation MetricsGeneral {
   metricsGeneral {
     excellence
@@ -14,14 +14,14 @@ mutation MetricsGeneral {
   }
 }
 
-# enatega-multivendor-app: enatega-multivendor-app/src/apollo/mutations.js
+# customer: customer/src/apollo/mutations.js
 mutation UploadImageToS3($image: String!) {
   uploadImageToS3(image: $image) {
     imageUrl
   }
 }
 
-# enatega-multivendor-app: enatega-multivendor-app/src/apollo/mutations.js
+# customer: customer/src/apollo/mutations.js
 mutation SendChatMessage($orderId: ID!, $messageInput: ChatMessageInput!) {
   sendChatMessage(message: $messageInput, orderId: $orderId) {
     success
@@ -39,7 +39,7 @@ mutation SendChatMessage($orderId: ID!, $messageInput: ChatMessageInput!) {
   }
 }
 
-# enatega-multivendor-app: enatega-multivendor-app/src/apollo/mutations.js
+# customer: customer/src/apollo/mutations.js
 mutation PlaceOrder($restaurant: String!, $orderInput: [OrderInput!]!, $paymentMethod: String!, $couponCode: String, $tipping: Float!, $taxationAmount: Float!, $address: AddressInput!, $orderDate: String!, $isPickedUp: Boolean!, $deliveryCharges: Float!, $instructions: String) {
   placeOrder(
     restaurant: $restaurant
@@ -134,7 +134,7 @@ mutation PlaceOrder($restaurant: String!, $orderInput: [OrderInput!]!, $paymentM
   }
 }
 
-# enatega-multivendor-app: enatega-multivendor-app/src/apollo/mutations.js
+# customer: customer/src/apollo/mutations.js
 mutation PushToken($token: String) {
   pushToken(token: $token) {
     _id
@@ -142,21 +142,21 @@ mutation PushToken($token: String) {
   }
 }
 
-# enatega-multivendor-app: enatega-multivendor-app/src/apollo/mutations.js
+# customer: customer/src/apollo/mutations.js
 mutation ForgotPassword($email: String!) {
   forgotPassword(email: $email) {
     result
   }
 }
 
-# enatega-multivendor-app: enatega-multivendor-app/src/apollo/mutations.js
+# customer: customer/src/apollo/mutations.js
 mutation ResetPassword($password: String!, $email: String!, $otp: String!) {
   resetPassword(password: $password, email: $email, otp: $otp) {
     result
   }
 }
 
-# enatega-multivendor-app: enatega-multivendor-app/src/apollo/mutations.js
+# customer: customer/src/apollo/mutations.js
 mutation Coupon($coupon: String!, $restaurantId: ID!) {
   coupon(coupon: $coupon, restaurantId: $restaurantId) {
     coupon {
@@ -170,7 +170,7 @@ mutation Coupon($coupon: String!, $restaurantId: ID!) {
   }
 }
 
-# enatega-multivendor-app: enatega-multivendor-app/src/apollo/mutations.js
+# customer: customer/src/apollo/mutations.js
 mutation DeleteAddress($id: ID!) {
   deleteAddress(id: $id) {
     _id
@@ -186,7 +186,7 @@ mutation DeleteAddress($id: ID!) {
   }
 }
 
-# enatega-multivendor-app: enatega-multivendor-app/src/apollo/mutations.js
+# customer: customer/src/apollo/mutations.js
 mutation DeleteBulkAddresses($ids: [ID!]!) {
   deleteBulkAddresses(ids: $ids) {
     _id
@@ -202,7 +202,7 @@ mutation DeleteBulkAddresses($ids: [ID!]!) {
   }
 }
 
-# enatega-multivendor-app: enatega-multivendor-app/src/apollo/mutations.js
+# customer: customer/src/apollo/mutations.js
 mutation CreateAddress($addressInput: AddressInput!) {
   createAddress(addressInput: $addressInput) {
     _id
@@ -219,7 +219,7 @@ mutation CreateAddress($addressInput: AddressInput!) {
   }
 }
 
-# enatega-multivendor-app: enatega-multivendor-app/src/apollo/mutations.js
+# customer: customer/src/apollo/mutations.js
 mutation EditAddress($addressInput: AddressInput!) {
   editAddress(addressInput: $addressInput) {
     _id
@@ -236,12 +236,12 @@ mutation EditAddress($addressInput: AddressInput!) {
   }
 }
 
-# enatega-multivendor-app: enatega-multivendor-app/src/apollo/mutations.js
+# customer: customer/src/apollo/mutations.js
 mutation ChangePassword($oldPassword: String!, $newPassword: String!) {
   changePassword(oldPassword: $oldPassword, newPassword: $newPassword)
 }
 
-# enatega-multivendor-app: enatega-multivendor-app/src/apollo/mutations.js
+# customer: customer/src/apollo/mutations.js
 mutation SelectAddress($id: String!) {
   selectAddress(id: $id) {
     _id
@@ -258,7 +258,7 @@ mutation SelectAddress($id: String!) {
   }
 }
 
-# enatega-multivendor-app: enatega-multivendor-app/src/apollo/mutations.js
+# customer: customer/src/apollo/mutations.js
 mutation ReviewOrder($order: String!, $rating: Int!, $description: String) {
   reviewOrder(
     reviewInput: { order: $order, rating: $rating, description: $description }
@@ -341,7 +341,7 @@ mutation ReviewOrder($order: String!, $rating: Int!, $description: String) {
   }
 }
 
-# enatega-multivendor-app: enatega-multivendor-app/src/apollo/mutations.js
+# customer: customer/src/apollo/mutations.js
 mutation AddFavourite($id: String!) {
   addFavourite(id: $id) {
     _id
@@ -358,38 +358,38 @@ mutation AddFavourite($id: String!) {
   }
 }
 
-# enatega-multivendor-app: enatega-multivendor-app/src/apollo/mutations.js
+# customer: customer/src/apollo/mutations.js
 mutation EmailExist($email: String!) {
   emailExist(email: $email)
 }
 
-# enatega-multivendor-app: enatega-multivendor-app/src/apollo/mutations.js
+# customer: customer/src/apollo/mutations.js
 mutation PhoneExist($phone: String!) {
   phoneExist(phone: $phone)
 }
 
-# enatega-multivendor-app: enatega-multivendor-app/src/apollo/mutations.js
+# customer: customer/src/apollo/mutations.js
 mutation SendOtpToEmail($email: String!) {
   sendOtpToEmail(email: $email) {
     result
   }
 }
 
-# enatega-multivendor-app: enatega-multivendor-app/src/apollo/mutations.js
+# customer: customer/src/apollo/mutations.js
 mutation SendOtpToPhoneNumber($phone: String!) {
   sendOtpToPhoneNumber(phone: $phone) {
     result
   }
 }
 
-# enatega-multivendor-app: enatega-multivendor-app/src/apollo/mutations.js
+# customer: customer/src/apollo/mutations.js
 mutation deactivated($isActive: Boolean!, $email: String!) {
   Deactivate(isActive: $isActive, email: $email) {
     isActive
   }
 }
 
-# enatega-multivendor-app: enatega-multivendor-app/src/apollo/mutations.js
+# customer: customer/src/apollo/mutations.js
 mutation Login($email: String, $password: String, $type: String!, $appleId: String, $appleNonce: String, $idToken: String, $name: String, $notificationToken: String) {
   login(
     email: $email
@@ -412,7 +412,7 @@ mutation Login($email: String, $password: String, $type: String!, $appleId: Stri
   }
 }
 
-# enatega-multivendor-app: enatega-multivendor-app/src/apollo/mutations.js
+# customer: customer/src/apollo/mutations.js
 mutation CreateUser($phone: String, $email: String, $password: String, $name: String, $notificationToken: String, $appleId: String, $emailIsVerified: Boolean, $isPhoneExists: Boolean) {
   createUser(
     userInput: {
@@ -435,7 +435,7 @@ mutation CreateUser($phone: String, $email: String, $password: String, $name: St
   }
 }
 
-# enatega-multivendor-app: enatega-multivendor-app/src/apollo/mutations.js
+# customer: customer/src/apollo/mutations.js
 mutation UpdateUser($name: String!, $phone: String, $phoneIsVerified: Boolean, $emailIsVerified: Boolean) {
   updateUser(
     updateUserInput: {
@@ -453,7 +453,7 @@ mutation UpdateUser($name: String!, $phone: String, $phoneIsVerified: Boolean, $
   }
 }
 
-# enatega-multivendor-app: enatega-multivendor-app/src/apollo/mutations.js
+# customer: customer/src/apollo/mutations.js
 mutation UpdateNotificationStatus($offerNotification: Boolean!, $orderNotification: Boolean!) {
   updateNotificationStatus(
     offerNotification: $offerNotification
@@ -466,7 +466,7 @@ mutation UpdateNotificationStatus($offerNotification: Boolean!, $orderNotificati
   }
 }
 
-# enatega-multivendor-app: enatega-multivendor-app/src/apollo/mutations.js
+# customer: customer/src/apollo/mutations.js
 mutation ($abortOrderId: String!) {
   abortOrder(id: $abortOrderId) {
     _id
@@ -474,7 +474,7 @@ mutation ($abortOrderId: String!) {
   }
 }
 
-# enatega-multivendor-app: enatega-multivendor-app/src/apollo/mutations.js
+# customer: customer/src/apollo/mutations.js
 mutation createActivity($groupId: String!, $module: String!, $screenPath: String!, $type: String!, $details: String!) {
   createActivity(
     groupId: $groupId
@@ -485,7 +485,7 @@ mutation createActivity($groupId: String!, $module: String!, $screenPath: String
   )
 }
 
-# enatega-multivendor-app: enatega-multivendor-app/src/apollo/mutations.js
+# customer: customer/src/apollo/mutations.js
 mutation CreateSupportTicket($ticketInput: SupportTicketInput!) {
   createSupportTicket(ticketInput: $ticketInput) {
     _id
@@ -505,7 +505,7 @@ mutation CreateSupportTicket($ticketInput: SupportTicketInput!) {
   }
 }
 
-# enatega-multivendor-app: enatega-multivendor-app/src/apollo/mutations.js
+# customer: customer/src/apollo/mutations.js
 mutation CreateMessage($messageInput: MessageInput!) {
   createMessage(messageInput: $messageInput) {
     _id
@@ -518,14 +518,18 @@ mutation CreateMessage($messageInput: MessageInput!) {
   }
 }
 
-# enatega-multivendor-app: enatega-multivendor-app/src/apollo/mutations.js
+# customer: customer/src/apollo/mutations.js
 mutation VerifyOtp($otp: String!, $email: String, $phone: String) {
   verifyOtp(otp: $otp, email: $email, phone: $phone) {
     result
+    token
+    userId
+    name
+    isNewUser
   }
 }
 
-# enatega-multivendor-app: enatega-multivendor-app/src/apollo/subscriptions.js
+# customer: customer/src/apollo/subscriptions.js
 subscription SubscriptionOrder($id: String!) {
   subscriptionOrder(id: $id) {
     _id
@@ -553,7 +557,7 @@ subscription SubscriptionOrder($id: String!) {
   }
 }
 
-# enatega-multivendor-app: enatega-multivendor-app/src/apollo/subscriptions.js
+# customer: customer/src/apollo/subscriptions.js
 subscription SubscriptionOrderTracking($id: String!) {
   subscriptionOrderTracking(id: $id) {
     orderId
@@ -584,7 +588,7 @@ subscription SubscriptionOrderTracking($id: String!) {
   }
 }
 
-# enatega-multivendor-app: enatega-multivendor-app/src/apollo/subscriptions.js
+# customer: customer/src/apollo/subscriptions.js
 subscription SubscriptionRiderLocation($riderId: String!) {
   subscriptionRiderLocation(riderId: $riderId) {
     _id
@@ -594,7 +598,7 @@ subscription SubscriptionRiderLocation($riderId: String!) {
   }
 }
 
-# enatega-multivendor-app: enatega-multivendor-app/src/apollo/subscriptions.js
+# customer: customer/src/apollo/subscriptions.js
 subscription OrderStatusChanged($userId: String!) {
   orderStatusChanged(userId: $userId) {
     userId
@@ -689,7 +693,7 @@ subscription OrderStatusChanged($userId: String!) {
   }
 }
 
-# enatega-multivendor-app: enatega-multivendor-app/src/apollo/subscriptions.js
+# customer: customer/src/apollo/subscriptions.js
 subscription SubscriptionNewMessage($order: ID!) {
   subscriptionNewMessage(order: $order) {
     id
@@ -703,7 +707,7 @@ subscription SubscriptionNewMessage($order: ID!) {
   }
 }
 
-# enatega-multivendor-app: enatega-multivendor-app/src/apollo/queries.js
+# customer: customer/src/apollo/queries.js
 query Users {
   users {
     _id
@@ -711,7 +715,7 @@ query Users {
   }
 }
 
-# enatega-multivendor-app: enatega-multivendor-app/src/apollo/queries.js
+# customer: customer/src/apollo/queries.js
 query GetReviewsByRestaurant($restaurant: String!) {
   reviewsByRestaurant(restaurant: $restaurant) {
     reviews {
@@ -739,7 +743,7 @@ query GetReviewsByRestaurant($restaurant: String!) {
   }
 }
 
-# enatega-multivendor-app: enatega-multivendor-app/src/apollo/queries.js
+# customer: customer/src/apollo/queries.js
 query GetSingleUserSupportTickets($input: SingleUserSupportTicketsInput!) {
   getSingleUserSupportTickets(input: $input) {
     tickets {
@@ -764,7 +768,7 @@ query GetSingleUserSupportTickets($input: SingleUserSupportTicketsInput!) {
   }
 }
 
-# enatega-multivendor-app: enatega-multivendor-app/src/apollo/queries.js
+# customer: customer/src/apollo/queries.js
 query GetSingleSupportTicket($ticketId: ID!) {
   getSingleSupportTicket(ticketId: $ticketId) {
     _id
@@ -785,7 +789,7 @@ query GetSingleSupportTicket($ticketId: ID!) {
   }
 }
 
-# enatega-multivendor-app: enatega-multivendor-app/src/apollo/queries.js
+# customer: customer/src/apollo/queries.js
 query GetTicketMessages($input: TicketMessagesInput!) {
   getTicketMessages(input: $input) {
     messages {
@@ -811,7 +815,7 @@ query GetTicketMessages($input: TicketMessagesInput!) {
   }
 }
 
-# enatega-multivendor-app: enatega-multivendor-app/src/apollo/queries.js
+# customer: customer/src/apollo/queries.js
 {
   profile {
     _id
@@ -838,7 +842,7 @@ query GetTicketMessages($input: TicketMessagesInput!) {
   }
 }
 
-# enatega-multivendor-app: enatega-multivendor-app/src/apollo/queries.js
+# customer: customer/src/apollo/queries.js
 query GetCountryByIso($iso: String!) {
   getCountryByIso(iso: $iso) {
     cities {
@@ -850,7 +854,7 @@ query GetCountryByIso($iso: String!) {
   }
 }
 
-# enatega-multivendor-app: enatega-multivendor-app/src/apollo/queries.js
+# customer: customer/src/apollo/queries.js
 query Order($id: String!) {
   order(id: $id) {
     _id
@@ -912,7 +916,7 @@ query Order($id: String!) {
   }
 }
 
-# enatega-multivendor-app: enatega-multivendor-app/src/apollo/queries.js
+# customer: customer/src/apollo/queries.js
 query OrderTracking($id: ID!) {
   orderTracking(id: $id) {
     orderId
@@ -928,7 +932,7 @@ query OrderTracking($id: ID!) {
   }
 }
 
-# enatega-multivendor-app: enatega-multivendor-app/src/apollo/queries.js
+# customer: customer/src/apollo/queries.js
 query Orders($offset: Int) {
   orders(offset: $offset) {
     _id
@@ -1019,17 +1023,17 @@ query Orders($offset: Int) {
   }
 }
 
-# enatega-multivendor-app: enatega-multivendor-app/src/apollo/queries.js
+# customer: customer/src/apollo/queries.js
 query GetUsersActiveOrders($page: Int!, $limit: Int!, $offset: Int!) {
   getUsersActiveOrders(page: $page, limit: $limit, offset: $offset) {}
 }
 
-# enatega-multivendor-app: enatega-multivendor-app/src/apollo/queries.js
+# customer: customer/src/apollo/queries.js
 query GetUsersPastOrders($page: Int!, $limit: Int!, $offset: Int!) {
   getUsersPastOrders(page: $page, limit: $limit, offset: $offset) {}
 }
 
-# enatega-multivendor-app: enatega-multivendor-app/src/apollo/queries.js
+# customer: customer/src/apollo/queries.js
 query Configuration {
   configuration {
     _id
@@ -1050,7 +1054,7 @@ query Configuration {
   }
 }
 
-# enatega-multivendor-app: enatega-multivendor-app/src/apollo/queries.js
+# customer: customer/src/apollo/queries.js
 query Restaurants($latitude: Float, $longitude: Float, $shopType: String) {
   nearByRestaurants(
     latitude: $latitude
@@ -1149,7 +1153,7 @@ query Restaurants($latitude: Float, $longitude: Float, $shopType: String) {
   }
 }
 
-# enatega-multivendor-app: enatega-multivendor-app/src/apollo/queries.js
+# customer: customer/src/apollo/queries.js
 query Restaurants($latitude: Float, $longitude: Float, $shopType: String, $page: Int, $limit: Int) {
   nearByRestaurantsPreview(
     latitude: $latitude
@@ -1200,14 +1204,14 @@ query Restaurants($latitude: Float, $longitude: Float, $shopType: String, $page:
   }
 }
 
-# enatega-multivendor-app: enatega-multivendor-app/src/apollo/queries.js
+# customer: customer/src/apollo/queries.js
 query TopRatedVendors($latitude: Float!, $longitude: Float!) {
   topRatedVendorsPreview(latitude: $latitude, longitude: $longitude) {
     ...RestaurantCarouselPreviewFields
   }
 }
 
-# enatega-multivendor-app: enatega-multivendor-app/src/apollo/queries.js
+# customer: customer/src/apollo/queries.js
 query TopRatedVendors($latitude: Float!, $longitude: Float!) {
   topRatedVendors(latitude: $latitude, longitude: $longitude) {
     _id
@@ -1231,7 +1235,7 @@ query TopRatedVendors($latitude: Float!, $longitude: Float!) {
   }
 }
 
-# enatega-multivendor-app: enatega-multivendor-app/src/apollo/queries.js
+# customer: customer/src/apollo/queries.js
 query Restaurant($id: String) {
   restaurant(id: $id) {
     _id
@@ -1307,7 +1311,7 @@ query Restaurant($id: String) {
   }
 }
 
-# enatega-multivendor-app: enatega-multivendor-app/src/apollo/queries.js
+# customer: customer/src/apollo/queries.js
 query Cuisines {
   cuisines {
     _id
@@ -1318,7 +1322,7 @@ query Cuisines {
   }
 }
 
-# enatega-multivendor-app: enatega-multivendor-app/src/apollo/queries.js
+# customer: customer/src/apollo/queries.js
 query Rider($id: String) {
   rider(id: $id) {
     _id
@@ -1328,7 +1332,7 @@ query Rider($id: String) {
   }
 }
 
-# enatega-multivendor-app: enatega-multivendor-app/src/apollo/queries.js
+# customer: customer/src/apollo/queries.js
 query Taxes {
   taxes {
     _id
@@ -1337,7 +1341,7 @@ query Taxes {
   }
 }
 
-# enatega-multivendor-app: enatega-multivendor-app/src/apollo/queries.js
+# customer: customer/src/apollo/queries.js
 query Tips {
   tips {
     _id
@@ -1346,7 +1350,7 @@ query Tips {
   }
 }
 
-# enatega-multivendor-app: enatega-multivendor-app/src/apollo/queries.js
+# customer: customer/src/apollo/queries.js
 query UserFavourite($latitude: Float, $longitude: Float) {
   userFavourite(latitude: $latitude, longitude: $longitude) {
     _id
@@ -1409,7 +1413,7 @@ query UserFavourite($latitude: Float, $longitude: Float) {
   }
 }
 
-# enatega-multivendor-app: enatega-multivendor-app/src/apollo/queries.js
+# customer: customer/src/apollo/queries.js
 query fetchCategoryDetailsByStoreIdForMobile($storeId: String!) {
   fetchCategoryDetailsByStoreIdForMobile(storeId: $storeId) {
     id
@@ -1419,7 +1423,7 @@ query fetchCategoryDetailsByStoreIdForMobile($storeId: String!) {
   }
 }
 
-# enatega-multivendor-app: enatega-multivendor-app/src/apollo/queries.js
+# customer: customer/src/apollo/queries.js
 query popularFoodItems($restaurantId: String!) {
   popularFoodItems(restaurantId: $restaurantId) {
     _id
@@ -1441,7 +1445,7 @@ query popularFoodItems($restaurantId: String!) {
   }
 }
 
-# enatega-multivendor-app: enatega-multivendor-app/src/apollo/queries.js
+# customer: customer/src/apollo/queries.js
 query Chat($order: ID!) {
   chat(order: $order) {
     id
@@ -1455,14 +1459,14 @@ query Chat($order: ID!) {
   }
 }
 
-# enatega-multivendor-app: enatega-multivendor-app/src/apollo/queries.js
+# customer: customer/src/apollo/queries.js
 query GetRecentOrderRestaurants($latitude: Float!, $longitude: Float!) {
   recentOrderRestaurantsPreview(latitude: $latitude, longitude: $longitude) {
     ...RestaurantCarouselPreviewFields
   }
 }
 
-# enatega-multivendor-app: enatega-multivendor-app/src/apollo/queries.js
+# customer: customer/src/apollo/queries.js
 query GetRecentOrderRestaurants($latitude: Float!, $longitude: Float!) {
   recentOrderRestaurants(latitude: $latitude, longitude: $longitude) {
     _id
@@ -1486,7 +1490,7 @@ query GetRecentOrderRestaurants($latitude: Float!, $longitude: Float!) {
   }
 }
 
-# enatega-multivendor-app: enatega-multivendor-app/src/apollo/queries.js
+# customer: customer/src/apollo/queries.js
 query GetMostOrderedRestaurants($latitude: Float!, $longitude: Float!, $shopType: String, $page: Int, $limit: Int) {
   mostOrderedRestaurantsPreview(
     latitude: $latitude
@@ -1499,7 +1503,7 @@ query GetMostOrderedRestaurants($latitude: Float!, $longitude: Float!, $shopType
   }
 }
 
-# enatega-multivendor-app: enatega-multivendor-app/src/apollo/queries.js
+# customer: customer/src/apollo/queries.js
 query GetMostOrderedRestaurants($latitude: Float!, $longitude: Float!) {
   mostOrderedRestaurants(latitude: $latitude, longitude: $longitude) {
     _id
@@ -1523,12 +1527,12 @@ query GetMostOrderedRestaurants($latitude: Float!, $longitude: Float!) {
   }
 }
 
-# enatega-multivendor-app: enatega-multivendor-app/src/apollo/queries.js
+# customer: customer/src/apollo/queries.js
 query RelatedItems($itemId: String!, $restaurantId: String!) {
   relatedItems(itemId: $itemId, restaurantId: $restaurantId)
 }
 
-# enatega-multivendor-app: enatega-multivendor-app/src/apollo/queries.js
+# customer: customer/src/apollo/queries.js
 query PopularItems($restaurantId: String!) {
   popularItems(restaurantId: $restaurantId) {
     id
@@ -1536,7 +1540,7 @@ query PopularItems($restaurantId: String!) {
   }
 }
 
-# enatega-multivendor-app: enatega-multivendor-app/src/apollo/queries.js
+# customer: customer/src/apollo/queries.js
 query Banners {
   banners {
     _id
@@ -1549,7 +1553,7 @@ query Banners {
   }
 }
 
-# enatega-multivendor-app: enatega-multivendor-app/src/apollo/queries.js
+# customer: customer/src/apollo/queries.js
 query Zones {
   zones {
     _id
@@ -1562,7 +1566,7 @@ query Zones {
   }
 }
 
-# enatega-multivendor-app: enatega-multivendor-app/src/apollo/queries.js
+# customer: customer/src/apollo/queries.js
 {
   getVersions {
     customerAppVersion
@@ -1571,7 +1575,7 @@ query Zones {
   }
 }
 
-# enatega-multivendor-app: enatega-multivendor-app/src/apollo/queries.js
+# customer: customer/src/apollo/queries.js
 query GetVersions {
   getVersions {
     customerAppVersion {
@@ -1581,7 +1585,7 @@ query GetVersions {
   }
 }
 
-# enatega-multivendor-app: enatega-multivendor-app/src/apollo/queries.js
+# customer: customer/src/apollo/queries.js
 query subCategories {
   subCategories {
     _id
@@ -1590,7 +1594,7 @@ query subCategories {
   }
 }
 
-# enatega-multivendor-app: enatega-multivendor-app/src/apollo/queries.js
+# customer: customer/src/apollo/queries.js
 query subCategoriesByParentId($parentCategoryId: String!) {
   subCategoriesByParentId(parentCategoryId: $parentCategoryId) {
     _id
@@ -1599,7 +1603,7 @@ query subCategoriesByParentId($parentCategoryId: String!) {
   }
 }
 
-# enatega-multivendor-app: enatega-multivendor-app/src/apollo/queries.js
+# customer: customer/src/apollo/queries.js
 query FetchAllShopTypes {
   fetchAllShopTypes {
     data {
@@ -1611,7 +1615,7 @@ query FetchAllShopTypes {
   }
 }
 
-# enatega-multivendor-app: enatega-multivendor-app/src/apollo/queries.js
+# customer: customer/src/apollo/queries.js
 query NearByRestaurantsCuisines($latitude: Float!, $longitude: Float!, $shopType: String!) {
   nearByRestaurantsCuisines(
     latitude: $latitude
@@ -1626,7 +1630,7 @@ query NearByRestaurantsCuisines($latitude: Float!, $longitude: Float!, $shopType
   }
 }
 
-# enatega-multivendor-app: enatega-multivendor-app/src/utils/liveActivityService.js
+# customer: customer/src/utils/liveActivityService.js
 mutation RegisterLiveActivitySession($orderId: ID!, $activityId: String!, $platform: String!, $pushToken: String!, $schemaVersion: Int, $language: String) {
   registerLiveActivitySession(
     orderId: $orderId
@@ -1641,7 +1645,7 @@ mutation RegisterLiveActivitySession($orderId: ID!, $activityId: String!, $platf
   }
 }
 
-# enatega-multivendor-app: enatega-multivendor-app/src/utils/liveActivityService.js
+# customer: customer/src/utils/liveActivityService.js
 mutation RemoveLiveActivitySession($orderId: ID!, $activityId: String!) {
   removeLiveActivitySession(orderId: $orderId, activityId: $activityId) {
     success
@@ -1649,7 +1653,7 @@ mutation RemoveLiveActivitySession($orderId: ID!, $activityId: String!) {
   }
 }
 
-# enatega-multivendor-app: enatega-multivendor-app/src/context/User.js
+# customer: customer/src/context/User.js
 query SingleVendorProfile {
   profile {
     _id
@@ -1678,7 +1682,7 @@ query SingleVendorProfile {
   }
 }
 
-# enatega-multivendor-app: enatega-multivendor-app/src/context/Configuration.js
+# customer: customer/src/context/Configuration.js
 query SingleVendorConfiguration {
   configuration: publicConfiguration {
     _id
@@ -1697,12 +1701,12 @@ query SingleVendorConfiguration {
   }
 }
 
-# enatega-multivendor-app: enatega-multivendor-app/src/screens/CreateAccount/CreateAccount.js
+# customer: customer/src/screens/CreateAccount/CreateAccount.js
 query AppleAuthNonce {
   appleAuthNonce
 }
 
-# enatega-multivendor-rider: enatega-multivendor-rider/lib/apollo/subscriptions.ts
+# courier: courier/lib/apollo/subscriptions.ts
 subscription SingleVendorSubscriptionNewMessage($order: ID!) {
   subscriptionNewMessage(order: $order) {
     id
@@ -1715,7 +1719,7 @@ subscription SingleVendorSubscriptionNewMessage($order: ID!) {
   }
 }
 
-# enatega-multivendor-rider: enatega-multivendor-rider/lib/apollo/subscriptions.ts
+# courier: courier/lib/apollo/subscriptions.ts
 subscription SubscriptionZoneOrders($zoneId: String!) {
   subscriptionZoneOrders(zoneId: $zoneId) {
     zoneId
@@ -1797,7 +1801,7 @@ subscription SubscriptionZoneOrders($zoneId: String!) {
   }
 }
 
-# enatega-multivendor-rider: enatega-multivendor-rider/lib/apollo/subscriptions.ts
+# courier: courier/lib/apollo/subscriptions.ts
 subscription SingleVendorSubscriptionZoneOrders($zoneId: String!) {
   subscriptionZoneOrders(zoneId: $zoneId) {
     zoneId
@@ -1880,7 +1884,7 @@ subscription SingleVendorSubscriptionZoneOrders($zoneId: String!) {
   }
 }
 
-# enatega-multivendor-rider: enatega-multivendor-rider/lib/apollo/subscriptions.ts
+# courier: courier/lib/apollo/subscriptions.ts
 subscription SubscriptionAssignRider($riderId: String!) {
   subscriptionAssignRider(riderId: $riderId) {
     order {
@@ -1961,7 +1965,7 @@ subscription SubscriptionAssignRider($riderId: String!) {
   }
 }
 
-# enatega-multivendor-rider: enatega-multivendor-rider/lib/apollo/subscriptions.ts
+# courier: courier/lib/apollo/subscriptions.ts
 subscription SingleVendorSubscriptionAssignRider($riderId: String!) {
   subscriptionAssignRider(riderId: $riderId) {
     order {
@@ -2043,7 +2047,7 @@ subscription SingleVendorSubscriptionAssignRider($riderId: String!) {
   }
 }
 
-# enatega-multivendor-rider: enatega-multivendor-rider/lib/apollo/subscriptions.ts
+# courier: courier/lib/apollo/subscriptions.ts
 subscription SubscriptionOrder($id: String!) {
   subscriptionOrder(id: $id) {
     _id
@@ -2056,7 +2060,7 @@ subscription SubscriptionOrder($id: String!) {
   }
 }
 
-# enatega-multivendor-rider: enatega-multivendor-rider/lib/services/public-access-token.service.ts
+# courier: courier/lib/services/public-access-token.service.ts
 mutation MetricsGeneral {
   metricsGeneral {
     experience
@@ -2064,7 +2068,7 @@ mutation MetricsGeneral {
   }
 }
 
-# enatega-multivendor-rider: enatega-multivendor-rider/lib/services/background-location.ts
+# courier: courier/lib/services/background-location.ts
 mutation BackgroundRiderLocation($latitude: String!, $longitude: String!, $accuracy: Float, $heading: Float, $speed: Float, $deviceTimestamp: String) {
   updateRiderLocation(
     latitude: $latitude
@@ -2078,7 +2082,7 @@ mutation BackgroundRiderLocation($latitude: String!, $longitude: String!, $accur
   }
 }
 
-# enatega-multivendor-rider: enatega-multivendor-rider/lib/api/graphql/query/configuration/index.ts
+# courier: courier/lib/api/graphql/query/configuration/index.ts
 query Configuration {
   configuration {
     _id
@@ -2088,7 +2092,7 @@ query Configuration {
   }
 }
 
-# enatega-multivendor-rider: enatega-multivendor-rider/lib/api/graphql/mutation/login/index.ts
+# courier: courier/lib/api/graphql/mutation/login/index.ts
 mutation RiderLogin($username: String, $password: String, $notificationToken: String, $timeZone: String!) {
   riderLogin(
     username: $username
@@ -2101,14 +2105,14 @@ mutation RiderLogin($username: String, $password: String, $notificationToken: St
   }
 }
 
-# enatega-multivendor-rider: enatega-multivendor-rider/lib/apollo/mutations/withdraw-request.mutation.ts
+# courier: courier/lib/apollo/mutations/withdraw-request.mutation.ts
 mutation Mutation($requestAmount: Float!) {
   createWithdrawRequest(requestAmount: $requestAmount) {
     status
   }
 }
 
-# enatega-multivendor-rider: enatega-multivendor-rider/lib/apollo/mutations/order.mutation.ts
+# courier: courier/lib/apollo/mutations/order.mutation.ts
 mutation AssignOrder($id: String!) {
   assignOrder(id: $id) {
     _id
@@ -2121,7 +2125,7 @@ mutation AssignOrder($id: String!) {
   }
 }
 
-# enatega-multivendor-rider: enatega-multivendor-rider/lib/apollo/mutations/order.mutation.ts
+# courier: courier/lib/apollo/mutations/order.mutation.ts
 mutation UpdateOrderStatusRider($id: String!, $status: String!) {
   updateOrderStatusRider(id: $id, status: $status) {
     _id
@@ -2129,7 +2133,7 @@ mutation UpdateOrderStatusRider($id: String!, $status: String!) {
   }
 }
 
-# enatega-multivendor-rider: enatega-multivendor-rider/lib/apollo/mutations/order.mutation.ts
+# courier: courier/lib/apollo/mutations/order.mutation.ts
 mutation ReviewOrder($order: String!, $rating: Int!, $description: String) {
   reviewOrder(
     reviewInput: { order: $order, rating: $rating, description: $description }
@@ -2211,7 +2215,7 @@ mutation ReviewOrder($order: String!, $rating: Int!, $description: String) {
   }
 }
 
-# enatega-multivendor-rider: enatega-multivendor-rider/lib/apollo/mutations/chat.mutation.ts
+# courier: courier/lib/apollo/mutations/chat.mutation.ts
 mutation SingleVendorSendChatMessage($orderId: ID!, $messageInput: ChatMessageInput!) {
   sendChatMessage(message: $messageInput, orderId: $orderId) {
     success
@@ -2228,7 +2232,7 @@ mutation SingleVendorSendChatMessage($orderId: ID!, $messageInput: ChatMessageIn
   }
 }
 
-# enatega-multivendor-rider: enatega-multivendor-rider/lib/apollo/mutations/rider.mutation.ts
+# courier: courier/lib/apollo/mutations/rider.mutation.ts
 mutation EditRider($riderInput: RiderInput!) {
   editRider(riderInput: $riderInput) {
     _id
@@ -2242,7 +2246,7 @@ mutation EditRider($riderInput: RiderInput!) {
   }
 }
 
-# enatega-multivendor-rider: enatega-multivendor-rider/lib/apollo/mutations/rider.mutation.ts
+# courier: courier/lib/apollo/mutations/rider.mutation.ts
 mutation UpdateRiderLocation($latitude: String!, $longitude: String!, $accuracy: Float, $heading: Float, $speed: Float, $deviceTimestamp: String) {
   updateRiderLocation(
     latitude: $latitude
@@ -2256,14 +2260,14 @@ mutation UpdateRiderLocation($latitude: String!, $longitude: String!, $accuracy:
   }
 }
 
-# enatega-multivendor-rider: enatega-multivendor-rider/lib/apollo/mutations/rider.mutation.ts
+# courier: courier/lib/apollo/mutations/rider.mutation.ts
 mutation ToggleRider($id: String!) {
   toggleAvailablity(id: $id) {
     _id
   }
 }
 
-# enatega-multivendor-rider: enatega-multivendor-rider/lib/apollo/mutations/rider.mutation.ts
+# courier: courier/lib/apollo/mutations/rider.mutation.ts
 mutation UpdateRiderLicenseDetails($updateRiderLicenseDetailsId: String!, $licenseDetails: LicenseDetailsInput) {
   updateRiderLicenseDetails(
     id: $updateRiderLicenseDetailsId
@@ -2273,7 +2277,7 @@ mutation UpdateRiderLicenseDetails($updateRiderLicenseDetailsId: String!, $licen
   }
 }
 
-# enatega-multivendor-rider: enatega-multivendor-rider/lib/apollo/mutations/rider.mutation.ts
+# courier: courier/lib/apollo/mutations/rider.mutation.ts
 mutation UpdateRiderVehicleDetails($updateRiderVehicleDetailsId: String!, $vehicleDetails: VehicleDetailsInput) {
   updateRiderVehicleDetails(
     id: $updateRiderVehicleDetailsId
@@ -2283,7 +2287,7 @@ mutation UpdateRiderVehicleDetails($updateRiderVehicleDetailsId: String!, $vehic
   }
 }
 
-# enatega-multivendor-rider: enatega-multivendor-rider/lib/apollo/mutations/rider.mutation.ts
+# courier: courier/lib/apollo/mutations/rider.mutation.ts
 mutation UpdateRiderBussinessDetails($bussinessDetails: BussinessDetailsInput, $updateRiderBussinessDetailsId: String!) {
   updateRiderBussinessDetails(
     bussinessDetails: $bussinessDetails
@@ -2293,7 +2297,7 @@ mutation UpdateRiderBussinessDetails($bussinessDetails: BussinessDetailsInput, $
   }
 }
 
-# enatega-multivendor-rider: enatega-multivendor-rider/lib/apollo/mutations/rider.mutation.ts
+# courier: courier/lib/apollo/mutations/rider.mutation.ts
 mutation UpdateWorkSchedule($riderId: String!, $workSchedule: [DayScheduleInput!]!, $timeZone: String!) {
   updateWorkSchedule(
     riderId: $riderId
@@ -2313,7 +2317,7 @@ mutation UpdateWorkSchedule($riderId: String!, $workSchedule: [DayScheduleInput!
   }
 }
 
-# enatega-multivendor-rider: enatega-multivendor-rider/lib/apollo/queries/chat.query.ts
+# courier: courier/lib/apollo/queries/chat.query.ts
 query SingleVendorChat($order: ID!) {
   chat(order: $order) {
     id
@@ -2326,7 +2330,7 @@ query SingleVendorChat($order: ID!) {
   }
 }
 
-# enatega-multivendor-rider: enatega-multivendor-rider/lib/apollo/queries/earnings.query.ts
+# courier: courier/lib/apollo/queries/earnings.query.ts
 query RiderEarningsGraph($riderId: ID!, $page: Int, $limit: Int, $startDate: String, $endDate: String) {
   riderEarningsGraph(
     riderId: $riderId
@@ -2358,7 +2362,7 @@ query RiderEarningsGraph($riderId: ID!, $page: Int, $limit: Int, $startDate: Str
   }
 }
 
-# enatega-multivendor-rider: enatega-multivendor-rider/lib/apollo/queries/rider.query.ts
+# courier: courier/lib/apollo/queries/rider.query.ts
 query Rider($id: String!) {
   rider(id: $id) {
     _id
@@ -2374,7 +2378,7 @@ query Rider($id: String!) {
   }
 }
 
-# enatega-multivendor-rider: enatega-multivendor-rider/lib/apollo/queries/rider.query.ts
+# courier: courier/lib/apollo/queries/rider.query.ts
 query TransactionHistory {
   transactionHistory {
     data {
@@ -2385,7 +2389,7 @@ query TransactionHistory {
   }
 }
 
-# enatega-multivendor-rider: enatega-multivendor-rider/lib/apollo/queries/rider.query.ts
+# courier: courier/lib/apollo/queries/rider.query.ts
 query RiderCurrentWithdrawRequest($riderId: String) {
   riderCurrentWithdrawRequest(riderId: $riderId) {
     _id
@@ -2395,7 +2399,7 @@ query RiderCurrentWithdrawRequest($riderId: String) {
   }
 }
 
-# enatega-multivendor-rider: enatega-multivendor-rider/lib/apollo/queries/rider.query.ts
+# courier: courier/lib/apollo/queries/rider.query.ts
 query rider($id: String!) {
   rider(id: $id) {
     accountNumber
@@ -2451,7 +2455,7 @@ query rider($id: String!) {
   }
 }
 
-# enatega-multivendor-rider: enatega-multivendor-rider/lib/apollo/queries/rider.query.ts
+# courier: courier/lib/apollo/queries/rider.query.ts
 query Rider($id: String!) {
   rider(id: $id) {
     _id
@@ -2461,7 +2465,7 @@ query Rider($id: String!) {
   }
 }
 
-# enatega-multivendor-rider: enatega-multivendor-rider/lib/apollo/queries/rider.query.ts
+# courier: courier/lib/apollo/queries/rider.query.ts
 query RiderOrders {
   riderOrders {
     _id
@@ -2556,7 +2560,7 @@ query RiderOrders {
   }
 }
 
-# enatega-multivendor-rider: enatega-multivendor-rider/lib/apollo/queries/rider.query.ts
+# courier: courier/lib/apollo/queries/rider.query.ts
 query SingleVendorRiderOrders($limit: Int, $offset: Int) {
   riderOrders(limit: $limit, offset: $offset) {
     _id
@@ -2652,7 +2656,7 @@ query SingleVendorRiderOrders($limit: Int, $offset: Int) {
   }
 }
 
-# enatega-multivendor-store: enatega-multivendor-store/scripts/check-single-vendor-store-auth.js
+# store: store/scripts/check-single-vendor-store-auth.js
 subscription StoreOrderHandshake($restaurant: String!) {
   subscribePlaceOrder(restaurant: $restaurant) {
     origin
@@ -2663,7 +2667,7 @@ subscription StoreOrderHandshake($restaurant: String!) {
   }
 }
 
-# enatega-multivendor-store: enatega-multivendor-store/scripts/check-single-vendor-store-auth.js
+# store: store/scripts/check-single-vendor-store-auth.js
 mutation StoreLoginSmokeTest($username: String!, $password: String!) {
   restaurantLogin(username: $username, password: $password) {
     token
@@ -2671,7 +2675,7 @@ mutation StoreLoginSmokeTest($username: String!, $password: String!) {
   }
 }
 
-# enatega-multivendor-store: enatega-multivendor-store/scripts/check-single-vendor-store-auth.js
+# store: store/scripts/check-single-vendor-store-auth.js
 query StoreConfigurationSmokeTest {
   configuration {
     _id
@@ -2681,7 +2685,7 @@ query StoreConfigurationSmokeTest {
   }
 }
 
-# enatega-multivendor-store: enatega-multivendor-store/scripts/check-single-vendor-store-auth.js
+# store: store/scripts/check-single-vendor-store-auth.js
 query StoreProfileSmokeTest($restaurantId: String!) {
   restaurant(id: $restaurantId) {
     _id
@@ -2702,7 +2706,7 @@ query StoreProfileSmokeTest($restaurantId: String!) {
   }
 }
 
-# enatega-multivendor-store: enatega-multivendor-store/scripts/check-single-vendor-store-auth.js
+# store: store/scripts/check-single-vendor-store-auth.js
 query StoreOrdersSmokeTest {
   restaurantOrders {
     _id
@@ -2712,7 +2716,7 @@ query StoreOrdersSmokeTest {
   }
 }
 
-# enatega-multivendor-store: enatega-multivendor-store/scripts/check-single-vendor-store-auth.js
+# store: store/scripts/check-single-vendor-store-auth.js
 query StoreEarningsGraphSmokeTest($storeId: ID!, $startDate: String, $endDate: String) {
   storeEarningsGraph(
     storeId: $storeId
@@ -2729,7 +2733,7 @@ query StoreEarningsGraphSmokeTest($storeId: ID!, $startDate: String, $endDate: S
   }
 }
 
-# enatega-multivendor-store: enatega-multivendor-store/scripts/check-single-vendor-store-auth.js
+# store: store/scripts/check-single-vendor-store-auth.js
 query StoreWalletSmokeTest($storeId: String) {
   earnings {
     data {
@@ -2753,7 +2757,7 @@ query StoreWalletSmokeTest($storeId: String) {
   }
 }
 
-# enatega-multivendor-store: enatega-multivendor-store/lib/apollo/subscriptions.ts
+# store: store/lib/apollo/subscriptions.ts
 subscription SubscribePlaceOrder($restaurant: String!) {
   subscribePlaceOrder(restaurant: $restaurant) {
     userId
@@ -2859,7 +2863,7 @@ subscription SubscribePlaceOrder($restaurant: String!) {
   }
 }
 
-# enatega-multivendor-store: enatega-multivendor-store/lib/apollo/subscriptions.ts
+# store: store/lib/apollo/subscriptions.ts
 subscription SubscriptionOrder($id: String!) {
   subscriptionOrder(id: $id) {
     _id
@@ -2883,7 +2887,7 @@ subscription SubscriptionOrder($id: String!) {
   }
 }
 
-# enatega-multivendor-store: enatega-multivendor-store/lib/apollo/mutations/login.mutation.ts
+# store: store/lib/apollo/mutations/login.mutation.ts
 mutation RestaurantLogin($username: String!, $password: String!, $notificationToken: String) {
   restaurantLogin(
     username: $username
@@ -2895,14 +2899,14 @@ mutation RestaurantLogin($username: String!, $password: String!, $notificationTo
   }
 }
 
-# enatega-multivendor-store: enatega-multivendor-store/lib/apollo/mutations/withdraw-request.mutation.ts
+# store: store/lib/apollo/mutations/withdraw-request.mutation.ts
 mutation Mutation($requestAmount: Float!, $userId: String!) {
   createWithdrawRequest(requestAmount: $requestAmount, userId: $userId) {
     status
   }
 }
 
-# enatega-multivendor-store: enatega-multivendor-store/lib/apollo/mutations/order.mutation.ts
+# store: store/lib/apollo/mutations/order.mutation.ts
 mutation AcceptOrder($_id: String!, $time: String) {
   acceptOrder(_id: $_id, time: $time) {
     _id
@@ -2921,7 +2925,7 @@ mutation AcceptOrder($_id: String!, $time: String) {
   }
 }
 
-# enatega-multivendor-store: enatega-multivendor-store/lib/apollo/mutations/order.mutation.ts
+# store: store/lib/apollo/mutations/order.mutation.ts
 mutation CancelOrder($_id: String!, $reason: String!) {
   cancelOrder(_id: $_id, reason: $reason) {
     _id
@@ -2939,12 +2943,12 @@ mutation CancelOrder($_id: String!, $reason: String!) {
   }
 }
 
-# enatega-multivendor-store: enatega-multivendor-store/lib/apollo/mutations/order.mutation.ts
+# store: store/lib/apollo/mutations/order.mutation.ts
 mutation muteRing($orderId: String) {
   muteRing(orderId: $orderId)
 }
 
-# enatega-multivendor-store: enatega-multivendor-store/lib/apollo/mutations/order.mutation.ts
+# store: store/lib/apollo/mutations/order.mutation.ts
 mutation OrderPickedUp($_id: String!) {
   orderPickedUp(_id: $_id) {
     _id
@@ -2962,14 +2966,14 @@ mutation OrderPickedUp($_id: String!) {
   }
 }
 
-# enatega-multivendor-store: enatega-multivendor-store/lib/apollo/mutations/work-schedule.ts
+# store: store/lib/apollo/mutations/work-schedule.ts
 mutation UpdateTimings($updateTimingsId: String!, $openingTimes: [TimingsInput]) {
   updateTimings(id: $updateTimingsId, openingTimes: $openingTimes) {
     _id
   }
 }
 
-# enatega-multivendor-store: enatega-multivendor-store/lib/apollo/mutations/notification.mutation.ts
+# store: store/lib/apollo/mutations/notification.mutation.ts
 mutation saveRestaurantToken($token: String, $isEnabled: Boolean) {
   saveRestaurantToken(token: $token, isEnabled: $isEnabled) {
     _id
@@ -2978,7 +2982,7 @@ mutation saveRestaurantToken($token: String, $isEnabled: Boolean) {
   }
 }
 
-# enatega-multivendor-store: enatega-multivendor-store/lib/apollo/mutations/store.mutation.ts
+# store: store/lib/apollo/mutations/store.mutation.ts
 mutation ToggleStore($restaurantId: String!) {
   toggleStoreAvailability(restaurantId: $restaurantId) {
     _id
@@ -2986,7 +2990,7 @@ mutation ToggleStore($restaurantId: String!) {
   }
 }
 
-# enatega-multivendor-store: enatega-multivendor-store/lib/apollo/mutations/store.mutation.ts
+# store: store/lib/apollo/mutations/store.mutation.ts
 mutation UpdateRestaurantBussinessDetails($updateRestaurantBussinessDetailsId: String!, $bussinessDetails: BussinessDetailsInput) {
   updateRestaurantBussinessDetails(
     id: $updateRestaurantBussinessDetailsId
@@ -3000,7 +3004,7 @@ mutation UpdateRestaurantBussinessDetails($updateRestaurantBussinessDetailsId: S
   }
 }
 
-# enatega-multivendor-store: enatega-multivendor-store/lib/apollo/queries/store.query.ts
+# store: store/lib/apollo/queries/store.query.ts
 query Restaurant($restaurantId: String) {
   restaurant(id: $restaurantId) {
     zone {
@@ -3021,7 +3025,7 @@ query Restaurant($restaurantId: String) {
   }
 }
 
-# enatega-multivendor-store: enatega-multivendor-store/lib/apollo/queries/store.query.ts
+# store: store/lib/apollo/queries/store.query.ts
 query StoreEarnings {
   earnings {
     data {
@@ -3037,7 +3041,7 @@ query StoreEarnings {
   }
 }
 
-# enatega-multivendor-store: enatega-multivendor-store/lib/apollo/queries/store.query.ts
+# store: store/lib/apollo/queries/store.query.ts
 query StoreCurrentWithdrawRequest($storeId: String) {
   storeCurrentWithdrawRequest(storeId: $storeId) {
     _id
@@ -3047,7 +3051,7 @@ query StoreCurrentWithdrawRequest($storeId: String) {
   }
 }
 
-# enatega-multivendor-store: enatega-multivendor-store/lib/apollo/queries/store.query.ts
+# store: store/lib/apollo/queries/store.query.ts
 query Restaurant($restaurantId: String!) {
   restaurant(id: $restaurantId) {
     _id
@@ -3080,7 +3084,7 @@ query Restaurant($restaurantId: String!) {
   }
 }
 
-# enatega-multivendor-store: enatega-multivendor-store/lib/apollo/queries/store.query.ts
+# store: store/lib/apollo/queries/store.query.ts
 query SingleVendorStoreProfile($restaurantId: String!) {
   restaurant(id: $restaurantId) {
     _id
@@ -3118,7 +3122,7 @@ query SingleVendorStoreProfile($restaurantId: String!) {
   }
 }
 
-# enatega-multivendor-store: enatega-multivendor-store/lib/apollo/queries/store.query.ts
+# store: store/lib/apollo/queries/store.query.ts
 query Restaurant($id: String) {
   restaurant(id: $id) {
     _id
@@ -3145,7 +3149,7 @@ query Restaurant($id: String) {
   }
 }
 
-# enatega-multivendor-store: enatega-multivendor-store/lib/apollo/queries/orders.ts
+# store: store/lib/apollo/queries/orders.ts
 query Orders {
   restaurantOrders {
     _id
@@ -3248,7 +3252,7 @@ query Orders {
   }
 }
 
-# enatega-multivendor-store: enatega-multivendor-store/lib/apollo/queries/orders.ts
+# store: store/lib/apollo/queries/orders.ts
 query SingleVendorStoreOrders($offset: Int, $limit: Int) {
   restaurantOrders(offset: $offset, limit: $limit) {
     _id
@@ -3354,7 +3358,7 @@ query SingleVendorStoreOrders($offset: Int, $limit: Int) {
   }
 }
 
-# enatega-multivendor-store: enatega-multivendor-store/lib/apollo/queries/configuration.query.ts
+# store: store/lib/apollo/queries/configuration.query.ts
 query Configuration {
   configuration {
     _id
@@ -3364,7 +3368,7 @@ query Configuration {
   }
 }
 
-# enatega-multivendor-store: enatega-multivendor-store/lib/apollo/queries/earnings.query.ts
+# store: store/lib/apollo/queries/earnings.query.ts
 query StoreEarningsGraph($storeId: ID!, $page: Int, $limit: Int, $startDate: String, $endDate: String) {
   storeEarningsGraph(
     storeId: $storeId
@@ -3391,7 +3395,7 @@ query StoreEarningsGraph($storeId: ID!, $page: Int, $limit: Int, $startDate: Str
   }
 }
 
-# enatega-multivendor-store: enatega-multivendor-store/lib/apollo/queries/earnings.query.ts
+# store: store/lib/apollo/queries/earnings.query.ts
 query Earnings($userType: UserTypeEnum, $userId: String, $orderType: OrderTypeEnum, $paymentMethod: PaymentMethodEnum, $pagination: PaginationInput, $dateFilter: DateFilter) {
   earnings(
     userType: $userType
