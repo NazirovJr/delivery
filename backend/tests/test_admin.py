@@ -202,3 +202,43 @@ def test_refund_lowers_merchant_share_and_roles(client, restaurant, menu, rider,
     support.groups.add(Group.objects.get(name="Контент-менеджер"))
     client.force_login(support)
     assert client.get(reverse("money_report")).status_code == 403          # content manager may not
+
+
+def test_courier_map_and_report_charts(client, restaurant, menu, rider, customer, config):
+    from django.contrib.auth.models import Group
+    from django.contrib.gis.geos import Point
+    from django.core.management import call_command
+
+    from apps.orders import services
+
+    from .conftest import PANJAKENT
+
+    order = services.place_order(
+        customer, restaurant_id=restaurant.pk, payment_method="COD", is_picked_up=False,
+        order_input=[{"food": menu["food"].pk, "variation": menu["variation"].pk, "quantity": 1}],
+        address={"latitude": PANJAKENT[1], "longitude": PANJAKENT[0], "deliveryAddress": "x"})
+    services.merchant_accept(order.pk, restaurant, None, 10)
+    services.rider_take(order.pk, rider, rider.user)
+    rider.location = Point(*PANJAKENT, srid=4326)
+    rider.save()
+
+    call_command("migrate", verbosity=0)
+    dispatcher = User.objects.create_user("disp", password="x", role="staff", is_staff=True)
+    dispatcher.groups.add(Group.objects.get(name="Диспетчер"))
+    client.force_login(dispatcher)
+    assert "Курьеры на карте" in client.get(reverse("courier_map"), HTTP_ACCEPT_LANGUAGE="ru").content.decode()
+    data = client.get(reverse("courier_map_data")).json()
+    assert data["riders"][0]["name"] == rider.user.name and data["riders"][0]["orders"]
+    assert data["riders"][0]["stale"]                          # never sent a fresh position
+    assert data["merchants"][0]["name"] == restaurant.name
+
+    content = User.objects.create_user("content", password="x", role="staff", is_staff=True)
+    content.groups.add(Group.objects.get(name="Контент-менеджер"))
+    client.force_login(content)
+    assert client.get(reverse("courier_map_data")).status_code == 403
+
+    services.rider_set_status(order.pk, rider, rider.user, "PICKED")
+    services.rider_set_status(order.pk, rider, rider.user, "DELIVERED")
+    client.force_login(User.objects.create_superuser("boss", password="x", role="staff"))
+    page = client.get(reverse("money_report"), HTTP_ACCEPT_LANGUAGE="ru").content.decode()
+    assert "Доставлено заказов по дням" in page and page.count('class="chart-mark"') >= 2

@@ -77,6 +77,26 @@ export default function DrawerMain() {
         }}
       />
       <Drawer.Screen
+        name="menu"
+        options={{
+          drawerLabel: t("Menu"),
+          title: t("Menu"),
+          drawerIcon: ({ color, size }) => (
+            <Ionicons name="restaurant-outline" color={color} size={size} />
+          ),
+        }}
+      />
+      <Drawer.Screen
+        name="staff"
+        options={{
+          drawerLabel: t("Staff"),
+          title: t("Staff"),
+          drawerIcon: ({ color, size }) => (
+            <Ionicons name="people-outline" color={color} size={size} />
+          ),
+        }}
+      />
+      <Drawer.Screen
         name="language"
         options={{
           drawerLabel: t("Language"),

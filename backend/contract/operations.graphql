@@ -2982,6 +2982,62 @@ mutation saveRestaurantToken($token: String, $isEnabled: Boolean) {
   }
 }
 
+# store: store/lib/apollo/mutations/store-menu.mutation.ts
+mutation StoreSetFoodStock($foodId: ID!, $outOfStock: Boolean!) {
+  storeSetFoodStock(foodId: $foodId, outOfStock: $outOfStock) {
+    _id
+    isOutOfStock
+  }
+}
+
+# store: store/lib/apollo/mutations/store-menu.mutation.ts
+mutation StoreSetFoodVisible($foodId: ID!, $visible: Boolean!) {
+  storeSetFoodVisible(foodId: $foodId, visible: $visible) {
+    _id
+    isActive
+  }
+}
+
+# store: store/lib/apollo/mutations/store-menu.mutation.ts
+mutation StoreSetVariationPrice($variationId: ID!, $price: Float!) {
+  storeSetVariationPrice(variationId: $variationId, price: $price) {
+    _id
+    price
+  }
+}
+
+# store: store/lib/apollo/mutations/store-menu.mutation.ts
+mutation StoreAddCategory($title: String!) {
+  storeAddCategory(title: $title) {
+    _id
+  }
+}
+
+# store: store/lib/apollo/mutations/store-menu.mutation.ts
+mutation StoreAddFood($categoryId: ID!, $title: String!, $price: Float!, $description: String) {
+  storeAddFood(
+    categoryId: $categoryId
+    title: $title
+    price: $price
+    description: $description
+  ) {
+    _id
+  }
+}
+
+# store: store/lib/apollo/mutations/store-menu.mutation.ts
+mutation StoreAddStaff($username: String!, $password: String!, $name: String) {
+  storeAddStaff(username: $username, password: $password, name: $name) {
+    _id
+    username
+  }
+}
+
+# store: store/lib/apollo/mutations/store-menu.mutation.ts
+mutation StoreRemoveStaff($id: ID!) {
+  storeRemoveStaff(id: $id)
+}
+
 # store: store/lib/apollo/mutations/store.mutation.ts
 mutation ToggleStore($restaurantId: String!) {
   toggleStoreAvailability(restaurantId: $restaurantId) {
@@ -3001,6 +3057,35 @@ mutation UpdateRestaurantBussinessDetails($updateRestaurantBussinessDetailsId: S
     data {
       _id
     }
+  }
+}
+
+# store: store/lib/apollo/queries/store-menu.query.ts
+query StoreMenu {
+  storeMenu {
+    _id
+    title
+    foods {
+      _id
+      title
+      isActive
+      isOutOfStock
+      variations {
+        _id
+        title
+        price
+      }
+    }
+  }
+}
+
+# store: store/lib/apollo/queries/store-menu.query.ts
+query StoreStaff {
+  storeStaff {
+    _id
+    username
+    name
+    isMe
   }
 }
 

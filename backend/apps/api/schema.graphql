@@ -104,6 +104,10 @@ type Query {
 
   # rider + store
   transactionHistory: TransactionHistory
+
+  # Dastras additions to the merchant app (not in Enatega)
+  storeMenu: [Category]
+  storeStaff: [StaffMember]
 }
 
 type Mutation {
@@ -203,6 +207,15 @@ type Mutation {
 
   # rider + store
   createWithdrawRequest(requestAmount: Float!, userId: String): WithdrawRequest
+
+  # Dastras additions to the merchant app (not in Enatega)
+  storeSetFoodStock(foodId: ID!, outOfStock: Boolean!): Food
+  storeSetFoodVisible(foodId: ID!, visible: Boolean!): Food
+  storeSetVariationPrice(variationId: ID!, price: Float!): Variation
+  storeAddCategory(title: String!): Category
+  storeAddFood(categoryId: ID!, title: String!, price: Float!, description: String): Food
+  storeAddStaff(username: String!, password: String!, name: String): StaffMember
+  storeRemoveStaff(id: ID!): Boolean
 }
 
 type Subscription {
@@ -932,4 +945,11 @@ type TicketMessages {
   page: Int
   totalPages: Int
   docsCount: Int
+}
+
+type StaffMember {
+  _id: ID
+  username: String
+  name: String
+  isMe: Boolean
 }

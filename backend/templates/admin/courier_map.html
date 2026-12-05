@@ -1,0 +1,99 @@
+{% extends 'admin/base.html' %}
+{% load i18n static %}
+
+{% block title %}{{ title }} | {{ site_title|default:_('Django site admin') }}{% endblock %}
+
+{% block branding %}
+    {% include "unfold/helpers/site_branding.html" %}
+{% endblock %}
+
+{% block extrastyle %}{{ block.super }}
+<link rel="stylesheet" href="{% static 'leaflet/leaflet.css' %}">
+<style>
+  #live-map { width: 100%; height: calc(100vh - 220px); min-height: 420px; border-radius: 8px; }
+  .legend-dot { display: inline-block; width: 12px; height: 12px; border-radius: 50%; margin-right: 4px; vertical-align: middle; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="flex flex-col gap-3 mb-8">
+    <div class="flex flex-wrap items-center gap-4 text-sm">
+        <span><span class="legend-dot" style="background:#16a34a"></span>{% trans "Courier free" %}</span>
+        <span><span class="legend-dot" style="background:#f97316"></span>{% trans "Courier with an order" %}</span>
+        <span><span class="legend-dot" style="background:#9ca3af"></span>{% trans "No signal for 10+ min" %}</span>
+        <span><span class="legend-dot" style="background:#dc2626"></span>{% trans "Delivery address, no courier yet" %}</span>
+        <span><span class="legend-dot" style="background:#2563eb"></span>{% trans "Merchant" %}</span>
+        <span class="ml-auto text-font-subtle-light dark:text-font-subtle-dark">{% trans "Updated" %} <b id="live-time">–</b></span>
+    </div>
+    <div class="flex flex-col lg:flex-row gap-4">
+        <div id="live-map" class="grow border border-base-200 dark:border-base-700"></div>
+        <div class="lg:w-72 flex flex-col gap-2">
+            <h2 class="font-semibold text-important">{% trans "Couriers on the map" %}</h2>
+            <div id="live-list" class="flex flex-col gap-2 text-sm"></div>
+        </div>
+    </div>
+    <p class="text-xs text-font-subtle-light dark:text-font-subtle-dark">
+        {% trans "Map data © OpenStreetMap contributors. Couriers send their position from the app while on shift." %}
+    </p>
+</div>
+<script src="{% static 'leaflet/leaflet.js' %}"></script>
+<script>
+(function () {
+  const map = L.map("live-map").setView([{{ center.0|stringformat:"f" }}, {{ center.1|stringformat:"f" }}], 14);
+  L.tileLayer("{{ tiles }}", { maxZoom: 19, attribution: "&copy; OpenStreetMap" }).addTo(map);
+  const layer = L.layerGroup().addTo(map);
+  // the page layout settles after Leaflet measured the box; measure again
+  window.addEventListener("load", () => map.invalidateSize());
+  setTimeout(() => map.invalidateSize(), 300);
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+  const T = {
+    free: "{% trans 'free' %}", busy: "{% trans 'with an order' %}", ago: "{% trans 'min ago' %}",
+    none: "{% trans 'No courier is on shift right now.' %}", noRider: "{% trans 'no courier yet' %}",
+  };
+  let first = true;
+
+  function draw(data) {
+    map.invalidateSize();
+    layer.clearLayers();
+    const bounds = [];
+    data.merchants.forEach((m) => {
+      L.circleMarker([m.lat, m.lng], { radius: 6, color: "#2563eb", fillOpacity: 0.8 })
+        .bindTooltip(esc(m.name)).addTo(layer);
+    });
+    data.orders.filter((o) => !o.has_rider).forEach((o) => {
+      L.circleMarker([o.lat, o.lng], { radius: 7, color: "#dc2626", fillOpacity: 0.7 })
+        .bindPopup(`<b>${esc(o.id)}</b><br>${esc(o.merchant)}<br>${esc(o.status)}, ${T.noRider}`).addTo(layer);
+      bounds.push([o.lat, o.lng]);
+    });
+    const list = document.getElementById("live-list");
+    list.innerHTML = "";
+    data.riders.forEach((r) => {
+      const color = r.stale ? "#9ca3af" : r.orders.length ? "#f97316" : "#16a34a";
+      const state = r.orders.length ? T.busy : T.free;
+      const when = r.minutes_ago === null ? "" : `${r.minutes_ago} ${T.ago}`;
+      const html = `<b>${esc(r.name)}</b> ${esc(r.phone)}<br>${state} · ${when}` +
+        r.orders.map((o) => `<br>${esc(o)}`).join("");
+      const m = L.circleMarker([r.lat, r.lng], { radius: 9, color, fillOpacity: 0.9 }).bindPopup(html).addTo(layer);
+      bounds.push([r.lat, r.lng]);
+      const item = document.createElement("button");
+      item.type = "button";
+      item.className = "text-left border border-base-200 dark:border-base-700 rounded-default px-3 py-2";
+      item.innerHTML = `<span class="legend-dot" style="background:${color}"></span>${html}`;
+      item.onclick = () => { map.setView([r.lat, r.lng], 16); m.openPopup(); };
+      list.appendChild(item);
+    });
+    if (!data.riders.length) list.textContent = T.none;
+    if (first && bounds.length) { map.fitBounds(bounds, { maxZoom: 15, padding: [30, 30] }); }
+    first = false;
+    document.getElementById("live-time").textContent = data.time;
+  }
+
+  function load() {
+    fetch("{% url 'courier_map_data' %}", { credentials: "same-origin" })
+      .then((r) => r.json()).then(draw).catch(() => {});
+  }
+  load();
+  setInterval(load, 15000);
+})();
+</script>
+{% endblock %}
