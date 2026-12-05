@@ -125,3 +125,27 @@ def test_money_report_and_csv(client, restaurant, menu, rider, customer, config)
 
     client.logout()
     assert client.get(url).status_code == 302               # office staff only
+
+
+def test_full_demo_data(db, client):
+    from django.core.management import call_command
+
+    from apps.catalog.models import Restaurant, Review
+    from apps.delivery.models import Rider
+    from apps.orders.models import Order
+
+    call_command("seed_demo", "--full", stdout=open("/dev/null", "w"))
+    orders = Order.objects.count()
+    assert Restaurant.objects.filter(is_active=True).count() == 6
+    assert Rider.objects.count() == 3
+    assert orders > 30 and Order.objects.filter(order_status="DELIVERED").count() > 25
+    assert Review.objects.exists()
+    pizza = Restaurant.objects.get(slug="pizza-zarafshon")
+    assert pizza.name_tg == "Питсаи «Зарафшон»" and pizza.opening_times[0]["times"][0]["startTime"] == ["10", "00"]
+
+    call_command("seed_demo", "--full", stdout=open("/dev/null", "w"))  # safe to run again
+    assert Restaurant.objects.count() == 6 and Order.objects.count() == orders
+
+    client.force_login(User.objects.get(username="admin"))
+    page = client.get(reverse("money_report"), {"from": "2000-01-01"}, HTTP_ACCEPT_LANGUAGE="ru").content.decode()
+    assert "Пицца «Зарафшон»" in page and "Сухроб" in page

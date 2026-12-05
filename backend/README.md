@@ -45,6 +45,24 @@ celery -A config worker -l info   # timed jobs (merchant SMS reminder)
 - Back office: `http://localhost:8000/admin/`
 - With `SMS_BACKEND=console` the sign-in code is printed in the server log.
 
+## Demo in one command
+
+With Docker installed, on any computer:
+
+```sh
+./demo.sh          # start: builds, migrates, adds sample Panjakent data
+./demo.sh logs     # follow the logs (SMS codes are printed here)
+./demo.sh stop     # stop, keep the data
+./demo.sh reset    # stop and delete the demo data
+```
+
+It serves plain HTTP on port 8000, so phones on the same Wi-Fi can use it:
+set `EXPO_PUBLIC_API_URL=http://<computer IP>:8000` in the app's `.env`. The
+sample data (`seed_demo --full`) has 6 merchants with menus in Russian and
+Tajik, 3 couriers, customers, the coupon `DASTRAS10` and two weeks of orders,
+so the dashboard and the money report have something to show. Logins are
+printed at the end. Not for a real server: use the section below.
+
 ## Run with Docker (one server)
 
 ```bash

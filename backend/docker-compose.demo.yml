@@ -1,0 +1,8 @@
+# Local demo on one computer: plain HTTP on port 8000, no Caddy, so phones on
+# the same Wi-Fi can reach it at http://<this computer's IP>:8000.
+# Started by ./demo.sh; not for a real server.
+services:
+  web:
+    ports: ["8000:8000"]
+  caddy:
+    profiles: ["https"]   # not started in the demo
