@@ -106,7 +106,7 @@ def test_money_report_and_csv(client, restaurant, menu, rider, customer, config)
     services.rider_set_status(order.pk, rider, rider.user, "DELIVERED")
     order.refresh_from_db()
 
-    from apps.delivery.wallet import rider_wallet, restaurant_wallet
+    from apps.delivery.wallet import restaurant_wallet, rider_wallet
 
     client.force_login(User.objects.create_superuser("boss", password="x", role="staff"))
     url = reverse("money_report")
