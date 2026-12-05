@@ -34,6 +34,14 @@ class Configuration(models.Model):
     merchant_sms_fallback_minutes = models.PositiveSmallIntegerField(
         _("SMS the merchant if a new order is not accepted after (minutes)"), default=2
     )
+    unassigned_alert_minutes = models.PositiveSmallIntegerField(
+        _("Alert the office if no courier takes an accepted order after (minutes)"), default=5,
+        help_text=_("0 turns the alert off. Couriers in the zone are reminded at the same time."),
+    )
+    dispatcher_phone = models.CharField(
+        _("Office phone for alerts (SMS)"), max_length=32, blank=True,
+        help_text=_("For example +992 92 000 0000. Empty: no SMS, the order still shows as late in the admin."),
+    )
 
     class Meta:
         verbose_name = _("platform settings")

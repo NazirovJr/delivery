@@ -12,6 +12,7 @@ UNFOLD = {
     "STYLES": [],
     "SCRIPTS": [],
     "COLORS": {},
+    "DASHBOARD_CALLBACK": "apps.core.dashboard.dashboard_callback",
     "EXTENSIONS": {"modeltranslation": {"flags": {"ru": "RU", "tg": "TJ"}}},
 }
 _ = _

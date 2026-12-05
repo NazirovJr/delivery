@@ -49,6 +49,9 @@ def _fan_out(order_pk, origin):
     if order.order_status == OrderStatus.ACCEPTED and not order.is_picked_up and not order.rider_id:
         pubsub.publish(pubsub.ch_zone_orders(order.zone_id), {**msg, "origin": "new"})
         _push_zone_riders(order)
+        from .tasks import unassigned_alert
+
+        unassigned_alert.schedule(order.pk)
     elif order.order_status in (OrderStatus.ASSIGNED, OrderStatus.CANCELLED):
         # tell other couriers in the zone it is gone
         pubsub.publish(pubsub.ch_zone_orders(order.zone_id), {**msg, "origin": "update"})
@@ -90,11 +93,12 @@ def _push_restaurant_new_order(order):
                   {"type": "new_order", "orderId": str(order.pk)})
 
 
-def _push_zone_riders(order):
+def _push_zone_riders(order, reminder=False):
     from apps.accounts.push import send_push
     from apps.delivery.models import Rider
 
+    title = "Заказ ждёт курьера" if reminder else "Новый заказ"
     riders = Rider.objects.filter(zone_id=order.zone_id, available=True, is_active=True).select_related("user")
     for rd in riders:
-        send_push(rd.user.notification_token, "Новый заказ", f"{order.restaurant.name}: {order.order_id}",
+        send_push(rd.user.notification_token, title, f"{order.restaurant.name}: {order.order_id}",
                   {"type": "zone_order", "orderId": str(order.pk)})

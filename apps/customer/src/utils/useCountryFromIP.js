@@ -2,7 +2,16 @@ import { useEffect, useState } from 'react'
 import * as Localization from 'expo-localization'
 import countryCallingCodes from '../screens/PhoneNumber/countryCodes'
 
+// Dastras: customers are in Tajikistan, so the phone field always starts with
+// +992 whatever the phone's region setting says. They can still pick another.
+const DEFAULT_REGION = 'TJ'
+
 function getDeviceRegionCode() {
+  return DEFAULT_REGION
+}
+
+// eslint-disable-next-line no-unused-vars
+function getLocaleRegionCode() {
   try {
     const locales =
       typeof Localization.getLocales === 'function'
@@ -15,8 +24,8 @@ function getDeviceRegionCode() {
 }
 
 function buildCountryFromRegion(code) {
-  const normalizedCode = code || 'PK'
-  const callingCode = countryCallingCodes[normalizedCode] || countryCallingCodes.PK || '92'
+  const normalizedCode = code || DEFAULT_REGION
+  const callingCode = countryCallingCodes[normalizedCode] || countryCallingCodes.TJ || '992'
   return {
     callingCode: [callingCode.toString()],
     cca2: normalizedCode,
@@ -50,7 +59,7 @@ export const useCountryFromIP = () => {
         typeof Localization.getLocales === 'function'
           ? Localization.getLocales()
           : []
-      const code = locales?.[0]?.regionCode || Localization.region || null
+      const code = DEFAULT_REGION || locales?.[0]?.regionCode || Localization.region || null
 
       if (code) {
         setCurrentCountry(code)

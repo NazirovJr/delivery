@@ -17,6 +17,7 @@ class ConfigurationAdmin(ModelAdmin):
                               "rider_share_of_delivery_fee", "default_commission_rate"]}),
         ("Sign-in", {"fields": ["skip_mobile_verification", "skip_email_verification"]}),
         ("Merchants", {"fields": ["merchant_sms_fallback_minutes"]}),
+        ("Dispatch", {"fields": ["unassigned_alert_minutes", "dispatcher_phone"]}),
         ("Apps", {"fields": ["customer_app_version_android", "customer_app_version_ios", "rider_app_version",
                              "restaurant_app_version", "terms_and_conditions", "privacy_policy", "support_phone"]}),
     ]
