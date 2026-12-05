@@ -169,3 +169,40 @@ class ChatMessage(models.Model):
 
     class Meta:
         ordering = ["created_at"]
+
+
+class Refund(models.Model):
+    """Money the office gave back to a customer after delivery (complaint, missing item).
+
+    Cash only: the office pays the customer in cash or by transfer and records it
+    here. 'Charged to merchant' lowers what the merchant is owed; 'platform' is
+    the platform's own cost. Shown in the money report and the merchant wallet.
+    """
+
+    class ChargedTo(models.TextChoices):
+        MERCHANT = "merchant", _("Merchant")
+        PLATFORM = "platform", _("Platform")
+
+    order = models.ForeignKey(Order, on_delete=models.PROTECT, related_name="refunds", verbose_name=_("order"))
+    amount = models.DecimalField(_("amount, TJS"), max_digits=12, decimal_places=2)
+    reason = models.CharField(_("reason"), max_length=255)
+    charged_to = models.CharField(_("who pays"), max_length=10, choices=ChargedTo.choices, default=ChargedTo.MERCHANT)
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
+                                   verbose_name=_("recorded by"))
+    created_at = models.DateTimeField(_("date"), auto_now_add=True)
+
+    class Meta:
+        verbose_name = _("refund")
+        verbose_name_plural = _("refunds")
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"{self.order} −{self.amount}"
+
+    def clean(self):
+        from django.core.exceptions import ValidationError
+
+        if self.order_id and self.order.order_status != OrderStatus.DELIVERED:
+            raise ValidationError(_("Only a delivered order can be refunded. Cancel an order that is not delivered."))
+        if self.amount is not None and self.order_id and not 0 < self.amount <= self.order.order_amount:
+            raise ValidationError(_("The refund must be more than 0 and not more than the order total."))

@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-05 23:50+0500\n"
+"POT-Creation-Date: 2026-12-06 02:16+0500\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -39,7 +39,7 @@ msgid "Customer"
 msgstr "Мизоҷ"
 
 #: apps/accounts/models.py:26 apps/core/dashboard.py:76
-#: apps/core/reports.py:85
+#: apps/core/reports.py:96
 msgid "Courier"
 msgstr "Хаткашон"
 
@@ -501,12 +501,12 @@ msgstr ""
 msgid "Settings and zones"
 msgstr "Танзимот ва минтақаҳо"
 
-#: apps/core/dashboard.py:47 apps/orders/admin.py:48
+#: apps/core/dashboard.py:47 apps/orders/admin.py:64
 msgid "Waiting for a courier"
 msgstr ""
 
 #: apps/core/dashboard.py:48 apps/core/dashboard.py:52
-#: apps/orders/admin.py:101
+#: apps/orders/admin.py:117
 #, python-format
 msgid "%(m)s min"
 msgstr "%(m)s дақ"
@@ -563,7 +563,7 @@ msgstr "аз %(n)s фаъол"
 msgid "Order"
 msgstr "Фармоиш"
 
-#: apps/core/dashboard.py:75 apps/core/reports.py:83
+#: apps/core/dashboard.py:75 apps/core/reports.py:93 apps/orders/models.py:183
 msgid "Merchant"
 msgstr "Муассиса"
 
@@ -732,73 +732,73 @@ msgstr "саҳифаи ҳуқуқӣ"
 msgid "legal pages"
 msgstr "саҳифаҳои ҳуқуқӣ"
 
-#: apps/core/reports.py:83 apps/orders/apps.py:8
+#: apps/core/reports.py:93 apps/orders/apps.py:8
 msgid "Orders"
 msgstr "Фармоишҳо"
 
-#: apps/core/reports.py:83
-#| msgid "Sales today (TJS)"
+#: apps/core/reports.py:93
 msgid "Items sold (TJS)"
 msgstr "Моли фурӯхташуда (TJS)"
 
-#: apps/core/reports.py:83
+#: apps/core/reports.py:93
 msgid "Tax (TJS)"
 msgstr "Андоз (TJS)"
 
-#: apps/core/reports.py:84
+#: apps/core/reports.py:94
 msgid "Commission (TJS)"
 msgstr "Комиссия (TJS)"
 
-#: apps/core/reports.py:84
-#| msgid "Cash to hand in (TJS)"
+#: apps/core/reports.py:94
+msgid "Refunds (TJS)"
+msgstr "Баргардониданҳо (TJS)"
+
+#: apps/core/reports.py:95
 msgid "Owed to merchant (TJS)"
 msgstr "Ба муассиса пардохт (TJS)"
 
-#: apps/core/reports.py:85
-#| msgid "Delivered today"
+#: apps/core/reports.py:96
 msgid "Deliveries"
 msgstr "Расониданҳо"
 
-#: apps/core/reports.py:85
-#| msgid "delivery fees %(f)s"
+#: apps/core/reports.py:96
 msgid "Delivery fees (TJS)"
 msgstr "Нархи расонидан (TJS)"
 
-#: apps/core/reports.py:85
+#: apps/core/reports.py:96
 msgid "Tips (TJS)"
 msgstr "Чойпулӣ (TJS)"
 
-#: apps/core/reports.py:86
-#| msgid "Cash held by couriers"
+#: apps/core/reports.py:97
 msgid "Earned by courier (TJS)"
 msgstr "Даромади хаткашон (TJS)"
 
-#: apps/core/reports.py:86 apps/core/reports.py:122
-#| msgid "Cash to hand in (TJS)"
+#: apps/core/reports.py:97 apps/core/reports.py:135
 msgid "Cash collected (TJS)"
 msgstr "Пули нақди ҷамъшуда (TJS)"
 
-#: apps/core/reports.py:117
+#: apps/core/reports.py:130
 msgid "Money report"
 msgstr "Ҳисоботи пулӣ"
 
-#: apps/core/reports.py:121
-#| msgid "Delivered today"
+#: apps/core/reports.py:134
 msgid "Delivered orders"
 msgstr "Фармоишҳои расонидашуда"
 
-#: apps/core/reports.py:123
+#: apps/core/reports.py:136
 msgid "Owed to merchants (TJS)"
 msgstr "Ба муассисаҳо пардохт (TJS)"
 
-#: apps/core/reports.py:124
-#| msgid "Cash held by couriers"
+#: apps/core/reports.py:137
 msgid "Earned by couriers (TJS)"
 msgstr "Даромади хаткашонҳо (TJS)"
 
-#: apps/core/reports.py:125
+#: apps/core/reports.py:138
 msgid "Platform keeps (TJS)"
 msgstr "Ба платформа мемонад (TJS)"
+
+#: apps/core/reports.py:139
+msgid "Refunded to customers (TJS)"
+msgstr "Ба мизоҷон баргардонида шуд (TJS)"
 
 #: apps/core/views.py:23
 msgid "Last updated"
@@ -897,35 +897,35 @@ msgstr ""
 msgid "cash hand-ins"
 msgstr ""
 
-#: apps/orders/admin.py:44
+#: apps/orders/admin.py:60
 msgid "state"
 msgstr ""
 
-#: apps/orders/admin.py:48 apps/support/models.py:9
+#: apps/orders/admin.py:64 apps/support/models.py:9
 msgid "In progress"
 msgstr ""
 
-#: apps/orders/admin.py:80
+#: apps/orders/admin.py:96
 msgid "Delivery"
 msgstr ""
 
-#: apps/orders/admin.py:82
+#: apps/orders/admin.py:98
 msgid "Money (TJS)"
 msgstr ""
 
-#: apps/orders/admin.py:85
+#: apps/orders/admin.py:101
 msgid "Times"
 msgstr ""
 
-#: apps/orders/admin.py:92
+#: apps/orders/admin.py:108
 msgid "Waiting"
 msgstr "Интизорӣ"
 
-#: apps/orders/admin.py:112
+#: apps/orders/admin.py:135
 msgid "Cancel selected orders"
 msgstr ""
 
-#: apps/orders/admin.py:121
+#: apps/orders/admin.py:144
 #, python-format
 msgid "%(n)s orders cancelled"
 msgstr ""
@@ -978,13 +978,58 @@ msgstr ""
 msgid "cancel reason"
 msgstr ""
 
-#: apps/orders/models.py:75
+#: apps/orders/models.py:75 apps/orders/models.py:186
 msgid "order"
 msgstr ""
 
 #: apps/orders/models.py:76
 msgid "orders"
 msgstr ""
+
+#: apps/orders/models.py:184
+msgid "Platform"
+msgstr "Платформа"
+
+#: apps/orders/models.py:187
+msgid "amount, TJS"
+msgstr "маблағ, TJS"
+
+#: apps/orders/models.py:188
+msgid "reason"
+msgstr "сабаб"
+
+#: apps/orders/models.py:189
+msgid "who pays"
+msgstr "аз ҳисоби кӣ"
+
+#: apps/orders/models.py:191
+msgid "recorded by"
+msgstr "сабт кард"
+
+#: apps/orders/models.py:192
+msgid "date"
+msgstr "сана"
+
+#: apps/orders/models.py:195
+msgid "refund"
+msgstr "баргардонидан"
+
+#: apps/orders/models.py:196
+msgid "refunds"
+msgstr "баргардониданҳо"
+
+#: apps/orders/models.py:206
+msgid ""
+"Only a delivered order can be refunded. Cancel an order that is not "
+"delivered."
+msgstr ""
+"Пулро танҳо барои фармоиши расонидашуда баргардонидан мумкин аст. Фармоиши "
+"расониданашударо бекор кунед."
+
+#: apps/orders/models.py:208
+msgid "The refund must be more than 0 and not more than the order total."
+msgstr ""
+"Маблағи баргардонидан бояд аз 0 зиёд ва аз маблағи фармоиш на зиёд бошад."
 
 #: apps/orders/services.py:84
 msgid "The cart is empty"
@@ -1149,7 +1194,6 @@ msgid "Show"
 msgstr "Нишон додан"
 
 #: templates/admin/reports/money.html:33
-#| msgid "Merchant"
 msgid "Merchants"
 msgstr "Муассисаҳо"
 
@@ -1162,7 +1206,6 @@ msgid "No delivered orders in this period."
 msgstr "Дар ин давра фармоиши расонидашуда нест."
 
 #: templates/admin/reports/money.html:45
-#| msgid "Courier"
 msgid "Couriers"
 msgstr "Хаткашонҳо"
 
@@ -1175,3 +1218,9 @@ msgstr ""
 "Танҳо фармоишҳои расонидашуда, аз рӯи рӯзи расонидан ҳисоб мешаванд. Ҳиссаи "
 "муассиса = мол бе тахфиф, ҷамъи андоз, тарҳи комиссия. Ҳиссаи хаткашон = "
 "нархи расонидан зарби ҳиссаи хаткашон аз Танзимот, ҷамъи чойпулӣ."
+
+#: templates/admin/reports/money.html:54
+msgid "Refunds charged to a merchant are taken off what the merchant is owed."
+msgstr ""
+"Баргардониданҳо аз ҳисоби муассиса аз маблағи пардохт ба муассиса тарҳ "
+"мешаванд."

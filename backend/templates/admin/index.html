@@ -9,9 +9,9 @@
 
 {% block content %}
 <div class="flex flex-col gap-6 mb-8">
-    <div class="flex justify-end">
+    {% if perms.delivery.view_cashhandin %}<div class="flex justify-end">
         <a class="text-primary-600 font-semibold" href="{% url 'money_report' %}">{% trans "Money report: merchants and couriers" %} &rarr;</a>
-    </div>
+    </div>{% endif %}
     <div class="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
         {% for k in kpis %}
             {% component "unfold/components/card.html" %}

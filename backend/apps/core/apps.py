@@ -8,15 +8,22 @@ class CoreConfig(AppConfig):
     verbose_name = _("Settings and zones")
 
     def ready(self):
+        from django.db.models.signals import post_migrate
+
+        from .roles import ensure_roles
+
+        # every app, so the last run sees every app's permissions
+        post_migrate.connect(ensure_roles, dispatch_uid="dastras-office-roles")
+
         # Change history (who changed what) for the records money and orders depend on.
         from auditlog.registry import auditlog
 
         from apps.catalog.models import Coupon, Food, Restaurant, Variation
         from apps.delivery.models import CashHandIn, Rider, WithdrawRequest
-        from apps.orders.models import Order
+        from apps.orders.models import Order, Refund
 
         from .models import Configuration, Zone
 
         for model in (Configuration, Zone, Restaurant, Food, Variation, Coupon, Order, Rider, CashHandIn,
-                      WithdrawRequest):
+                      WithdrawRequest, Refund):
             auditlog.register(model)

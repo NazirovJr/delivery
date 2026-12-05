@@ -19,7 +19,7 @@
         <button type="submit" class="bg-primary-600 text-white rounded-default px-4 py-2 font-semibold">{% trans "Show" %}</button>
     </form>
 
-    <div class="grid gap-4 md:grid-cols-3 lg:grid-cols-5">
+    <div class="grid gap-4 md:grid-cols-3 lg:grid-cols-6">
         {% for k in kpis %}
             {% component "unfold/components/card.html" %}
                 {% component "unfold/components/text.html" %}{{ k.title }}{% endcomponent %}
@@ -51,6 +51,6 @@
             {% component "unfold/components/card.html" %}{% trans "No delivered orders in this period." %}{% endcomponent %}
         {% endif %}
     </div>
-    <p class="text-sm text-font-subtle-light dark:text-font-subtle-dark">{% trans "Only delivered orders count, by the day they were delivered. Merchant share = items minus discount, plus tax, minus commission. Courier share = delivery fee times the courier share in Settings, plus tips." %}</p>
+    <p class="text-sm text-font-subtle-light dark:text-font-subtle-dark">{% trans "Only delivered orders count, by the day they were delivered. Merchant share = items minus discount, plus tax, minus commission. Courier share = delivery fee times the courier share in Settings, plus tips." %} {% trans "Refunds charged to a merchant are taken off what the merchant is owed." %}</p>
 </div>
 {% endblock %}

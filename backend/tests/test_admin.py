@@ -149,3 +149,56 @@ def test_full_demo_data(db, client):
     client.force_login(User.objects.get(username="admin"))
     page = client.get(reverse("money_report"), {"from": "2000-01-01"}, HTTP_ACCEPT_LANGUAGE="ru").content.decode()
     assert "Пицца «Зарафшон»" in page and "Сухроб" in page
+
+
+def test_refund_lowers_merchant_share_and_roles(client, restaurant, menu, rider, customer, config):
+    from django.contrib.auth.models import Group
+    from django.core.management import call_command
+    from django.utils import timezone
+
+    from apps.core.reports import build
+    from apps.delivery.wallet import restaurant_wallet
+    from apps.orders import services
+    from apps.orders.models import Refund
+
+    from .conftest import PANJAKENT
+
+    call_command("migrate", verbosity=0)  # post_migrate creates the office roles
+    assert {"Диспетчер", "Бухгалтер", "Поддержка", "Контент-менеджер"} <= set(Group.objects.values_list("name", flat=True))
+    accountant = Group.objects.get(name="Бухгалтер")
+    assert accountant.permissions.filter(codename="add_refund").exists()
+
+    order = services.place_order(
+        customer, restaurant_id=restaurant.pk, payment_method="COD", is_picked_up=False,
+        order_input=[{"food": menu["food"].pk, "variation": menu["variation"].pk, "quantity": 2}],
+        address={"latitude": PANJAKENT[1], "longitude": PANJAKENT[0], "deliveryAddress": "x"})
+    services.merchant_accept(order.pk, restaurant, None, 10)
+    services.rider_take(order.pk, rider, rider.user)
+    services.rider_set_status(order.pk, rider, rider.user, "PICKED")
+    services.rider_set_status(order.pk, rider, rider.user, "DELIVERED")
+    order.refresh_from_db()
+    day = timezone.localdate(order.delivered_at)
+    before = restaurant_wallet(restaurant)["total"]
+    platform_before = build(day, day)["total"]["platform"]
+
+    # an accountant (not superuser) records a refund on the order page
+    clerk = User.objects.create_user("clerk", password="x", role="staff", is_staff=True)
+    clerk.groups.add(accountant)
+    client.force_login(clerk)
+    add = reverse("admin:orders_refund_add")
+    assert client.get(add).status_code == 200
+    bad = client.post(add, {"order": order.pk, "amount": "9999", "charged_to": "merchant", "reason": "x"})
+    assert bad.status_code == 200 and not Refund.objects.exists()            # more than the order total
+    client.post(add, {"order": order.pk, "amount": "10", "charged_to": "merchant", "reason": "Нет хлеба в заказе"})
+    refund = Refund.objects.get(order=order)
+    assert refund.created_by == clerk and refund.amount == 10
+
+    assert restaurant_wallet(restaurant)["total"] == before - 10
+    t = build(day, day)["total"]
+    assert t["refunds"] == 10 and t["platform"] == platform_before          # merchant pays, platform unchanged
+    assert client.get(reverse("money_report")).status_code == 200            # accountant may see the report
+
+    support = User.objects.create_user("helper", password="x", role="staff", is_staff=True)
+    support.groups.add(Group.objects.get(name="Контент-менеджер"))
+    client.force_login(support)
+    assert client.get(reverse("money_report")).status_code == 403          # content manager may not
