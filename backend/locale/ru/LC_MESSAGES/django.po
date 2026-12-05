@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-05 23:28+0500\n"
+"POT-Creation-Date: 2026-12-05 23:50+0500\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -39,6 +39,7 @@ msgid "Customer"
 msgstr "Клиент"
 
 #: apps/accounts/models.py:26 apps/core/dashboard.py:76
+#: apps/core/reports.py:85
 msgid "Courier"
 msgstr "Курьер"
 
@@ -303,7 +304,6 @@ msgid "merchant"
 msgstr "заведение"
 
 #: apps/catalog/apps.py:8
-#| msgid "Merchant staff"
 msgid "Merchants and menus"
 msgstr "Заведения и меню"
 
@@ -562,7 +562,7 @@ msgstr "из %(n)s активных"
 msgid "Order"
 msgstr "Заказ"
 
-#: apps/core/dashboard.py:75
+#: apps/core/dashboard.py:75 apps/core/reports.py:83
 msgid "Merchant"
 msgstr "Заведение"
 
@@ -728,6 +728,75 @@ msgstr "юридическая страница"
 msgid "legal pages"
 msgstr "юридические страницы"
 
+#: apps/core/reports.py:83 apps/orders/apps.py:8
+msgid "Orders"
+msgstr "Заказы"
+
+#: apps/core/reports.py:83
+#| msgid "Sales today (TJS)"
+msgid "Items sold (TJS)"
+msgstr "Продано товаров (TJS)"
+
+#: apps/core/reports.py:83
+#| msgid "Money (TJS)"
+msgid "Tax (TJS)"
+msgstr "Налог (TJS)"
+
+#: apps/core/reports.py:84
+msgid "Commission (TJS)"
+msgstr "Комиссия (TJS)"
+
+#: apps/core/reports.py:84
+#| msgid "Cash to hand in (TJS)"
+msgid "Owed to merchant (TJS)"
+msgstr "К выплате заведению (TJS)"
+
+#: apps/core/reports.py:85
+#| msgid "Delivered"
+msgid "Deliveries"
+msgstr "Доставок"
+
+#: apps/core/reports.py:85
+#| msgid "delivery fees %(f)s"
+msgid "Delivery fees (TJS)"
+msgstr "Плата за доставку (TJS)"
+
+#: apps/core/reports.py:85
+msgid "Tips (TJS)"
+msgstr "Чаевые (TJS)"
+
+#: apps/core/reports.py:86
+#| msgid "Cash held by couriers"
+msgid "Earned by courier (TJS)"
+msgstr "Заработал курьер (TJS)"
+
+#: apps/core/reports.py:86 apps/core/reports.py:122
+#| msgid "Cash to hand in (TJS)"
+msgid "Cash collected (TJS)"
+msgstr "Собрано наличных (TJS)"
+
+#: apps/core/reports.py:117
+msgid "Money report"
+msgstr "Денежный отчёт"
+
+#: apps/core/reports.py:121
+#| msgid "Delivered today"
+msgid "Delivered orders"
+msgstr "Доставленных заказов"
+
+#: apps/core/reports.py:123
+msgid "Owed to merchants (TJS)"
+msgstr "К выплате заведениям (TJS)"
+
+#: apps/core/reports.py:124
+#| msgid "Cash held by couriers"
+msgid "Earned by couriers (TJS)"
+msgstr "Заработали курьеры (TJS)"
+
+#: apps/core/reports.py:125
+msgid "Platform keeps (TJS)"
+msgstr "Остаётся платформе (TJS)"
+
 #: apps/core/views.py:23
 msgid "Last updated"
 msgstr "Обновлено"
@@ -758,7 +827,6 @@ msgid "Cancel"
 msgstr "Отменить"
 
 #: apps/delivery/apps.py:8
-#| msgid "Access and payouts"
 msgid "Couriers and payouts"
 msgstr "Курьеры и выплаты"
 
@@ -858,11 +926,6 @@ msgstr "Отменить выбранные заказы"
 #, python-format
 msgid "%(n)s orders cancelled"
 msgstr "%(n)s заказов отменено"
-
-#: apps/orders/apps.py:8
-#| msgid "Order"
-msgid "Orders"
-msgstr "Заказы"
 
 #: apps/orders/events.py:87
 msgid "New order"
@@ -1030,36 +1093,80 @@ msgstr "Поддержка"
 
 #: apps/support/models.py:8
 msgid "Open"
-msgstr ""
+msgstr "Открыто"
 
 #: apps/support/models.py:10
 msgid "Closed"
-msgstr ""
+msgstr "Закрыто"
 
 #: apps/support/models.py:23
 msgid "support ticket"
-msgstr ""
+msgstr "обращение в поддержку"
 
 #: apps/support/models.py:24
 msgid "support tickets"
-msgstr ""
+msgstr "обращения в поддержку"
 
-#: templates/admin/index.html:4
+#: templates/admin/index.html:4 templates/admin/reports/money.html:4
 msgid "Django site admin"
 msgstr ""
 
-#: templates/admin/index.html:24
+#: templates/admin/index.html:13
+msgid "Money report: merchants and couriers"
+msgstr "Денежный отчёт: заведения и курьеры"
+
+#: templates/admin/index.html:27
 msgid "Needs attention"
 msgstr "Требует внимания"
 
-#: templates/admin/index.html:28
+#: templates/admin/index.html:31
 msgid "Nothing waiting. Every order has a courier or is being handled."
 msgstr "Всё в порядке: у каждого заказа есть курьер или он в работе."
 
-#: templates/admin/index.html:32
+#: templates/admin/index.html:35
 msgid "Cash held by couriers"
 msgstr "Наличные у курьеров"
 
-#: templates/admin/index.html:36
+#: templates/admin/index.html:39
 msgid "No courier is holding cash."
 msgstr "Ни у одного курьера нет наличных."
+
+#: templates/admin/reports/money.html:13
+msgid "From"
+msgstr "С"
+
+#: templates/admin/reports/money.html:16
+msgid "To"
+msgstr "По"
+
+#: templates/admin/reports/money.html:19
+msgid "Show"
+msgstr "Показать"
+
+#: templates/admin/reports/money.html:33
+#| msgid "Merchant"
+msgid "Merchants"
+msgstr "Заведения"
+
+#: templates/admin/reports/money.html:34 templates/admin/reports/money.html:46
+msgid "Download for Excel (CSV)"
+msgstr "Скачать для Excel (CSV)"
+
+#: templates/admin/reports/money.html:39 templates/admin/reports/money.html:51
+msgid "No delivered orders in this period."
+msgstr "За этот период доставленных заказов нет."
+
+#: templates/admin/reports/money.html:45
+#| msgid "Courier"
+msgid "Couriers"
+msgstr "Курьеры"
+
+#: templates/admin/reports/money.html:54
+msgid ""
+"Only delivered orders count, by the day they were delivered. Merchant share "
+"= items minus discount, plus tax, minus commission. Courier share = delivery"
+" fee times the courier share in Settings, plus tips."
+msgstr ""
+"Учитываются только доставленные заказы, по дню доставки. Доля заведения = "
+"товары минус скидка, плюс налог, минус комиссия. Доля курьера = плата за "
+"доставку, умноженная на долю курьера из Настроек, плюс чаевые."
