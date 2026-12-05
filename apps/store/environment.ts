@@ -6,11 +6,13 @@ export interface StoreEnvironment {
   PUBLIC_ACCESS_REQUIRED: boolean;
 }
 
+// Dastras: set EXPO_PUBLIC_API_URL (for example https://api.dastras.tj) in .env
+// or eas.json. Without it, a development build uses a backend on this computer.
+const API_URL = (process.env.EXPO_PUBLIC_API_URL || "http://localhost:8000").replace(/\/+$/, "");
+
 const MULTI_VENDOR_ENVIRONMENT: StoreEnvironment = {
-  GRAPHQL_URL: "https://aws-server-v2.enatega.com/graphql",
-  WS_GRAPHQL_URL: "wss://aws-server-v2.enatega.com/graphql",
-  // GRAPHQL_URL: "https://backup-server.enatega.com/graphql",
-  // WS_GRAPHQL_URL: "wss://backup-server.enatega.com/graphql",
+  GRAPHQL_URL: `${API_URL}/graphql`,
+  WS_GRAPHQL_URL: `${API_URL.replace(/^http/, "ws")}/graphql`,
   PUBLIC_ACCESS_REQUIRED: true,
 };
 

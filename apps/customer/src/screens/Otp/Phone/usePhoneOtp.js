@@ -35,10 +35,16 @@ const usePhoneOtp = () => {
   const navigation = useNavigation()
   const { mode } = useAppMode()
   const configuration = useContext(ConfigurationContext)
-  const isMobileVerificationSkipped =
-    !!configuration?.skipMobileVerification
-  const isDemoOtpEnabled = !!TEST_OTP
   const route = useRoute()
+  const { setTokenAsync, token: currentToken } = useContext(AuthContext)
+  const { name, phone, screen, token, prevScreen, signIn } = route?.params || {}
+  // Dastras: phone number is the only way to sign in. When nobody is signed
+  // in, verifyOtp returns a session for the owner of the number (and creates
+  // the account the first time). A real code is always required for that.
+  const isPhoneSignIn = !!signIn || (!token && !currentToken)
+  const isMobileVerificationSkipped =
+    !isPhoneSignIn && !!configuration?.skipMobileVerification
+  const isDemoOtpEnabled = !isPhoneSignIn && !!TEST_OTP
   const [otp, setOtp] = useState('')
   const [otpError, setOtpError] = useState(false)
   const [authReady, setAuthReady] = useState(false)
@@ -46,8 +52,6 @@ const usePhoneOtp = () => {
   const themeContext = useContext(ThemeContext)
   const currentTheme = theme[themeContext.ThemeValue]
   const [seconds, setSeconds] = useState(30)
-  const { name, phone, screen, token, prevScreen } = route?.params || {}
-  const { setTokenAsync } = useContext(AuthContext)
   const resolvedName = name ?? profile?.name ?? ''
   const resolvedPhone = phone ?? profile?.phone ?? ''
 
@@ -150,7 +154,32 @@ const usePhoneOtp = () => {
     onError: onUpdateUserError
   })
 
+  const finishPhoneSignIn = useCallback(async (session) => {
+    await setTokenAsync(session.token)
+    FlashMessage({ message: t('numberVerified') })
+    if (session.isNewUser || !session.name) {
+      // Same onboarding step the app uses after a first Apple sign-in.
+      navigation.navigate('EditName', { name: '', onboarding: true, needsPhone: false })
+    } else if (screen === 'Checkout') {
+      navigation.navigate('Checkout')
+    } else {
+      navigation.reset({ index: 0, routes: [getModeHomeRoute(mode)] })
+    }
+  }, [mode, navigation, screen, setTokenAsync, t])
+
   const onCodeFilled = useCallback(async (otp_code) => {
+    if (isPhoneSignIn) {
+      const { data } = await verifyOTP({
+        variables: { otp: otp_code, phone: resolvedPhone }
+      })
+      if (data?.verifyOtp?.token) {
+        await finishPhoneSignIn(data.verifyOtp)
+      } else {
+        setOtpError(true)
+      }
+      return
+    }
+
     if (token && !authReady) {
       await setTokenAsync(token)
       setAuthReady(true)
@@ -187,6 +216,8 @@ const usePhoneOtp = () => {
     }
   }, [
     authReady,
+    finishPhoneSignIn,
+    isPhoneSignIn,
     isMobileVerificationSkipped,
     mutateUser,
     resolvedName,

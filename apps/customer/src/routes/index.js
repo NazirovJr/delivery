@@ -80,9 +80,8 @@ const MultiVendorProfileTab = props => (
 const linking = {
   prefixes: [
     Linking.createURL('/'),
-    'enategamultivendor://',
-    'https://multivendor.enatega.com',
-    'https://www.multivendor.enatega.com'
+    'dastras://',
+    ...(process.env.EXPO_PUBLIC_WEBSITE_URL ? [process.env.EXPO_PUBLIC_WEBSITE_URL] : [])
   ],
   config: {
     screens: {

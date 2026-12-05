@@ -106,8 +106,16 @@ const useRegister = () => {
     if (!validateCredentials()) return
 
     if (!token) {
-      FlashMessage({ message: t('loginRequired') })
-      navigation.navigate('CreateAccount')
+      // Dastras: not signed in yet, so this is phone sign-in.
+      navigation.navigate({
+        name: 'PhoneOtp',
+        merge: true,
+        params: {
+          phone: toE164(phone, country?.cca2),
+          signIn: true,
+          screen: route?.params?.screen
+        }
+      })
       return
     }
 

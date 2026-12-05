@@ -36,6 +36,7 @@ import { uz } from "./languages/uz";
 import { az } from "./languages/az";
 import { nl } from "./languages/nl";
 import { kk } from "./languages/kk";
+import { tg } from "./languages/tg";
 
 // Define language resources
 export const languageResources: { [key: string]: { translation: object } } = {
@@ -71,13 +72,16 @@ export const languageResources: { [key: string]: { translation: object } } = {
   az: { translation: az },
   nl: { translation: nl },
   kk: { translation: kk },
+  tg: { translation: tg },
 };
 
-const defaultLanguage = Localization.getLocales()[0]?.languageCode || "en";
+// Dastras: Tajik or Russian from the phone settings, otherwise Russian.
+const deviceLanguage = Localization.getLocales()[0]?.languageCode;
+const defaultLanguage = deviceLanguage === "tg" ? "tg" : "ru";
 
 i18next.use(initReactI18next).init({
   lng: defaultLanguage,
-  fallbackLng: "en",
+  fallbackLng: ["ru", "en"],
   resources: languageResources,
   interpolation: {
     escapeValue: false,

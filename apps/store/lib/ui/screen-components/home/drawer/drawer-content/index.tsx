@@ -176,7 +176,7 @@ export default function CustomDrawerContent(
         {/* EXTERNAL LINKS  */}
         <TouchableOpacity
           onPress={() => {
-            Linking.openURL("https://enatega.com/");
+            Linking.openURL(`${(process.env.EXPO_PUBLIC_WEBSITE_URL || process.env.EXPO_PUBLIC_API_URL || "")}/`);
           }}
           className="flex-row justify-between items-center px-4 py-4 border-b-[0.5px]"
           style={{ borderColor: appTheme.borderLineColor }}
@@ -200,7 +200,7 @@ export default function CustomDrawerContent(
         </TouchableOpacity>
         <TouchableOpacity
           onPress={() => {
-            Linking.openURL("https://multivendor.enatega.com/privacy");
+            Linking.openURL(`${(process.env.EXPO_PUBLIC_WEBSITE_URL || process.env.EXPO_PUBLIC_API_URL || "")}/privacy`);
           }}
           className="flex-row justify-between items-center px-4 py-4 border-b-[0.5px]"
           style={{ borderColor: appTheme.borderLineColor }}
@@ -224,7 +224,7 @@ export default function CustomDrawerContent(
         </TouchableOpacity>
         <TouchableOpacity
           onPress={() => {
-            Linking.openURL("https://enatega.com/");
+            Linking.openURL(`${(process.env.EXPO_PUBLIC_WEBSITE_URL || process.env.EXPO_PUBLIC_API_URL || "")}/`);
           }}
           className="flex-row justify-between items-center px-4 py-4 border-b-[0.5px]"
           style={{ borderColor: appTheme.borderLineColor }}

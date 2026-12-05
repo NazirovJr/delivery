@@ -46,7 +46,7 @@ const { ActivityController } = NativeModules
 const SESSION_KEY = 'enatega-live-activity-session-v2'
 const RETRY_DELAYS_MS = [750, 2000, 5000]
 const defaultConfiguration = {
-  appGroupId: 'group.com.enatega.multivendor.shared',
+  appGroupId: 'group.tj.dastras.customer.shared',
   appScheme: 'enategamultivendor',
   brandName: 'Enatega',
   primaryColor: '#90E36D',

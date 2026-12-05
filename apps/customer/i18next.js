@@ -35,6 +35,7 @@ import { uz } from './translations/uz'
 import { az } from './translations/az'
 import { nl } from './translations/nl'
 import { kk } from './translations/kk'
+import { tg } from './translations/tg'
 import { supportTranslations } from './translations/support'
 
 const withSupportTranslations = (language, translations) => ({
@@ -74,14 +75,15 @@ export const languageResources = {
   uz: { translation: withSupportTranslations('uz', uz) },
   az: { translation: withSupportTranslations('az', az) },
   nl: { translation: withSupportTranslations('nl', nl) },
-  kk: { translation: withSupportTranslations('kk', kk) }
+  kk: { translation: withSupportTranslations('kk', kk) },
+  tg: { translation: withSupportTranslations('ru', tg) }
 }
 
 // Initialize i18next synchronously with fallback language
 i18next.use(initReactI18next).init({
   compatibilityJSON: 'v3',
-  lng: 'en', // default language
-  fallbackLng: 'en',
+  lng: 'ru', // Dastras: Russian by default, Tajik and English selectable
+  fallbackLng: ['ru', 'en'],
   resources: languageResources,
   interpolation: {
     escapeValue: false // React already escapes by default
@@ -96,7 +98,7 @@ const detectAndSetLanguage = async() => {
     const availableLanguages = Object.keys(languageResources)
 
     // Prefer stored language if available, else system language if supported, else fallback to 'en'
-    let languageToUse = 'en'
+    let languageToUse = 'ru'
     if (storedLanguage && availableLanguages.includes(storedLanguage)) {
       languageToUse = storedLanguage
     } else if (availableLanguages.includes(systemLanguage)) {

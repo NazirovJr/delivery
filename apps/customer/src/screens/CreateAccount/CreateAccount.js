@@ -3,6 +3,7 @@ import { View, Image, TouchableOpacity, StatusBar, Platform } from 'react-native
 import styles from './styles'
 import FdGoogleBtn from '../../ui/FdSocialBtn/FdGoogleBtn/FdGoogleBtn'
 import FdEmailBtn from '../../ui/FdSocialBtn/FdEmailBtn/FdEmailBtn'
+import FdPhoneBtn from '../../ui/FdSocialBtn/FdPhoneBtn/FdPhoneBtn'
 import Spinner from '../../components/Spinner/Spinner'
 import * as AppleAuthentication from 'expo-apple-authentication'
 import * as Crypto from 'expo-crypto'
@@ -176,6 +177,13 @@ const CreateAccount = (props) => {
     />
   )
 
+  // Dastras: customers sign in with their phone number and an SMS code.
+  const renderPhoneAction = () => (
+    <FdPhoneBtn
+      onPress={() => navigation.navigate('PhoneNumber', { signIn: true })}
+    />
+  )
+
   const renderGuestButton = () => (
     <TouchableOpacity activeOpacity={0.7} style={styles(currentTheme).guestButton} onPress={() => navigation.navigate('Discovery')} disabled={props.loadingIcon}>
       {props.loadingIcon
@@ -220,9 +228,7 @@ const CreateAccount = (props) => {
 
           {/* Login Buttons */}
           <View style={styles().buttonsContainer}>
-            {renderGoogleAction()}
-            {Platform.OS === 'ios' && enableApple && renderAppleAction()}
-            {renderEmailAction()}
+            {renderPhoneAction()}
             {renderGuestButton()}
           </View>
         </View>

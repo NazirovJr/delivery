@@ -16,7 +16,7 @@ export const getVendorModePolicy = () => {
   const policy = process.env.EXPO_PUBLIC_VENDOR_MODE?.toUpperCase()
   return Object.values(VENDOR_MODE_POLICIES).includes(policy)
     ? policy
-    : VENDOR_MODE_POLICIES.TOGGLE
+    : VENDOR_MODE_POLICIES.MULTI // Dastras: multi-vendor only
 }
 
 export const getForcedAppMode = () => {

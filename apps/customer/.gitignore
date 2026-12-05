@@ -78,3 +78,5 @@ google-service-account*.json
 *.swo
 
 # @end expo-cli
+
+.export-check/

@@ -457,6 +457,10 @@ export const VERIFY_OTP = gql`
  mutation VerifyOtp($otp: String!, $email: String, $phone: String) {
     verifyOtp(otp: $otp, email: $email, phone: $phone) {
         result
+        token
+        userId
+        name
+        isNewUser
     }
 }
 `

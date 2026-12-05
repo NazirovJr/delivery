@@ -7,17 +7,24 @@ const androidGoogleMapsApiKey =
   process.env.ANDROID_GOOGLE_MAPS_API_KEY ||
   process.env.GOOGLE_MAPS_API_KEY
 
+const fs = require('fs')
+const path = require('path')
+
+// Dastras: ids and accounts are ours. Set EAS_PROJECT_ID after `eas init`.
+const easProjectId = process.env.EAS_PROJECT_ID
+const googleServicesFile = path.join(__dirname, 'google-services.json')
+
 module.exports = {
   expo: {
-    name: 'Enatega Multivendor Rider',
+    name: 'Dastras Courier',
     description:
-      "Enatega is a starter kit food ordering app built in React Native using Expo for IOS and Android. It's made keeping good aesthetics in mind as well keeping the best coding practices in mind. Its fully customisable to easily help you in your next food delivery project. https://market.nativebase.io/view/react-native-food-delivery-backend-app",
+      'Dastras courier app: take delivery orders in Panjakent.',
     version: '1.1.95',
-    slug: 'food-delivery-rider-multivendor',
+    slug: 'dastras-courier',
     orientation: 'portrait',
     icon: './lib/assets/images/icon.png',
     assetBundlePatterns: ['lib/assets/**/*'],
-    scheme: 'com.enatega.multirider',
+    scheme: 'dastras-courier',
     userInterfaceStyle: 'automatic',
     newArchEnabled: true,
     plugins: [
@@ -26,7 +33,7 @@ module.exports = {
         'expo-location',
         {
           locationAlwaysAndWhenInUsePermission:
-            'Enatega Multivendor Rider uses your precise location during active deliveries so customers and dispatchers can follow delivery progress even when the app is not in use.',
+            'Dastras Courier uses your precise location during active deliveries so customers and dispatchers can follow delivery progress even when the app is not in use.',
           isIosBackgroundLocationEnabled: true,
           isAndroidBackgroundLocationEnabled: true,
           isAndroidForegroundServiceEnabled: true
@@ -62,14 +69,6 @@ module.exports = {
         }
       ],
       [
-        '@sentry/react-native/expo',
-        {
-          organization: 'ninjas-code',
-          project: 'enatega-rider-app',
-          url: 'https://sentry.io/'
-        }
-      ],
-      [
         'expo-image-picker',
         {
           photosPermission:
@@ -82,7 +81,7 @@ module.exports = {
     platforms: ['ios', 'android'],
     ios: {
       supportsTablet: true,
-      bundleIdentifier: 'com.enatega.multirider',
+      bundleIdentifier: 'tj.dastras.courier',
       config: {
         ...(iosGoogleMapsApiKey ? { googleMapsApiKey: iosGoogleMapsApiKey } : {})
       },
@@ -98,23 +97,22 @@ module.exports = {
     },
     android: {
       versionCode: 96,
-      googleServicesFile: './google-services.json',
+      ...(fs.existsSync(googleServicesFile) ? { googleServicesFile: './google-services.json' } : {}),
       config: {
         googleMaps: {
           ...(androidGoogleMapsApiKey ? { apiKey: androidGoogleMapsApiKey } : {})
         }
       },
-      package: 'com.enatega.multirider',
+      package: 'tj.dastras.courier',
       icon: './lib/assets/images/appIcon.png',
       adaptiveIcon: {
         foregroundImage: './lib/assets/images/appIcon.png',
         backgroundColor: '#ffffff'
       }
     },
+    ...(process.env.EAS_OWNER ? { owner: process.env.EAS_OWNER } : {}),
     extra: {
-      eas: {
-        projectId: '9144a7fc-b205-464a-8fb6-64eb66fc8743'
-      }
+      eas: easProjectId ? { projectId: easProjectId } : {}
     },
     experiments: {
       typedRoutes: true

@@ -3,52 +3,24 @@ const APP_MODES = {
   SINGLE: 'SINGLE'
 }
 
+// Dastras: every environment talks to our own backend. Set EXPO_PUBLIC_API_URL
+// (for example https://api.dastras.tj) in .env or eas.json. Without it, a
+// development build uses a backend running on the same computer.
+const API_URL = (process.env.EXPO_PUBLIC_API_URL || 'http://localhost:8000').replace(/\/+$/, '')
+const WS_URL = API_URL.replace(/^http/, 'ws')
+
+const dastrasConfig = {
+  GRAPHQL_URL: `${API_URL}/graphql`,
+  WS_GRAPHQL_URL: `${WS_URL}/graphql`,
+  SERVER_URL: `${API_URL}/graphql`,
+  SERVER_REST_URL: `${API_URL}/`,
+  CLARITY_ENABLED: false
+}
+
 const MULTI_ENV_CONFIG = {
-  development: {
-    GRAPHQL_URL: 'https://aws-server-v2.enatega.com/graphql',
-    WS_GRAPHQL_URL: 'wss://aws-server-v2.enatega.com/graphql',
-    SERVER_URL: 'https://aws-server-v2.enatega.com/graphql',
-    SERVER_REST_URL: 'https://aws-server-v2.enatega.com/',
-    // GRAPHQL_URL: 'https://backup-server.enatega.com/graphql',
-    // WS_GRAPHQL_URL: 'wss://backup-server.enatega.com/graphql',
-    // SERVER_URL: 'https://backup-server.enatega.com/graphql',
-    // SERVER_REST_URL: 'https://backup-server.enatega.com/',
-    // GRAPHQL_URL: 'http://192.168.1.175:8001/graphql',
-    // WS_GRAPHQL_URL: 'wss://192.168.1.175:8001/graphql',
-    // SERVER_URL: 'http://192.168.1.175:8001/graphql',
-    // SERVER_REST_URL: 'http://192.168.1.175:8001/',
-    CLARITY_ENABLED: true
-  },
-  staging: {
-    GRAPHQL_URL: 'https://aws-server-v2.enatega.com/graphql',
-    WS_GRAPHQL_URL: 'wss://aws-server-v2.enatega.com/graphql',
-    SERVER_URL: 'https://aws-server-v2.enatega.com/graphql',
-    SERVER_REST_URL: 'https://aws-server-v2.enatega.com/',
-    // GRAPHQL_URL: 'https://backup-server.enatega.com/graphql',
-    // WS_GRAPHQL_URL: 'wss://backup-server.enatega.com/graphql',
-    // SERVER_URL: 'https://backup-server.enatega.com/graphql',
-    // SERVER_REST_URL: 'https://backup-server.enatega.com/',
-    // GRAPHQL_URL: 'http://192.168.1.175:8001/graphql',
-    // WS_GRAPHQL_URL: 'wss://192.168.1.175:8001/graphql',
-    // SERVER_URL: 'http://192.168.1.175:8001/graphql',
-    // SERVER_REST_URL: 'http://192.168.1.175:8001/',
-    CLARITY_ENABLED: true
-  },
-  production: {
-    GRAPHQL_URL: 'https://aws-server-v2.enatega.com/graphql',
-    WS_GRAPHQL_URL: 'wss://aws-server-v2.enatega.com/graphql',
-    SERVER_URL: 'https://aws-server-v2.enatega.com/graphql',
-    SERVER_REST_URL: 'https://aws-server-v2.enatega.com/',
-    // GRAPHQL_URL: 'https://backup-server.enatega.com/graphql',
-    // WS_GRAPHQL_URL: 'wss://backup-server.enatega.com/graphql',
-    // SERVER_URL: 'https://backup-server.enatega.com/graphql',
-    // SERVER_REST_URL: 'https://backup-server.enatega.com/',
-    // GRAPHQL_URL: 'http://192.168.1.175:8001/graphql',
-    // WS_GRAPHQL_URL: 'wss://192.168.1.175:8001/graphql',
-    // SERVER_URL: 'http://192.168.1.175:8001/graphql',
-    // SERVER_REST_URL: 'http://192.168.1.175:8001/',
-    CLARITY_ENABLED: true
-  }
+  development: dastrasConfig,
+  staging: dastrasConfig,
+  production: dastrasConfig
 }
 
 // Single-vendor production backend. Environment variables can still override
@@ -102,7 +74,7 @@ const getEnvironmentConfig = (env, mode = APP_MODES.MULTI) => {
   return {
     ...MULTI_ENV_CONFIG[environment],
     PUBLIC_ACCESS_REQUIRED: true,
-    SINGLE_VENDOR_ENABLED: getSingleVendorConfig().SINGLE_VENDOR_ENABLED
+    SINGLE_VENDOR_ENABLED: false // Dastras: multi-vendor only
   }
 }
 

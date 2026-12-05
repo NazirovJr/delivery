@@ -833,7 +833,8 @@ function Checkout(props) {
                             setPaymentMode('PAYPAL')
                           }}
                         /> */}
-                        {restaurant?.stripeDetailsSubmitted && (
+                        {/* Dastras v1: cash on delivery only. */}
+                        {false && restaurant?.stripeDetailsSubmitted && (
                           <PaymentModeOption
                             title={t('Stripe')}
                             icon={'credit-card'}

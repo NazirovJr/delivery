@@ -39,19 +39,7 @@ function Payment(props) {
       icon: 'cash',
       iconFamily: 'material-community'
     },
-    {
-      payment: 'STRIPE',
-      label: t('creditCart'),
-      index: 0,
-      icon: 'credit-card'
-      // icon1: require('../../assets/images/visaIcon.png')
-    },
-    {
-      payment: 'PAYPAL',
-      label: t('paypal'),
-      index: 1,
-      icon: 'paypal'
-    },
+    // Dastras v1: cash on delivery only (no card or PayPal payments).
     
   ]
 

@@ -44,15 +44,9 @@ import useNetworkStatus from '../../utils/useNetworkStatus'
 import ErrorView from '../../components/ErrorView/ErrorView'
 
 const languageTypes = [
-  { value: 'English', code: 'en', index: 0 },
-  { value: 'français', code: 'fr', index: 1 },
-  { value: 'ភាសាខ្មែរ', code: 'km', index: 2 },
-  { value: '中文', code: 'zh', index: 3 },
-  { value: 'Deutsche', code: 'de', index: 4 },
-  { value: 'العربية', code: 'ar', index: 5 },
-  { value: 'עִברִית', code: 'he', index: 6 },
-  { value: 'Қазақша', code: 'kk', index: 7 },
-  { value: 'русский', code: 'ru', index: 8 }
+  { value: 'Тоҷикӣ', code: 'tg', index: 0 },
+  { value: 'Русский', code: 'ru', index: 1 },
+  { value: 'English', code: 'en', index: 2 }
 ]
 
 const PUSH_TOKEN = gql`

@@ -13,12 +13,13 @@ const LANGUAGE_LOADERS = {
   he: () => import("./languages/he").then((module) => module.he),
   kk: () => import("./languages/kk").then((module) => module.kk),
   ru: () => import("./languages/ru").then((module) => module.ru),
+  tg: () => import("./languages/tg").then((module) => module.tg),
 };
 type SupportedLanguage = keyof typeof LANGUAGE_LOADERS;
 
 const LANGUAGE_KEY = "lang";
 const LEGACY_LANGUAGE_KEY = "enatega-language";
-const DEFAULT_LANGUAGE: SupportedLanguage = "en";
+const DEFAULT_LANGUAGE: SupportedLanguage = "ru"; // Dastras
 
 const normalizeLanguage = (language?: string | null): SupportedLanguage =>
   language && language in LANGUAGE_LOADERS
@@ -36,7 +37,7 @@ const getInitialLanguage = async (): Promise<string> => {
     return legacyLang;
   }
 
-  return Localization.getLocales()[0]?.languageCode || "en";
+  return Localization.getLocales()[0]?.languageCode === "tg" ? "tg" : "ru";
 };
 
 const getLanguageResources = async (language: SupportedLanguage) => {

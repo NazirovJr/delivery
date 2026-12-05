@@ -152,7 +152,7 @@ export default function setupApollo({
       lazy: true,
       connectionParams: async () => {
         const token = await getSecureItem(tokenKey);
-        const locale = (await AsyncStorage.getItem("lang")) || "en";
+        const locale = (await AsyncStorage.getItem("lang")) || "ru";
         const headers: Record<string, string> = {
           authorization: token ? `Bearer ${token}` : "",
           "x-platform": Platform.OS,
@@ -185,7 +185,7 @@ export default function setupApollo({
 
   const request = async (operation: Operation) => {
     const token = await getSecureItem(tokenKey);
-    const locale = (await AsyncStorage.getItem("lang")) || "en";
+    const locale = (await AsyncStorage.getItem("lang")) || "ru";
     const headers: Record<string, string> = {
       authorization: token ? `Bearer ${token}` : "",
       "x-platform": Platform.OS,

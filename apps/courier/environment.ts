@@ -7,14 +7,12 @@ import {
   RiderServerMode,
 } from "@/lib/mode/rider-mode";
 
-const MULTI_GRAPHQL_URL =
-  process.env.EXPO_PUBLIC_GRAPHQL_URL ??
-  "https://aws-server-v2.enatega.com/graphql";
-  // "https://backup-server.enatega.com/graphql";
+// Dastras: set EXPO_PUBLIC_API_URL (for example https://api.dastras.tj) in .env
+// or eas.json. Without it, a development build uses a backend on this computer.
+const API_URL = (process.env.EXPO_PUBLIC_API_URL || "http://localhost:8000").replace(/\/+$/, "");
+const MULTI_GRAPHQL_URL = process.env.EXPO_PUBLIC_GRAPHQL_URL ?? `${API_URL}/graphql`;
 const MULTI_WS_GRAPHQL_URL =
-  process.env.EXPO_PUBLIC_WS_GRAPHQL_URL ??
-  "wss://aws-server-v2.enatega.com/graphql";
-  // "wss://backup-server.enatega.com/graphql";
+  process.env.EXPO_PUBLIC_WS_GRAPHQL_URL ?? `${API_URL.replace(/^http/, "ws")}/graphql`;
 const SINGLE_GRAPHQL_URL =
   process.env.EXPO_PUBLIC_SINGLE_VENDOR_GRAPHQL_URL;
 const SINGLE_WS_GRAPHQL_URL =

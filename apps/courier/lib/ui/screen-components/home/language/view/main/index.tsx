@@ -11,7 +11,7 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 // Core
-import { Image, ScrollView, Text, View } from "react-native";
+import { ScrollView, Text, View } from "react-native";
 
 export default function LanguageMain() {
   // States
@@ -72,11 +72,7 @@ export default function LanguageMain() {
           >
             <View className="flex flex-row gap-3 items-center justify-center px-3">
               <View className="overflow-hidden items-center justify-start w-8 h-6">
-                <Image
-                  source={lng.icon}
-                  className="w-8 h-6"
-                  resizeMode="contain"
-                />
+                <Text style={{ fontSize: 20 }}>{lng.flag}</Text>
               </View>
               <Text style={{ color: appTheme.fontMainColor }}>{lng.value}</Text>
             </View>

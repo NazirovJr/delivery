@@ -76,12 +76,12 @@ const SecuritySettings = () => {
     {
       id: 'terms',
       title: t('temrConditions'),
-      onPress: () => Linking.openURL('https://multivendor.enatega.com/terms')
+      onPress: () => Linking.openURL(`${(process.env.EXPO_PUBLIC_WEBSITE_URL || process.env.EXPO_PUBLIC_API_URL || "")}/terms`)
     },
     {
       id: 'privacy',
       title: t('privacyPolicy'),
-      onPress: () => Linking.openURL('https://multivendor.enatega.com/privacy')
+      onPress: () => Linking.openURL(`${(process.env.EXPO_PUBLIC_WEBSITE_URL || process.env.EXPO_PUBLIC_API_URL || "")}/privacy`)
     }
   ]
 

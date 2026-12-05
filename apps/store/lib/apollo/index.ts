@@ -89,7 +89,7 @@ const setupApollo = ({
       timeout: 30000,
       connectionParams: async () => {
         const token = await SecureStore.getItemAsync(tokenKey);
-        const locale = (await AsyncStorage.getItem("lang")) || "en";
+        const locale = (await AsyncStorage.getItem("lang")) || "ru";
         if (isExpiredJwt(token)) {
           await handleInvalidSession(tokenKey, storeIdKey);
           return {
@@ -127,7 +127,7 @@ const setupApollo = ({
     const skipPublicAuth =
       operation.getContext().headers?.["x-skip-public-auth"];
     const token = await SecureStore.getItemAsync(tokenKey);
-    const locale = (await AsyncStorage.getItem("lang")) || "en";
+    const locale = (await AsyncStorage.getItem("lang")) || "ru";
     if (isExpiredJwt(token)) {
       await handleInvalidSession(tokenKey, storeIdKey);
       throw new Error("Session expired");

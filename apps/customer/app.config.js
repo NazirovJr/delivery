@@ -1,3 +1,12 @@
+const fs = require('fs')
+const path = require('path')
+
+// Dastras: ids and accounts are ours. Set EAS_PROJECT_ID (and EAS_OWNER) after
+// `eas init`, and put our own Firebase files next to this file.
+const easProjectId = process.env.EAS_PROJECT_ID
+const androidFirebaseFile = path.join(__dirname, 'google-services.json')
+const iosFirebaseFile = path.join(__dirname, 'GoogleService-Info.plist')
+
 module.exports = () => {
   const iosGoogleMapsApiKey = process.env.EXPO_PUBLIC_GOOGLE_MAPS_API_KEY_IOS
   const androidGoogleMapsApiKey =
@@ -5,13 +14,7 @@ module.exports = () => {
   const reversedGoogleIosClientId =
     process.env.EXPO_PUBLIC_GOOGLE_IOS_REVERSED_CLIENT_ID
 
-  const fallbackUrlTypes = [
-    {
-      CFBundleURLSchemes: [
-        'com.googleusercontent.apps.650001300965-dkji7jutv8gc5m4n7cdg3nft87sauhn7'
-      ]
-    }
-  ]
+  const fallbackUrlTypes = []
 
   const googleUrlTypes = reversedGoogleIosClientId
     ? [
@@ -22,17 +25,16 @@ module.exports = () => {
     : fallbackUrlTypes
   const urlTypes = [
     ...googleUrlTypes,
-    { CFBundleURLSchemes: ['enategamultivendor'] }
+    { CFBundleURLSchemes: ['dastras'] }
   ]
 
   return {
-    name: 'Enatega Multi',
-    scheme: 'enategamultivendor',
+    name: 'Dastras',
+    scheme: 'dastras',
     version: '1.1.42',
-    description:
-      "Enatega is a starter kit food ordering app built in React Native using Expo for IOS and Android. It's made keeping good aesthetics in mind as well keeping the best coding practices in mind. Its fully customisable to easily help you in your next food delivery project. https://market.nativebase.io/view/react-native-food-delivery-backend-app",
-    slug: 'enategamultivendor',
-    owner: 'ninjas_code',
+    description: 'Dastras: food and goods delivery in Panjakent.',
+    slug: 'dastras',
+    ...(process.env.EAS_OWNER ? { owner: process.env.EAS_OWNER } : {}),
     experiments: {
       buildCacheProvider: 'eas'
     },
@@ -52,7 +54,7 @@ module.exports = () => {
         'com.apple.developer.networking.wifi-info': true,
         'com.apple.developer.usernotifications.time-sensitive': true,
         'com.apple.security.application-groups': [
-          'group.com.enatega.multivendor.shared'
+          'group.tj.dastras.customer.shared'
         ],
         // Use the production APNs gateway for production builds so push
         // notifications are not silently rejected on App Store devices (SEC-013).
@@ -61,10 +63,10 @@ module.exports = () => {
       },
       supportsTablet: true,
       userInterfaceStyle: 'automatic',
-      bundleIdentifier: 'com.enatega.multivendor',
+      bundleIdentifier: 'tj.dastras.customer',
       buildNumber: '144',
       icon: './assets/icon.png',
-      googleServicesFile: './GoogleService-Info.plist',
+      ...(fs.existsSync(iosFirebaseFile) ? { googleServicesFile: './GoogleService-Info.plist' } : {}),
       infoPlist: {
         NSSupportsLiveActivities: true,
         NSCameraUsageDescription:
@@ -85,24 +87,25 @@ module.exports = () => {
       config: {
         ...(iosGoogleMapsApiKey ? { googleMapsApiKey: iosGoogleMapsApiKey } : {})
       },
-      usesAppleSignIn: true,
-      appleTeamId: 'GDFK7MVY6P'
+      // Dastras: phone sign-in only.
+      usesAppleSignIn: false,
+      ...(process.env.APPLE_TEAM_ID ? { appleTeamId: process.env.APPLE_TEAM_ID } : {})
     },
     notification: {
       iosDisplayInForeground: true,
       color: '#90E36D',
       icon: './assets/not-icon.png',
       androidMode: 'default',
-      androidCollapsedTitle: 'Enatega Multivendor'
+      androidCollapsedTitle: 'Dastras'
     },
     android: {
       versionCode: 145,
-      package: 'com.enatega.multivendor',
+      package: 'tj.dastras.customer',
       userInterfaceStyle: 'automatic',
       // Disable ADB/cloud backups so the AsyncStorage DB (JWT) can't be pulled
       // off a connected device without root (SEC-002).
       allowBackup: false,
-      googleServicesFile: './google-services.json',
+      ...(fs.existsSync(androidFirebaseFile) ? { googleServicesFile: './google-services.json' } : {}),
       config: {
         ...(androidGoogleMapsApiKey
           ? {
@@ -166,17 +169,12 @@ module.exports = () => {
           }
         }
       ],
-      [
-        'expo-updates',
-        {
-          username: 'ninjas_code'
-        }
-      ],
+      'expo-updates',
       [
         'expo-location',
         {
           locationAlwaysAndWhenInUsePermission:
-            'Allow $Enatega Multivendor to use your location.'
+            'Allow Dastras to use your location to find your delivery address.'
         }
       ],
       '@react-native-firebase/app',
@@ -205,7 +203,6 @@ module.exports = () => {
       'expo-localization',
       'expo-web-browser',
       'expo-video',
-      'expo-apple-authentication',
       './plugins/with-rider-call-handler',
       '@bacons/apple-targets',
       // Xcode 26 / clang fmt consteval build fix (see plugins/withFmtConstevalFix.js)
@@ -219,23 +216,19 @@ module.exports = () => {
         process.env.EXPO_PUBLIC_SINGLE_VENDOR_CUSTOMER_DEMO_PASSWORD ??
         (process.env.NODE_ENV !== 'production' ? 'Customer@12345' : ''),
       liveActivity: {
-        appGroupId: 'group.com.enatega.multivendor.shared',
-        appScheme: 'enategamultivendor',
-        brandName: 'Enatega',
+        appGroupId: 'group.tj.dastras.customer.shared',
+        appScheme: 'dastras',
+        brandName: 'Dastras',
         primaryColor: '#90E36D',
         accentColor: '#FFA921',
         logoResourceName: 'enatega_logo',
         riderResourceName: 'enatega_rider'
       },
-      eas: {
-        projectId: '331d4e5b-b12a-434a-92ec-d6d283dc0e46'
-      }
+      eas: easProjectId ? { projectId: easProjectId } : {}
     },
     runtimeVersion: {
       policy: 'sdkVersion'
     },
-    updates: {
-      url: 'https://u.expo.dev/331d4e5b-b12a-434a-92ec-d6d283dc0e46'
-    }
+    ...(easProjectId ? { updates: { url: `https://u.expo.dev/${easProjectId}` } } : {})
   }
 }

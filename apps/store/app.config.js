@@ -1,13 +1,23 @@
-{
+const fs = require('fs')
+const path = require('path')
+
+// Dastras: ids and accounts are ours. Set EAS_PROJECT_ID after `eas init`,
+// and put our own Firebase google-services.json next to this file.
+const easProjectId = process.env.EAS_PROJECT_ID
+const googleServicesFile = path.join(__dirname, 'google-services.json')
+
+const config = {
   "expo": {
-    "name": "Enatega Store",
-    "slug": "enatega-multivendor-restaurant",
-    "description": "Enatega is a starter kit food ordering app built in React Native using Expo for IOS and Android. It's made keeping good aesthetics in mind as well keeping the best coding practices in mind. Its fully customisable to easily help you in your next food delivery project. https://market.nativebase.io/view/react-native-food-delivery-backend-app",
+    "name": "Dastras Store",
+    "slug": "dastras-store",
+    "description": "Dastras store app: accept and prepare orders.",
     "version": "1.0.86",
     "orientation": "portrait",
     "icon": "./lib/assets/images/icon.png",
-    "assetBundlePatterns": ["**/*"],
-    "scheme": "enatega-store",
+    "assetBundlePatterns": [
+      "**/*"
+    ],
+    "scheme": "dastras-store",
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
     "plugins": [
@@ -39,13 +49,19 @@
       "expo-audio",
       "expo-video"
     ],
-    "platforms": ["ios", "android"],
+    "platforms": [
+      "ios",
+      "android"
+    ],
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "multivendor.enatega.restaurant",
+      "bundleIdentifier": "tj.dastras.store",
       "infoPlist": {
         "NSLocationWhenInUseUsageDescription": "$(PRODUCT_NAME) uses your location for features like finding orders nearby and tracking customer orders!",
-        "UIBackgroundModes": ["audio", "remote-notification"],
+        "UIBackgroundModes": [
+          "audio",
+          "remote-notification"
+        ],
         "ITSAppUsesNonExemptEncryption": false,
         "UIRequiresFullScreen": true,
         "NSBluetoothAlwaysUsageDescription": "We use Bluetooth to connect to your thermal printer.",
@@ -54,7 +70,6 @@
     },
     "android": {
       "versionCode": 86,
-      "googleServicesFile": "./google-services.json",
       "permissions": [
         "BLUETOOTH",
         "BLUETOOTH_CONNECT",
@@ -62,15 +77,10 @@
         "ACCESS_COARSE_LOCATION",
         "ACCESS_FINE_LOCATION"
       ],
-      "package": "multivendor.enatega.restaurant",
+      "package": "tj.dastras.store",
       "adaptiveIcon": {
         "foregroundImage": "./lib/assets/images/appIcon.png",
         "backgroundColor": "#ffffff"
-      }
-    },
-    "extra": {
-      "eas": {
-        "projectId": "6a94161f-f21b-4ad9-8a04-c95b54ef0116"
       }
     },
     "experiments": {
@@ -78,3 +88,11 @@
     }
   }
 }
+
+if (fs.existsSync(googleServicesFile)) {
+  config.expo.android.googleServicesFile = './google-services.json'
+}
+if (process.env.EAS_OWNER) config.expo.owner = process.env.EAS_OWNER
+config.expo.extra = { eas: easProjectId ? { projectId: easProjectId } : {} }
+
+module.exports = config

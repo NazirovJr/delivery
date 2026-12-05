@@ -5,8 +5,11 @@ import * as Sentry from "@sentry/react-native";
 // ConfigurationContext/useEnvVars (those are hooks). The build type is derived
 // from __DEV__, which mirrors environment.ts's own dev/prod split.
 export const initSentry = () => {
+  // Dastras: crash reports go only to our own Sentry project, if one is set.
+  const dsn = process.env.EXPO_PUBLIC_SENTRY_DSN;
+  if (!dsn) return;
   Sentry.init({
-    dsn: "https://9303b1d33deae903abe4e00ea9f25467@o4507787652694016.ingest.us.sentry.io/4508759522017280",
+    dsn,
     // Tag events by build so production crashes aren't mis-triaged as "development".
     environment: __DEV__ ? "development" : "production",
     debug: false,

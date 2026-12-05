@@ -77,4 +77,4 @@ ruff check .
 - **Input objects** are GraphQL scalars validated in Python, so a key the app
   adds or drops never breaks a request.
 
-See `docs/enatega-app-changes.md` for what has to change in the apps.
+The apps are in `../apps`; see `../apps/README.md`.

@@ -91,7 +91,7 @@ const setupApollo = ({
   mode = APP_MODES.MULTI,
   publicAccessRequired = true
 }) => {
-  const publicOperations = new Set(['ForgotPassword', 'VerifyOtp', 'ResetPassword'])
+  const publicOperations = new Set(['ForgotPassword', 'ResetPassword'])
 
   const cache = new InMemoryCache({
     typePolicies: {
@@ -185,7 +185,7 @@ const setupApollo = ({
         return {
           authorization: token && !hasExpiredUserToken ? `Bearer ${token}` : '',
           'x-platform': Platform.OS,
-          'accept-language': i18n.language || 'en',
+          'accept-language': i18n.language || 'ru',
           'user-agent': `EnategaApp/${Platform.OS}`
         }
       }
@@ -214,7 +214,7 @@ const setupApollo = ({
           : {}),
         ...(publicAccessRequired ? { nonce } : {}),
         'user-agent': `EnategaApp/${Platform.OS}`,
-        'accept-language': 'en-US',
+        'accept-language': i18n.language || 'ru',
         'x-platform': Platform.OS
       }
     })
