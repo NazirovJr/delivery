@@ -1,6 +1,6 @@
 from modeltranslation.translator import TranslationOptions, register
 
-from .models import Banner, Cuisine, Section, ShopType, Zone
+from .models import Banner, Cuisine, LegalPage, Section, ShopType, Zone
 
 
 @register(Zone)
@@ -26,3 +26,8 @@ class BannerTR(TranslationOptions):
 @register(Section)
 class SectionTR(TranslationOptions):
     fields = ("name",)
+
+
+@register(LegalPage)
+class LegalPageTR(TranslationOptions):
+    fields = ("title", "body")

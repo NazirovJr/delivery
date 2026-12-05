@@ -7,8 +7,9 @@ is the back office.
 
 Status (5 Dec 2026): phase 1 build. All 104 operations the three apps call in
 multi-vendor mode are implemented and tested against the apps' own GraphQL
-documents. Not yet run against the real apps on a phone, not yet connected to
-real SMS or push providers, Docker setup not yet run.
+documents. The Docker setup runs a full order over HTTPS in CI
+(`tools/smoke_test.py`). Not yet run against the real apps on a phone, not yet
+connected to real SMS or push providers.
 
 ## What is in here
 
@@ -52,12 +53,13 @@ docker compose up -d --build
 docker compose exec web python manage.py createsuperuser
 ```
 
-Caddy gets HTTPS certificates for `API_DOMAIN` automatically.
+Caddy gets HTTPS certificates for `API_DOMAIN` automatically. Full
+step-by-step guide, backups and updates: [docs/deploy.md](docs/deploy.md).
 
 ## Tests
 
 ```bash
-pytest                                  # 12 tests incl. full order flow and every app operation
+pytest                                  # 14 tests incl. full order flow and every app operation
 python tools/validate_contract.py       # schema check against all app documents
 ruff check .
 ```

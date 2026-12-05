@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-05 22:26+0500\n"
+"POT-Creation-Date: 2026-12-05 23:19+0500\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -139,19 +139,19 @@ msgstr "уведомления"
 msgid "Invalid phone number"
 msgstr "Неверный номер телефона"
 
-#: apps/accounts/otp.py:40 apps/accounts/otp.py:44
+#: apps/accounts/otp.py:42 apps/accounts/otp.py:44
 msgid "Too many codes requested. Try again in a few minutes."
 msgstr "Слишком много запросов кода. Попробуйте через несколько минут."
 
-#: apps/accounts/otp.py:76
+#: apps/accounts/otp.py:75
 msgid "The code has expired. Request a new one."
 msgstr "Срок действия кода истёк. Запросите новый."
 
-#: apps/accounts/otp.py:78
+#: apps/accounts/otp.py:77
 msgid "Too many wrong attempts. Request a new code."
 msgstr "Слишком много неверных попыток. Запросите новый код."
 
-#: apps/accounts/otp.py:82
+#: apps/accounts/otp.py:81
 msgid "Wrong code"
 msgstr "Неверный код"
 
@@ -587,6 +587,30 @@ msgstr "раздел главной"
 #: apps/core/models.py:146
 msgid "home sections"
 msgstr "разделы главной"
+
+#: apps/core/models.py:156
+msgid "Terms of use"
+msgstr "Условия использования"
+
+#: apps/core/models.py:157
+msgid "Privacy policy"
+msgstr "Политика конфиденциальности"
+
+#: apps/core/models.py:161
+msgid "Plain text. A blank line starts a new paragraph."
+msgstr "Обычный текст. Пустая строка начинает новый абзац."
+
+#: apps/core/models.py:165
+msgid "legal page"
+msgstr "юридическая страница"
+
+#: apps/core/models.py:166
+msgid "legal pages"
+msgstr "юридические страницы"
+
+#: apps/core/views.py:23
+msgid "Last updated"
+msgstr "Обновлено"
 
 #: apps/delivery/admin.py:23
 msgid "earned, TJS"

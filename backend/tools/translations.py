@@ -7,6 +7,13 @@ import polib
 
 # English source -> (Russian, Tajik). Tajik None = not translated yet.
 T = {
+    # legal pages
+    "Terms of use": ("Условия использования", "Шартҳои истифода"),
+    "Privacy policy": ("Политика конфиденциальности", "Сиёсати махфият"),
+    "legal page": ("юридическая страница", "саҳифаи ҳуқуқӣ"),
+    "legal pages": ("юридические страницы", "саҳифаҳои ҳуқуқӣ"),
+    "Plain text. A blank line starts a new paragraph.": ("Обычный текст. Пустая строка начинает новый абзац.", "Матни оддӣ. Сатри холӣ сарсатри навро оғоз мекунад."),
+    "Last updated": ("Обновлено", "Навсозӣ шуд"),
     # sign-in
     "Invalid phone number": ("Неверный номер телефона", "Рақами телефон нодуруст аст"),
     "Too many codes requested. Try again in a few minutes.": ("Слишком много запросов кода. Попробуйте через несколько минут.", "Рамз бисёр дархост шуд. Пас аз чанд дақиқа бори дигар кӯшиш кунед."),

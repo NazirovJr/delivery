@@ -3,7 +3,7 @@ from leaflet.admin import LeafletGeoAdminMixin
 from modeltranslation.admin import TabbedTranslationAdmin
 from unfold.admin import ModelAdmin
 
-from .models import Banner, Configuration, Cuisine, Section, ShopType, Tipping, Zone
+from .models import Banner, Configuration, Cuisine, LegalPage, Section, ShopType, Tipping, Zone
 
 
 class TranslatedAdmin(ModelAdmin, TabbedTranslationAdmin):
@@ -60,3 +60,8 @@ class SectionAdmin(TranslatedAdmin):
 @admin.register(Tipping)
 class TippingAdmin(ModelAdmin):
     list_display = ["tip_variations", "enabled"]
+
+
+@admin.register(LegalPage)
+class LegalPageAdmin(TranslatedAdmin):
+    list_display = ["title", "slug", "updated_at"]

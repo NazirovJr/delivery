@@ -29,8 +29,9 @@ def resolve_configuration(*_):
         "twilioEnabled": True,  # tells the app phone verification is available
         "skipMobileVerification": c.skip_mobile_verification,
         "skipEmailVerification": c.skip_email_verification,
-        "termsAndConditions": c.terms_and_conditions,
-        "privacyPolicy": c.privacy_policy,
+        # our own /terms and /privacy pages unless the admin set other addresses
+        "termsAndConditions": c.terms_and_conditions or _site_url("terms"),
+        "privacyPolicy": c.privacy_policy or _site_url("privacy"),
         "publishableKey": "",
         "appAmplitudeApiKey": "",
         "customerAppSentryUrl": "",
@@ -111,3 +112,11 @@ def resolve_metrics_general(*_):
     """Enatega's public access token. `experience` = token, `hehe` = expiry."""
     token, exp = issue_public_token()
     return {"experience": token, "hehe": exp.isoformat()}
+
+
+def _site_url(path):
+    from django.conf import settings
+
+    base = settings.PUBLIC_BASE_URL.rstrip("/")
+    return f"{base}/{path}" if base else None
+
