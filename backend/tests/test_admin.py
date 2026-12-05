@@ -40,3 +40,52 @@ def test_legal_pages(client, db, settings):
     from apps.api.resolvers.config import _site_url
 
     assert _site_url("terms") == "https://api.example.tj/terms"
+
+
+def test_dashboard_shows_late_orders_and_cash(client, restaurant, menu, rider, customer, config):
+    from datetime import timedelta
+
+    from django.utils import timezone
+
+    from apps.orders import services
+
+    from .conftest import PANJAKENT
+
+    def place():
+        return services.place_order(
+            customer, restaurant_id=restaurant.pk, payment_method="COD", is_picked_up=False,
+            order_input=[{"food": menu["food"].pk, "variation": menu["variation"].pk, "quantity": 1}],
+            address={"latitude": PANJAKENT[1], "longitude": PANJAKENT[0], "deliveryAddress": "x"})
+
+    late = place()
+    services.merchant_accept(late.pk, restaurant, None, 10)
+    late.__class__.objects.filter(pk=late.pk).update(accepted_at=timezone.now() - timedelta(minutes=12))
+    done = place()
+    services.merchant_accept(done.pk, restaurant, None, 10)
+    services.rider_take(done.pk, rider, rider.user)
+    services.rider_set_status(done.pk, rider, rider.user, "PICKED")
+    services.rider_set_status(done.pk, rider, rider.user, "DELIVERED")
+
+    client.force_login(User.objects.create_superuser("boss", password="x", role="staff"))
+    page = client.get(reverse("admin:index"), HTTP_ACCEPT_LANGUAGE="ru").content.decode()
+    assert late.order_id in page and "12 мин" in page          # waiting for a courier
+    assert rider.user.name in page                              # holds the cash of the delivered order
+
+
+def test_unassigned_alert_texts_the_office(restaurant, menu, rider, customer, config):
+    from apps.accounts.sms import ConsoleSender
+    from apps.orders import services, tasks
+
+    from .conftest import PANJAKENT
+
+    config.dispatcher_phone = "+992920000000"
+    config.save()
+    o = services.place_order(
+        customer, restaurant_id=restaurant.pk, payment_method="COD", is_picked_up=False,
+        order_input=[{"food": menu["food"].pk, "variation": menu["variation"].pk, "quantity": 1}],
+        address={"latitude": PANJAKENT[1], "longitude": PANJAKENT[0], "deliveryAddress": "x"})
+    services.merchant_accept(o.pk, restaurant, None, 10)
+    assert tasks.unassigned_alert_task(o.pk) == "sent"
+    assert ConsoleSender.sent[-1][0] == "+992920000000" and o.order_id in ConsoleSender.sent[-1][1]
+    services.rider_take(o.pk, rider, rider.user)
+    assert tasks.unassigned_alert_task(o.pk) == "skipped"

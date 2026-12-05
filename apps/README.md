@@ -39,9 +39,11 @@ is printed in the backend log.
   a session, and a new customer is asked for a name.
   (`src/screens/CreateAccount`, `PhoneNumber`, `Otp/Phone`.)
 - **Payment:** cash on delivery only; card and PayPal options are hidden.
-- **Languages:** Tajik (`tg`), Russian (`ru`, default) and English. Tajik
-  currently covers the main screens and falls back to Russian elsewhere; it was
+- **Languages:** Tajik (`tg`), Russian (`ru`, default) and English. The
+  courier and store apps are fully in Tajik; the customer app has Tajik for
+  the main screens and falls back to Russian elsewhere. All Tajik text was
   machine-written and needs review by a native speaker.
+- **Phone numbers:** the customer app's phone field starts with +992.
 - **Our identity:** app names, bundle ids (`tj.dastras.customer`,
   `tj.dastras.courier`, `tj.dastras.store`) and URL schemes. Enatega's
   Firebase files, Expo project ids, Apple/Google accounts and the courier

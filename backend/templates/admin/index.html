@@ -1,0 +1,42 @@
+{% extends 'admin/base.html' %}
+{% load i18n unfold %}
+
+{% block title %}{{ title }} | {{ site_title|default:_('Django site admin') }}{% endblock %}
+
+{% block branding %}
+    {% include "unfold/helpers/site_branding.html" %}
+{% endblock %}
+
+{% block content %}
+<div class="flex flex-col gap-6 mb-8">
+    <div class="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+        {% for k in kpis %}
+            {% component "unfold/components/card.html" %}
+                {% component "unfold/components/text.html" %}{{ k.title }}{% endcomponent %}
+                {% component "unfold/components/title.html" %}{{ k.value }}{% endcomponent %}
+                {% component "unfold/components/text.html" %}{{ k.note }}{% endcomponent %}
+            {% endcomponent %}
+        {% endfor %}
+    </div>
+
+    <div class="flex flex-col lg:flex-row gap-6">
+        <div class="flex flex-col gap-2 grow">
+            <h2 class="font-semibold text-important">{% trans "Needs attention" %}</h2>
+            {% if attention.rows %}
+                {% component "unfold/components/table.html" with table=attention %}{% endcomponent %}
+            {% else %}
+                {% component "unfold/components/card.html" %}{% trans "Nothing waiting. Every order has a courier or is being handled." %}{% endcomponent %}
+            {% endif %}
+        </div>
+        <div class="flex flex-col gap-2 grow">
+            <h2 class="font-semibold text-important">{% trans "Cash held by couriers" %}</h2>
+            {% if cash.rows %}
+                {% component "unfold/components/table.html" with table=cash %}{% endcomponent %}
+            {% else %}
+                {% component "unfold/components/card.html" %}{% trans "No courier is holding cash." %}{% endcomponent %}
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% include "unfold/helpers/dashboard_default.html" %}
+{% endblock %}

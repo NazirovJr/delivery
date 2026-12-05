@@ -1,4 +1,5 @@
 from django.contrib import admin, messages
+from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 from unfold.admin import ModelAdmin, TabularInline
 
@@ -58,8 +59,8 @@ class ActiveFilter(admin.SimpleListFilter):
 class OrderAdmin(ModelAdmin):
     """Operators watch orders here. Changing the courier reassigns the order."""
 
-    list_display = ["order_id", "created_at", "restaurant", "user", "order_status", "rider", "order_amount",
-                    "is_picked_up"]
+    list_display = ["order_id", "created_at", "restaurant", "user", "order_status", "rider", "waiting",
+                    "order_amount", "is_picked_up"]
     list_filter = [ActiveFilter, "order_status", "restaurant", "zone", "created_at"]
     search_fields = ["order_id", "user__phone", "user__name", "restaurant__name"]
     date_hierarchy = "created_at"
@@ -87,6 +88,17 @@ class OrderAdmin(ModelAdmin):
 
     def has_add_permission(self, request):
         return False
+
+    @admin.display(description=_("Waiting"))
+    def waiting(self, obj):
+        """Minutes an order has been stuck: not accepted yet, or accepted without a courier."""
+        if obj.order_status == "PENDING":
+            since = obj.created_at
+        elif obj.order_status == "ACCEPTED" and not obj.rider_id and not obj.is_picked_up:
+            since = obj.accepted_at or obj.created_at
+        else:
+            return "–"
+        return _("%(m)s min") % {"m": int((timezone.now() - since).total_seconds() // 60)}
 
     def save_model(self, request, obj, form, change):
         if change and "rider" in form.changed_data and obj.rider_id:
