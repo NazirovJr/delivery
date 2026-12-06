@@ -2,11 +2,6 @@
   "name": "mobile-architecture",
   "main": "expo-router/entry",
   "version": "1.0.0",
-  "overrides": {
-    "nativewind": {
-      "react-native-css-interop": "0.1.22"
-    }
-  },
   "scripts": {
     "start": "expo start",
     "reset-project": "node ./scripts/reset-project.js",
@@ -65,7 +60,7 @@
     "lint-staged": "^15.3.0",
     "lodash": "^4.17.21",
     "moti": "^0.30.0",
-    "nativewind": "4.1.23",
+    "nativewind": "^4.2.1",
     "react": "19.1.0",
     "react-dom": "19.1.0",
     "react-i18next": "^15.4.0",
