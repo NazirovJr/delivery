@@ -17,7 +17,6 @@ import { Dimensions, Platform, StyleSheet, Text, View } from "react-native";
 
 const { height } = Dimensions.get("window");
 // Approximate rendered height (px) of an Order card, used by FlashList for layout estimation
-const ORDER_CARD_ESTIMATED_HEIGHT = 430;
 
 function HomeDeliveredOrdersMain(props: IOrderTabsComponentProps) {
   // Props
@@ -112,7 +111,6 @@ function HomeDeliveredOrdersMain(props: IOrderTabsComponentProps) {
     >
       <FlashList
         data={orders}
-        estimatedItemSize={ORDER_CARD_ESTIMATED_HEIGHT}
         keyExtractor={keyExtractor}
         showsVerticalScrollIndicator={false}
         alwaysBounceVertical

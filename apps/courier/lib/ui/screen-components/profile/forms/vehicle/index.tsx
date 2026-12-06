@@ -17,7 +17,7 @@ import FormHeader from "../form-header";
 
 // Expo
 import * as ImagePicker from "expo-image-picker";
-import * as FileSystem from "expo-file-system";
+import * as FileSystem from "expo-file-system/legacy";
 import { Link } from "expo-router";
 
 // Icons
