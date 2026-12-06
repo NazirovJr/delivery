@@ -359,4 +359,6 @@ export const ru = {
   "Loading...": "Загрузка...",
   "Oops!": "Упс!",
   "Account not found, Please create your account.": "Аккаунт не найден. Создайте аккаунт.",
+  trackingNotificationTitle: "Dastras: доставка",
+  trackingNotificationBody: "Передаём ваше местоположение для активных заказов",
 };

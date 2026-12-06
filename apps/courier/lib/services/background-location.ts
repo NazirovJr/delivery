@@ -1,4 +1,5 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import i18next from "i18next";
 import * as Location from "expo-location";
 import * as TaskManager from "expo-task-manager";
 import { Platform } from "react-native";
@@ -148,8 +149,12 @@ export const startBackgroundLocation = async (config: BackgroundConfig) => {
     deferredUpdatesInterval: 10000,
     showsBackgroundLocationIndicator: true,
     foregroundService: {
-      notificationTitle: "Enatega delivery tracking",
-      notificationBody: "Sharing your location for active deliveries",
+      notificationTitle: i18next.t("trackingNotificationTitle", {
+        defaultValue: "Dastras: доставка",
+      }),
+      notificationBody: i18next.t("trackingNotificationBody", {
+        defaultValue: "Передаём ваше местоположение для активных заказов",
+      }),
       killServiceOnDestroy: false,
     },
   });

@@ -105,7 +105,7 @@ private struct EnategaLogo: View {
       .scaledToFill()
       .frame(width: compact ? 76 : 112, height: compact ? 24 : 32, alignment: .leading)
       .clipped()
-      .accessibilityLabel("Enatega")
+      .accessibilityLabel("Dastras")
   }
 }
 

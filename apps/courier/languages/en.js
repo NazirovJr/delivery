@@ -374,4 +374,6 @@ export const en = {
   "Oops!": "Oops!",
   "Multi Vendor": "Multi Vendor",
   "Single Vendor": "Single Vendor",
+  trackingNotificationTitle: "Dastras: delivery",
+  trackingNotificationBody: "Sharing your location for active orders",
 };

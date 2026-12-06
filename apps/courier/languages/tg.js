@@ -321,4 +321,6 @@ export const tg = {
   "Loading...": "Бор мешавад...",
   "Oops!": "Оҳ!",
   "Account not found, Please create your account.": "Ҳисоб ёфт нашуд. Ҳисоб созед.",
+  trackingNotificationTitle: "Dastras: расонидан",
+  trackingNotificationBody: "Ҷойгиршавии шумо барои фармоишҳои фаъол фиристода мешавад",
 };

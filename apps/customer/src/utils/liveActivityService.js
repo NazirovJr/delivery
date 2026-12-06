@@ -48,7 +48,7 @@ const RETRY_DELAYS_MS = [750, 2000, 5000]
 const defaultConfiguration = {
   appGroupId: 'group.tj.dastras.customer.shared',
   appScheme: 'enategamultivendor',
-  brandName: 'Enatega',
+  brandName: 'Dastras',
   primaryColor: '#90E36D',
   accentColor: '#FFA921',
   logoResourceName: 'enatega_logo',
