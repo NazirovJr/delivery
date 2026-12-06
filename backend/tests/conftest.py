@@ -28,8 +28,10 @@ class Api:
     def __init__(self):
         self.client = Client()
 
-    def __call__(self, query, variables=None, token=None, expect_errors=False):
+    def __call__(self, query, variables=None, token=None, expect_errors=False, ip=None):
         headers = {"HTTP_AUTHORIZATION": f"Bearer {token}"} if token else {}
+        if ip:
+            headers["REMOTE_ADDR"] = ip
         r = self.client.post("/graphql", data=json.dumps({"query": query, "variables": variables or {}}),
                              content_type="application/json", **headers)
         body = r.json()

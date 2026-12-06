@@ -152,9 +152,13 @@ def _can_track_rider(user, rider_pk):
 
 @subscription.source("subscriptionRiderLocation")
 async def rider_location_source(_, info, riderId):
-    if not await _can_track_rider(_user(info), riderId):
+    user = _user(info)
+    if not await _can_track_rider(user, riderId):
         raise GraphQLError("Rider not found")
     async for msg in pubsub.subscribe(pubsub.ch_rider_location(riderId)):
+        # the order may be delivered or the courier changed since the subscription started
+        if not await _can_track_rider(user, riderId):
+            return
         yield msg
 
 

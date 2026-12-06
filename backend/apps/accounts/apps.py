@@ -6,3 +6,6 @@ class AccountsConfig(AppConfig):
     name = "apps.accounts"
     label = "accounts"
     verbose_name = _("Users and sign-in")
+
+    def ready(self):
+        from . import signals  # noqa: F401

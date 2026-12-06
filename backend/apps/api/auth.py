@@ -20,7 +20,7 @@ def issue_token(user, ttl=None, **extra):
     now = timezone.now()
     exp = now + (ttl or settings.JWT_ACCESS_TTL)
     token = jwt.encode(
-        {"sub": str(user.pk), "role": user.role, "iat": int(now.timestamp()), "exp": int(exp.timestamp()), **extra},
+        {"sub": str(user.pk), "role": user.role, "tv": user.token_version, "iat": int(now.timestamp()), "exp": int(exp.timestamp()), **extra},
         settings.JWT_SECRET,
         algorithm=ALGO,
     )
@@ -55,6 +55,8 @@ def user_from_authorization(value: str | None):
         return None, {}
     User = get_user_model()
     user = User.objects.filter(pk=claims["sub"], is_active=True).first()
+    if user is not None and claims.get("tv", 0) != user.token_version:
+        return None, {}  # revoked: password changed, account blocked or phone re-verified
     return user, (claims if user else {})
 
 
