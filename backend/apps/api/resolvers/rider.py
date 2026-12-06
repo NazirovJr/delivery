@@ -3,7 +3,7 @@ from collections import OrderedDict
 from datetime import timedelta
 from decimal import Decimal
 
-from django.contrib.auth import authenticate, get_user_model
+from django.contrib.auth import get_user_model
 from django.contrib.gis.geos import Point
 from django.db import transaction
 from django.db.models import Q
@@ -20,7 +20,7 @@ from apps.delivery.wallet import restaurant_wallet, rider_earning, rider_wallet
 from apps.orders import services
 from apps.orders.models import ACTIVE_STATUSES, Order, OrderStatus
 
-from .common import UserError, as_dict, ctx, guarded
+from .common import UserError, as_dict, authenticate_throttled, ctx, guarded
 from .config import mutation, query
 
 User = get_user_model()
@@ -29,7 +29,7 @@ User = get_user_model()
 @mutation.field("riderLogin")
 @guarded
 def resolve_rider_login(obj, info, username=None, password=None, notificationToken=None, timeZone=None):
-    user = authenticate(username=(username or "").strip(), password=password or "")
+    user = authenticate_throttled(info, username, password)
     rider = getattr(user, "rider", None) if user else None
     if rider is None:
         raise UserError(_("Wrong username or password"))

@@ -1,7 +1,6 @@
 """Merchant (store) app."""
 from datetime import timedelta
 
-from django.contrib.auth import authenticate
 from django.db.models import Q
 from django.utils import timezone
 from django.utils.translation import gettext as _
@@ -14,7 +13,7 @@ from apps.delivery.wallet import store_earning
 from apps.orders import services
 from apps.orders.models import ACTIVE_STATUSES, Order, OrderStatus
 
-from .common import UserError, as_dict, ctx, guarded
+from .common import UserError, as_dict, authenticate_throttled, ctx, guarded
 from .config import mutation, query
 from .rider import _group_by_day, _range
 
@@ -22,7 +21,7 @@ from .rider import _group_by_day, _range
 @mutation.field("restaurantLogin")
 @guarded
 def resolve_store_login(obj, info, username, password, notificationToken=None):
-    user = authenticate(username=(username or "").strip(), password=password or "")
+    user = authenticate_throttled(info, username, password)
     restaurant = user.restaurants.first() if user else None
     if restaurant is None:
         raise UserError(_("Wrong username or password"))

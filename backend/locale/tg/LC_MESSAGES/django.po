@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-06 02:51+0500\n"
+"POT-Creation-Date: 2026-12-06 21:44+0500\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -164,95 +164,97 @@ msgstr "Рамз нодуруст аст"
 msgid "API"
 msgstr "API"
 
+#: apps/api/resolvers/common.py:51
+msgid "Too many failed sign-in attempts. Try again in 15 minutes."
+msgstr ""
+"Кӯшишҳои нодурусти воридшавӣ аз ҳад зиёд шуданд. Пас аз 15 дақиқа бори дигар"
+" кӯшиш кунед."
+
 #: apps/api/resolvers/customer.py:66
 msgid "Email codes are not used. Sign in with your phone number."
 msgstr ""
 "Рамз тавассути email истифода намешавад. Бо рақами телефон ворид шавед."
 
-#: apps/api/resolvers/customer.py:73 apps/api/resolvers/customer.py:148
+#: apps/api/resolvers/customer.py:73 apps/api/resolvers/customer.py:137
 msgid "This phone number belongs to another account"
 msgstr "Ин рақам ба ҳисоби дигар тааллуқ дорад"
 
-#: apps/api/resolvers/customer.py:84
+#: apps/api/resolvers/customer.py:91
 msgid "This account is blocked. Contact support."
 msgstr "Ҳисоб баста шудааст. Ба хадамоти дастгирӣ муроҷиат кунед."
 
-#: apps/api/resolvers/customer.py:106
+#: apps/api/resolvers/customer.py:120
 msgid "Sign in with your phone number"
 msgstr "Бо рақами телефон ворид шавед"
 
-#: apps/api/resolvers/customer.py:113
-msgid "Wrong login or password"
-msgstr "Логин ё рамз нодуруст аст"
+#: apps/api/resolvers/customer.py:135
+msgid "Confirm the new number with an SMS code"
+msgstr "Рақами навро бо рамзи SMS тасдиқ кунед"
 
-#: apps/api/resolvers/customer.py:126
-msgid "This phone number is already registered. Sign in instead."
-msgstr "Ин рақам аллакай сабт шудааст. Ворид шавед."
-
-#: apps/api/resolvers/customer.py:162 apps/api/resolvers/customer.py:167
+#: apps/api/resolvers/customer.py:151 apps/api/resolvers/customer.py:156
 msgid "Email sign-in is not available. Sign in with your phone number."
 msgstr "Воридшавӣ бо email дастрас нест. Бо рақами телефон ворид шавед."
 
-#: apps/api/resolvers/customer.py:175
+#: apps/api/resolvers/customer.py:164
 msgid "The current password is wrong"
 msgstr "Рамзи ҷорӣ нодуруст аст"
 
-#: apps/api/resolvers/customer.py:177
+#: apps/api/resolvers/customer.py:166
 msgid "Use at least 8 characters"
 msgstr "Ҳадди ақал 8 аломат"
 
-#: apps/api/resolvers/customer.py:229
+#: apps/api/resolvers/customer.py:218
 msgid "Choose the address on the map"
 msgstr "Суроғаро дар харита интихоб кунед"
 
-#: apps/api/resolvers/customer.py:244
+#: apps/api/resolvers/customer.py:233
 msgid "You can keep up to 20 addresses"
 msgstr "То 20 суроға нигоҳ доштан мумкин аст"
 
-#: apps/api/resolvers/customer.py:260 apps/api/resolvers/customer.py:290
+#: apps/api/resolvers/customer.py:249 apps/api/resolvers/customer.py:279
 msgid "Address not found"
 msgstr "Суроға ёфт нашуд"
 
-#: apps/api/resolvers/customer.py:315
+#: apps/api/resolvers/customer.py:304
 msgid "This coupon is not valid"
 msgstr "Купон эътибор надорад"
 
-#: apps/api/resolvers/customer.py:317
+#: apps/api/resolvers/customer.py:306
 msgid "Coupon applied"
 msgstr "Купон татбиқ шуд"
 
-#: apps/api/resolvers/customer.py:329
+#: apps/api/resolvers/customer.py:318
 msgid "Confirm your phone number before ordering"
 msgstr "Пеш аз фармоиш рақами телефонро тасдиқ кунед"
 
-#: apps/api/resolvers/customer.py:352 apps/api/resolvers/customer.py:430
+#: apps/api/resolvers/customer.py:341 apps/api/resolvers/customer.py:419
 #: apps/orders/services.py:233 apps/orders/services.py:250
 #: apps/orders/services.py:266 apps/orders/services.py:282
 #: apps/orders/services.py:296
 msgid "Order not found"
 msgstr "Фармоиш ёфт нашуд"
 
-#: apps/api/resolvers/customer.py:410
+#: apps/api/resolvers/customer.py:399
 msgid "You can rate an order after it is delivered"
 msgstr "Фармоишро пас аз расонидан баҳо додан мумкин аст"
 
-#: apps/api/resolvers/customer.py:416
+#: apps/api/resolvers/customer.py:405
 msgid "Rating must be from 1 to 5"
 msgstr "Баҳо бояд аз 1 то 5 бошад"
 
-#: apps/api/resolvers/customer.py:448 apps/api/resolvers/customer.py:541
+#: apps/api/resolvers/customer.py:437 apps/api/resolvers/customer.py:530
 msgid "Empty message"
 msgstr "Паёми холӣ"
 
-#: apps/api/resolvers/customer.py:477
+#: apps/api/resolvers/customer.py:466
 msgid "Support request"
 msgstr "Муроҷиат ба дастгирӣ"
 
-#: apps/api/resolvers/customer.py:505
+#: apps/api/resolvers/customer.py:494
 msgid "Ticket not found"
 msgstr "Муроҷиат ёфт нашуд"
 
-#: apps/api/resolvers/rider.py:35 apps/api/resolvers/store.py:28
+#: apps/api/resolvers/rider.py:35 apps/api/resolvers/store.py:27
 msgid "Wrong username or password"
 msgstr "Номи корбар ё рамз нодуруст аст"
 
@@ -276,11 +278,11 @@ msgstr "Шумо аллакай дархости пардохт доред"
 msgid "The amount is more than your balance"
 msgstr "Маблағ аз тавозуни шумо зиёд аст"
 
-#: apps/api/resolvers/store.py:115
+#: apps/api/resolvers/store.py:114
 msgid "Unknown day"
 msgstr "Рӯзи номаълум"
 
-#: apps/api/resolvers/store.py:122
+#: apps/api/resolvers/store.py:121
 msgid "Invalid time"
 msgstr "Вақти нодуруст"
 
@@ -299,7 +301,6 @@ msgstr "%(what)s-ро ворид кунед"
 
 #: apps/api/resolvers/store_menu.py:61 apps/api/resolvers/store_menu.py:72
 #: apps/api/resolvers/store_menu.py:83
-#| msgid "Order not found"
 msgid "Item not found"
 msgstr "Таом ёфт нашуд"
 
@@ -308,7 +309,6 @@ msgid "a name"
 msgstr "ном"
 
 #: apps/api/resolvers/store_menu.py:105
-#| msgid "Order not found"
 msgid "Category not found"
 msgstr "Категория ёфт нашуд"
 
@@ -325,7 +325,6 @@ msgid "This login is taken. Choose another one."
 msgstr "Ин логин банд аст. Дигарашро интихоб кунед."
 
 #: apps/api/resolvers/store_menu.py:144
-#| msgid "Order not found"
 msgid "Staff member not found"
 msgstr "Корманд ёфт нашуд"
 
@@ -826,42 +825,40 @@ msgstr "Чойпулӣ (TJS)"
 msgid "Earned by courier (TJS)"
 msgstr "Даромади хаткашон (TJS)"
 
-#: apps/core/reports.py:101 apps/core/reports.py:178
+#: apps/core/reports.py:101 apps/core/reports.py:182
 #: templates/admin/reports/money.html:67
 msgid "Cash collected (TJS)"
 msgstr "Пули нақди ҷамъшуда (TJS)"
 
-#: apps/core/reports.py:164
-#| msgid "Delivered orders"
+#: apps/core/reports.py:168
 msgid "Delivered orders per day"
 msgstr "Фармоишҳои расонидашуда аз рӯи рӯз"
 
-#: apps/core/reports.py:166
-#| msgid "Cash collected (TJS)"
+#: apps/core/reports.py:170
 msgid "Cash collected per day (TJS)"
 msgstr "Пули нақди ҷамъшуда аз рӯи рӯз (TJS)"
 
-#: apps/core/reports.py:173
+#: apps/core/reports.py:177
 msgid "Money report"
 msgstr "Ҳисоботи пулӣ"
 
-#: apps/core/reports.py:177 templates/admin/reports/money.html:67
+#: apps/core/reports.py:181 templates/admin/reports/money.html:67
 msgid "Delivered orders"
 msgstr "Фармоишҳои расонидашуда"
 
-#: apps/core/reports.py:179
+#: apps/core/reports.py:183
 msgid "Owed to merchants (TJS)"
 msgstr "Ба муассисаҳо пардохт (TJS)"
 
-#: apps/core/reports.py:180
+#: apps/core/reports.py:184
 msgid "Earned by couriers (TJS)"
 msgstr "Даромади хаткашонҳо (TJS)"
 
-#: apps/core/reports.py:181
+#: apps/core/reports.py:185
 msgid "Platform keeps (TJS)"
 msgstr "Ба платформа мемонад (TJS)"
 
-#: apps/core/reports.py:182
+#: apps/core/reports.py:186
 msgid "Refunded to customers (TJS)"
 msgstr "Ба мизоҷон баргардонида шуд (TJS)"
 
@@ -1228,7 +1225,6 @@ msgid "Django site admin"
 msgstr ""
 
 #: templates/admin/courier_map.html:21
-#| msgid "Courier"
 msgid "Courier free"
 msgstr "Хаткашон озод"
 
@@ -1245,12 +1241,10 @@ msgid "Delivery address, no courier yet"
 msgstr "Суроғаи расонидан, хаткашон ҳоло нест"
 
 #: templates/admin/courier_map.html:26
-#| msgid "date"
 msgid "Updated"
 msgstr "Навсозӣ шуд"
 
 #: templates/admin/courier_map.html:31
-#| msgid "Couriers on shift"
 msgid "Couriers on the map"
 msgstr "Хаткашонҳо дар харита"
 
@@ -1262,25 +1256,23 @@ msgstr ""
 "Харита © иштирокчиёни OpenStreetMap. Хаткашонҳо ҷойгиршавиро ҳангоми навбат "
 "аз барнома мефиристанд."
 
-#: templates/admin/courier_map.html:47
+#: templates/admin/courier_map.html:50
 msgid "free"
 msgstr "озод"
 
-#: templates/admin/courier_map.html:47
-#| msgid "New order"
+#: templates/admin/courier_map.html:50
 msgid "with an order"
 msgstr "бо фармоиш"
 
-#: templates/admin/courier_map.html:47
+#: templates/admin/courier_map.html:50
 msgid "min ago"
 msgstr "дақ пеш"
 
-#: templates/admin/courier_map.html:48
-#| msgid "No courier is holding cash."
+#: templates/admin/courier_map.html:51
 msgid "No courier is on shift right now."
 msgstr "Ҳоло хаткашон дар навбат нест."
 
-#: templates/admin/courier_map.html:48
+#: templates/admin/courier_map.html:51
 msgid "no courier yet"
 msgstr "хаткашон ҳоло нест"
 

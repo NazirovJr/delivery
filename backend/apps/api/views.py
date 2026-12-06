@@ -17,9 +17,13 @@ from .schema import schema
 log = logging.getLogger(__name__)
 
 
+MAX_BATCH = 10
+
+
 def client_ip(request):
-    fwd = request.META.get("HTTP_X_FORWARDED_FOR")
-    return fwd.split(",")[0].strip() if fwd else request.META.get("REMOTE_ADDR")
+    # Uvicorn already set this from X-Forwarded-For, but only for proxies listed in
+    # FORWARDED_ALLOW_IPS; reading the header here would trust whatever the client sent.
+    return request.META.get("REMOTE_ADDR")
 
 
 def pick_language(request):
@@ -57,6 +61,9 @@ class GraphQLView(View):
         translation.activate(language)
         context = Ctx(user=user, claims=claims, ip=client_ip(request), language=language)
         if isinstance(data, list):  # batched
+            if len(data) > MAX_BATCH:
+                return JsonResponse({"errors": [{"message": f"At most {MAX_BATCH} operations per request"}]},
+                                    status=400)
             results = [graphql_sync(schema, d, context_value=context, debug=settings.DEBUG,
                                     error_formatter=error_formatter)[1] for d in data]
             return JsonResponse(results, safe=False)

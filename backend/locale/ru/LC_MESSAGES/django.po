@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-06 02:51+0500\n"
+"POT-Creation-Date: 2026-12-06 21:44+0500\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -164,94 +164,94 @@ msgstr "Неверный код"
 msgid "API"
 msgstr "API"
 
+#: apps/api/resolvers/common.py:51
+msgid "Too many failed sign-in attempts. Try again in 15 minutes."
+msgstr "Слишком много неудачных попыток входа. Попробуйте через 15 минут."
+
 #: apps/api/resolvers/customer.py:66
 msgid "Email codes are not used. Sign in with your phone number."
 msgstr "Коды по email не используются. Войдите по номеру телефона."
 
-#: apps/api/resolvers/customer.py:73 apps/api/resolvers/customer.py:148
+#: apps/api/resolvers/customer.py:73 apps/api/resolvers/customer.py:137
 msgid "This phone number belongs to another account"
 msgstr "Этот номер привязан к другому аккаунту"
 
-#: apps/api/resolvers/customer.py:84
+#: apps/api/resolvers/customer.py:91
 msgid "This account is blocked. Contact support."
 msgstr "Аккаунт заблокирован. Обратитесь в поддержку."
 
-#: apps/api/resolvers/customer.py:106
+#: apps/api/resolvers/customer.py:120
 msgid "Sign in with your phone number"
 msgstr "Войдите по номеру телефона"
 
-#: apps/api/resolvers/customer.py:113
-msgid "Wrong login or password"
-msgstr "Неверный логин или пароль"
+#: apps/api/resolvers/customer.py:135
+msgid "Confirm the new number with an SMS code"
+msgstr "Подтвердите новый номер кодом из SMS"
 
-#: apps/api/resolvers/customer.py:126
-msgid "This phone number is already registered. Sign in instead."
-msgstr "Этот номер уже зарегистрирован. Войдите."
-
-#: apps/api/resolvers/customer.py:162 apps/api/resolvers/customer.py:167
+#: apps/api/resolvers/customer.py:151 apps/api/resolvers/customer.py:156
 msgid "Email sign-in is not available. Sign in with your phone number."
 msgstr "Вход по email недоступен. Войдите по номеру телефона."
 
-#: apps/api/resolvers/customer.py:175
+#: apps/api/resolvers/customer.py:164
 msgid "The current password is wrong"
 msgstr "Текущий пароль неверный"
 
-#: apps/api/resolvers/customer.py:177
+#: apps/api/resolvers/customer.py:166
 msgid "Use at least 8 characters"
 msgstr "Минимум 8 символов"
 
-#: apps/api/resolvers/customer.py:229
+#: apps/api/resolvers/customer.py:218
 msgid "Choose the address on the map"
 msgstr "Выберите адрес на карте"
 
-#: apps/api/resolvers/customer.py:244
+#: apps/api/resolvers/customer.py:233
 msgid "You can keep up to 20 addresses"
 msgstr "Можно сохранить не больше 20 адресов"
 
-#: apps/api/resolvers/customer.py:260 apps/api/resolvers/customer.py:290
+#: apps/api/resolvers/customer.py:249 apps/api/resolvers/customer.py:279
 msgid "Address not found"
 msgstr "Адрес не найден"
 
-#: apps/api/resolvers/customer.py:315
+#: apps/api/resolvers/customer.py:304
 msgid "This coupon is not valid"
 msgstr "Купон недействителен"
 
-#: apps/api/resolvers/customer.py:317
+#: apps/api/resolvers/customer.py:306
 msgid "Coupon applied"
 msgstr "Купон применён"
 
-#: apps/api/resolvers/customer.py:329
+#: apps/api/resolvers/customer.py:318
 msgid "Confirm your phone number before ordering"
 msgstr "Подтвердите номер телефона перед заказом"
 
-#: apps/api/resolvers/customer.py:352 apps/api/resolvers/customer.py:430
+#: apps/api/resolvers/customer.py:341 apps/api/resolvers/customer.py:419
 #: apps/orders/services.py:233 apps/orders/services.py:250
 #: apps/orders/services.py:266 apps/orders/services.py:282
 #: apps/orders/services.py:296
 msgid "Order not found"
 msgstr "Заказ не найден"
 
-#: apps/api/resolvers/customer.py:410
+#: apps/api/resolvers/customer.py:399
 msgid "You can rate an order after it is delivered"
 msgstr "Оценить заказ можно после доставки"
 
-#: apps/api/resolvers/customer.py:416
+#: apps/api/resolvers/customer.py:405
 msgid "Rating must be from 1 to 5"
 msgstr "Оценка должна быть от 1 до 5"
 
-#: apps/api/resolvers/customer.py:448 apps/api/resolvers/customer.py:541
+#: apps/api/resolvers/customer.py:437 apps/api/resolvers/customer.py:530
 msgid "Empty message"
 msgstr "Пустое сообщение"
 
-#: apps/api/resolvers/customer.py:477
+#: apps/api/resolvers/customer.py:466
 msgid "Support request"
 msgstr "Обращение в поддержку"
 
-#: apps/api/resolvers/customer.py:505
+#: apps/api/resolvers/customer.py:494
 msgid "Ticket not found"
 msgstr "Обращение не найдено"
 
-#: apps/api/resolvers/rider.py:35 apps/api/resolvers/store.py:28
+#: apps/api/resolvers/rider.py:35 apps/api/resolvers/store.py:27
 msgid "Wrong username or password"
 msgstr "Неверное имя пользователя или пароль"
 
@@ -275,11 +275,11 @@ msgstr "У вас уже есть заявка на выплату"
 msgid "The amount is more than your balance"
 msgstr "Сумма больше вашего баланса"
 
-#: apps/api/resolvers/store.py:115
+#: apps/api/resolvers/store.py:114
 msgid "Unknown day"
 msgstr "Неизвестный день"
 
-#: apps/api/resolvers/store.py:122
+#: apps/api/resolvers/store.py:121
 msgid "Invalid time"
 msgstr "Неверное время"
 
@@ -298,22 +298,18 @@ msgstr "Введите %(what)s"
 
 #: apps/api/resolvers/store_menu.py:61 apps/api/resolvers/store_menu.py:72
 #: apps/api/resolvers/store_menu.py:83
-#| msgid "Order not found"
 msgid "Item not found"
 msgstr "Блюдо не найдено"
 
 #: apps/api/resolvers/store_menu.py:93 apps/api/resolvers/store_menu.py:106
-#| msgid "name"
 msgid "a name"
 msgstr "название"
 
 #: apps/api/resolvers/store_menu.py:105
-#| msgid "Order not found"
 msgid "Category not found"
 msgstr "Категория не найдена"
 
 #: apps/api/resolvers/store_menu.py:112
-#| msgid "location"
 msgid "Portion"
 msgstr "Порция"
 
@@ -326,7 +322,6 @@ msgid "This login is taken. Choose another one."
 msgstr "Этот логин занят. Выберите другой."
 
 #: apps/api/resolvers/store_menu.py:144
-#| msgid "Order not found"
 msgid "Staff member not found"
 msgstr "Сотрудник не найден"
 
@@ -552,7 +547,6 @@ msgid "Settings and zones"
 msgstr "Настройки и зоны"
 
 #: apps/core/courier_map.py:65 templates/admin/index.html:13
-#| msgid "courier"
 msgid "Live courier map"
 msgstr "Курьеры на карте"
 
@@ -825,42 +819,40 @@ msgstr "Чаевые (TJS)"
 msgid "Earned by courier (TJS)"
 msgstr "Заработал курьер (TJS)"
 
-#: apps/core/reports.py:101 apps/core/reports.py:178
+#: apps/core/reports.py:101 apps/core/reports.py:182
 #: templates/admin/reports/money.html:67
 msgid "Cash collected (TJS)"
 msgstr "Собрано наличных (TJS)"
 
-#: apps/core/reports.py:164
-#| msgid "Delivered orders"
+#: apps/core/reports.py:168
 msgid "Delivered orders per day"
 msgstr "Доставлено заказов по дням"
 
-#: apps/core/reports.py:166
-#| msgid "Cash collected (TJS)"
+#: apps/core/reports.py:170
 msgid "Cash collected per day (TJS)"
 msgstr "Собрано наличных по дням (TJS)"
 
-#: apps/core/reports.py:173
+#: apps/core/reports.py:177
 msgid "Money report"
 msgstr "Денежный отчёт"
 
-#: apps/core/reports.py:177 templates/admin/reports/money.html:67
+#: apps/core/reports.py:181 templates/admin/reports/money.html:67
 msgid "Delivered orders"
 msgstr "Доставленных заказов"
 
-#: apps/core/reports.py:179
+#: apps/core/reports.py:183
 msgid "Owed to merchants (TJS)"
 msgstr "К выплате заведениям (TJS)"
 
-#: apps/core/reports.py:180
+#: apps/core/reports.py:184
 msgid "Earned by couriers (TJS)"
 msgstr "Заработали курьеры (TJS)"
 
-#: apps/core/reports.py:181
+#: apps/core/reports.py:185
 msgid "Platform keeps (TJS)"
 msgstr "Остаётся платформе (TJS)"
 
-#: apps/core/reports.py:182
+#: apps/core/reports.py:186
 msgid "Refunded to customers (TJS)"
 msgstr "Возвращено клиентам (TJS)"
 
@@ -1224,7 +1216,6 @@ msgid "Django site admin"
 msgstr ""
 
 #: templates/admin/courier_map.html:21
-#| msgid "Courier"
 msgid "Courier free"
 msgstr "Курьер свободен"
 
@@ -1241,12 +1232,10 @@ msgid "Delivery address, no courier yet"
 msgstr "Адрес доставки, курьера ещё нет"
 
 #: templates/admin/courier_map.html:26
-#| msgid "date"
 msgid "Updated"
 msgstr "Обновлено"
 
 #: templates/admin/courier_map.html:31
-#| msgid "Couriers on shift"
 msgid "Couriers on the map"
 msgstr "Курьеры на карте"
 
@@ -1258,26 +1247,23 @@ msgstr ""
 "Карта © участники OpenStreetMap. Курьеры передают местоположение из "
 "приложения, пока на смене."
 
-#: templates/admin/courier_map.html:47
+#: templates/admin/courier_map.html:50
 msgid "free"
 msgstr "свободен"
 
-#: templates/admin/courier_map.html:47
-#| msgid "New order"
+#: templates/admin/courier_map.html:50
 msgid "with an order"
 msgstr "с заказом"
 
-#: templates/admin/courier_map.html:47
+#: templates/admin/courier_map.html:50
 msgid "min ago"
 msgstr "мин назад"
 
-#: templates/admin/courier_map.html:48
-#| msgid "No courier is holding cash."
+#: templates/admin/courier_map.html:51
 msgid "No courier is on shift right now."
 msgstr "Сейчас нет курьеров на смене."
 
-#: templates/admin/courier_map.html:48
-#| msgid "courier"
+#: templates/admin/courier_map.html:51
 msgid "no courier yet"
 msgstr "курьера ещё нет"
 

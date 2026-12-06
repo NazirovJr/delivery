@@ -2,6 +2,7 @@ import json
 
 import pytest
 from django.contrib.gis.geos import Point, Polygon
+from django.core.cache import cache
 from django.test import Client
 
 from apps.accounts.models import User
@@ -20,6 +21,7 @@ def _settings(settings):
     settings.PUSH_BACKEND = "console"
     settings.CELERY_TASK_ALWAYS_EAGER = True
     settings.JWT_SECRET = "test-secret-key-that-is-long-enough-for-hs256"
+    cache.clear()  # sign-in failure counters must not leak between tests
 
 
 class Api:
