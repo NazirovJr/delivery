@@ -156,5 +156,8 @@
     "react-test-renderer": "^18.2.0",
     "typescript": "~5.9.2"
   },
+  "overrides": {
+    "@react-native-community/clipboard": "npm:@react-native-clipboard/clipboard@^1.16.0"
+  },
   "private": true
 }
