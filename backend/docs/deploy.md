@@ -82,8 +82,7 @@ and the default demo users.)
 ## Every day
 
 - **Logs:** `docker compose logs -f web worker`
-- **Backups:** add `deploy/backup.sh` to cron (see the file). Copy the
-  `backups/` folder off the server regularly.
+- **Backups:** nightly via cron, copied off the server (see "Backups" below).
 - **Update to a new version:**
   ```bash
   git pull
@@ -91,8 +90,85 @@ and the default demo users.)
   ```
   Database changes are applied automatically when the web container starts.
 
-## Restore a backup
+## Backups
+
+`deploy/backup.sh` saves the database (`dastras-<time>.sql.gz`) and the
+`media` volume with menu photos (`dastras-media-<time>.tar.gz`) into
+`backups/`, deletes local copies older than `BACKUP_KEEP_DAYS`, and, if
+`BACKUP_RCLONE_REMOTE` is set, uploads both files with rclone. A failed
+upload gives a non-zero exit code and no healthcheck ping.
+
+**rclone is installed on the host** (`apt install rclone`) rather than run as
+a container: one VPS, one binary, and `rclone config` stores the credentials
+in the root user's home, not in the repo.
 
 ```bash
-gunzip -c backups/dastras-YYYYMMDD-HHMM.sql.gz | docker compose exec -T db psql -U dastras -d dastras
+apt install -y rclone
+rclone config            # new remote, e.g. "b2" (Backblaze B2, Cloudflare R2, any S3, or SFTP for a Hetzner Storage Box)
+rclone lsd b2:           # check it works
 ```
+
+Settings (in `.env` or in the cron environment):
+
+| Setting | Meaning |
+|---|---|
+| `BACKUP_RCLONE_REMOTE` | where to upload, e.g. `b2:dastras-backups/prod`; empty = local copies only |
+| `BACKUP_KEEP_DAYS` | local retention, default `14` |
+| `BACKUP_REMOTE_KEEP_DAYS` | remote retention, default `30`, `0` keeps everything |
+| `BACKUP_DIR` | local folder, default `backups` |
+| `HEALTHCHECK_URL` | optional healthchecks.io-style URL, pinged after a successful run; the service alerts you if the ping does not arrive |
+
+Cron (`crontab -e` as the user that runs docker), every night at 03:30:
+
+```
+30 3 * * * cd /srv/delivery/backend && ./deploy/backup.sh >> backups/backup.log 2>&1
+```
+
+## Restore a backup
+
+`deploy/restore.sh` erases the current database and media of the stack in
+this folder and loads the backup. It asks you to type `restore` first.
+
+```bash
+./deploy/restore.sh backups/dastras-20260101-033000.sql.gz backups/dastras-media-20260101-033000.tar.gz
+# or straight from the remote:
+./deploy/restore.sh b2:dastras-backups/prod/dastras-20260101-033000.sql.gz b2:dastras-backups/prod/dastras-media-20260101-033000.tar.gz
+```
+
+The media file is optional (database only). The script stops web and worker,
+recreates the database, loads the dump, restores media and starts the stack.
+
+### Monthly test restore
+
+A backup you never restored is not a backup. Once a month, on **staging**
+(never on production):
+
+1. `rclone ls b2:dastras-backups/prod | tail` and pick the newest pair.
+2. On the staging server: `cd /srv/delivery/backend && ./deploy/restore.sh <db> <media>`
+   (needs the same rclone remote configured there, read-only access is enough).
+3. Check that the data is there: `docker compose exec web python manage.py shell -c "from apps.orders.models import Order; print(Order.objects.count(), Order.objects.first().created_at)"`
+   (the latest order should be from the day of the backup), open
+   `https://staging-api.<domain>/admin/` and look at a restaurant with a photo.
+4. Note the date and result somewhere your team sees.
+
+## Staging
+
+Staging is a second copy of the same stack on a **separate small VPS**
+(1 CPU, 2 GB is enough). It cannot share the production server: Caddy there
+already owns ports 80 and 443.
+
+1. Create a server, point `staging-api.<domain>` (A record) to it, install
+   Docker and clone the repo as in steps 1-2 above.
+2. `cp .env.staging.example .env`, then fill in the two random secrets and
+   `POSTGRES_PASSWORD` and replace `<domain>`. Use values different from
+   production. The file sets `SMS_BACKEND=console`, `PUSH_BACKEND=console` and
+   `OTP_TEST_NUMBERS`: no real SMS or push is ever sent; codes appear in
+   `docker compose logs web`.
+3. `docker compose up -d --build --wait`, then
+   `docker compose exec web python manage.py seed_demo` for sample data (or
+   restore a production backup, see above; it contains real customer phones,
+   so keep staging access limited).
+4. Apps: the `staging` profile already exists in `apps/*/eas.json`
+   (APK, `staging` update channel). It does not set the API address, so pass it
+   at build time: `EXPO_PUBLIC_API_URL=https://staging-api.<domain> eas build --profile staging --platform android`
+   (or set it for the `staging` environment in EAS).

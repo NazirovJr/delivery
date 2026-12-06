@@ -73,6 +73,18 @@ jobs:
       - run: docker compose exec -T web python manage.py seed_demo
       - run: pip install httpx==0.28.1 websockets==17.4 graphql-core==3.3.2
       - run: python tools/smoke_test.py https://localhost --phone +992900000099 --code 123456 --insecure
+      - name: Backup then restore keeps the data
+        run: |
+          count() { docker compose exec -T db psql -U dastras -d dastras -tAc "select count(*) from catalog_restaurant"; }
+          docker compose exec -T web sh -c 'echo probe > /app/media/probe.txt'
+          before=$(count)
+          [ "$before" -gt 0 ]
+          ./deploy/backup.sh
+          docker compose exec -T db psql -U dastras -d dastras -c "truncate catalog_restaurant cascade"
+          docker compose exec -T web rm /app/media/probe.txt
+          RESTORE_YES=1 ./deploy/restore.sh backups/dastras-2*.sql.gz backups/dastras-media-*.tar.gz
+          [ "$(count)" = "$before" ]
+          docker compose exec -T web cat /app/media/probe.txt
       - if: failure()
         run: docker compose logs --tail 200
 
