@@ -131,6 +131,8 @@ CELERY_TIMEZONE = TIME_ZONE
 # --- Auth tokens (JWT, as the Enatega apps expect: they read the `exp` claim) ---
 JWT_SECRET = env("JWT_SECRET", default=SECRET_KEY)
 JWT_ACCESS_TTL = timedelta(days=env.int("JWT_ACCESS_TTL_DAYS", default=30))
+JWT_STAFF_APP_TTL = timedelta(days=env.int("JWT_STAFF_APP_TTL_DAYS", default=7))  # couriers and restaurants
+WS_REVALIDATE_SECONDS = env.int("WS_REVALIDATE_SECONDS", default=60)  # how often an open socket re-checks its token
 PUBLIC_TOKEN_TTL = timedelta(hours=env.int("PUBLIC_TOKEN_TTL_HOURS", default=12))
 
 # --- SMS one-time codes ---

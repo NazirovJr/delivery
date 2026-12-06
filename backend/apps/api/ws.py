@@ -10,8 +10,9 @@ from contextlib import suppress
 from ariadne.asgi import GraphQL
 from ariadne.asgi.handlers import GraphQLTransportWSHandler, GraphQLWSHandler
 from asgiref.sync import sync_to_async
+from django.conf import settings
 
-from .auth import Ctx, user_from_authorization
+from .auth import Ctx, claims_still_valid, user_from_authorization
 from .schema import schema
 
 
@@ -22,9 +23,31 @@ def _auth(params):
     return user_from_authorization(value)
 
 
+REVOKED_CLOSE_CODE = 4401  # clients see a dropped link and reconnect with the stored token
+
+
+async def _close_when_revoked(websocket, claims):
+    """Open sockets outlive the connect-time check: re-check the token every N seconds."""
+    check = sync_to_async(claims_still_valid)
+    while True:
+        await asyncio.sleep(settings.WS_REVALIDATE_SECONDS)
+        if not await check(claims):
+            with suppress(Exception):
+                await websocket.close(code=REVOKED_CLOSE_CODE)
+            return
+
+
 async def on_connect(websocket, params):
     user, claims = await _auth(params)
     websocket.scope["dastras_ctx"] = Ctx(user=user, claims=claims)
+    if user is not None:
+        websocket.scope["dastras_watch"] = asyncio.create_task(_close_when_revoked(websocket, claims))
+
+
+async def on_disconnect(websocket):
+    task = websocket.scope.pop("dastras_watch", None)
+    if task is not None:
+        task.cancel()
 
 
 def context_value(request, data=None):
@@ -74,5 +97,5 @@ class _Both(GraphQLWSHandler):
 websocket_app = GraphQL(
     schema,
     context_value=context_value,
-    websocket_handler=_Both(on_connect=on_connect),
+    websocket_handler=_Both(on_connect=on_connect, on_disconnect=on_disconnect),
 )

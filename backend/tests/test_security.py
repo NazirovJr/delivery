@@ -1,17 +1,21 @@
 """Attacks on sign-in and tracking that must fail, next to the normal flows that must keep working."""
+import asyncio
 import json
+from datetime import timedelta
 from types import SimpleNamespace
 
+import jwt
 from asgiref.sync import async_to_sync, sync_to_async
 from django.core.cache import cache
 from django.test import Client
 
 from apps.accounts.models import User
 from apps.api import pubsub
-from apps.api.auth import Ctx, user_from_authorization
+from apps.api.auth import Ctx, claims_still_valid, issue_token, user_from_authorization
 from apps.api.resolvers.common import _bump
 from apps.api.resolvers.subscriptions import _can_track_rider, rider_location_source
 from apps.api.views import MAX_BATCH
+from apps.api.ws import REVOKED_CLOSE_CODE, _close_when_revoked
 from apps.orders import services
 
 from .conftest import PANJAKENT, token_for
@@ -257,3 +261,49 @@ def test_batch_size_is_capped(db):
     too_many = c.post("/graphql", data=json.dumps([one] * (MAX_BATCH + 1)), content_type="application/json")
     assert ok.status_code == 200 and len(ok.json()) == MAX_BATCH
     assert too_many.status_code == 400
+
+
+def _ttl_days(token):
+    claims = jwt.decode(token, options={"verify_signature": False})
+    return round((claims["exp"] - claims["iat"]) / 86400)
+
+
+def test_token_lifetime_depends_on_role(customer, rider, store_user, settings):
+    settings.JWT_ACCESS_TTL = timedelta(days=30)
+    settings.JWT_STAFF_APP_TTL = timedelta(days=7)
+    assert _ttl_days(token_for(customer)) == 30
+    assert _ttl_days(token_for(rider.user)) == 7
+    assert _ttl_days(token_for(store_user)) == 7
+
+
+def test_expired_token_is_rejected(customer):
+    token, _ = issue_token(customer, ttl=timedelta(seconds=-5))
+    assert user_from_authorization(token) == (None, {})
+
+
+def test_open_socket_is_closed_when_the_token_is_revoked(rider, settings):
+    settings.WS_REVALIDATE_SECONDS = 0
+    user = rider.user
+    _, claims = user_from_authorization(token_for(user))
+    assert claims_still_valid(claims)
+
+    class Socket:
+        code = None
+
+        async def close(self, code):
+            self.code = code
+
+    async def watch(socket):
+        await asyncio.wait_for(_close_when_revoked(socket, claims), 5)
+
+    user.set_password("new-pass-123")
+    user.save(update_fields=["password"])
+    assert not claims_still_valid(claims)
+    socket = Socket()
+    async_to_sync(watch)(socket)
+    assert socket.code == REVOKED_CLOSE_CODE
+
+
+def test_claims_expire_without_a_user_lookup(customer):
+    _, claims = user_from_authorization(token_for(customer))
+    assert not claims_still_valid({**claims, "exp": 1})

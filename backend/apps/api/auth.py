@@ -16,9 +16,16 @@ from graphql import GraphQLError
 ALGO = "HS256"
 
 
+def default_ttl(user):
+    """Couriers and restaurants use shared or lost devices: shorter sessions."""
+    if user.role in (user.Role.RIDER, user.Role.STORE):
+        return settings.JWT_STAFF_APP_TTL
+    return settings.JWT_ACCESS_TTL
+
+
 def issue_token(user, ttl=None, **extra):
     now = timezone.now()
-    exp = now + (ttl or settings.JWT_ACCESS_TTL)
+    exp = now + (ttl or default_ttl(user))
     token = jwt.encode(
         {"sub": str(user.pk), "role": user.role, "tv": user.token_version, "iat": int(now.timestamp()), "exp": int(exp.timestamp()), **extra},
         settings.JWT_SECRET,
@@ -58,6 +65,15 @@ def user_from_authorization(value: str | None):
     if user is not None and claims.get("tv", 0) != user.token_version:
         return None, {}  # revoked: password changed, account blocked or phone re-verified
     return user, (claims if user else {})
+
+
+def claims_still_valid(claims: dict) -> bool:
+    """Re-check a token that was valid at connect time: not expired, not revoked."""
+    if claims.get("exp", 0) <= timezone.now().timestamp():
+        return False
+    User = get_user_model()
+    row = User.objects.filter(pk=claims["sub"]).values("is_active", "token_version").first()
+    return bool(row and row["is_active"] and row["token_version"] == claims.get("tv", 0))
 
 
 @dataclass

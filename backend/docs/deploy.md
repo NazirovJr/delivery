@@ -31,6 +31,7 @@ In `.env` change at least:
 | Setting | Value |
 |---|---|
 | `DJANGO_SECRET_KEY`, `JWT_SECRET` | two different long random strings (`openssl rand -hex 32`) |
+| `JWT_ACCESS_TTL_DAYS` / `JWT_STAFF_APP_TTL_DAYS` | optional: token lifetime in days for customers (30) / couriers and restaurants (7) |
 | `POSTGRES_PASSWORD` | a long random string |
 | `API_DOMAIN`, `DJANGO_ALLOWED_HOSTS` | `api.dastras.tj` |
 | `DJANGO_CSRF_TRUSTED_ORIGINS`, `PUBLIC_BASE_URL` | `https://api.dastras.tj` |
