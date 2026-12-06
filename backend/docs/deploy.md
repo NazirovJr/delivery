@@ -37,6 +37,10 @@ In `.env` change at least:
 | `SMS_BACKEND` | `console` while testing; `osonsms` or `failover` once the SMS account works |
 | `PUSH_BACKEND` | `expo` once the apps are built in our Expo account |
 | `OTP_TEST_NUMBERS` | a number with a fixed code for testing and app-store review, e.g. `+992900000099:482915` |
+| `SENTRY_DSN` | optional error monitoring: a Sentry or GlitchTip (same protocol, self-hostable) project DSN; empty = off. Passwords, SMS codes and auth headers are stripped from events |
+| `SENTRY_ENVIRONMENT`, `SENTRY_TRACES_SAMPLE_RATE` | `production` (or `staging`); performance sampling 0–1, default `0` |
+| `SECURE_HSTS_SECONDS` | HTTPS-only lifetime for browsers, default 1 year (0 = off). Only sent on HTTPS requests |
+| `CORS_ALLOWED_ORIGINS` | comma-separated browser origins allowed to call the API; empty by default (the native apps do not need CORS) |
 
 ## 3. Start
 
@@ -82,6 +86,7 @@ and the default demo users.)
 ## Every day
 
 - **Logs:** `docker compose logs -f web worker`
+- **Uptime:** point any uptime service at `https://api.dastras.tj/health` (alert on non-200).
 - **Backups:** add `deploy/backup.sh` to cron (see the file). Copy the
   `backups/` folder off the server regularly.
 - **Update to a new version:**

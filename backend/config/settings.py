@@ -19,6 +19,11 @@ ALLOWED_HOSTS += [h for h in ("localhost", "127.0.0.1") if h not in ALLOWED_HOST
 CSRF_TRUSTED_ORIGINS = env.list("DJANGO_CSRF_TRUSTED_ORIGINS", default=[])
 # Behind Caddy (HTTPS). Cookies only over HTTPS unless running in debug.
 SESSION_COOKIE_SECURE = CSRF_COOKIE_SECURE = env.bool("SECURE_COOKIES", default=not DEBUG)
+# Caddy terminates TLS and sets X-Forwarded-Proto. No SSL redirect here: HTTPS is Caddy's job,
+# and the plain-HTTP demo must keep working. Django sends HSTS only on requests it sees as secure.
+SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+SECURE_HSTS_SECONDS = env.int("SECURE_HSTS_SECONDS", default=0 if DEBUG else 31536000)
+SECURE_CONTENT_TYPE_NOSNIFF = True
 
 INSTALLED_APPS = [
     # unfold must come before django.contrib.admin
@@ -112,7 +117,9 @@ MEDIA_URL = env("MEDIA_URL", default="/media/")
 PUBLIC_BASE_URL = env("PUBLIC_BASE_URL", default="")
 MEDIA_ROOT = env("MEDIA_ROOT", default=str(BASE_DIR / "media"))
 
-CORS_ALLOW_ALL_ORIGINS = env.bool("CORS_ALLOW_ALL_ORIGINS", default=True)
+# The native apps need no CORS; list origins only for a browser client.
+CORS_ALLOW_ALL_ORIGINS = env.bool("CORS_ALLOW_ALL_ORIGINS", default=False)
+CORS_ALLOWED_ORIGINS = env.list("CORS_ALLOWED_ORIGINS", default=[])
 CORS_ALLOW_HEADERS = ["*"]
 
 REDIS_URL = env("REDIS_URL", default="")
@@ -164,5 +171,14 @@ LOGGING = {
     "handlers": {"console": {"class": "logging.StreamHandler"}},
     "root": {"handlers": ["console"], "level": env("LOG_LEVEL", default="INFO")},
 }
+
+if SENTRY_DSN := env("SENTRY_DSN", default=""):
+    from .sentry import init as init_sentry
+
+    init_sentry(
+        SENTRY_DSN,
+        env("SENTRY_ENVIRONMENT", default="production"),
+        env.float("SENTRY_TRACES_SAMPLE_RATE", default=0.0),
+    )
 
 from .unfold import UNFOLD  # noqa: E402,F401
