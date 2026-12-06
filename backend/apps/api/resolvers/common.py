@@ -1,7 +1,11 @@
 import functools
+import hashlib
 import logging
 
+from django.contrib.auth import authenticate
+from django.core.cache import cache
 from django.core.exceptions import ValidationError
+from django.utils.translation import gettext as _
 from graphql import GraphQLError
 
 from apps.accounts.otp import OtpError
@@ -31,6 +35,53 @@ def guarded(fn):
             raise GraphQLError("; ".join(e.messages), extensions={"code": "BAD_USER_INPUT"})
 
     return wrapper
+
+
+LOGIN_FAIL_LIMITS = {"pair": 5, "ip": 20}  # per (login, address) and per address
+LOGIN_FAIL_WINDOW = 15 * 60  # seconds, counted from the first failure
+
+
+def _bump(key):
+    """Atomically add 1 to a counter that expires on its own, and return the new value."""
+    for _attempt in range(2):
+        if cache.add(key, 1, LOGIN_FAIL_WINDOW):
+            return 1
+        try:
+            return cache.incr(key)
+        except ValueError:  # the key expired between add and incr
+            continue
+    return 1
+
+
+def _drop(key):
+    try:
+        cache.decr(key)
+    except ValueError:
+        pass
+
+
+def authenticate_throttled(info, username, password):
+    """authenticate() for the courier and store apps with capped failed attempts.
+
+    Counted per (login, address), so strangers cannot lock a courier out from their own address,
+    and per address as a whole. An attempt is counted before it is checked and taken back on success.
+    """
+    username = (username or "").strip()
+    ip = ctx(info).ip
+    digest = hashlib.sha256(username.lower().encode()).hexdigest()[:24]
+    pair_key = f"login-fail:pair:{digest}:{ip or '-'}"
+    ip_key = f"login-fail:ip:{ip}" if ip else None
+    too_many = UserError(_("Too many failed sign-in attempts. Try again in 15 minutes."))
+    if _bump(pair_key) > LOGIN_FAIL_LIMITS["pair"]:
+        raise too_many
+    if ip_key and _bump(ip_key) > LOGIN_FAIL_LIMITS["ip"]:
+        raise too_many
+    user = authenticate(username=username, password=password or "")
+    if user is not None:
+        cache.delete(pair_key)
+        if ip_key:
+            _drop(ip_key)
+    return user
 
 
 def as_dict(value, name="input"):

@@ -47,6 +47,9 @@ docker compose exec web python manage.py createsuperuser
 
 Open `https://api.dastras.tj/admin/` and sign in.
 
+Do not publish port 8000 to the internet: `FORWARDED_ALLOW_IPS=*` in `docker-compose.yml` is safe only because
+Caddy is the sole way in; otherwise anyone could fake their address in `X-Forwarded-For` and dodge the sign-in and SMS limits.
+
 ## 4. Set up the business in the admin
 
 1. **Settings → Configuration:** currency, delivery fee (flat or per km),

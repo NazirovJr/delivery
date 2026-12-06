@@ -39,6 +39,9 @@ class User(AbstractUser):
         "catalog.Restaurant", blank=True, related_name="favourited_by", verbose_name=_("favourites")
     )
     updated_at = models.DateTimeField(auto_now=True)
+    token_version = models.PositiveIntegerField(
+        _("token version"), default=0, help_text=_("Raised to sign the user out everywhere: older tokens stop working.")
+    )
 
     objects = DastrasUserManager()
 
@@ -87,6 +90,10 @@ class OtpCode(models.Model):
     provider = models.CharField(max_length=20, blank=True)
     provider_message_id = models.CharField(max_length=64, blank=True)
     ip_address = models.GenericIPAddressField(null=True, blank=True)
+    verified_by = models.ForeignKey(
+        User, null=True, blank=True, on_delete=models.SET_NULL, related_name="+",
+        help_text=_("The signed-in user who proved this number with the code."),
+    )
 
     class Meta:
         verbose_name = _("SMS code")

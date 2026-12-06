@@ -10,7 +10,7 @@ from graphql import GraphQLError
 from apps.api import pubsub
 from apps.api import serializers as S
 from apps.delivery.models import Rider
-from apps.orders.models import ChatMessage, Order
+from apps.orders.models import ChatMessage, Order, OrderStatus
 
 subscription = SubscriptionType()
 
@@ -138,10 +138,27 @@ async def status_resolve(msg, info, userId):
     return {"userId": userId, "origin": msg.get("origin"), "order": await _serialize(S.order, o, _selected(info, "order")) if o else None}
 
 
+@sync_to_async
+def _can_track_rider(user, rider_pk):
+    """The courier themself, our staff, or a customer whose order this courier is carrying now."""
+    if user.is_staff:
+        return True
+    rider = Rider.objects.filter(pk=rider_pk).first() if str(rider_pk).isdigit() else None
+    if rider is None:
+        return False
+    return rider.user_id == user.pk or rider.orders.filter(
+        user=user, order_status__in=[OrderStatus.ASSIGNED, OrderStatus.PICKED]).exists()
+
+
 @subscription.source("subscriptionRiderLocation")
 async def rider_location_source(_, info, riderId):
-    _user(info)
+    user = _user(info)
+    if not await _can_track_rider(user, riderId):
+        raise GraphQLError("Rider not found")
     async for msg in pubsub.subscribe(pubsub.ch_rider_location(riderId)):
+        # the order may be delivered or the courier changed since the subscription started
+        if not await _can_track_rider(user, riderId):
+            return
         yield msg
 
 

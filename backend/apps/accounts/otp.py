@@ -61,8 +61,11 @@ def send_code(raw_phone: str, ip: str | None = None) -> OtpCode:
     return otp
 
 
-def verify_code(raw_phone: str, code: str) -> str:
-    """Return the normalized phone if the code is right; raise OtpError otherwise."""
+def verify_code(raw_phone: str, code: str, user=None) -> str:
+    """Return the normalized phone if the code is right; raise OtpError otherwise.
+
+    `user` is the signed-in account that proves the number, if any.
+    """
     phone = normalize_phone(raw_phone)
     with transaction.atomic():
         otp = (
@@ -80,5 +83,6 @@ def verify_code(raw_phone: str, code: str) -> str:
             otp.save(update_fields=["attempts"])
             raise OtpError(_("Wrong code"))
         otp.used_at = timezone.now()
-        otp.save(update_fields=["used_at"])
+        otp.verified_by = user
+        otp.save(update_fields=["used_at", "verified_by"])
     return phone

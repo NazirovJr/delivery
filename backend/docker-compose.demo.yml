@@ -4,5 +4,7 @@
 services:
   web:
     ports: ["8000:8000"]
+    environment:
+      FORWARDED_ALLOW_IPS: "127.0.0.1"   # no proxy in front: never take the client's address from a header
   caddy:
     profiles: ["https"]   # not started in the demo

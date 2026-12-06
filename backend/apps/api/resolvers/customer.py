@@ -1,9 +1,9 @@
 """Customer app: sign-in, profile, addresses, ordering, chat, support."""
 from datetime import timedelta
 
-from django.contrib.auth import authenticate, get_user_model
+from django.contrib.auth import get_user_model
 from django.contrib.gis.geos import Point
-from django.db import transaction
+from django.db import IntegrityError, transaction
 from django.db.models import Q
 from django.utils import timezone
 from django.utils.dateparse import parse_datetime
@@ -41,9 +41,10 @@ def auth_data(user, is_new=False):
     }
 
 
-def recently_verified(phone, minutes=15):
+def recently_verified(phone, user, minutes=15):
+    """Did this very user pass an SMS check for this number lately?"""
     return OtpCode.objects.filter(
-        phone=phone, used_at__gte=timezone.now() - timedelta(minutes=minutes)
+        phone=phone, verified_by=user, used_at__gte=timezone.now() - timedelta(minutes=minutes)
     ).exists()
 
 
@@ -64,8 +65,8 @@ def resolve_verify_otp(obj, info, otp: str, phone=None, email=None):
 
     if not phone:
         raise UserError(_("Email codes are not used. Sign in with your phone number."))
-    e164 = otp_service.verify_code(phone, otp)
     current = ctx(info).user
+    e164 = otp_service.verify_code(phone, otp, user=current)
     with transaction.atomic():
         if current is not None:
             taken = User.objects.filter(phone=e164).exclude(pk=current.pk).exists()
@@ -76,15 +77,30 @@ def resolve_verify_otp(obj, info, otp: str, phone=None, email=None):
             current.save(update_fields=["phone", "phone_is_verified"])
             user, is_new = current, False
         else:
-            user = User.objects.filter(phone=e164).first()
+            user = User.objects.select_for_update().filter(phone=e164).first()
             is_new = user is None
             if is_new:
-                user = User.objects.create_customer(e164)
+                try:
+                    with transaction.atomic():
+                        user = User.objects.create_customer(e164)
+                except IntegrityError:  # a parallel request made the account first
+                    user = User.objects.select_for_update().get(phone=e164)
+                    is_new = False
             if not user.is_active:
                 raise UserError(_("This account is blocked. Contact support."))
+            fields = []
             if not user.phone_is_verified:
                 user.phone_is_verified = True
-                user.save(update_fields=["phone_is_verified"])
+                fields.append("phone_is_verified")
+                if user.role == User.Role.CUSTOMER and not is_new:
+                    # Nobody proved this number before, so whoever registered it may hold a token: cut it off.
+                    user.token_version += 1
+                    fields.append("token_version")
+            if user.role == User.Role.CUSTOMER and user.has_usable_password():
+                user.set_unusable_password()
+                fields.append("password")
+            if fields:
+                user.save(update_fields=fields)
     return {"result": True, **{k: v for k, v in auth_data(user, is_new).items() if k != "isActive" and k != "email"}}
 
 
@@ -100,38 +116,11 @@ def resolve_email_exist(obj, info, email):
 
 
 @mutation.field("login")
-@guarded
-def resolve_login(obj, info, type, email=None, password=None, notificationToken=None, **_kw):
-    if type != "default":
-        raise UserError(_("Sign in with your phone number"))
-    user = None
-    if email and password:
-        candidate = User.objects.filter(Q(email__iexact=email) | Q(username=email)).first()
-        if candidate is not None:
-            user = authenticate(username=candidate.username, password=password)
-    if user is None:
-        raise UserError(_("Wrong login or password"))
-    if notificationToken:
-        user.notification_token = notificationToken
-        user.save(update_fields=["notification_token"])
-    return auth_data(user)
-
-
 @mutation.field("createUser")
 @guarded
-def resolve_create_user(obj, info, userInput=None):
-    data = as_dict(userInput, "userInput")
-    phone = otp.normalize_phone(data.get("phone") or "")
-    if User.objects.filter(phone=phone).exists():
-        raise UserError(_("This phone number is already registered. Sign in instead."))
-    user = User.objects.create_customer(phone, name=(data.get("name") or "")[:150])
-    if data.get("email"):
-        user.email = data["email"][:254]
-    if data.get("password"):
-        user.set_password(data["password"])
-    user.notification_token = data.get("notificationToken") or ""
-    user.save()
-    return auth_data(user, is_new=True)
+def resolve_password_sign_in(*_a, **_k):
+    """Customers have no passwords: an account comes only from verifyOtp, which proves the phone."""
+    raise UserError(_("Sign in with your phone number"))
 
 
 @mutation.field("updateUser")
@@ -144,13 +133,16 @@ def resolve_update_user(obj, info, updateUserInput=None):
     if data.get("phone"):
         e164 = otp.normalize_phone(data["phone"])
         if e164 != user.phone_str:
+            # A number nobody proved would let its owner's next SMS sign-in land in this account.
+            if not recently_verified(e164, user):
+                raise UserError(_("Confirm the new number with an SMS code"))
             if User.objects.filter(phone=e164).exclude(pk=user.pk).exists():
                 raise UserError(_("This phone number belongs to another account"))
             user.phone = e164
-            user.phone_is_verified = False
+            user.phone_is_verified = True
     # The app sends phoneIsVerified=true after its OTP screen; we only believe
     # it if this number really passed an SMS check in the last few minutes.
-    if data.get("phoneIsVerified") and user.phone and recently_verified(user.phone_str):
+    if data.get("phoneIsVerified") and user.phone and recently_verified(user.phone_str, user):
         user.phone_is_verified = True
     user.save()
     return S.user(user)
