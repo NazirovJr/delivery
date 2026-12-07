@@ -16,7 +16,7 @@ import { space } from "@/lib/ui/dastras";
 
 // Expo
 import * as ImagePicker from "expo-image-picker";
-import * as FileSystem from "expo-file-system";
+import * as FileSystem from "expo-file-system/legacy";
 
 // Flash Message
 import { showMessage } from "react-native-flash-message";
