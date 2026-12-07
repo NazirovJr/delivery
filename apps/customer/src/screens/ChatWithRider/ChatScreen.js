@@ -1,265 +1,143 @@
 import React, { useContext } from 'react'
-import { ActivityIndicator, Image, Platform, View } from 'react-native'
-import {
-  GiftedChat,
-  Bubble,
-  Send,
-  InputToolbar,
-  Actions,
-  Time
-} from 'react-native-gifted-chat'
+import { Image, Platform, StatusBar, StyleSheet, View } from 'react-native'
+import { GiftedChat, Bubble, Send, InputToolbar, Actions, Time } from 'react-native-gifted-chat'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { useChatScreen } from './useChatScreen'
-import FontAwesome from 'react-native-vector-icons/FontAwesome'
-import { Ionicons, Entypo } from '@expo/vector-icons'
-import TextDefault from '../../components/Text/TextDefault/TextDefault'
-import styles from './styles'
 import { useTranslation } from 'react-i18next'
-import { alignment } from '../../utils/alignment'
-import { scale } from '../../utils/scaling'
+import { useChatScreen } from './useChatScreen'
 import ConfigurationContext from '../../context/Configuration'
 import CachedImage from '../../components/CachedImage'
-
-const renderInputToolbar = (props) => {
-  return (
-    <InputToolbar
-      {...props}
-      containerStyle={{
-        backgroundColor: '#FFC400',
-        paddingVertical: scale(20)
-      }}
-    />
-  )
-}
+import { AppBar, DText, IconButton, Icon, Press, Spinner, radius, space, type, useDastras } from '../../ui/dastras'
 
 const ChatScreen = ({ navigation, route }) => {
   const configuration = useContext(ConfigurationContext)
   const insets = useSafeAreaInsets()
-
-  const {
-    messages,
-    onSend,
-    pickImage,
-    uploading,
-    currentTheme,
-    image,
-    setImage,
-    inputMessage,
-    setInputMessage,
-    profile,
-    orderNo,
-    total
-  } = useChatScreen({ navigation, route })
-
-  const renderActions = (props) => {
-    return (
-      <Actions
-        {...props}
-        containerStyle={{
-          width: scale(34),
-          alignItems: 'center',
-          justifyContent: 'center'
-        }}
-        icon={() => (
-          <Image
-            source={require('../../assets/images/add.png')}
-            style={styles().addImg}
-            resizeMode='contain'
-          />
-        )}
-        // Open the gallery directly instead of GiftedChat's ActionSheet
-        // (which needs an ActionSheetProvider the app doesn't mount).
-        onPressActionButton={pickImage}
-      />
-    )
-  }
-
-  const filterImages = (src) => {
-    setImage(image.filter((item) => item !== src))
-  }
   const { t } = useTranslation()
-  const renderAccessory = (props) => {
-    return (
-      <View style={styles().rowDisplay}>
-        {image.map((item) => (
-          <View key={item.uri} style={styles().accessoryContainer}>
-            <Image source={{ uri: item }} style={styles().accessoryImg} />
-            <Entypo
-              onPress={() => filterImages(item)}
-              name='circle-with-cross'
-              size={18}
-              style={styles().accessoryIcon}
-              color='black'
-            />
-          </View>
-        ))}
-      </View>
-    )
-  }
+  const { c, scheme } = useDastras()
+
+  const { messages, onSend, pickImage, uploading, image, setImage, inputMessage, setInputMessage, profile, orderNo, total, onCall } = useChatScreen({ navigation, route })
+
+  const renderInputToolbar = (props) => (
+    <InputToolbar
+      {...props}
+      containerStyle={[ds.toolbar, { backgroundColor: c.surface, borderTopColor: c.line }]}
+      primaryStyle={{ alignItems: 'center' }}
+    />
+  )
+
+  const renderActions = (props) => (
+    <Actions
+      {...props}
+      containerStyle={ds.actions}
+      icon={() => <Icon name='plus' size={22} color={c.ink} />}
+      // Open the gallery directly: GiftedChat's ActionSheet needs a provider the app doesn't mount.
+      onPressActionButton={pickImage}
+    />
+  )
+
+  const renderAccessory = () => (
+    <View style={ds.accessoryRow}>
+      {image.map((item) => (
+        <View key={item} style={ds.accessory}>
+          <Image source={{ uri: item }} style={ds.accessoryImg} />
+          <Press
+            accessibilityRole='button'
+            accessibilityLabel={t('dsClose')}
+            onPress={() => setImage(image.filter((i) => i !== item))}
+            style={[ds.accessoryClose, { backgroundColor: c.surfaceRaised, borderColor: c.line }]}
+          >
+            <Icon name='close' size={12} color={c.ink} />
+          </Press>
+        </View>
+      ))}
+    </View>
+  )
 
   const renderSend = (props) => {
+    const empty = !inputMessage || inputMessage.trim().length === 0
     return (
-      <Send
-        {...props}
-        sendButtonProps={{
-          ...props,
-          onPress: () => inputMessage.trim().length > 0 && onSend()
-        }}
-      >
-        <View
-          style={{
-            width: scale(34),
-            justifyContent: 'center',
-            alignItems: 'center'
-          }}
-        >
-          <Image
-            source={require('../../assets/images/send-icon.png')}
-            resizeMode='contain'
-            color={currentTheme.black}
-            style={styles().sendIcon}
-          />
+      <Send {...props} sendButtonProps={{ ...props, accessibilityLabel: t('send_button'), onPress: () => !empty && onSend() }}>
+        <View style={[ds.send, { backgroundColor: c.saffron, opacity: empty ? 0.4 : 1 }]}>
+          <Icon name='chevron-right' size={24} strokeWidth={2.4} color={c.onSaffron} />
         </View>
       </Send>
-    )
-  }
-
-  const renderChatEmpty = (props) => {
-    return (
-      <View>
-        <TextDefault></TextDefault>
-       {/*  <TextDefault
-          style={styles().emptyChat}
-          textColor={currentTheme.fontSecondColor}
-          center
-          H3
-        >
-          {t('chatWithRider')}
-        </TextDefault> */}
-      </View>
     )
   }
 
   const renderMessageImage = (props) => {
     const uri = props?.currentMessage?.localImage || props?.currentMessage?.image
     if (!uri) return null
-    return (
-      <CachedImage
-        source={{ uri }}
-        resizeMode='cover'
-        style={{ width: scale(160), height: scale(160), borderRadius: scale(12), margin: scale(3) }}
-      />
-    )
+    return <CachedImage source={{ uri }} resizeMode='cover' style={ds.msgImage} />
   }
 
-  const renderBubble = (props) => {
-    return (
-      <View>
-        {props.position === 'left' && (
-          <TextDefault
-            normal
-            textColor={currentTheme.btnText}
-            style={{ ...alignment.PLsmall }}
-          >
-            {props.currentMessage.user.name}
-          </TextDefault>
-        )}
-        <Bubble
-          {...props}
-          renderUsername={null}
-          wrapperStyle={{
-            right: { backgroundColor: 'transparent' },
-            left: { backgroundColor: 'transparent' }
-          }}
-          textStyle={{
-            right: styles(currentTheme).textRight,
-            left: styles(currentTheme).textLeft
-          }}
-        />
-      </View>
-    )
-  }
-  const renderTime = (props) => {
-    return (
-      <Time
+  const renderBubble = (props) => (
+    <View>
+      {props.position === 'left' && (
+        <DText variant='caption' color='inkMuted' style={ds.name}>
+          {props.currentMessage.user.name}
+        </DText>
+      )}
+      <Bubble
         {...props}
-        timeTextStyle={{
-          left: {
-            color: '#000',
-            fontSize: 11
-          },
-          right: {
-            color: '#000',
-            fontSize: 11
-          }
+        renderUsername={null}
+        wrapperStyle={{
+          right: { backgroundColor: c.blue, borderRadius: radius.md },
+          left: { backgroundColor: c.surfaceSunken, borderRadius: radius.md }
+        }}
+        textStyle={{
+          right: { ...type.body, color: c.onBlue },
+          left: { ...type.body, color: c.ink }
         }}
       />
-    )
-  }
+    </View>
+  )
 
-  const scrollToBottomComponent = () => {
-    return (
-      <FontAwesome
-        name='angle-double-down'
-        size={22}
-        color={currentTheme.main}
-      />
-    )
-  }
+  const renderTime = (props) => (
+    <Time {...props} timeTextStyle={{ left: { ...type.caption, color: c.inkMuted }, right: { ...type.caption, color: c.onBlue } }} />
+  )
 
   return (
-    <View style={styles(currentTheme).chatSec}>
-      <View style={styles(currentTheme).orderDetails}>
-        <View style={styles(currentTheme).orderNoSec}>
-          <TextDefault textColor={currentTheme.fontFourthColor} normal bold>
-            {t('OrderNo')}
-          </TextDefault>
-          <View style={styles(currentTheme).orderNo}>
-            <TextDefault textColor={currentTheme.fontNewColor} small bold>
-              {orderNo}
-            </TextDefault>
+    <View style={[ds.root, { backgroundColor: c.surface, paddingTop: insets.top }]}>
+      <StatusBar barStyle={scheme === 'dark' ? 'light-content' : 'dark-content'} />
+      <AppBar
+        title={t('contactYourRider')}
+        onBack={() => navigation.goBack()}
+        backLabel={t('dsBack')}
+        actions={<IconButton icon='phone' label={t('dsRCallCourier')} onPress={onCall} />}
+      />
+      <View style={[ds.order, { borderColor: c.line }]}>
+        <View style={ds.orderNo}>
+          <DText variant='label'>{t('OrderNo')}</DText>
+          <View style={[ds.orderPill, { backgroundColor: c.surfaceSunken }]}>
+            <DText variant='caption'>{orderNo}</DText>
           </View>
         </View>
-        <TextDefault textColor={currentTheme.fontFourthColor} normal bold>
+        <DText variant='label'>
           {configuration.currencySymbol}
           {total}
-        </TextDefault>
+        </DText>
       </View>
 
-      <View style={styles().giftedChatWrap}>
+      <View style={ds.root}>
         <GiftedChat
           messages={messages}
-          user={{
-            _id: profile?._id
-          }}
-          alwaysShowSend={true}
+          user={{ _id: profile?._id }}
+          alwaysShowSend
           renderBubble={renderBubble}
           renderMessageImage={renderMessageImage}
           renderSend={renderSend}
           scrollToBottom
-          scrollToBottomComponent={scrollToBottomComponent}
+          scrollToBottomComponent={() => <Icon name='chevron-down' size={22} color={c.blue} />}
           renderAvatar={null}
-          renderChatEmpty={renderChatEmpty}
+          renderChatEmpty={() => <View />}
           inverted={Platform.OS !== 'web' || messages.length === 0}
           placeholder={t('replyRider')}
-          // Let GiftedChat handle the keyboard itself (its default). It lifts the
-          // input toolbar to sit right on top of the keyboard on both iOS and
-          // Android, so the customer always sees what they're typing. The manual
-          // KeyboardAvoidingView (removed) fought Android's adjustResize and was
-          // unreliable on iOS.
-          isKeyboardInternallyHandled={true}
+          // GiftedChat lifts the toolbar above the keyboard itself on both platforms.
+          isKeyboardInternallyHandled
           keyboardShouldPersistTaps='handled'
           bottomOffset={insets.bottom}
           textInputProps={{
-            style: {
-              width: '75%',
-              paddingHorizontal: scale(16),
-              paddingVertical: scale(12),
-              backgroundColor: '#fff',
-              fontSize: 12,
-              borderRadius: 14
-            },
-            placeholderTextColor: '#6B7280',
+            style: [ds.input, { backgroundColor: c.surfaceSunken, color: c.ink, borderColor: c.line }],
+            placeholderTextColor: c.inkMuted,
             autoFocus: true
           }}
           renderTime={renderTime}
@@ -267,22 +145,40 @@ const ChatScreen = ({ navigation, route }) => {
           renderInputToolbar={renderInputToolbar}
           renderAccessory={image.length > 0 ? renderAccessory : null}
           renderChatFooter={() =>
-            uploading ? (
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, padding: scale(10) }}>
-                <ActivityIndicator size='small' color={currentTheme.main} />
-                <TextDefault textColor={currentTheme.fontSecondColor}>{t('uploadingImage')}</TextDefault>
+            uploading
+              ? (
+              <View style={ds.uploading}>
+                <Spinner size='small' />
+                <DText variant='caption' color='inkMuted'>{t('uploadingImage')}</DText>
               </View>
-            ) : null
+                )
+              : null
           }
           text={inputMessage}
-          onInputTextChanged={(m) => setInputMessage(m)}
-          messagesContainerStyle={{
-            paddingBottom: scale(16) + insets.bottom
-          }}
+          onInputTextChanged={setInputMessage}
+          messagesContainerStyle={{ paddingBottom: space[4] + insets.bottom }}
         />
       </View>
     </View>
   )
 }
+
+const ds = StyleSheet.create({
+  root: { flex: 1 },
+  order: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: space[4], paddingVertical: space[3], borderTopWidth: StyleSheet.hairlineWidth, borderBottomWidth: StyleSheet.hairlineWidth },
+  orderNo: { flexDirection: 'row', alignItems: 'center', gap: space[2] },
+  orderPill: { paddingHorizontal: space[3], paddingVertical: space[1], borderRadius: radius.pill },
+  name: { paddingLeft: space[2], marginBottom: 2 },
+  toolbar: { borderTopWidth: StyleSheet.hairlineWidth, paddingVertical: space[2], paddingHorizontal: space[2] },
+  actions: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center', marginLeft: 0, marginBottom: 0 },
+  send: { width: 44, height: 44, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', marginHorizontal: space[1] },
+  input: { flex: 1, minHeight: 44, maxHeight: 110, borderRadius: radius.md, borderWidth: 1, paddingHorizontal: space[3], paddingVertical: space[2], marginLeft: 0, ...type.body },
+  msgImage: { width: 160, height: 160, borderRadius: radius.md, margin: 3 },
+  accessoryRow: { flexDirection: 'row', paddingHorizontal: space[3], paddingTop: space[2] },
+  accessory: { marginRight: space[2] },
+  accessoryImg: { height: 48, width: 48, borderRadius: radius.sm },
+  accessoryClose: { position: 'absolute', top: -6, right: -6, width: 20, height: 20, borderRadius: radius.pill, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  uploading: { flexDirection: 'row', alignItems: 'center', gap: space[2], padding: space[3] }
+})
 
 export default ChatScreen

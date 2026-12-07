@@ -892,6 +892,8 @@ export const ru ={
   dsRWelcomeTitle: 'Добро пожаловать!',
   dsLocOffline: 'Нет интернета. Проверьте подключение.',
   dsClose: 'Закрыть',
+  dsSave: 'Сохранить',
+  dsCurrentAddress: 'Текущий адрес',
   dsSearchNotConfigured: 'Поиск мест не настроен',
   dsNoPlaces: 'Ничего не найдено',
   dsNoPlacesHint: 'Попробуйте другой запрос',
