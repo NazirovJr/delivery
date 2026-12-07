@@ -4,11 +4,11 @@ Each source checks who is listening, then yields every pub/sub message on its
 channel; the resolver reloads the current state from the database.
 """
 from ariadne import SubscriptionType
-from asgiref.sync import sync_to_async
 from graphql import GraphQLError
 
 from apps.api import pubsub
 from apps.api import serializers as S
+from apps.api.dbasync import db_async
 from apps.delivery.models import OfficeMessage, Rider
 from apps.orders.models import ChatMessage, Order, OrderStatus
 
@@ -24,7 +24,7 @@ def _user(info):
     return user
 
 
-@sync_to_async
+@db_async
 def _load_order(pk):
     o = Order.objects.select_related(*ORDER_RELATED).filter(pk=pk).first()
     return o
@@ -71,12 +71,12 @@ def _materialize(value, tree):
     return value
 
 
-@sync_to_async
+@db_async
 def _serialize(fn, obj, tree):
     return _materialize(fn(obj), tree)
 
 
-@sync_to_async
+@db_async
 def _can_see_order(user, pk):
     o = Order.objects.filter(pk=pk).select_related("rider").first()
     if o is None:
@@ -138,7 +138,7 @@ async def status_resolve(msg, info, userId):
     return {"userId": userId, "origin": msg.get("origin"), "order": await _serialize(S.order, o, _selected(info, "order")) if o else None}
 
 
-@sync_to_async
+@db_async
 def _can_track_rider(user, rider_pk):
     """The courier themself, our staff, or a customer whose order this courier is carrying now."""
     if user.is_staff:
@@ -162,7 +162,7 @@ async def rider_location_source(_, info, riderId):
         yield msg
 
 
-@sync_to_async
+@db_async
 def _rider_position(pk):
     rd = Rider.objects.filter(pk=pk).first()
     return {"_id": str(pk), "location": S.point(rd.location) if rd else None}
@@ -183,7 +183,7 @@ async def chat_source(_, info, order):
         yield msg
 
 
-@sync_to_async
+@db_async
 def _chat(pk):
     m = ChatMessage.objects.select_related("sender__rider").filter(pk=pk).first()
     return S.chat_message(m) if m else None
@@ -196,7 +196,7 @@ async def chat_resolve(msg, info, order):
 
 # ---- store: new and changed orders ----
 
-@sync_to_async
+@db_async
 def _owns_restaurant(user, rid):
     return user.is_staff or user.restaurants.filter(pk=rid).exists()
 
@@ -218,7 +218,7 @@ async def place_order_resolve(msg, info, restaurant):
 
 # ---- rider: my assignments and my zone ----
 
-@sync_to_async
+@db_async
 def _rider_of(user):
     return Rider.objects.filter(user=user).first()
 
@@ -255,7 +255,7 @@ async def zone_resolve(msg, info, zoneId):
 
 # ---- office: every order change, courier chats ----
 
-@sync_to_async
+@db_async
 def _staff_may(user, perm):
     return user.is_staff and user.has_perm(perm)
 
@@ -282,7 +282,7 @@ async def office_orders_resolve(msg, info):
     return {"origin": msg.get("origin"), "order": await _serialize(S.order, o, _selected(info, "order"))}
 
 
-@sync_to_async
+@db_async
 def _may_read_chat(user, rider_id):
     if user.is_staff:
         return user.has_perm("delivery.view_rider")
@@ -298,7 +298,7 @@ async def office_chat_source(_, info, riderId):
         yield msg
 
 
-@sync_to_async
+@db_async
 def _office_message(pk):
     m = OfficeMessage.objects.select_related("sender").filter(pk=pk).first()
     return S.office_message(m) if m else None

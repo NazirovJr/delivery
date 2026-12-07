@@ -188,6 +188,9 @@ if OTP_TEST_NUMBERS and not (DEBUG or DEMO_MODE):
 
 # Per-address request caps, see apps/api/middleware.py
 THROTTLE_GRAPHQL_PER_MINUTE = env.int("THROTTLE_GRAPHQL_PER_MINUTE", default=600)
+# Websocket subscriptions: per connection, and queued messages per subscription
+GRAPHQL_WS_MAX_SUBSCRIPTIONS = env.int("GRAPHQL_WS_MAX_SUBSCRIPTIONS", default=20)
+GRAPHQL_WS_QUEUE_SIZE = env.int("GRAPHQL_WS_QUEUE_SIZE", default=100)
 THROTTLE_ADMIN_LOGIN_PER_5MIN = env.int("THROTTLE_ADMIN_LOGIN_PER_5MIN", default=10)
 
 # --- Push (the Enatega apps register Expo push tokens) ---

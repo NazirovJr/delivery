@@ -9,13 +9,14 @@ from contextlib import suppress
 
 from ariadne.asgi import GraphQL
 from ariadne.asgi.handlers import GraphQLTransportWSHandler, GraphQLWSHandler
-from asgiref.sync import sync_to_async
 
+from . import pubsub
 from .auth import Ctx, user_from_authorization
+from .dbasync import db_async
 from .schema import schema
 
 
-@sync_to_async
+@db_async
 def _auth(params):
     params = params or {}
     value = params.get("authorization") or params.get("Authorization") or params.get("token")
@@ -23,6 +24,7 @@ def _auth(params):
 
 
 async def on_connect(websocket, params):
+    pubsub.bind_connection()
     user, claims = await _auth(params)
     websocket.scope["dastras_ctx"] = Ctx(user=user, claims=claims)
 
