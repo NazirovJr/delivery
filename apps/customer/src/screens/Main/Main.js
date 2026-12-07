@@ -1,21 +1,18 @@
 /* eslint-disable react/display-name */
 import React, { useRef, useContext, useState, useEffect, useCallback, useMemo } from 'react'
-import { View, TouchableOpacity, StatusBar, Platform, FlatList, RefreshControl, InteractionManager } from 'react-native'
-import { AntDesign, SimpleLineIcons } from '@expo/vector-icons'
+import { View, StyleSheet, StatusBar, Platform, FlatList, RefreshControl, InteractionManager } from 'react-native'
 import { useMutation, useQuery, gql } from '@apollo/client'
 import { useLocation } from '../../ui/hooks'
 import UserContext from '../../context/User'
 import { FetchAllShopTypes, getBanners, getCuisines, restaurantListPreview } from '../../apollo/queries'
 import { selectAddress } from '../../apollo/mutations'
-import { scale } from '../../utils/scaling'
 import styles from './styles'
 import { useNavigation, useFocusEffect } from '@react-navigation/native'
 import ThemeContext from '../../ui/ThemeContext/ThemeContext'
 import { theme } from '../../utils/themeColors'
 import HomeHeader from '../../components/Main/HomeHeader/HomeHeader'
 import FloatingCartBar from '../../components/Main/FloatingCartBar/FloatingCartBar'
-import { DText, useDastras } from '../../ui/dastras'
-import TextDefault from '../../components/Text/TextDefault/TextDefault'
+import { Button, DText, Spinner, space, useDastras } from '../../ui/dastras'
 import { LocationContext } from '../../context/Location'
 import ConfigurationContext from '../../context/Configuration'
 import analytics from '../../utils/analytics'
@@ -29,7 +26,6 @@ import ErrorView from '../../components/ErrorView/ErrorView'
 import ActiveOrders from '../../components/Main/ActiveOrders/ActiveOrders'
 import MainLoadingUI from '../../components/Main/LoadingUI/MainLoadingUI'
 import Banner from '../../components/Main/Banner/Banner'
-import Spinner from '../../components/Spinner/Spinner'
 import CustomApartmentIcon from '../../assets/SVG/imageComponents/CustomApartmentIcon'
 import MainModalize from '../../components/Main/Modalize/MainModalize'
 import { getErrorMessage, sortRestaurantsByOpenStatus } from '../../utils/customFunctions'
@@ -40,7 +36,6 @@ import useNetworkStatus from '../../utils/useNetworkStatus'
 import ModalDropdown from '../../components/Picker/ModalDropdown'
 import { useRestaurantQueries } from '../../ui/hooks/useRestaurantQueries'
 import DiscoveryCategoryRail from '../../components/Main/DiscoveryCategoryRail/DiscoveryCategoryRail'
-import { PrimaryButton, StateView, useMultivendorTheme } from '../../ui/designSystem'
 
 const RESTAURANTS = gql`
   ${restaurantListPreview}
@@ -101,8 +96,7 @@ function Main(props) {
     isRTL,
     ...theme[themeContext.ThemeValue]
   }), [isRTL, themeContext.ThemeValue])
-  const { tokens } = useMultivendorTheme()
-  const { c } = useDastras()
+  const { c, scheme } = useDastras()
   const [activeFilters, setActiveFilters] = useState({})
   const toggleFilter = useCallback((key) => setActiveFilters((prev) => ({ ...prev, [key]: !prev[key] })), [])
   const themedStyles = useMemo(() => styles(currentTheme), [currentTheme])
@@ -201,10 +195,10 @@ function Main(props) {
   useFocusEffect(
     useCallback(() => {
       if (Platform.OS === 'android') {
-        StatusBar.setBackgroundColor(currentTheme.themeBackground)
+        StatusBar.setBackgroundColor(c.surface)
       }
-      StatusBar.setBarStyle(themeContext.ThemeValue === 'Dark' ? 'light-content' : 'dark-content')
-    }, [currentTheme, themeContext.ThemeValue])
+      StatusBar.setBarStyle(scheme === 'dark' ? 'light-content' : 'dark-content')
+    }, [c, scheme])
   )
   useEffect(() => {
     async function Track() {
@@ -310,58 +304,33 @@ function Main(props) {
   }
 
   const modalHeader = () => (
-    <View style={[styles().addNewAddressbtn]}>
-      <View style={styles(currentTheme).addressContainer}>
-        <TouchableOpacity style={[styles(currentTheme).addButton]} activeOpacity={0.7} onPress={setCurrentLocation} disabled={busy}>
-          <View style={styles(currentTheme).addressSubContainer}>
-            {busy ? (
-              <Spinner size='small' />
-            ) : (
-              <>
-                <SimpleLineIcons name='target' size={scale(18)} color={currentTheme.black} />
-                <View style={styles().mL5p} />
-                <TextDefault bold textColor={currentTheme.black}>
-                  {t('currentLocation')}
-                </TextDefault>
-              </>
-            )}
-          </View>
-        </TouchableOpacity>
-      </View>
+    <View style={ds.modalAction}>
+      <Button variant='quiet' icon='pin' label={t('currentLocation')} loading={busy} disabled={busy} block onPress={setCurrentLocation} />
     </View>
   )
 
   const modalFooter = () => (
-    <View style={[styles().addNewAddressbtn]}>
-      <View style={[styles(currentTheme).addressContainer]}>
-        <TouchableOpacity
-          activeOpacity={0.5}
-          style={styles(currentTheme).addButton}
-          onPress={() => {
-            if (isLoggedIn) {
-              navigation.navigate('AddNewAddress', {
-                prevScreen: 'Main',
-                ...locationData
-              })
-            } else {
-              const modal = modalRef.current
-              modal?.close()
-              props?.navigation.navigate({
-                name: 'CreateAccount'
-              })
-            }
-          }}
-        >
-          <View style={styles(currentTheme).addressSubContainer}>
-            <AntDesign name='pluscircleo' size={scale(20)} color={currentTheme.black} />
-            <View style={styles().mL5p} textColor={currentTheme.black} />
-            <TextDefault bold textColor={currentTheme.black}>
-              {t('addAddress')}
-            </TextDefault>
-          </View>
-        </TouchableOpacity>
-      </View>
-      <View style={styles().addressTick}></View>
+    <View style={ds.modalAction}>
+      <Button
+        variant='quiet'
+        icon='plus'
+        label={t('addAddress')}
+        block
+        onPress={() => {
+          if (isLoggedIn) {
+            navigation.navigate('AddNewAddress', {
+              prevScreen: 'Main',
+              ...locationData
+            })
+          } else {
+            const modal = modalRef.current
+            modal?.close()
+            props?.navigation.navigate({
+              name: 'CreateAccount'
+            })
+          }
+        }}
+      />
     </View>
   )
 
@@ -491,8 +460,8 @@ function Main(props) {
 
 
   const refreshControl = useMemo(
-    () => <RefreshControl refreshing={isRefreshing} onRefresh={handleRefresh} tintColor={tokens.colors.accentForeground} colors={[tokens.colors.accentForeground]} />,
-    [isRefreshing, handleRefresh, tokens]
+    () => <RefreshControl refreshing={isRefreshing} onRefresh={handleRefresh} tintColor={c.saffron} colors={[c.saffron]} />,
+    [isRefreshing, handleRefresh, c.saffron]
   )
 
   const userFriendlyErrorMessage = getErrorMessage(error)
@@ -525,21 +494,25 @@ function Main(props) {
                       refreshControl={refreshControl}
                     />
                   ) : !location ? (
-                    <View style={{ width: '100%', height: '100%', justifyContent: 'center', alignItems: 'center', paddingHorizontal: 20 }}>
-                      <Spinner backColor='transparent' />
+                    <View style={ds.center}>
+                      <Spinner />
                     </View>
                   ) : (
                     <>
                     <HomeHeader onOpenAddress={onOpen} activeFilters={activeFilters} onToggleFilter={toggleFilter} />
-                    <StateView
-                      title={isCustomerDemoMode
-                        ? t('No restaurants are available for the selected demo zone right now.')
-                        : t('We are currently not available in your location.')}
-                      description={isCustomerDemoMode
-                        ? t('Please verify the configured demo zone contains active restaurants.')
-                        : t('Please check back later or try a different location.')}
-                      action={<PrimaryButton label={t('Select different location')} onPress={() => setCitiesModalVisible(true)} />}
-                    />
+                    <View style={ds.center}>
+                      <DText variant='h3' align='center'>
+                        {isCustomerDemoMode
+                          ? t('No restaurants are available for the selected demo zone right now.')
+                          : t('We are currently not available in your location.')}
+                      </DText>
+                      <DText variant='body' color='inkMuted' align='center'>
+                        {isCustomerDemoMode
+                          ? t('Please verify the configured demo zone contains active restaurants.')
+                          : t('Please check back later or try a different location.')}
+                      </DText>
+                      <Button variant='primary' label={t('Select different location')} onPress={() => setCitiesModalVisible(true)} />
+                    </View>
                     </>
                   )}
                 </View>
@@ -555,5 +528,10 @@ function Main(props) {
     </>
   )
 }
+
+const ds = StyleSheet.create({
+  modalAction: { paddingHorizontal: space[4], paddingVertical: space[2] },
+  center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: space[3], paddingHorizontal: space[5] }
+})
 
 export default Main
