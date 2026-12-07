@@ -63,6 +63,8 @@ const MainModalize = ({
   return (
     <Modalize
       ref={modalRef}
+      // Above the floating cart bar, whose Android elevation would otherwise draw over the sheet.
+      rootStyle={ds.root}
       adjustToContentHeight
       disableScrollIfPossible={false}
       modalStyle={[ds.modal, { backgroundColor: c.surface, borderColor: c.line }]}
@@ -78,6 +80,7 @@ const MainModalize = ({
 }
 
 const ds = StyleSheet.create({
+  root: { zIndex: 1000, elevation: 24 },
   modal: { borderTopEndRadius: radius.lg, borderTopStartRadius: radius.lg, borderTopWidth: 1, zIndex: 9999999, shadowOpacity: 0, paddingTop: space[4] },
   overlay: { backgroundColor: 'rgba(14, 22, 51, 0.5)' },
   handle: { width: 36, height: 4, borderRadius: 2 },
