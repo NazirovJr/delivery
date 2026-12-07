@@ -16,7 +16,7 @@ export const CancelModal = ({ modalVisible, setModalVisible, cancelOrder, orderS
     if (cancelled) setIsCancelling(false)
   }, [cancelled])
 
-  const handleCancelOrder = async () => {
+  const handleCancelOrder = async() => {
     setIsCancelling(true)
     await cancelOrder()
     setIsCancelling(false)

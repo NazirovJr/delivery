@@ -8,7 +8,7 @@ const ErrorView = ({ refetchFunctions = [], errorMessage }) => {
   const { c } = useDastras()
   const [refreshing, setRefreshing] = useState(false)
 
-  const onRefresh = async () => {
+  const onRefresh = async() => {
     setRefreshing(true)
     try {
       await Promise.all(refetchFunctions.map((f) => f()))

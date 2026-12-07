@@ -33,7 +33,7 @@ const ForceUpdate = () => {
   const { c, shadow } = useDastras()
 
   useEffect(() => {
-    const fetchCurrentVersion = async () => {
+    const fetchCurrentVersion = async() => {
       const appVersion = await Application.nativeApplicationVersion
       setCurrentVersion(appVersion)
     }
@@ -52,7 +52,7 @@ const ForceUpdate = () => {
     }
   }, [data, currentVersion])
 
-  const handleUpdate = async () => {
+  const handleUpdate = async() => {
     try {
       const storeUrl =
         Platform.OS === 'ios'
