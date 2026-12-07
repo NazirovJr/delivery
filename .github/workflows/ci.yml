@@ -121,6 +121,15 @@ jobs:
       - name: Design kit copy matches design/kit
         run: node ../../design/sync.mjs --check
       - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Type check
+        if: matrix.app != 'customer'
+        run: npx tsc --noEmit
+      # TODO: courier and store have pre-existing eslint errors; make blocking once fixed
+      - name: Lint
+        continue-on-error: ${{ matrix.app == 'courier' || matrix.app == 'store' }}
+        run: npm run lint --if-present
+      - name: Tests
+        run: npm test --if-present -- --ci
       - run: npx expo export --platform android --output-dir .export-check
         env:
           EXPO_PUBLIC_API_URL: https://api.example.invalid
