@@ -9,6 +9,7 @@ from django.contrib.gis.geos import Point
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.core.management import call_command
 from django.utils import timezone
+from PIL import Image
 
 from apps.accounts import push
 from apps.accounts.models import User
@@ -564,7 +565,13 @@ def test_menu_item_must_belong_to_the_merchant(api, restaurant, office_shop, men
 
 # ---------- upload ----------
 
-PNG = b"\x89PNG\r\n\x1a\n" + b"\x00" * 64
+def _png_as(fmt="PNG"):
+    buf = io.BytesIO()
+    Image.new("RGB", (4, 4), "red").save(buf, fmt)
+    return buf.getvalue()
+
+
+PNG = _png_as()
 
 
 def _upload(client, token, data, name="a.png", ctype="image/png"):
@@ -607,8 +614,8 @@ def test_upload_rejects_bad_requests(client, staff, store_user, support, setting
     assert client.get("/office/upload").status_code == 405
     assert client.post("/office/upload", HTTP_AUTHORIZATION=f"Bearer {tok}").status_code == 400
     assert not (tmp_path / "office").exists() or not list((tmp_path / "office").iterdir())
-    jpeg = _upload(client, tok, b"\xff\xd8\xff\xe0" + b"\x00" * 32, "p.jpg", "image/jpeg")
-    webp = _upload(client, tok, b"RIFF\x00\x00\x00\x00WEBPVP8 ", "p.webp", "image/webp")
+    jpeg = _upload(client, tok, _png_as("JPEG"), "p.jpg", "image/jpeg")
+    webp = _upload(client, tok, _png_as("WEBP"), "p.webp", "image/webp")
     assert jpeg.status_code == webp.status_code == 200
 
 
