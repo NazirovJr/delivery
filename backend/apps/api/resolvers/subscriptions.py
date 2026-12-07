@@ -9,7 +9,7 @@ from graphql import GraphQLError
 
 from apps.api import pubsub
 from apps.api import serializers as S
-from apps.delivery.models import Rider
+from apps.delivery.models import OfficeMessage, Rider
 from apps.orders.models import ChatMessage, Order, OrderStatus
 
 subscription = SubscriptionType()
@@ -251,3 +251,71 @@ async def zone_source(_, info, zoneId):
 async def zone_resolve(msg, info, zoneId):
     o = await _load_order(msg["order"])
     return {"zoneId": zoneId, "origin": msg.get("origin"), "order": await _serialize(S.order, o, _selected(info, "order")) if o else None}
+
+
+# ---- office: every order change, courier chats ----
+
+@sync_to_async
+def _staff_may(user, perm):
+    return user.is_staff and user.has_perm(perm)
+
+
+async def _office_only(info, perm):
+    user = _user(info)
+    if not await _staff_may(user, perm):
+        raise GraphQLError("Forbidden", extensions={"code": "FORBIDDEN"})
+    return user
+
+
+@subscription.source("subscriptionOfficeOrders")
+async def office_orders_source(_, info):
+    await _office_only(info, "orders.change_order")
+    async for msg in pubsub.subscribe(pubsub.ch_office_orders()):
+        yield msg
+
+
+@subscription.field("subscriptionOfficeOrders")
+async def office_orders_resolve(msg, info):
+    o = await _load_order(msg["order"])
+    if o is None:
+        return None
+    return {"origin": msg.get("origin"), "order": await _serialize(S.order, o, _selected(info, "order"))}
+
+
+@sync_to_async
+def _may_read_chat(user, rider_id):
+    if user.is_staff:
+        return user.has_perm("delivery.view_rider")
+    rider = Rider.objects.filter(user=user).first()
+    return rider is not None and str(rider.pk) == str(rider_id)
+
+
+@subscription.source("subscriptionOfficeChat")
+async def office_chat_source(_, info, riderId):
+    if not await _may_read_chat(_user(info), riderId):
+        raise GraphQLError("Forbidden", extensions={"code": "FORBIDDEN"})
+    async for msg in pubsub.subscribe(pubsub.ch_office_chat(riderId)):
+        yield msg
+
+
+@sync_to_async
+def _office_message(pk):
+    m = OfficeMessage.objects.select_related("sender").filter(pk=pk).first()
+    return S.office_message(m) if m else None
+
+
+@subscription.field("subscriptionOfficeChat")
+async def office_chat_resolve(msg, info, riderId):
+    return await _office_message(msg["message"])
+
+
+@subscription.source("subscriptionOfficeInbox")
+async def office_inbox_source(_, info):
+    await _office_only(info, "delivery.view_rider")
+    async for msg in pubsub.subscribe(pubsub.ch_office_inbox()):
+        yield msg
+
+
+@subscription.field("subscriptionOfficeInbox")
+async def office_inbox_resolve(msg, info):
+    return await _office_message(msg["message"])

@@ -153,6 +153,9 @@ def restaurant(r, here=None):
     bd = r.business_details or {}
     return {
         "_id": str(r.pk),
+        # lazy: queried only when selected; prefetched staff / created_by make it free
+        "officeRun": lambda *_a, **_k: len(r.staff.all()) == 0,
+        "createdByName": lambda *_a, **_k: (r.created_by.name or r.created_by.username) if r.created_by_id else None,
         "orderId": 0,
         "orderPrefix": r.order_prefix,
         "name": r.name,
@@ -467,3 +470,73 @@ def ticket_message(m):
         "updatedAt": iso(m.updated_at),
     }
 
+
+# ---------- office (admin app) ----------
+
+def office_message(m):
+    return {
+        "_id": str(m.pk),
+        "riderId": str(m.rider_id),
+        "message": m.message,
+        "fromOffice": m.from_office,
+        "senderName": m.sender.name or m.sender.username,
+        "isRead": m.read_at is not None,
+        "createdAt": iso(m.created_at),
+    }
+
+
+def office_rider(rd, active_orders=None, unread=None, last=None):
+    """A courier as the office sees them. Counts come from annotations when the caller has them."""
+    u = rd.user
+    if active_orders is None:
+        active_orders = rd.orders.filter(order_status__in=["ASSIGNED", "PICKED"]).count()
+    if unread is None:
+        unread = rd.office_messages.filter(from_office=False, read_at__isnull=True).count()
+    if last is None:
+        last = rd.office_messages.select_related("sender").order_by("-created_at", "-id").first()
+    return {
+        "_id": str(rd.pk),
+        "name": u.name or u.username,
+        "phone": u.phone_str,
+        "vehicleType": rd.vehicle_type,
+        "zone": lambda *_a, **_k: zone(rd.zone),
+        "available": rd.available,
+        "isActive": rd.is_active,
+        "location": latlng(rd.location),
+        "locationUpdatedAt": iso(rd.location_updated_at),
+        "activeOrders": active_orders,
+        "unread": unread,
+        "lastMessage": office_message(last) if last else None,
+    }
+
+
+def office_merchant(r):
+    staff_n = getattr(r, "staff_n", None)
+    if staff_n is None:
+        staff_n = r.staff.count()
+    return {
+        "_id": str(r.pk),
+        "name": r.name,
+        "shopType": {"_id": str(r.shop_type_id), "name": r.shop_type.name, "slug": r.shop_type.slug,
+                     "image": media(r.shop_type.image)} if r.shop_type_id else None,
+        "address": r.address,
+        "location": latlng(r.location),
+        "phone": r.phone,
+        "zone": lambda *_a, **_k: zone(r.zone),
+        "image": media(r.image),
+        "logo": media(r.logo),
+        "deliveryTime": r.delivery_time,
+        "minimumOrder": money(r.minimum_order),
+        "isActive": r.is_active,
+        "isAvailable": r.is_available,
+        "openingTimes": opening_times(r),
+        "officeRun": staff_n == 0,
+        "createdByName": (r.created_by.name or r.created_by.username) if r.created_by_id else None,
+        "staffCount": staff_n,
+        "createdAt": iso(r.created_at),
+    }
+
+
+def dispatch_settings(c):
+    return {"mode": c.dispatch_mode, "officePhone": c.office_phone or None, "maxRiderLoad": c.max_rider_load,
+            "unassignedAlertMinutes": c.unassigned_alert_minutes}

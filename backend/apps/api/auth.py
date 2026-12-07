@@ -82,6 +82,13 @@ class Ctx:
             raise GraphQLError("Rider not found", extensions={"code": "FORBIDDEN"})
         return rider
 
+    def require_office(self, perm=None):
+        """A staff user, optionally holding one Django permission (superusers hold all)."""
+        user = self.require_user()
+        if not user.is_staff or (perm and not user.has_perm(perm)):
+            raise GraphQLError("Forbidden", extensions={"code": "FORBIDDEN"})
+        return user
+
     def require_restaurant(self, restaurant_id=None):
         user = self.require_user()
         qs = user.restaurants.all()

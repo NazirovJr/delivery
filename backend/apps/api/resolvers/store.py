@@ -102,12 +102,9 @@ def resolve_mute(obj, info, orderId=None):
     return True
 
 
-@mutation.field("updateTimings")
-@guarded
-def resolve_timings(obj, info, id, openingTimes=None):
-    r = _mine(info, id)
+def clean_opening_times(opening_times):
     clean = []
-    for entry in openingTimes or []:
+    for entry in opening_times or []:
         entry = as_dict(entry, "openingTimes")
         day = str(entry.get("day", "")).upper()[:3]
         if day not in DAYS:
@@ -121,7 +118,14 @@ def resolve_timings(obj, info, id, openingTimes=None):
                 raise UserError(_("Invalid time"))
             times.append({"startTime": st, "endTime": et})
         clean.append({"day": day, "times": times})
-    r.opening_times = clean
+    return clean
+
+
+@mutation.field("updateTimings")
+@guarded
+def resolve_timings(obj, info, id, openingTimes=None):
+    r = _mine(info, id)
+    r.opening_times = clean_opening_times(openingTimes)
     r.save(update_fields=["opening_times"])
     return S.restaurant(r)
 

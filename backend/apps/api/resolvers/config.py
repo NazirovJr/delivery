@@ -39,6 +39,7 @@ def resolve_configuration(*_):
         "restaurantAppSentryUrl": "",
         "enableCustomerDemoMode": False,
         "customerDemoZoneId": None,
+        "officePhone": c.office_phone or c.dispatcher_phone or None,
     }
 
 

@@ -2,7 +2,16 @@ from pathlib import Path
 
 from ariadne import ScalarType, load_schema_from_path, make_executable_schema
 
-from .resolvers import catalog, config, customer, rider, store, store_menu, subscriptions  # noqa: F401 (register fields)
+from .resolvers import (  # noqa: F401 (register fields)
+    catalog,
+    config,
+    customer,
+    office,
+    rider,
+    store,
+    store_menu,
+    subscriptions,
+)
 
 type_defs = load_schema_from_path(str(Path(__file__).parent / "schema.graphql"))
 
