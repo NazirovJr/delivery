@@ -163,6 +163,10 @@ export const ChatNotificationProvider = ({
     (notification: Notifications.Notification, showInAppAlert: boolean) => {
       if (!isChatNotification(notification)) return;
       const data = notification.request.content.data;
+      if (data?.type === "office_message") {
+        router.navigate({ pathname: "/chat", params: { office: "1" } });
+        return;
+      }
       const rawOrderId = data?._id ?? data?.orderId;
       if (typeof rawOrderId !== "string" && typeof rawOrderId !== "number") {
         return;

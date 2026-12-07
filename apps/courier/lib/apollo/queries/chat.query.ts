@@ -30,3 +30,17 @@ export const SINGLE_VENDOR_CHAT = gql`
     }
   }
 `;
+
+export const OFFICE_CHAT = gql`
+  query RiderOfficeChat {
+    riderOfficeChat {
+    _id
+    riderId
+    message
+    fromOffice
+    senderName
+    isRead
+    createdAt
+    }
+  }
+`;
