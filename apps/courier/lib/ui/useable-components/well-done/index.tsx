@@ -1,6 +1,5 @@
-/* eslint-disable @typescript-eslint/no-require-imports */
 // Core
-import { Image, InteractionManager, Text, View } from "react-native";
+import { InteractionManager, View } from "react-native";
 import Modal from "react-native-modal";
 
 // Interface
@@ -10,6 +9,9 @@ import { IWellDoneComponentProps } from "@/lib/utils/interfaces";
 import { useEffect } from "react";
 import { useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
+
+// Kit
+import { DText, Icon, radius, space, useDastras } from "@/lib/ui/dastras";
 
 const DELIVERED_REDIRECT_DELAY_MS = 4500;
 
@@ -34,31 +36,40 @@ export default function WelldoneComponent({
 
   // Hooks
   const { t } = useTranslation();
+  const { c, shadow } = useDastras();
   return (
-    <Modal
-      isVisible={!!orderId}
-      collapsable={true}
-      coverScreen={false}
-    >
-      <View className="h-fit w-full bg-transparent items-center">
-        <View className="h-[120px] w-[95%] items-center justify-around bg-white border-white rounded-[16px]">
-          {/* <View> */}
-          {/* <WellDoneIcon /> */}
-          <Image
-            source={require("../../../assets/images/welldone.png")}
-            className="h-[40px] w-[40px]"
-          />
-
-          {/* </View> */}
-          <View className="items-center">
-            <Text className="font-inter text-lg font-bold text-centertext-gray-900">
-              {t("Well Done Rider")}
-            </Text>
-            <Text className="font-inter text-sm font-normal leading-[22px] text-center">
-              {t("Order Number")} #{orderId.substring(0, 5)} {status}
-            </Text>
-          </View>
+    <Modal isVisible={!!orderId} collapsable={true} coverScreen={false}>
+      <View
+        style={[
+          {
+            backgroundColor: c.surfaceRaised,
+            borderRadius: radius.lg,
+            padding: space[6],
+            gap: space[2],
+            alignItems: "center",
+          },
+          shadow.float,
+        ]}
+      >
+        <View
+          style={{
+            width: 56,
+            height: 56,
+            borderRadius: radius.pill,
+            backgroundColor: c.saffron,
+            alignItems: "center",
+            justifyContent: "center",
+            marginBottom: space[1],
+          }}
+        >
+          <Icon name="check" size={28} color={c.onSaffron} />
         </View>
+        <DText variant="h3" style={{ textAlign: "center" }}>
+          {t("Well Done Rider")}
+        </DText>
+        <DText variant="body" color="inkMuted" style={{ textAlign: "center" }}>
+          {t("Order Number")} #{orderId} {status ? t(status) : ""}
+        </DText>
       </View>
     </Modal>
   );

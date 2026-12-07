@@ -20,7 +20,7 @@ export default function OrderStack({
         <View style={{ flex: 1, gap: 4 }}>
           <DText variant="bodyStrong" numberOfLines={1}>
             {t("Order ID")}
-            {orderId.substring(0, 8)}
+            {orderId}
           </DText>
           <DText variant="caption" color="inkMuted">
             {t("Payment")}
