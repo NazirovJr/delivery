@@ -13,7 +13,7 @@ from django.utils.translation import gettext as _
 
 from apps.api import pubsub
 from apps.api import serializers as S
-from apps.api.auth import issue_token
+from apps.api.auth import MONEY_PERMS, issue_token
 from apps.core.models import Configuration
 from apps.delivery.models import Rider, WithdrawRequest
 from apps.delivery.wallet import restaurant_wallet, rider_earning, rider_wallet
@@ -249,7 +249,7 @@ def resolve_create_withdraw(obj, info, requestAmount, userId=None):
     if rider is not None:
         owner, wallet = {"rider": rider}, rider_wallet(rider)
     else:
-        r = ctx(info).require_restaurant(userId if userId and str(userId).isdigit() else None)
+        r = ctx(info).require_restaurant(userId if userId and str(userId).isdigit() else None, MONEY_PERMS)
         owner, wallet = {"restaurant": r}, restaurant_wallet(r)
     if WithdrawRequest.objects.filter(status=WithdrawRequest.Status.REQUESTED, **owner).exists():
         raise UserError(_("You already have a payout request in progress"))

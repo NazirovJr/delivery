@@ -17,8 +17,8 @@ from .common import UserError, ctx, guarded
 from .config import mutation, query
 
 
-def _mine(info):
-    return ctx(info).require_restaurant()
+def _mine(info, perms=("catalog.change_restaurant",)):
+    return ctx(info).require_restaurant(perms=perms)
 
 
 def _price(value):
@@ -123,7 +123,7 @@ def resolve_store_staff(obj, info):
 @mutation.field("storeAddStaff")
 @guarded
 def resolve_add_staff(obj, info, username, password, name=None):
-    r = _mine(info)
+    r = _mine(info, ("catalog.change_restaurant", "accounts.add_user"))
     username = _text(username, _("a login"), 150).lower()
     if User.objects.filter(username__iexact=username).exists():
         raise UserError(_("This login is taken. Choose another one."))
