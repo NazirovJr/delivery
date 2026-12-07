@@ -35,7 +35,6 @@ import { EarningScreenMainLoading } from "@/lib/ui/skeletons";
 
 // Components
 import { useApptheme } from "@/lib/context/theme.context";
-import { formatAmount } from "@/lib/utils/methods";
 import { formatPrice } from "@/lib/ui/dastras";
 import { parseDayKey } from "@/lib/utils/methods/date-time";
 import { useBottomTabBarHeight } from "@react-navigation/bottom-tabs";
@@ -152,7 +151,7 @@ export default function EarningsMain() {
               width: 72,
             }}
           >
-            {formatAmount(Math.abs(Number(earning.totalEarningsSum)))}
+            {formatPrice(Math.abs(Number(earning.totalEarningsSum)), "").trim()}
           </Text>
         ),
       })),
