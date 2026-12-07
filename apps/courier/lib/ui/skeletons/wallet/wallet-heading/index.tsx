@@ -2,23 +2,23 @@
 import { MotiView, Text } from "moti";
 
 // Hooks
-import { useApptheme } from "@/lib/context/global/theme.context";
+import { useDastras } from "@/lib/ui/dastras";
 import { useTranslation } from "react-i18next";
 
 export default function WalletHeadingSkeleton() {
   // Hooks
-  const { appTheme } = useApptheme();
+  const { c } = useDastras();
   const { t } = useTranslation();
   return (
     <MotiView
       className="p-3"
-      style={{ backgroundColor: appTheme.themeBackground }}
+      style={{ backgroundColor: c.surface }}
     >
       <Text
         className="font-bold text-lg pb-5 mt-0"
         style={{
-          backgroundColor: appTheme.themeBackground,
-          color: appTheme.fontMainColor,
+          backgroundColor: c.surface,
+          color: c.ink,
         }}
       >
         {t("Recent Transactions")}

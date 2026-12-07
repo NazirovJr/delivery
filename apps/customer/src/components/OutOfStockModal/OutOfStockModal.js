@@ -1,81 +1,30 @@
-import React, { useContext } from 'react'
-import { Modal, Pressable, StyleSheet, TouchableOpacity, View } from 'react-native'
-import ThemeContext from '../../ui/ThemeContext/ThemeContext'
-import { theme } from '../../utils/themeColors'
-import TextDefault from '../Text/TextDefault/TextDefault'
+import React from 'react'
+import { Modal, Pressable, StyleSheet, View } from 'react-native'
+import { useTranslation } from 'react-i18next'
+import { Button, DText, radius, space, useDastras } from '../../ui/dastras'
 
 const OutOfStockModal = ({ visible, onClose }) => {
-  const themeContext = useContext(ThemeContext)
-  const currentTheme = theme[themeContext.ThemeValue]
+  const { t } = useTranslation()
+  const { c, shadow } = useDastras()
 
   return (
-    <Modal
-      visible={visible}
-      transparent
-      animationType='fade'
-      onRequestClose={onClose}
-    >
-      <View style={styles.overlay}>
-        <Pressable style={styles.backdrop} onPress={onClose} />
-        <View
-          style={[
-            styles.dialog,
-            { backgroundColor: currentTheme.cardBackground }
-          ]}
-        >
-          <TextDefault H4 bolder center textColor={currentTheme.fontMainColor}>
-            Currently Unavailable
-          </TextDefault>
-          <TextDefault
-            center
-            textColor={currentTheme.fontSecondColor}
-            style={styles.message}
-          >
-            Item Out of Stock
-          </TextDefault>
-          <TouchableOpacity
-            accessibilityRole='button'
-            activeOpacity={0.8}
-            onPress={onClose}
-            style={[
-              styles.button,
-              { backgroundColor: currentTheme.primary }
-            ]}
-          >
-            <TextDefault bolder center textColor={currentTheme.buttonText}>
-              OK
-            </TextDefault>
-          </TouchableOpacity>
+    <Modal visible={visible} transparent animationType='fade' onRequestClose={onClose}>
+      <View style={ds.overlay}>
+        <Pressable style={[StyleSheet.absoluteFill, ds.backdrop]} onPress={onClose} />
+        <View style={[ds.dialog, { backgroundColor: c.surfaceRaised }, shadow.float]}>
+          <DText variant='h3' align='center'>{t('dsOutOfStockTitle')}</DText>
+          <DText color='inkMuted' align='center'>{t('dsOutOfStockText')}</DText>
+          <Button variant='primary' size='lg' block label={t('dsOk')} onPress={onClose} />
         </View>
       </View>
     </Modal>
   )
 }
 
-const styles = StyleSheet.create({
-  overlay: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center'
-  },
-  backdrop: {
-    ...StyleSheet.absoluteFillObject,
-    backgroundColor: 'rgba(0, 0, 0, 0.5)'
-  },
-  dialog: {
-    width: '82%',
-    borderRadius: 16,
-    padding: 24
-  },
-  message: {
-    marginTop: 8,
-    marginBottom: 24
-  },
-  button: {
-    alignItems: 'center',
-    borderRadius: 12,
-    paddingVertical: 12
-  }
+const ds = StyleSheet.create({
+  overlay: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  backdrop: { backgroundColor: 'rgba(12, 26, 79, 0.55)' },
+  dialog: { width: '82%', borderRadius: radius.lg, padding: space[6], gap: space[3] }
 })
 
 export default OutOfStockModal

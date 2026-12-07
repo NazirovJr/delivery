@@ -40,9 +40,20 @@ const styles = (props = null) =>
       alignSelf: 'center'
     },
     // Breathing room between the header and the banner carousel.
+    root: {
+      flex: 1
+    },
+    promoGap: {
+      marginTop: scale(16)
+    },
+    emptyFilter: {
+      paddingHorizontal: scale(16),
+      paddingVertical: scale(24),
+      gap: scale(4)
+    },
+    // Bottom padding clears the floating cart bar.
     discoveryContent: {
-      paddingTop: scale(16),
-      paddingBottom: scale(16)
+      paddingBottom: scale(96)
     },
     searchbar: {
       backgroundColor: props != null ? props?.main : 'black',
@@ -64,31 +75,6 @@ const styles = (props = null) =>
       borderWidth: scale(1),
       borderColor: props != null ? props?.color10 : '#FFF'
     },
-    addNewAddressbtn: {
-      padding: scale(5),
-      ...alignment.PLmedium,
-      ...alignment.PRmedium
-    },
-    addressContainer: {
-      width: '100%',
-      ...alignment.PTsmall,
-      ...alignment.PBsmall
-    },
-    addButton: {
-      backgroundColor: props !== null ? props?.newheaderColor : 'transparent',
-      width: '100%',
-      height: scale(40),
-      borderRadius: 50,
-      justifyContent: 'center',
-      alignItems: 'center',
-      alignSelf: 'center'
-    },
-    addressSubContainer: {
-      width: '90%',
-      alignSelf: 'center',
-      flexDirection: props?.isRTL ? 'row-reverse' : 'row',
-      alignItems: 'center'
-    },
     content: {
       ...alignment.PTlarge
     },
@@ -106,12 +92,6 @@ const styles = (props = null) =>
     addressTextContainer: {
       display: 'flex',
       flexDirection: 'row'
-    },
-    addressTick: {
-      width: '10%',
-      justifyContent: 'center',
-      alignItems: 'flex-start',
-      marginRight: scale(5)
     },
     overlay: {
       backgroundColor: props != null ? props?.backgroundColor2 : 'rgba(0, 0, 0, 0.5)'
@@ -163,9 +143,6 @@ const styles = (props = null) =>
     },
     searchList: {
       marginBottom: 70
-    },
-    mL5p: {
-      ...alignment.MLsmall
     },
     homeIcon: {
       color: props !== null ? props?.darkBgFont : '#000',

@@ -350,4 +350,5 @@ export const fa = {
   "has overlapping slots": "دارای اسلات های همپوشانی",
   "Loading...": "در حال بارگیری...",
   "Oops!": "اوه!",
+  "Close": "Close",
 };

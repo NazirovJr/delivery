@@ -2,9 +2,8 @@ import React, { memo, useCallback, useMemo } from 'react'
 import { FlatList, Image, Platform, Pressable, StyleSheet, Text, View } from 'react-native'
 import { useTranslation } from 'react-i18next'
 
-import useMultivendorTheme from '../../../ui/designSystem/useMultivendorTheme'
+import { SectionHead, useDastras } from '../../../ui/dastras'
 import { scale } from '../../../utils/scaling'
-import SectionHeader from '../../../singlevendor/components/SectionHeader'
 import { DISCOVERY_GUTTER } from '../../../singlevendor/components/Home/discoveryLayout'
 import { discoverySpacing } from '../../../ui/designSystem/tokens'
 
@@ -51,32 +50,31 @@ const FramedTile = memo(function FramedTile({ item, uri, themed, onPress }) {
 })
 
 function DiscoveryCategoryRail({ title, data, onItemPress, onSeeAll, getImageUri = toImageUri }) {
-  const { i18n } = useTranslation()
-  const { tokens } = useMultivendorTheme()
+  const { t, i18n } = useTranslation()
+  const { c } = useDastras()
   const isRTL = i18n.dir() === 'rtl'
 
   const themed = useMemo(() => {
-    const { colors } = tokens
     return StyleSheet.create({
       tile: {
         ...styles.tileBase,
-        backgroundColor: colors.surfaceSubtle,
-        borderColor: colors.borderSubtle
+        backgroundColor: c.surfaceRaised,
+        borderColor: c.line
       },
       imageWrap: {
         ...styles.imageWrapBase,
-        backgroundColor: colors.accentSubtle
+        backgroundColor: c.blueSoft
       },
       initial: {
         ...styles.initialBase,
-        color: colors.accentForeground
+        color: c.blue
       },
       label: {
         ...styles.labelBase,
-        color: colors.textPrimary
+        color: c.ink
       }
     })
-  }, [tokens])
+  }, [c])
 
   const renderItem = useCallback(
     ({ item }) => <FramedTile item={item} uri={getImageUri(item)} themed={themed} onPress={onItemPress} />,
@@ -87,7 +85,7 @@ function DiscoveryCategoryRail({ title, data, onItemPress, onSeeAll, getImageUri
 
   return (
     <View style={styles.container}>
-      <SectionHeader title={title} onSeeAll={onSeeAll} showSeeAll={!!onSeeAll} />
+      <SectionHead title={title} action={onSeeAll ? t('dsAll') : undefined} onAction={onSeeAll} />
       <FlatList
         data={data}
         horizontal

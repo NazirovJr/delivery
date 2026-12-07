@@ -6,7 +6,7 @@ import { useApptheme } from "@/lib/context/theme.context";
 
 // Expo
 import { Redirect, Stack } from "expo-router";
-import { StatusBar, StatusBarStyle } from "expo-status-bar";
+import { StatusBar } from "expo-status-bar";
 import { useContext } from "react";
 
 // React Native Flash Message
@@ -39,7 +39,7 @@ export default function ProtectedLayout() {
           >
             <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
           </Stack>
-          <StatusBar style={currentTheme as StatusBarStyle} />
+          <StatusBar style={currentTheme === "dark" ? "light" : "dark"} />
           <FlashMessage position="bottom" />
         </>
       </SoundProvider>

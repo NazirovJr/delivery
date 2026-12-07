@@ -1,4 +1,4 @@
-import { Colors } from "@/lib/utils/constants";
+import { colors } from "@/lib/ui/dastras";
 import { IFlashMessageComponentProps } from "@/lib/utils/interfaces/flash-message.interface";
 import { showMessage } from "react-native-flash-message";
 
@@ -7,37 +7,22 @@ export default function FlashMessageComponent(
 ) {
   showMessage({
     message: props.message,
-    backgroundColor: Colors.light.primary,
+    backgroundColor: colors.light.navy,
     position: "top",
     style: {
-      borderRadius: 40,
+      borderRadius: 16,
       marginLeft: 20,
       marginRight: 20,
       marginTop: 30,
-      minHeight: 40, // force consistent height
-      paddingVertical: 10, // add padding
+      minHeight: 48,
+      paddingVertical: 12,
     },
     titleStyle: {
-      color: Colors.light.fontMainColor,
-      fontSize: 14, // force consistent font size
+      color: colors.light.onNavy,
+      fontSize: 14,
+      fontFamily: "Onest-SemiBold",
       textAlign: "center",
     },
-    floating: true, // removes platform-based default margins
+    floating: true,
   });
-
-  // showMessage({
-  //   message: props.message,
-  //   backgroundColor: Colors.light.primary,
-  //   position: "top",
-  //   style: {
-  //     borderRadius: 40,
-  //     marginLeft: 20,
-  //     marginRight: 20,
-  //     marginTop: 30,
-  //     minHeight: 20,
-  //   },
-  //   titleStyle: {
-  //     color: Colors.light.fontMainColor,
-  //   },
-  // });
 }

@@ -1,21 +1,16 @@
 // Components
+import { useDastras } from "@/lib/ui/dastras";
 import EarningsOrderDetailsMain from "@/lib/ui/screen-components/earning-order-details/view";
 
 // Core
-import { SafeAreaView } from "react-native";
-
-// Hooks
-import { useApptheme } from "@/lib/context/theme.context";
+import { View } from "react-native";
 
 export default function EarningsOrderDetailsScreen() {
   // Hooks
-  const { appTheme } = useApptheme();
+  const { c } = useDastras();
   return (
-    <SafeAreaView
-      style={{ backgroundColor: appTheme.themeBackground }}
-      className="h-full w-full"
-    >
+    <View style={{ flex: 1, backgroundColor: c.surface }}>
       <EarningsOrderDetailsMain />
-    </SafeAreaView>
+    </View>
   );
 }

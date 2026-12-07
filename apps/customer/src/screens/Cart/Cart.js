@@ -1,37 +1,28 @@
 import React, { useState, useEffect, useContext, useLayoutEffect, useRef, useCallback, useMemo } from 'react'
-import { View, ScrollView, TouchableOpacity, StatusBar, Platform, Alert, StyleSheet } from 'react-native'
+import { View, ScrollView, StatusBar, Platform, Alert, StyleSheet } from 'react-native'
 import { useQuery } from '@apollo/client'
 import gql from 'graphql-tag'
-import { AntDesign } from '@expo/vector-icons'
-import CartItem from '../../components/CartItem/CartItem'
 import { getTipping } from '../../apollo/queries'
 import { scale } from '../../utils/scaling'
+import { LocationContext } from '../../context/Location'
 import { theme } from '../../utils/themeColors'
-import { alignment } from '../../utils/alignment'
 import ThemeContext from '../../ui/ThemeContext/ThemeContext'
-import ConfigurationContext from '../../context/Configuration'
 import UserContext from '../../context/User'
 import styles from './styles'
-import TextDefault from '../../components/Text/TextDefault/TextDefault'
 import { useRestaurant } from '../../ui/hooks'
 import EmptyCart from '../../assets/SVG/imageComponents/EmptyCart'
 import { useFocusEffect, useNavigation } from '@react-navigation/native'
-import { DAYS } from '../../utils/enums'
-import { textStyles } from '../../utils/textStyles'
 import analytics from '../../utils/analytics'
-import { HeaderBackButton } from '@react-navigation/elements'
-import navigationService from '../../routes/navigationService'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useTranslation } from 'react-i18next'
 import WouldYouLikeToAddThese from './Section'
 import { SpecialInstructions } from '../../components/Cart/SpecialInstructions'
-import { isOpen } from '../../utils/customFunctions'
-import { FlashMessage } from '../../ui/FlashMessage/FlashMessage'
-import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated'
 
 import useNetworkStatus from '../../utils/useNetworkStatus'
 import ErrorView from '../../components/ErrorView/ErrorView'
 import { populateCart } from '../../utils/populateCart'
 import { PrimaryButton, SkeletonBlock, StateView, useMultivendorTheme } from '../../ui/designSystem'
+import { AppBar, Button, Card, DText, OptionRow, ProductCard, formatPrice, radius, space, useDastras } from '../../ui/dastras'
 
 // Constants
 const TIPPING = gql`
@@ -41,8 +32,10 @@ const TIPPING = gql`
 function Cart(props) {
   const Analytics = analytics()
   const navigation = useNavigation()
-  const configuration = useContext(ConfigurationContext)
-  const { isLoggedIn, profile, restaurant: cartRestaurant, cart, addQuantity, removeQuantity, instructions, setInstructions } = useContext(UserContext)
+  const { isLoggedIn, profile, restaurant: cartRestaurant, cart, addQuantity, removeQuantity, clearCart, instructions, setInstructions } = useContext(UserContext)
+  const { location } = useContext(LocationContext)
+  const { c, shadow } = useDastras()
+  const insets = useSafeAreaInsets()
   const themeContext = useContext(ThemeContext)
   const { t, i18n } = useTranslation()
   const { tokens } = useMultivendorTheme()
@@ -54,9 +47,6 @@ function Cart(props) {
   const [loadingData, setLoadingData] = useState(true)
   const [minimumOrder, setMinimumOrder] = useState('')
 
-  const [orderDate, setOrderDate] = useState(new Date())
-  const isCartEmpty = cart?.length === 0
-  const cartLength = !isCartEmpty ? cart?.length : 0
   const { loading, data } = useRestaurant(cartRestaurant)
   const restaurant = data?.restaurant
   const foods = useMemo(() => restaurant?.categories?.flatMap((category) => category.foods) ?? [], [restaurant])
@@ -66,29 +56,6 @@ function Cart(props) {
   const { data: dataTip } = useQuery(TIPPING, {
     fetchPolicy: 'cache-first'
   })
-  const animatedQuantity = useSharedValue(1)
-
-  const animateQuantityChange = () => {
-    animatedQuantity.value = withSpring(1.3, {
-      damping: 2, // Adjust for desired bounciness
-      stiffness: 20 // Adjust for desired spring effect
-    })
-
-    setTimeout(() => {
-      animatedQuantity.value = withSpring(1) // Reset scale to 1
-    }, 200) // Match this duration with the spring duration
-  }
-
-  const animatedStyle = useAnimatedStyle(() => {
-    return {
-      transform: [{ scale: animatedQuantity.value }]
-    }
-  })
-
-  useEffect(() => {
-    animateQuantityChange()
-  }, [addQuantity, removeQuantity])
-
   const tip = props?.route.params && props?.route.params.tipAmount ? props?.route.params.tipAmount : null
 
   const [selectedTip, setSelectedTip] = useState()
@@ -112,45 +79,8 @@ function Cart(props) {
   )
 
   useLayoutEffect(() => {
-    props?.navigation.setOptions({
-      title: t('titleCart'),
-      headerRight: null,
-      headerTitleAlign: 'center',
-      headerTitleStyle: {
-        color: tokens.colors.textPrimary,
-        ...textStyles.H4,
-        ...textStyles.Bolder
-      },
-      headerTitleContainerStyle: {
-        paddingLeft: scale(25),
-        paddingRight: scale(25)
-      },
-      headerStyle: {
-        backgroundColor: tokens.colors.canvas,
-        borderBottomWidth: StyleSheet.hairlineWidth,
-        borderBottomColor: tokens.colors.borderSubtle
-      },
-      headerShadowVisible: false,
-      headerLeft: () => (
-        <HeaderBackButton
-          truncatedLabel=''
-          backImage={() => (
-            <View
-              style={{
-                ...alignment.PLsmall,
-                alignItems: 'center'
-              }}
-            >
-              <AntDesign name='arrowleft' size={22} color={tokens.colors.textPrimary} />
-            </View>
-          )}
-          onPress={() => {
-            navigationService.goBack()
-          }}
-        />
-      )
-    })
-  }, [props?.navigation, t, tokens.colors.borderSubtle, tokens.colors.canvas, tokens.colors.textPrimary])
+    props?.navigation.setOptions({ headerShown: false })
+  }, [props?.navigation])
 
   useLayoutEffect(() => {
     if (!data) return
@@ -252,121 +182,160 @@ function Cart(props) {
       </View>
     )
   }
-  const onModalOpen = (modalRef) => {
-    const modal = modalRef.current
-    if (modal) {
-      modal.open()
+  const deliveryTimeLabel = restaurant?.deliveryTime ? `${restaurant.deliveryTime} ${t('dsMin')}` : ''
+  const askClearCart = () => {
+    Alert.alert('', t('dsClearCartAsk'), [
+      { text: t('Cancel'), style: 'cancel' },
+      { text: t('okText'), style: 'destructive', onPress: () => clearCart() }
+    ])
+  }
+  const header = (
+    <View style={{ paddingTop: insets.top, backgroundColor: c.surface }}>
+      <AppBar
+        title={t('dsCart')}
+        subtitle={[restaurant?.name, deliveryTimeLabel].filter(Boolean).join(' · ') || undefined}
+        onBack={() => props?.navigation.goBack()}
+        backLabel={t('dsBack')}
+        actions={cart?.length > 0 ? <Button variant='ghost' size='sm' label={t('dsClear')} onPress={askClearCart} /> : null}
+      />
+    </View>
+  )
+
+  if (loading || loadingData) {
+    return (
+      <View style={[styles(currentTheme).mainContainer, { backgroundColor: c.surface }]}>
+        {header}
+        {loadginScreen()}
+      </View>
+    )
+  }
+
+  const openAddressPicker = () => {
+    if (profile?.addresses && !profile.addresses.length) {
+      navigation.navigate('AddNewAddress', { prevScreen: 'Checkout', latitude: location?.latitude, longitude: location?.longitude })
+    } else {
+      navigation.navigate('CartAddress', { address: location })
     }
   }
-  if (loading || loadingData) return loadginScreen()
 
-  let deliveryTime = Math.floor((orderDate - Date.now()) / 1000 / 60)
-  if (deliveryTime < 1) deliveryTime += restaurant?.deliveryTime
+  const openCartItem = (food) => {
+    if (!restaurant || !food?.food) return
+    navigation.navigate('ItemDetail', {
+      food: { ...food.food, restaurant: restaurant._id, restaurantName: restaurant.name },
+      addons: restaurant.addons || [],
+      options: restaurant.options || [],
+      restaurant: restaurant._id,
+      cartItem: food.cartItem
+    })
+  }
+
+  const total = cartTotal
+  const addressLabel = location?.deliveryAddress === 'Current Location' ? t('currentLocation') : location?.deliveryAddress
+
   return (
-    <>
-      <View style={styles(currentTheme).mainContainer}>
-        {cart?.length === 0 ? (
-          emptyCart()
-        ) : (
-          <>
-            <ScrollView showsVerticalScrollIndicator={false} style={styles().flex} contentContainerStyle={styles(currentTheme).cartContent}>
-              <View>
-                <SpecialInstructions instructions={instructions} onSubmitInstructions={setInstructions} theme={currentTheme} t={t} />
-              </View>
-              <View>
-                <View style={[styles(currentTheme).dealContainer, styles().mB10]}>
-                  <TextDefault textColor={tokens.colors.textPrimary} style={styles().totalOrder} H5 bolder isRTL>
-                    {t('yourOrder')} ({cartLength})
-                  </TextDefault>
-                  {populatedCart.map((food, index) => {
-                    return (
-                      <View key={food.key || food._id + index} style={[styles(currentTheme).itemContainer]}>
-                        <CartItem
-                          quantity={food.quantity}
-                          dealName={food.title}
-                          optionsTitle={food.optionsTitle}
-                          itemImage={food.image}
-                          food={food.food}
-                          cartItem={food.cartItem}
-                          itemAddons={food.addons}
-                          dealPrice={(parseFloat(food.price) * food.quantity).toFixed(2)}
-                          restaurantData={restaurant}
-                          addQuantity={() => {
-                            addQuantity(food.key)
-                          }}
-                          removeQuantity={() => {
-                            removeQuantity(food.key)
-                          }}
-                        />
-                      </View>
-                    )
-                  })}
-                </View>
-              </View>
-              {foods[0] && (
-              <View style={styles(currentTheme).suggestedItems}>
-                  <WouldYouLikeToAddThese itemId={foods[0]._id} restaurantId={restaurant?._id} />
-                </View>
-              )}
-            </ScrollView>
-
-            {isLoggedIn && profile && isBelowMinimumOrder && (
-              <View style={styles(currentTheme).minOrderMessageContainer}>
-                <View style={styles(currentTheme).minOrderMessagePill}>
-                  <AntDesign name='exclamationcircleo' size={scale(12)} color={currentTheme.red600} />
-                  <TextDefault textColor={currentTheme.red600} style={styles().minOrderMessageText} bold Small isRTL numberOfLines={2}>
-                    {t('minOrderNotReached', {
-                      minOrder: `${configuration.currencySymbol}${minimumOrder}`
-                    })}
-                  </TextDefault>
-                </View>
-              </View>
-            )}
-            <View style={styles(tokens).totalBillContainer}>
-              <View style={styles({ ...currentTheme, ...tokens }).buttonContainer}>
-                <View style={styles().cartAmount}>
-                  <Animated.View style={[animatedStyle]}>
-                    <TextDefault textColor={tokens.colors.textPrimary} style={styles().totalBill} bolder H2 isRTL>
-                      {configuration.currencySymbol}
-                      {calculateTotal()}
-                    </TextDefault>
-                  </Animated.View>
-
-                  <TextDefault textColor={tokens.colors.textMuted} style={styles().totalBill} bolder Smaller isRTL>
-                    {t('exclusiveVAt')}
-                  </TextDefault>
-                </View>
-                {isLoggedIn && profile ? (
-                  <PrimaryButton
-                    label={t('checkoutBtn')}
-                    disabled={isBelowMinimumOrder}
-                    onPress={() => {
-                      if (isBelowMinimumOrder) {
-                        FlashMessage({
-                          message: t('OrderPriceValidation')
-                        })
-                        return
-                      }
-                      navigation.navigate('Checkout')
-                    }}
-                    style={styles(tokens).checkoutAction}
-                  />
-                ) : (
-                  <PrimaryButton
-                    label={t('loginOrSignUp')}
-                    onPress={() => {
-                      props?.navigation.navigate({ name: 'CreateAccount' })
-                    }}
-                    style={styles(tokens).checkoutAction}
-                  />
-                )}
-              </View>
+    <View style={[styles(currentTheme).mainContainer, { backgroundColor: c.surface }]}>
+      {header}
+      {cart?.length === 0 && emptyCart()}
+      {cart?.length > 0 && (
+        <>
+          <ScrollView showsVerticalScrollIndicator={false} style={styles().flex} contentContainerStyle={ds.content}>
+            <View style={ds.items}>
+              {populatedCart.map((food, index) => (
+                <ProductCard
+                  key={food.key || food._id + index}
+                  layout='row'
+                  title={food.title}
+                  meta={food.optionsTitle?.join(', ')}
+                  price={parseFloat(food.price) * food.quantity}
+                  image={food.image && food.image.trim() !== '' ? food.image : null}
+                  quantity={food.quantity}
+                  onQuantityChange={(n) => {
+                    if (n > food.quantity) addQuantity(food.key)
+                    else removeQuantity(food.key)
+                  }}
+                  onPress={() => openCartItem(food)}
+                />
+              ))}
             </View>
-          </>
-        )}
-      </View>
-    </>
+
+            <SpecialInstructions instructions={instructions} onSubmitInstructions={setInstructions} theme={currentTheme} t={t} />
+
+            <View style={ds.block}>
+              <DText variant='h3'>{t('dsWhere')}</DText>
+              <OptionRow
+                icon='pin'
+                title={addressLabel || t('dsChooseAddress')}
+                sub={t('dsChange')}
+                hideControl
+                onPress={openAddressPicker}
+              />
+            </View>
+
+            <View style={ds.block}>
+              <DText variant='h3'>{t('titlePayment')}</DText>
+              <OptionRow icon='cash' title={t('dsCashCourier')} sub={t('dsPrepareChange')} checked />
+            </View>
+
+            <Card style={[ds.totals, { borderColor: c.line }]}>
+              <View style={ds.totalRow}>
+                <DText color='inkMuted'>{t('dsDishes')}</DText>
+                <DText variant='bodyStrong'>{formatPrice(total)}</DText>
+              </View>
+              <View style={ds.totalRow}>
+                <DText color='inkMuted'>{t('dsDelivery')}</DText>
+                <DText variant='caption' color='inkMuted'>{t('dsAtCheckout')}</DText>
+              </View>
+              <View style={[ds.divider, { backgroundColor: c.line }]} />
+              <View style={ds.totalRow}>
+                <DText variant='h3'>{t('dsTotal')}</DText>
+                <DText variant='price'>{formatPrice(total)}</DText>
+              </View>
+            </Card>
+
+            {foods[0] && <WouldYouLikeToAddThese itemId={foods[0]._id} restaurantId={restaurant?._id} />}
+          </ScrollView>
+
+          <View style={[ds.bottom, { backgroundColor: c.surfaceRaised, paddingBottom: Math.max(insets.bottom, space[3]) }, shadow.float]}>
+            {isLoggedIn && profile && isBelowMinimumOrder && (
+              <DText variant='caption' color='danger'>
+                {t('minOrderNotReached', { minOrder: formatPrice(Number(minimumOrder)) })}
+              </DText>
+            )}
+            {isLoggedIn && profile && (
+              <Button
+                variant='primary'
+                size='lg'
+                block
+                label={t('dsPlaceOrder')}
+                trailing={formatPrice(total)}
+                disabled={isBelowMinimumOrder}
+                onPress={() => navigation.navigate('Checkout')}
+              />
+            )}
+            {!(isLoggedIn && profile) && (
+              <Button
+                variant='primary'
+                size='lg'
+                block
+                label={t('loginOrSignUp')}
+                onPress={() => props?.navigation.navigate({ name: 'CreateAccount' })}
+              />
+            )}
+          </View>
+        </>
+      )}
+    </View>
   )
 }
+
+const ds = StyleSheet.create({
+  content: { paddingHorizontal: space[4], paddingTop: space[2], paddingBottom: space[6], gap: space[5] },
+  items: { gap: space[3] },
+  block: { gap: space[2] },
+  totals: { borderWidth: 1, borderRadius: radius.md, gap: space[2] },
+  totalRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space[3] },
+  divider: { height: 1, marginVertical: space[1] },
+  bottom: { paddingHorizontal: space[4], paddingTop: space[3], gap: space[2] }
+})
 
 export default Cart

@@ -1,30 +1,17 @@
-import React, {
-  useState,
-  useContext,
-  useLayoutEffect,
-  useEffect,
-  useRef
-} from 'react'
-import { View, TouchableOpacity, StatusBar, Linking } from 'react-native'
+import React, { useState, useContext, useLayoutEffect, useEffect, useRef } from 'react'
+import { View, StatusBar, Linking, StyleSheet } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import MapView, { PROVIDER_GOOGLE } from 'react-native-maps'
-import { theme } from '../../utils/themeColors'
-import TextDefault from '../../components/Text/TextDefault/TextDefault'
-import styles from './styles'
-import ThemeContext from '../../ui/ThemeContext/ThemeContext'
-import screenOptions from './screenOptions'
 import { useNavigation } from '@react-navigation/native'
 import { useLocation } from '../../ui/hooks'
 import { FlashMessage } from '../../ui/FlashMessage/FlashMessage'
 import darkMapStyle from '../../utils/DarkMapStyles'
-import CustomMarker from '../../assets/SVG/imageComponents/CustomMarker'
 import analytics from '../../utils/analytics'
-import { Feather, EvilIcons } from '@expo/vector-icons'
 import { customMapStyle } from '../../utils/customMapStyles'
 import { useTranslation } from 'react-i18next'
 import ModalDropdown from '../../components/Picker/ModalDropdown'
-import Spinner from '../../components/Spinner/Spinner'
 import { LocationContext } from '../../context/Location'
+import { AppBar, Button, DText, Icon, SheetRibbon, radius, space, useDastras } from '../../ui/dastras'
 
 // Last-resort fallback only — the map centers on the user's known location first.
 const LATITUDE = 32.953491
@@ -36,10 +23,9 @@ export default function SelectLocation(props) {
 
   const Analytics = analytics()
 
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
   const { longitude, latitude } = props?.route.params || {}
-  const themeContext = useContext(ThemeContext)
-  const currentTheme = {isRTL : i18n.dir() == 'rtl', ...theme[themeContext.ThemeValue]}
+  const { c, scheme, shadow } = useDastras()
   const navigation = useNavigation()
   const inset = useSafeAreaInsets()
   const [loading, setLoading] = useState(false)
@@ -63,21 +49,8 @@ export default function SelectLocation(props) {
   }, [])
 
   useLayoutEffect(() => {
-    navigation.setOptions(
-      screenOptions({
-        title: t('setLocation'),
-        fontColor: currentTheme.newFontcolor,
-        backColor: currentTheme.newheaderBG,
-        iconColor: currentTheme.newIconColor,
-        lineColor: currentTheme.newIconColor,
-        setCurrentLocation,
-        locationPrevScreen : props?.route?.params?.prevScreen
-      })
-    )
-  })
-
-
-  StatusBar.setBarStyle('dark-content')
+    navigation.setOptions({ headerShown: false })
+  }, [navigation])
 
   const setCurrentLocation = async () => {
     setLoading(true)
@@ -123,88 +96,50 @@ export default function SelectLocation(props) {
     })
   }
 
+  const goBack = () => {
+    if (navigation.canGoBack()) navigation.goBack()
+    else if (props?.route?.params?.prevScreen) navigation.navigate(props.route.params.prevScreen)
+  }
+
   return (
-    <>
-      <View style={styles().flex}>
-        <View style={styles().mapView}>
-          <MapView
-            ref={mapRef}
-            initialRegion={coordinates}
-            region={coordinates}
-            style={{ flex: 1 }}
-            provider={PROVIDER_GOOGLE}
-            showsTraffic={false}
-            maxZoomLevel={15}
-            customMapStyle={ themeContext.ThemeValue === 'Dark'  ? darkMapStyle  : customMapStyle }
-            onRegionChangeComplete={onRegionChangeComplete}
-          />
-          <View style={styles().mainContainer}>
-            <CustomMarker
-              width={40}
-              height={40}
-              transform={[{ translateY: -20 }]}
-              translateY={-20}
-            />
-          </View>
+    <View style={{ flex: 1, backgroundColor: c.surface }}>
+      <StatusBar barStyle='dark-content' />
+      <View style={{ paddingTop: inset.top }}>
+        <AppBar title={t('setLocation')} onBack={goBack} backLabel={t('dsBack')} />
+      </View>
+      <View style={{ flex: 1 }}>
+        <MapView
+          ref={mapRef}
+          initialRegion={coordinates}
+          region={coordinates}
+          style={{ flex: 1 }}
+          provider={PROVIDER_GOOGLE}
+          showsTraffic={false}
+          // The sheet overlaps the map by space[6]; keep the controls and logo above it.
+          mapPadding={{ top: 0, right: 0, bottom: space[6], left: 0 }}
+          maxZoomLevel={15}
+          customMapStyle={scheme === 'dark' ? darkMapStyle : customMapStyle}
+          onRegionChangeComplete={onRegionChangeComplete}
+        />
+        <View style={ds.pin} pointerEvents='none'>
+          <Icon name='pin' size={40} color={c.blue} />
         </View>
-        <View style={styles(currentTheme).container}>
-          <TextDefault
-            textColor={currentTheme.newFontcolor}
-            H3
-            bolder
-            isRTL
-            style={styles(currentTheme).heading}
-          >
-            {t('selectLocation')}
-          </TextDefault>
-
-          <TouchableOpacity
-            activeOpacity={0.7}
-            style={styles(currentTheme).button}
-            onPress={setCurrentLocation}
-          >
-            <View style={styles(currentTheme).icon}>
-              <EvilIcons name='location' size={18} color='black' />
-            </View>
-            <TextDefault textColor={currentTheme.newFontcolor} H5 bold>
-              {t('useCurrentLocation')}
-            </TextDefault>
-            {loading && (
-              <Spinner
-                size={'small'}
-                backColor={currentTheme.color3}
-                spinnerColor={currentTheme.main}
-              />
-            )}
-          </TouchableOpacity>
-
-          <View style={styles(currentTheme).line} />
-
-          <TouchableOpacity
-            activeOpacity={0.7}
-            style={styles(currentTheme).button}
-            onPress={() => setModalVisible(true)}
-          >
-            <View style={styles(currentTheme).icon}>
-              <Feather name='list' size={18} color='black' />
-            </View>
-
-            <TextDefault textColor={currentTheme.newFontcolor} H5 bold>
-              {t('browseCities')}
-            </TextDefault>
-          </TouchableOpacity>
-
-          <View style={styles(currentTheme).line} />
+      </View>
+      <View style={[ds.sheet, shadow.float, { backgroundColor: c.surfaceRaised, paddingBottom: Math.max(inset.bottom, space[4]) }]}>
+        <SheetRibbon />
+        <DText variant='h2'>{t('selectLocation')}</DText>
+        <View style={{ gap: space[2] }}>
+          <Button variant='primary' size='lg' block icon='pin' label={t('useCurrentLocation')} loading={loading} disabled={loading} onPress={setCurrentLocation} />
+          <Button variant='quiet' size='lg' block icon='search' label={t('browseCities')} onPress={() => setModalVisible(true)} />
         </View>
-        <View style={{ paddingBottom: inset.bottom }} />
       </View>
 
-      <ModalDropdown
-        theme={currentTheme}
-        visible={modalVisible}
-        onItemPress={onItemPress}
-        onClose={() => setModalVisible(false)}
-      />
-    </>
+      <ModalDropdown visible={modalVisible} onItemPress={onItemPress} onClose={() => setModalVisible(false)} />
+    </View>
   )
 }
+
+const ds = StyleSheet.create({
+  pin: { ...StyleSheet.absoluteFillObject, alignItems: 'center', justifyContent: 'center', paddingBottom: 40 + space[6] },
+  sheet: { marginTop: -space[6], borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl, padding: space[5], paddingTop: space[6], gap: space[4] }
+})

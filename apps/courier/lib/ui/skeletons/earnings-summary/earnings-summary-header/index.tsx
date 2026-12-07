@@ -1,67 +1,48 @@
 // Moti
-import { MotiText, MotiView } from "moti";
+import { MotiView } from "moti";
 import { Skeleton } from "moti/skeleton";
 
 // Hooks
-import { useApptheme } from "@/lib/context/global/theme.context";
+import { DText, useDastras } from "@/lib/ui/dastras";
 import { useTranslation } from "react-i18next";
 
 export default function EarningSummaryHeader() {
   // Hooks
-  const { appTheme, currentTheme } = useApptheme();
+  const { c, scheme } = useDastras();
   const { t } = useTranslation();
   return (
     <MotiView
       className="flex flex-col gap-3 p-3 w-full "
-      style={{ backgroundColor: appTheme.themeBackground }}
+      style={{ backgroundColor: c.surface }}
     >
-      <MotiView>
-        <MotiText
-          className="font-bold text-lg pb-5 mt-0"
-          style={{
-            color: appTheme.fontMainColor,
-            backgroundColor: appTheme.themeBackground,
-          }}
-        >
-          {t("Summary")}
-        </MotiText>
-      </MotiView>
+      <DText variant="h3" style={{ paddingBottom: 20 }}>{t("Summary")}</DText>
       <MotiView className="flex flex-row justify-between w-[95%]">
         <MotiView className="flex flex-col gap-2 items-center">
-          <MotiText
-            className="text-lg "
-            style={{ color: appTheme.fontSecondColor }}
-          >
+          <DText variant="caption" color="inkMuted">
             {t("Total Earnings")}
-          </MotiText>
+          </DText>
           <Skeleton
-            colorMode={currentTheme ?? "light"}
+            colorMode={scheme}
             width={100}
             height={70}
           />
         </MotiView>
         <MotiView className="flex flex-col gap-2 items-center">
-          <MotiText
-            className="text-lg "
-            style={{ color: appTheme.fontSecondColor }}
-          >
+          <DText variant="caption" color="inkMuted">
             {t("Total Tips")}
-          </MotiText>
+          </DText>
           <Skeleton
-            colorMode={currentTheme ?? "light"}
+            colorMode={scheme}
             width={100}
             height={70}
           />
         </MotiView>
         <MotiView className="flex flex-col gap-2 items-center">
-          <MotiText
-            className="text-lg "
-            style={{ color: appTheme.fontSecondColor }}
-          >
+          <DText variant="caption" color="inkMuted">
             {t("Total Deliveries")}
-          </MotiText>
+          </DText>
           <Skeleton
-            colorMode={currentTheme ?? "light"}
+            colorMode={scheme}
             width={100}
             height={70}
           />

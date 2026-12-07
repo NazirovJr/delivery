@@ -1,21 +1,10 @@
-import React, { useEffect, useState, useContext } from 'react'
-import {
-  View,
-  Text,
-  Modal,
-  Button,
-  Linking,
-  Platform,
-  StyleSheet
-} from 'react-native'
+import React, { useEffect, useState } from 'react'
+import { View, Modal, Linking, Platform, StyleSheet } from 'react-native'
 import * as Application from 'expo-application'
 import { gql, useQuery } from '@apollo/client'
 import { getVersions } from '../../apollo/queries'
 import { useTranslation } from 'react-i18next'
-import ThemeContext from '../../ui/ThemeContext/ThemeContext'
-import { theme } from '../../utils/themeColors'
-import styles from './styles'
-import TextDefault from '../Text/TextDefault/TextDefault'
+import { Button, DText, radius, space, useDastras } from '../../ui/dastras'
 
 const VERSIONS = gql`
   ${getVersions}
@@ -39,13 +28,12 @@ const compareVersions = (version1, version2) => {
 const ForceUpdate = () => {
   const [isUpdateModalVisible, setIsUpdateModalVisible] = useState(false)
   const [currentVersion, setCurrentVersion] = useState(null)
-  const { loading, error, data } = useQuery(VERSIONS)
+  const { loading, data } = useQuery(VERSIONS)
   const { t } = useTranslation()
-  const themeContext = useContext(ThemeContext)
-  const currentTheme = theme[themeContext.ThemeValue]
+  const { c, shadow } = useDastras()
 
   useEffect(() => {
-    const fetchCurrentVersion = async () => {
+    const fetchCurrentVersion = async() => {
       const appVersion = await Application.nativeApplicationVersion
       setCurrentVersion(appVersion)
     }
@@ -54,28 +42,19 @@ const ForceUpdate = () => {
   }, [])
 
   useEffect(() => {
-    const checkUpdate = () => {
-      if (data?.getVersions && currentVersion) {
-        const { customerAppVersion } = data.getVersions
+    if (data?.getVersions && currentVersion) {
+      const { customerAppVersion } = data.getVersions
+      const newVersion = Platform.OS === 'ios' ? customerAppVersion.ios : customerAppVersion.android
 
-        // New Version
-        const new_version =
-          Platform.OS === 'ios'
-            ? customerAppVersion.ios
-            : customerAppVersion.android
-
-        if (compareVersions(currentVersion, new_version) < 0) {
-          setIsUpdateModalVisible(true)
-        }
+      if (compareVersions(currentVersion, newVersion) < 0) {
+        setIsUpdateModalVisible(true)
       }
     }
-
-    checkUpdate()
   }, [data, currentVersion])
 
-  const handleUpdate = async () => {
+  const handleUpdate = async() => {
     try {
-      let storeUrl =
+      const storeUrl =
         Platform.OS === 'ios'
           ? 'https://apps.apple.com/pk/app/enatega-multivendor/id1526488093'
           : 'https://play.google.com/store/apps/details?id=com.enatega.multivendor&pli=1'
@@ -86,32 +65,24 @@ const ForceUpdate = () => {
     }
   }
 
-  if (loading) return <Text>Loading...</Text>
+  if (loading) return null
 
   return (
-    <Modal
-      visible={isUpdateModalVisible}
-      transparent={true}
-      animationType='fade'
-      onRequestClose={() => {}}
-    >
-      <View style={styles().modalContainer}>
-        <View style={styles(currentTheme).modalContent}>
-          <TextDefault
-            bold
-            textColor={currentTheme.fontMainColor}
-            style={styles(currentTheme).title}
-          >
-            {t('UpdateAvailable')}
-          </TextDefault>
-          <TextDefault style={styles(currentTheme).message}>
-            {t('UpdateAvailableText')}
-          </TextDefault>
-          <Button title={t('UpdateNow')} onPress={handleUpdate} />
+    <Modal visible={isUpdateModalVisible} transparent animationType='fade' onRequestClose={() => {}}>
+      <View style={ds.overlay}>
+        <View style={[ds.dialog, { backgroundColor: c.surfaceRaised }, shadow.float]}>
+          <DText variant='h3' align='center'>{t('UpdateAvailable')}</DText>
+          <DText color='inkMuted' align='center'>{t('UpdateAvailableText')}</DText>
+          <Button variant='primary' size='lg' block label={t('UpdateNow')} onPress={handleUpdate} />
         </View>
       </View>
     </Modal>
   )
 }
+
+const ds = StyleSheet.create({
+  overlay: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(12, 26, 79, 0.55)' },
+  dialog: { width: '82%', borderRadius: radius.lg, padding: space[6], gap: space[3] }
+})
 
 export default ForceUpdate

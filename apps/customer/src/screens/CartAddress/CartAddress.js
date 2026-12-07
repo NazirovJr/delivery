@@ -1,25 +1,15 @@
 import React, { useContext, useEffect, useLayoutEffect, useState } from 'react'
-import { View, TouchableOpacity, FlatList } from 'react-native'
-import { Feather } from '@expo/vector-icons'
+import { View, FlatList, StyleSheet } from 'react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useMutation } from '@apollo/client'
 import gql from 'graphql-tag'
-import { scale } from '../../utils/scaling'
-import RadioButton from '../../ui/FdRadioBtn/RadioBtn'
 import UserContext from '../../context/User'
-import ThemeContext from '../../ui/ThemeContext/ThemeContext'
-import { theme } from '../../utils/themeColors'
 import { selectAddress } from '../../apollo/mutations'
-import styles from './styles'
-import TextDefault from '../../components/Text/TextDefault/TextDefault'
 import { LocationContext } from '../../context/Location'
 import analytics from '../../utils/analytics'
 import { useTranslation } from 'react-i18next'
-import {
-  BottomAction,
-  PrimaryButton,
-  ScreenHeader,
-  useMultivendorTheme
-} from '../../ui/designSystem'
+import { ScreenHeader } from '../../ui/designSystem'
+import { Button, IconButton, OptionRow, space, useDastras } from '../../ui/dastras'
 
 import useNetworkStatus from '../../utils/useNetworkStatus'
 import ErrorView from '../../components/ErrorView/ErrorView'
@@ -30,16 +20,11 @@ const SELECT_ADDRESS = gql`
 
 function CartAddresses(props) {
   const Analytics = analytics()
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
   const { location, setLocation } = useContext(LocationContext)
   const { profile } = useContext(UserContext)
-  const themeContext = useContext(ThemeContext)
-  const { tokens } = useMultivendorTheme()
-  const currentTheme = {
-    isRTL: i18n.dir() === 'rtl',
-    ...theme[themeContext.ThemeValue],
-    ...tokens
-  }
+  const { c, shadow } = useDastras()
+  const insets = useSafeAreaInsets()
   const [mutate] = useMutation(SELECT_ADDRESS, { onError })
   const [tempSelectedAddress, setTempSelectedAddress] = useState(null)
 
@@ -111,113 +96,49 @@ function CartAddresses(props) {
     })
   }
 
-  return (
-    <View style={styles(currentTheme).screen}>
-      <ScreenHeader title={t('cartAddresses')} border />
+  const editAddress = (address) => {
+    const [longitude, latitude] = address.location.coordinates
+    props.navigation.navigate('AddNewAddress', { longitude: +longitude, latitude: +latitude, prevScreen: 'CartAddress' })
+  }
 
+  return (
+    <View style={{ flex: 1, backgroundColor: c.surface }}>
+      <ScreenHeader title={t('cartAddresses')} />
       <FlatList
         data={profile?.addresses?.slice().reverse()}
         keyExtractor={(item) => item._id}
-        contentContainerStyle={styles(currentTheme).listContent}
+        contentContainerStyle={ds.list}
         showsVerticalScrollIndicator={false}
         renderItem={({ item: address }) => {
-          const isSelected = address._id === (
-            tempSelectedAddress ? tempSelectedAddress._id : location._id
-          )
-
+          const isSelected = address._id === (tempSelectedAddress ? tempSelectedAddress._id : location._id)
           return (
-            <TouchableOpacity
-              activeOpacity={0.72}
-              style={[
-                styles(currentTheme).addressRow,
-                isSelected && styles(currentTheme).selectedAddressRow
-              ]}
-              onPress={() => onSelectAddress(address)}
-            >
-              <View style={styles(currentTheme).selectionColumn}>
-                <RadioButton
-                  size={scale(11)}
-                  outerColor={currentTheme.colors.borderStandard}
-                  innerColor={currentTheme.colors.accent}
-                  animation='bounceIn'
-                  isSelected={isSelected}
+            <View style={ds.row}>
+              <View style={{ flex: 1 }}>
+                <OptionRow
+                  icon='pin'
+                  title={t(address.label)}
+                  sub={address.deliveryAddress}
+                  checked={isSelected}
                   onPress={() => onSelectAddress(address)}
                 />
               </View>
-
-              <View style={styles(currentTheme).addressCopy}>
-                <View style={styles(currentTheme).addressTitleRow}>
-                  <TextDefault
-                    textColor={currentTheme.colors.textPrimary}
-                    style={styles(currentTheme).addressTitle}
-                    bold
-                    isRTL
-                  >
-                    {t(address.label)}
-                  </TextDefault>
-
-                  <TouchableOpacity
-                    accessibilityRole='button'
-                    accessibilityLabel={t('edit')}
-                    activeOpacity={0.65}
-                    hitSlop={8}
-                    style={styles(currentTheme).editButton}
-                    onPress={() => {
-                      const [longitude, latitude] = address.location.coordinates
-                      props.navigation.navigate('AddNewAddress', {
-                        longitude: +longitude,
-                        latitude: +latitude,
-                        prevScreen: 'CartAddress'
-                      })
-                    }}
-                  >
-                    <Feather
-                      name='edit-2'
-                      size={scale(15)}
-                      color={currentTheme.colors.textSecondary}
-                    />
-                  </TouchableOpacity>
-                </View>
-
-                <TextDefault
-                  line={3}
-                  textColor={currentTheme.colors.textSecondary}
-                  style={styles(currentTheme).addressDetail}
-                  isRTL
-                >
-                  {address.deliveryAddress}
-                </TextDefault>
-              </View>
-            </TouchableOpacity>
+              <IconButton icon='edit' variant='ghost' label={t('edit')} onPress={() => editAddress(address)} />
+            </View>
           )
         }}
       />
-
-      <BottomAction style={styles(currentTheme).bottomAction}>
-        <View style={styles(currentTheme).actionRow}>
-          <PrimaryButton
-            label={t('addAddress')}
-            variant='secondary'
-            onPress={addAddress}
-            style={styles(currentTheme).secondaryAction}
-            icon={(
-              <Feather
-                name='plus'
-                size={scale(17)}
-                color={currentTheme.colors.textPrimary}
-              />
-            )}
-          />
-          <PrimaryButton
-            label={t('Done')}
-            onPress={confirmAddress}
-            disabled={!tempSelectedAddress}
-            style={styles(currentTheme).primaryAction}
-          />
-        </View>
-      </BottomAction>
+      <View style={[ds.footer, { backgroundColor: c.surfaceRaised, paddingBottom: Math.max(insets.bottom, space[3]) }, shadow.float]}>
+        <Button variant='quiet' size='lg' icon='plus' label={t('addAddress')} onPress={addAddress} style={{ flex: 1 }} />
+        <Button variant='primary' size='lg' label={t('Done')} onPress={confirmAddress} disabled={!tempSelectedAddress} style={{ flex: 1 }} />
+      </View>
     </View>
   )
 }
+
+const ds = StyleSheet.create({
+  list: { padding: space[4], gap: space[3] },
+  row: { flexDirection: 'row', alignItems: 'center', gap: space[2] },
+  footer: { flexDirection: 'row', gap: space[3], paddingHorizontal: space[4], paddingTop: space[3] }
+})
 
 export default CartAddresses

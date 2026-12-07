@@ -21,6 +21,7 @@ import PublicAccessTokenService from "@/lib/services/public-access-token.service
 import AnimatedSplashScreen from "@/lib/ui/useable-components/splash/AnimatedSplashScreen";
 import UnavailableStatus from "@/lib/ui/useable-components/unavailable-status";
 import { useFonts } from "expo-font";
+import { dastrasFonts } from "@/lib/ui/dastras";
 
 import "../global.css";
 
@@ -30,7 +31,7 @@ function ModeAwareRootLayout() {
     useStoreMode();
   const [loaded] = useFonts({
     SpaceMono: require("../lib/assets/fonts/SpaceMono-Regular.ttf"),
-    Inter: require("../lib/assets/fonts/Inter.ttf"),
+    ...dastrasFonts,
   });
   const [isTokenReady, setIsTokenReady] = useState(false);
 
@@ -87,7 +88,7 @@ function ModeAwareRootLayout() {
             <AuthProvider client={client}>
               <ConfigurationProvider>
                 <StatusBar
-                  style={currentTheme ?? "dark"}
+                  style={currentTheme === "dark" ? "light" : "dark"}
                   backgroundColor={appTheme.themeBackground ?? ""}
                 />
                 <UserProvider>

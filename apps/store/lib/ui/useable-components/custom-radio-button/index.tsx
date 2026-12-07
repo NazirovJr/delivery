@@ -1,11 +1,6 @@
-import { useApptheme } from "@/lib/context/theme.context";
+import { DText, useDastras } from "@/lib/ui/dastras";
 import { ICustomRadioButtonProps } from "@/lib/utils/interfaces/custom-radio-button.interface";
-import {
-  Text,
-  TouchableOpacity,
-  TouchableOpacityProps,
-  View,
-} from "react-native";
+import { TouchableOpacity, TouchableOpacityProps, View } from "react-native";
 
 export default function CustomRadioButton({
   isSelected,
@@ -13,27 +8,28 @@ export default function CustomRadioButton({
   showLabel,
   ...props
 }: ICustomRadioButtonProps & TouchableOpacityProps) {
-  // Hooks
-  const { appTheme } = useApptheme();
+  const { c } = useDastras();
   return (
-    <TouchableOpacity {...props} className="flex flex-row gap-3">
-      {showLabel && label && (
-        <Text style={{ color: appTheme.fontMainColor }}>{label}</Text>
-      )}
+    <TouchableOpacity
+      {...props}
+      accessibilityRole="radio"
+      accessibilityState={{ selected: !!isSelected }}
+      style={{ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 44 }}
+    >
+      {showLabel && label && <DText>{label}</DText>}
       <View
-        className={`border rounded-full p-1 w-6 h-6 items-center justify-center`}
         style={{
-          borderColor: isSelected ? appTheme.primary : appTheme.gray,
+          width: 24,
+          height: 24,
+          borderRadius: 12,
+          borderWidth: 2,
+          borderColor: isSelected ? c.blue : c.line,
+          alignItems: "center",
+          justifyContent: "center",
         }}
       >
-        <View
-          className={` rounded-full w-4 h-4`}
-          style={{
-            backgroundColor: isSelected ? appTheme.primary : appTheme.white,
-          }}
-        />
+        {isSelected ? <View style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: c.blue }} /> : null}
       </View>
-      <TouchableOpacity />
     </TouchableOpacity>
   );
 }

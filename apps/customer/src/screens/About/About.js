@@ -1,64 +1,40 @@
-import React, { useContext, useEffect, useState } from 'react'
-import { View, StatusBar, Linking, TouchableOpacity, Platform } from 'react-native'
-import { AntDesign, MaterialIcons, MaterialCommunityIcons } from '@expo/vector-icons'
+import React, { useEffect } from 'react'
+import { View, StatusBar, Linking, ScrollView, StyleSheet } from 'react-native'
 import MapView, { PROVIDER_DEFAULT } from 'react-native-maps'
-import { scale } from '../../utils/scaling'
-import ImageHeader from '../../components/About/Header'
-import styles from './styles'
-import { useSafeAreaInsets, SafeAreaView } from 'react-native-safe-area-context'
-import TextDefault from '../../components/Text/TextDefault/TextDefault'
-import ThemeContext from '../../ui/ThemeContext/ThemeContext'
-import { theme } from '../../utils/themeColors'
-import { alignment } from '../../utils/alignment'
-import { aboutMapStyle } from '../../utils/aboutMapStyle'
+import { SafeAreaView } from 'react-native-safe-area-context'
+import { useTranslation } from 'react-i18next'
 import CustomMarker from '../../assets/SVG/restaurant-marker'
 import analytics from '../../utils/analytics'
-import { ScrollView } from 'react-native-gesture-handler'
-import { useTranslation } from 'react-i18next'
-import ConfigurationContext from '../../context/Configuration'
 import FavoriteButton from '../../components/FavButton/FavouriteButton'
-import { mapStyle } from '../../utils/mapStyle'
 import { customMapStyle } from '../../utils/customMapStyles'
-
+import { resolveRestaurantImage } from '../../utils/resolveImageUrl'
 import useNetworkStatus from '../../utils/useNetworkStatus'
 import ErrorView from '../../components/ErrorView/ErrorView'
+import { AppBar, Button, Card, DText, PhotoSlot, SectionHead, StatusPill, formatPrice, radius, space, useDastras } from '../../ui/dastras'
+
+const formatTimes = (times) => times.map((tm) => `${tm.startTime[0]}:${tm.startTime[1]} - ${tm.endTime[0]}:${tm.endTime[1]}`).join(', ')
 
 function About(props) {
   const Analytics = analytics()
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
+  const { c, scheme } = useDastras()
   const { restaurantObject } = props.route.params
-  const IsOpen = restaurantObject?.IsOpen
-  const themeContext = useContext(ThemeContext)
   const { isConnected: connect } = useNetworkStatus()
-  const configuration = useContext(ConfigurationContext)
 
-  console.log(JSON.stringify(restaurantObject, null, 2), "restaurantObject")
-
-  const currentTheme = {
-    isRTL: i18n.dir() === 'rtl',
-    ...theme[themeContext.ThemeValue]
+  const isPreview = restaurantObject.__typename === 'RestaurantPreview'
+  const name = isPreview ? restaurantObject.name : restaurantObject?.restaurantName
+  const phone = restaurantObject.phone
+  const websiteUrl = restaurantObject.restaurantUrl
+  const region = {
+    latitude: Number(restaurantObject.latitude) || 0,
+    longitude: Number(restaurantObject.longitude) || 0,
+    latitudeDelta: 0.5,
+    longitudeDelta: 0.4
   }
-  const RestAbout = {
-    name: restaurantObject.name,
-    id: restaurantObject._id,
-    address: restaurantObject.address,
-    deliveryTime: restaurantObject.deliveryTime,
-    minimumOrder: restaurantObject.minimumOrder,
-    rating: restaurantObject.rating,
-    average: restaurantObject.average,
-    isOpen: restaurantObject.IsOpen,
-    phone: restaurantObject.phone,
-    restaurantUrl: restaurantObject.restaurantUrl,
-    tax : restaurantObject.tax,
-    map: {
-      latitude: Number(restaurantObject.latitude) || 0,
-      longitude: Number(restaurantObject.longitude) || 0,
-      latitudeDelta: 0.5,
-      longitudeDelta: 0.4
-    }
-  }
+  const openingTimes = restaurantObject.openingTimes ?? []
   const currentDayShort = new Date().toLocaleString('en-US', { weekday: 'short' }).toUpperCase()
-  const todayOpeningTimes = restaurantObject.openingTimes.find((opening) => opening.day === currentDayShort)
+  const todayOpeningTimes = openingTimes.find((opening) => opening.day === currentDayShort)
+  const image = resolveRestaurantImage(restaurantObject)
 
   useEffect(() => {
     async function Track() {
@@ -67,254 +43,98 @@ function About(props) {
     Track()
   }, [])
 
-  const typeName = restaurantObject.__typename;
-  console.log(RestAbout)
-
   if (!connect) return <ErrorView refetchFunctions={[]} />
+
+  const row = (label, value, last) => (
+    <View style={[ds.row, !last && { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: c.line }]}>
+      <DText variant='body' color='inkMuted'>{label}</DText>
+      {value}
+    </View>
+  )
+
   return (
-    <SafeAreaView style={styles(currentTheme).safeAreaViewStyles}>
-      <StatusBar backgroundColor={currentTheme.themeBackground} barStyle={themeContext.ThemeValue === 'Dark' ? 'light-content' : 'dark-content'} />
-      <ScrollView
-        style={[
-          // { marginTop: inset.top },
-          styles().flex,
-          { backgroundColor: currentTheme.headerMenuBackground }
-        ]}
-      >
-        <ImageHeader iconColor={currentTheme.newIconColor} svgNameL='leftArrow' restaurantImage={restaurantObject.restaurantImage} restaurantName={ restaurantObject.restaurantName} deliveryTime={restaurantObject.deliveryTime} total={restaurantObject.total} rating={restaurantObject?.reviews && restaurantObject?.reviews?.length === 0 ? 0 : restaurantObject.reviews && restaurantObject?.reviews[0]?.rating} />
-        {/* map view */}
-        <View style={styles(currentTheme).mapContainer}>
-          <MapView style={styles().flex} scrollEnabled={false} zoomEnabled={false} zoomControlEnabled={false} rotateEnabled={false} cacheEnabled={false} initialRegion={RestAbout.map} customMapStyle={customMapStyle} provider={PROVIDER_DEFAULT} />
-          <View style={styles().marker}>
-            <CustomMarker width={80} height={80} transform={[{ translateY: -20 }]} translateY={-20} />
+    <SafeAreaView edges={['top', 'bottom', 'left', 'right']} style={{ flex: 1, backgroundColor: c.surface }}>
+      <StatusBar backgroundColor={c.surface} barStyle={scheme === 'dark' ? 'light-content' : 'dark-content'} />
+      <AppBar
+        title={name ?? ''}
+        onBack={() => props.navigation.goBack()}
+        backLabel={t('dsBack')}
+        actions={<FavoriteButton restaurantId={restaurantObject._id} />}
+      />
+      <ScrollView contentContainerStyle={ds.body} showsVerticalScrollIndicator={false}>
+        <PhotoSlot uri={image || null} ratio={16 / 9} tone='blue' icon='bowl' iconSize={48} style={{ borderRadius: radius.md }} />
+
+        {todayOpeningTimes && (
+          <View style={ds.pills}>
+            <StatusPill
+              tone={restaurantObject?.IsOpen ? 'blue' : 'danger'}
+              icon='clock'
+              label={`${t('dsToday')}: ${todayOpeningTimes.times?.length < 1 ? t('ClosedAllDay') : formatTimes(todayOpeningTimes.times)}`}
+            />
           </View>
-        </View>
+        )}
+        <DText variant='body' color='inkMuted'>{t('preservationText')}</DText>
 
-        {/* other details */}
-        <View style={[styles().flex, styles(currentTheme).mainContainer]}>
-          <View>
-            <View style={styles(currentTheme).subContainer}>
-              <View style={{ flex: 1, marginRight: 8 }}>
-                <TextDefault
-                  isRTL
-                  H3
-                  bolder
-                  textColor={currentTheme.fontThirdColor}
-                >
-                  {typeName == "RestaurantPreview" ? RestAbout.name : restaurantObject?.restaurantName}
-                </TextDefault>
-              </View>
-              <FavoriteButton iconSize={scale(24)} restaurantId={RestAbout.id} />
+        <SectionHead title={t('location')} />
+        <Card padded={false} style={{ overflow: 'hidden' }}>
+          <View style={ds.map}>
+            <MapView style={{ flex: 1 }} scrollEnabled={false} zoomEnabled={false} zoomControlEnabled={false} rotateEnabled={false} cacheEnabled={false} initialRegion={region} customMapStyle={customMapStyle} provider={PROVIDER_DEFAULT} />
+            <View style={ds.marker} pointerEvents='none'>
+              <CustomMarker width={80} height={80} transform={[{ translateY: -20 }]} translateY={-20} />
             </View>
+          </View>
+          <DText variant='body' style={{ padding: space[4] }}>{restaurantObject.address}</DText>
+        </Card>
 
-            <View style={alignment.MTxSmall}>
-              {todayOpeningTimes && (
-                <View style={styles(currentTheme).timingRow}>
-                  <View>
-                    <AntDesign name='clockcircle' size={12} color={!IsOpen ? currentTheme.red600 : currentTheme.main} />
-                  </View>
-                  <TextDefault
-                    isRTL
-                    textColor={currentTheme.fontThirdColor}
-                    H5
-                    bold
-                  >
-                    {t(todayOpeningTimes?.day)}{' '}
-                  </TextDefault>
-                  {todayOpeningTimes?.times?.length < 1 ? (
-                    <TextDefault isRTL small bold center>
-                      {t('ClosedAllDay')}
-                    </TextDefault>
-                  ) : (
-                    todayOpeningTimes?.times?.map((timing, index) => (
-                      <TextDefault isRTL key={index} textColor={currentTheme.fontThirdColor} H5 bold>
-                        {timing.startTime[0]}:{timing.startTime[1]} - {timing.endTime[0]}:{timing.endTime[1]}
-                      </TextDefault>
-                    ))
-                  )}
-                </View>
+        <SectionHead title={t('openingHours')} />
+        <Card>
+          {openingTimes.map((v, index) => (
+            <React.Fragment key={index}>
+              {row(
+                t(v.day),
+                <DText variant='bodyStrong' style={ds.value}>{v?.times?.length < 1 ? t('ClosedAllDay') : formatTimes(v.times)}</DText>,
+                index === openingTimes.length - 1
               )}
-            </View>
+            </React.Fragment>
+          ))}
+        </Card>
 
-            <View style={alignment.MTsmall}>
-              <TextDefault
-                isRTL
-                textColor={currentTheme.fontThirdColor}
-                H5
-                bold
-              >
-                {t('preservationText')}
-              </TextDefault>
-            </View>
-          </View>
+        <SectionHead title={t('deliveryInformation')} />
+        <Card>
+          {row(t('minimumOrder'), <DText variant='bodyStrong'>{formatPrice(isPreview ? restaurantObject.minimumOrder : restaurantObject.restaurantMinOrder)}</DText>)}
+          {row(t('delivery'), <DText variant='bodyStrong'>{`${restaurantObject.deliveryTime} ${t('dsMin')}`}</DText>)}
+          {row(t('salesTax'), <DText variant='bodyStrong'>{formatPrice(isPreview ? restaurantObject.tax : restaurantObject.restaurantTax)}</DText>, true)}
+        </Card>
 
-          <View>
-            <View style={alignment.MTlarge}>
-              <TextDefault
-                isRTL
-                H3
-                bolder
-                textColor={currentTheme.fontThirdColor}
-              >
-                {t('location')}
-              </TextDefault>
-            </View>
-            <View style={alignment.MTsmall}>
-              <TextDefault
-                isRTL
-                textColor={currentTheme.fontThirdColor}
-                H5
-                bold
-              >
-                {restaurantObject.address}
-              </TextDefault>
-            </View>
-          </View>
-
-          <View>
-            <View style={alignment.MTlarge}>
-              <TextDefault
-                isRTL
-                H3
-                textColor={currentTheme.fontThirdColor}
-                bolder
-              >
-                {t('openingHours')}
-              </TextDefault>
-            </View>
-
-            <View style={styles().timingContainer}>
-              {restaurantObject.openingTimes.map((v, index) => (
-                <View key={index} style={styles(currentTheme).timingRowMain}>
-                  <TextDefault isRTL style={styles().timingText} textColor={currentTheme.fontThirdColor} bolder large>
-                    {t(v.day)}{' '}
-                  </TextDefault>
-                  {v?.times?.length < 1 ? (
-                    <TextDefault isRTL key={index + 8} small bold center>
-                      {t('ClosedAllDay')}
-                    </TextDefault>
-                  ) : (
-                    v?.times?.map((t) => (
-                      <TextDefault isRTL key={index + 8} textColor={currentTheme.fontThirdColor} large>
-                        {t.startTime[0]}:{t.startTime[1]}
-                        {' - '}
-                        {t.endTime[0]}:{t.endTime[1]}
-                      </TextDefault>
-                    ))
-                  )}
-                </View>
-              ))}
-            </View>
-          </View>
-
-          <View>
-            <View style={[alignment.MTlarge]}>
-              <TextDefault
-                isRTL
-                H3
-                bolder
-                textColor={currentTheme.fontThirdColor}
-              >
-                {t('deliveryInformation')}
-              </TextDefault>
-            </View>
-            <View style={alignment.MTsmall}>
-              <TextDefault isRTL H5 textColor={currentTheme.fontThirdColor} bold style={alignment.MTxSmall}>
-                {t('minimumOrder')} {configuration.currencySymbol}
-                {typeName == "RestaurantPreview" ? RestAbout.minimumOrder :restaurantObject.restaurantMinOrder}
-              </TextDefault>
-
-              <TextDefault isRTL H5 textColor={currentTheme.fontThirdColor} bold style={alignment.MTxSmall}>
-                {t('delivery')} {typeName == "RestaurantPreview" ? RestAbout.deliveryTime : restaurantObject.deliveryTime} {t('Min')}
-              </TextDefault>
-
-              <TextDefault isRTL H5 textColor={currentTheme.fontThirdColor} bold style={alignment.MTxSmall}>
-
-                {t('salesTax')} {configuration.currencySymbol}
-                {typeName == "RestaurantPreview" ? RestAbout.tax : restaurantObject.restaurantTax}
-              </TextDefault>
-            </View>
-          </View>
-
-          <View>
-            <View style={alignment.MTlarge}>
-              <TextDefault
-                isRTL
-                H3
-                bolder
-                textColor={currentTheme.fontThirdColor}
-              >
-                {t('contact')}
-              </TextDefault>
-            </View>
-
-            <View style={alignment.MTsmall}>
-              <TextDefault
-                isRTL
-                textColor={currentTheme.fontThirdColor}
-                H5
-                bold
-              >
-                {t('restrictionsInstructions')}
-              </TextDefault>
-            </View>
-
-            <View
-              style={[styles(currentTheme).subContainer, alignment.MTsmall]}
-            >
-              <View>
-                <TextDefault isRTL H5 bold>
-                  {t('restaurant')}
-                </TextDefault>
-              </View>
-              {RestAbout?.phone ? (
-                <TouchableOpacity
-                  onPress={() => {
-                    Linking.openURL(`tel:${RestAbout?.phone}`)
-                  }}
-                >
-                  <TextDefault isRTL H5 bold textColor={currentTheme.linkColor}>
-                    {RestAbout?.phone}
-                  </TextDefault>
-                </TouchableOpacity>
-              ) : (
-                <TextDefault isRTL H5 bold textColor={currentTheme.linkColor}>
-                  {t('none')}
-                </TextDefault>
-              )}
-            </View>
-
-            <View style={styles().line} />
-
-
-            <View style={[styles(currentTheme).subContainer, alignment.MTsmall]}>
-              <View>
-                <TextDefault isRTL H5 bold>
-                  {t('website')}
-                </TextDefault>
-              </View>
-              {RestAbout?.restaurantUrl ? (
-                <TouchableOpacity
-                  onPress={() => {
-                    Linking.openURL(RestAbout?.restaurantUrl)
-                  }}
-                >
-                  <TextDefault isRTL H5 bold textColor={currentTheme.linkColor}>
-                    {t('viewWebsite')}
-                  </TextDefault>
-                </TouchableOpacity>
-              ) : (
-                <TextDefault isRTL H5 bold textColor={currentTheme.linkColor}>
-                  {t('none')}
-                </TextDefault>
-              )}
-            </View>
-          </View>
-
-          <View style={styles().line} />
-        </View>
+        <SectionHead title={t('contact')} />
+        <DText variant='body' color='inkMuted'>{t('restrictionsInstructions')}</DText>
+        <Card>
+          {row(
+            t('restaurant'),
+            phone
+              ? <Button variant='ghost' size='sm' label={phone} onPress={() => Linking.openURL(`tel:${phone}`)} />
+              : <DText variant='bodyStrong' color='inkMuted'>{t('none')}</DText>
+          )}
+          {row(
+            t('website'),
+            websiteUrl
+              ? <Button variant='ghost' size='sm' label={t('viewWebsite')} onPress={() => Linking.openURL(websiteUrl)} />
+              : <DText variant='bodyStrong' color='inkMuted'>{t('none')}</DText>,
+            true
+          )}
+        </Card>
       </ScrollView>
     </SafeAreaView>
   )
 }
+
+const ds = StyleSheet.create({
+  body: { padding: space[4], paddingTop: space[2], gap: space[4], paddingBottom: space[8] },
+  pills: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2] },
+  map: { height: 200 },
+  marker: { position: 'absolute', top: '50%', left: '50%', width: 50, height: 50, marginLeft: -25, marginTop: -25 },
+  row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space[3], minHeight: 44 },
+  value: { flexShrink: 1, textAlign: 'right' }
+})
+
 export default About

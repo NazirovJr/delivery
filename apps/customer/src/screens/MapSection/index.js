@@ -1,39 +1,26 @@
-import React, {
-  useContext,
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  useState
-} from 'react'
-import MapView, { Marker } from 'react-native-maps'
-import styles from './styles'
-import { View, FlatList, TouchableOpacity, Platform, Image } from 'react-native'
-import { useNavigation } from '@react-navigation/native'
-import { useRoute } from '@react-navigation/native'
-import TextDefault from '../../components/Text/TextDefault/TextDefault'
-import Bicycle from '../../assets/SVG/Bicycle'
-import { AntDesign, FontAwesome5, Ionicons } from '@expo/vector-icons'
-import ThemeContext from '../../ui/ThemeContext/ThemeContext'
-import { theme } from '../../utils/themeColors'
-import ConfigurationContext from '../../context/Configuration'
-import { useTranslation } from 'react-i18next'
-import CachedImage from '../../components/CachedImage'
+import React, { useContext, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import MapView, { Marker, PROVIDER_DEFAULT } from 'react-native-maps'
+import { View, FlatList, StatusBar, StyleSheet } from 'react-native'
+import { useNavigation, useRoute } from '@react-navigation/native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import darkMapStyle from '../../utils/DarkMapStyles'
+import { useTranslation } from 'react-i18next'
+import ConfigurationContext from '../../context/Configuration'
+import CachedImage from '../../components/CachedImage'
+import { Card, DText, Icon, IconButton, radius, space, useDastras } from '../../ui/dastras'
 
 // Track view changes only until the image loads, then freeze the marker.
 // (Prevents Android from constantly re-snapshotting markers, while still showing the image.)
-function RestaurantMarker({ coord, image, currentTheme, onPress }) {
+function RestaurantMarker({ coord, image, onPress }) {
+  const { c } = useDastras()
   const [tracks, setTracks] = useState(true)
   return (
     <Marker coordinate={coord} tracksViewChanges={tracks} onPress={onPress}>
-      <View style={styles(currentTheme).markerPin}>
+      <View style={[ds.markerPin, { backgroundColor: c.blue }]}>
         <CachedImage
           source={{ uri: image }}
-          style={styles().markerImage}
+          style={ds.markerImage}
           resizeMode='cover'
-          // Keep re-snapshotting briefly after load so Android captures the
-          // painted image, not the empty green pin behind it.
+          // Keep re-snapshotting briefly after load so Android captures the painted image.
           onLoadEnd={() => setTimeout(() => setTracks(false), 800)}
         />
       </View>
@@ -42,10 +29,10 @@ function RestaurantMarker({ coord, image, currentTheme, onPress }) {
 }
 
 export default function MapSection() {
-  const { i18n } = useTranslation()
+  const { t, i18n } = useTranslation()
+  const { c, scheme } = useDastras()
   const mapRef = useRef()
-  const themeContext = useContext(ThemeContext)
-  const currentTheme = {isRTL : i18n.dir() === 'rtl', ...theme[themeContext.ThemeValue]}
+  const isRTL = i18n.dir() === 'rtl'
   const route = useRoute()
   const navigation = useNavigation()
   const location = route?.params?.location
@@ -58,7 +45,7 @@ export default function MapSection() {
     navigation.setOptions({
       headerShown: false
     })
-  }, [navigation, currentTheme])
+  }, [navigation])
 
   const handleMarkerAnimate = (coord) => {
     mapRef.current.animateToRegion({
@@ -82,19 +69,24 @@ export default function MapSection() {
       longitude: parseFloat(rest.location.coordinates[0])
     }
     handleMarkerAnimate(coord)
-}, [visibleMarkerIndex])
+  }, [visibleMarkerIndex])
+
+  const openRestaurant = (rest) => {
+    if (rest.shopType === 'grocery' || rest.shopType === 'store') {
+      navigation.navigate('NewRestaurantDetailDesign', { ...rest })
+    } else {
+      navigation.navigate('Restaurant', { ...rest })
+    }
+  }
 
   return (
-    <View style={{ flex: 1, backgroundColor: currentTheme.themeBackground }}>
+    <View style={[ds.root, { backgroundColor: c.surface }]}>
+      <StatusBar barStyle={scheme === 'dark' ? 'light-content' : 'dark-content'} />
       <MapView
         ref={mapRef}
-        style={styles().map}
-        customMapStyle={
-          themeContext.ThemeValue === 'Dark' ? darkMapStyle : []
-        }
-        userInterfaceStyle={
-          themeContext.ThemeValue === 'Dark' ? 'dark' : 'light'
-        }
+        style={StyleSheet.absoluteFill}
+        provider={PROVIDER_DEFAULT}
+        userInterfaceStyle={scheme === 'dark' ? 'dark' : 'light'}
         showsUserLocation
         zoomEnabled={true}
         zoomControlEnabled={true}
@@ -110,8 +102,8 @@ export default function MapSection() {
           longitudeDelta: 0.0421
         }}
       >
-        <Marker coordinate={location} title='Current Address' tracksViewChanges={false}>
-          <Image source={require('../../assets/images/user.png')} style={styles().userMarkerImage} />
+        <Marker coordinate={location} title={t('dsCurrentAddress')} tracksViewChanges={false}>
+          <Icon name='pin' size={32} color={c.blue} />
         </Marker>
         {restaurants &&
           restaurants?.map((rest, index) => {
@@ -119,148 +111,65 @@ export default function MapSection() {
               latitude: parseFloat(rest.location.coordinates[1]),
               longitude: parseFloat(rest.location.coordinates[0])
             }
-            return (
-              <RestaurantMarker
-                key={index}
-                coord={coord}
-                image={rest?.image}
-                currentTheme={currentTheme}
-                onPress={() => {
-                  if (rest.shopType === 'grocery' || rest.shopType === 'store') {
-                    navigation.navigate('NewRestaurantDetailDesign', { ...rest })
-                  } else {
-                    navigation.navigate('Restaurant', { ...rest })
-                  }
-                }}
-              />
-            )
+            return <RestaurantMarker key={index} coord={coord} image={rest?.image} onPress={() => openRestaurant(rest)} />
           })}
       </MapView>
-      <View
-        style={[styles().restContainer, { bottom: insets.bottom + 24 }]}
-      >
+      <View style={[ds.restContainer, { bottom: insets.bottom + space[6] }]}>
         <FlatList
           data={restaurants}
-          renderItem={({ item }) => {
-            return (
-              <TouchableOpacity
-                style={styles(currentTheme).restCard}
-                onPress={() => {
-                  if (item.shopType === 'grocery' || item.shopType === 'store') {
-                    navigation.navigate('NewRestaurantDetailDesign', { ...item })
-                  } else {
-                    navigation.navigate('Restaurant', { ...item })
-                  }
-                }}
-                activeOpacity={0.8}
-              >
-                <CachedImage
-                  resizeMode='cover'
-                  source={{ uri: item?.image }}
-                  style={styles().restImg}
-                />
-                <View style={styles().restContent}>
-                  <TextDefault
-                    H5
-                    bolder
-                    textColor={currentTheme.fontFourthColor}
-                    numberOfLines={2}
-                    style={styles().titleText}
-                  >
-                    {item.name}
-                  </TextDefault>
-                  <TextDefault
-                    numberOfLines={2}
-                    bold
-                    Normal
-                    textColor={currentTheme.secondaryText}
-                    style={styles().subtitleText}
-                  >
-                    {item?.tags?.slice(0, 2)?.join(', ')}
-                  </TextDefault>
-                  <View
-                    style={styles().restInfo}
-                  >
-                    <View
-                      style={styles().deliveryTime}
-                    >
-                      <Bicycle color={currentTheme.fontFourthColor} />
-
-                      <TextDefault
-                        textColor={currentTheme.fontFourthColor}
-                        numberOfLines={1}
-                        bold
-                        Small
-                      >
-                        {configuration.currencySymbol}{' '}{configuration.deliveryRate}
-                      </TextDefault>
-                    </View>
-                    <View
-                      style={styles().deliveryTime}
-                    >
-                      <AntDesign
-                        name='clockcircleo'
-                        size={14}
-                        color={currentTheme.editProfileButton}
-                      />
-
-                      <TextDefault
-                        textColor={currentTheme.editProfileButton}
-                        numberOfLines={1}
-                        bold
-                        Small
-                      >
-                        {item.deliveryTime + ' '} min
-                      </TextDefault>
-                    </View>
-                    <View
-                      style={styles().deliveryTime}
-                    >
-                      <FontAwesome5
-                        name='star'
-                        size={14}
-                        color={currentTheme.color2}
-                      />
-
-                      <TextDefault bold Small>
-                        {item.reviewAverage}
-                      </TextDefault>
-                    </View>
+          renderItem={({ item }) => (
+            <Card style={ds.restCard} onPress={() => openRestaurant(item)}>
+              <CachedImage resizeMode='cover' source={{ uri: item?.image }} style={ds.restImg} />
+              <View style={ds.restContent}>
+                <DText variant='h3' numberOfLines={2}>{item.name}</DText>
+                <DText variant='caption' color='inkMuted' numberOfLines={2}>{item?.tags?.slice(0, 2)?.join(', ')}</DText>
+                <View style={ds.restInfo}>
+                  <View style={ds.info}>
+                    <Icon name='scooter' size={16} color={c.inkMuted} />
+                    <DText variant='label' numberOfLines={1}>{configuration.currencySymbol} {configuration.deliveryRate}</DText>
+                  </View>
+                  <View style={ds.info}>
+                    <Icon name='clock' size={16} color={c.inkMuted} />
+                    <DText variant='label' numberOfLines={1}>{item.deliveryTime} {t('dsMin')}</DText>
+                  </View>
+                  <View style={ds.info}>
+                    <Icon name='star' size={16} color={c.saffron} />
+                    <DText variant='label'>{item.reviewAverage}</DText>
                   </View>
                 </View>
-              </TouchableOpacity>
-            )
-          }}
+              </View>
+            </Card>
+          )}
           keyExtractor={(item) => item?._id}
-          contentContainerStyle={{ flexGrow: 1, gap: 16, marginHorizontal: 15, paddingRight: 50 }}
+          contentContainerStyle={ds.list}
           showsVerticalScrollIndicator={false}
           showsHorizontalScrollIndicator={false}
           horizontal={true}
           onViewableItemsChanged={onViewableItemsChanged}
           viewabilityConfig={{ itemVisiblePercentThreshold: 60 }}
-          inverted={currentTheme?.isRTL ? true : false}
+          inverted={isRTL}
         />
       </View>
-      <TouchableOpacity
+      <IconButton
+        icon='chevron-left'
+        label={t('dsBack')}
         onPress={() => navigation.goBack()}
-        style={{
-          position: 'absolute',
-          top: Platform.OS === 'ios' ? 60 : 15,
-          left: 15,
-          backgroundColor: currentTheme.cardBackground,
-          borderRadius: 50,
-          height: 40,
-          width: 40,
-          alignItems: 'center',
-          justifyContent: 'center'
-        }}
-      >
-        <Ionicons
-          name='arrow-back'
-          size={24}
-          color={currentTheme.fontFourthColor}
-        />
-      </TouchableOpacity>
+        style={[ds.back, { top: insets.top + space[2] }]}
+      />
     </View>
   )
 }
+
+const ds = StyleSheet.create({
+  root: { flex: 1 },
+  markerPin: { height: 44, width: 44, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
+  markerImage: { height: 38, width: 38, borderRadius: radius.pill, overflow: 'hidden' },
+  restContainer: { position: 'absolute', left: 0, right: 0, alignItems: 'center', zIndex: 9999 },
+  list: { flexGrow: 1, gap: space[4], marginHorizontal: space[4], paddingRight: 50 },
+  restCard: { flexDirection: 'row', alignItems: 'center', width: 310, gap: space[4] },
+  restContent: { flex: 1, minWidth: 0, gap: 3 },
+  restImg: { height: 64, width: 64, borderRadius: radius.sm, overflow: 'hidden' },
+  restInfo: { flexDirection: 'row', alignItems: 'center', gap: space[3], flexWrap: 'wrap' },
+  info: { flexDirection: 'row', alignItems: 'center', gap: space[1] },
+  back: { position: 'absolute', left: space[4] }
+})

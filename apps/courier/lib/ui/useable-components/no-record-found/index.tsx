@@ -1,26 +1,16 @@
-// Icons
-import { useApptheme } from "@/lib/context/global/theme.context";
-import { Ionicons } from "@expo/vector-icons";
-
-// Hooks
 import { useTranslation } from "react-i18next";
-
-// Core
-import { Text, View } from "react-native";
+import { View } from "react-native";
+import { DText, Icon, useDastras } from "@/lib/ui/dastras";
 
 export default function NoRecordFound() {
-  // Hooks
-  const { appTheme } = useApptheme();
   const { t } = useTranslation();
+  const { c } = useDastras();
   return (
-    <View className="items-center flex flex-row my-24 justify-center">
-      <Text
-        className="font-bold text-center"
-        style={{ color: appTheme.fontMainColor }}
-      >
+    <View className="items-center my-24 gap-3">
+      <Icon name="parcel" size={32} color={c.inkMuted} />
+      <DText variant="bodyStrong" color="inkMuted" align="center">
         {t("No record found")}
-      </Text>
-      <Ionicons name="sad-outline" size={20} />
+      </DText>
     </View>
   );
 }

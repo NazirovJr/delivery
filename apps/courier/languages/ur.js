@@ -352,4 +352,5 @@ export const ur = {
   "has overlapping slots": "اوورلیپنگ سلاٹ ہیں",
   "Loading...": "لوڈ ہو رہا ہے...",
   "Oops!": "اوہ!",
+  "Close": "Close",
 };

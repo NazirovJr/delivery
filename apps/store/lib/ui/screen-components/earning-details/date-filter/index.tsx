@@ -1,6 +1,14 @@
 // Utils
-import { useApptheme } from "@/lib/context/theme.context";
-import { CustomContinueButton } from "@/lib/ui/useable-components";
+import {
+  Button,
+  Card,
+  DText,
+  Icon,
+  Press,
+  radius,
+  space,
+  useDastras,
+} from "@/lib/ui/dastras";
 
 // Interfaces
 import {
@@ -8,17 +16,14 @@ import {
   IEarningsDateFilterProps,
 } from "@/lib/utils/interfaces/rider-earnings.interface";
 
-// Icons
-import { Ionicons } from "@expo/vector-icons";
 import { useTranslation } from "react-i18next";
 
 // Core
-import { Text, TouchableOpacity, View } from "react-native";
+import { View } from "react-native";
 
 // React Native Calendars
 import { Calendar, DateData } from "react-native-calendars";
 import { MarkedDates } from "react-native-calendars/src/types";
-import { useEarningsTheme } from "../../earnings/theme";
 
 export default function EarningDetailsDateFilter({
   dateFilter,
@@ -30,9 +35,8 @@ export default function EarningDetailsDateFilter({
   refetchDeafult,
 }: IEarningDetailsMainProps & IEarningsDateFilterProps) {
   // Hooks
+  const { c } = useDastras();
   const { t } = useTranslation();
-  const { appTheme } = useApptheme();
-  const earningsTheme = useEarningsTheme();
 
   // Handlers
   const handleDayPress = (day: DateData) => {
@@ -66,11 +70,8 @@ export default function EarningDetailsDateFilter({
       markedDates[dateFilter.startDate] = {
         startingDay: true,
         marked: true,
-        color: earningsTheme.accent,
-        dotColor: earningsTheme.accent,
-        selectedColor: earningsTheme.accent,
-        selectedTextColor: earningsTheme.canvas,
-        textColor: earningsTheme.canvas,
+        color: c.saffron,
+        textColor: c.onSaffron,
       };
     }
 
@@ -78,11 +79,8 @@ export default function EarningDetailsDateFilter({
       markedDates[dateFilter.endDate] = {
         endingDay: true,
         marked: true,
-        color: earningsTheme.accent,
-        dotColor: earningsTheme.accent,
-        selectedColor: earningsTheme.accent,
-        selectedTextColor: earningsTheme.canvas,
-        textColor: earningsTheme.canvas,
+        color: c.saffron,
+        textColor: c.onSaffron,
       };
 
       // Mark the dates in between
@@ -94,8 +92,8 @@ export default function EarningDetailsDateFilter({
         const dateString = currentDate.toISOString().split("T")[0];
         if (dateString !== dateFilter.endDate) {
           markedDates[dateString] = {
-            color: earningsTheme.accentSoft,
-            textColor: earningsTheme.primaryText,
+            color: c.saffronSoft,
+            textColor: c.ink,
           };
         }
       }
@@ -105,49 +103,38 @@ export default function EarningDetailsDateFilter({
   };
 
   const datesBeGetter = getMarkedDates();
+  const hasFilter = !!(dateFilter.startDate || dateFilter.endDate);
   return (
-    <View style={{ paddingHorizontal: 16, paddingBottom: 18, paddingTop: 12 }}>
-      <View className="flex flex-row items-center justify-between w-full">
-        <TouchableOpacity
+    <View style={{ paddingHorizontal: space[4], paddingVertical: space[3] }}>
+      <View
+        style={{
+          flexDirection: "row",
+          alignItems: "center",
+          justifyContent: "space-between",
+        }}
+      >
+        <Press
           onPress={() => setIsDateFilterVisible((prev) => !prev)}
           accessibilityRole="button"
           accessibilityState={{ expanded: isDateFilterVisible }}
+          pressedStyle={{ opacity: 0.7 }}
+          style={{
+            flexDirection: "row",
+            alignItems: "center",
+            gap: space[2],
+            minHeight: 44,
+            paddingHorizontal: space[3],
+            borderRadius: radius.md,
+            backgroundColor: c.saffronSoft,
+          }}
         >
-          <View
-            style={{
-              alignItems: "center",
-              backgroundColor: earningsTheme.accentSoft,
-              borderRadius: 10,
-              flexDirection: "row",
-              minHeight: 42,
-              paddingHorizontal: 12,
-            }}
-          >
-            <Ionicons
-              name="calendar-outline"
-              color={earningsTheme.accent}
-              size={20}
-            />
-            <Text
-              style={{
-                color: earningsTheme.primaryText,
-                fontSize: 14,
-                fontWeight: "700",
-                marginStart: 8,
-              }}
-            >
-              {t("Date Filter")}
-            </Text>
-            <Ionicons
-              name={isDateFilterVisible ? "chevron-up" : "chevron-down"}
-              color={earningsTheme.mutedText}
-              size={16}
-              style={{ marginStart: 8 }}
-            />
-          </View>
-        </TouchableOpacity>
-        {(dateFilter.startDate || dateFilter.endDate) && (
-          <TouchableOpacity
+          <Icon name="sliders" size={20} color={c.ink} />
+          <DText variant="bodyStrong">
+            {t("Date Filter")}
+          </DText>
+        </Press>
+        {hasFilter && (
+          <Press
             onPress={() => {
               setDateFilter({ endDate: "", startDate: "" });
               refetchDeafult({
@@ -155,31 +142,22 @@ export default function EarningDetailsDateFilter({
                 endDate: "",
               });
             }}
+            accessibilityRole="button"
+            hitSlop={8}
+            pressedStyle={{ opacity: 0.7 }}
+            style={{ flexDirection: "row", alignItems: "center", gap: space[1] }}
           >
-            <View className="flex flex-row items-center gap-1">
-              <Ionicons
-                name="close-circle-outline"
-                color={appTheme.error}
-                size={19}
-              />
-              <Text style={{ color: earningsTheme.mutedText, fontSize: 13 }}>
-                {t("Clear Filters")}
-              </Text>
-            </View>
-          </TouchableOpacity>
+            <Icon name="close" size={18} color={c.danger} />
+            <DText variant="caption" color="inkMuted">
+              {t("Clear Filters")}
+            </DText>
+          </Press>
         )}
       </View>
       {isDateFilterVisible && (
-        <View
-          style={{
-            backgroundColor: earningsTheme.surface,
-            borderRadius: 14,
-            marginTop: 12,
-            overflow: "hidden",
-            padding: 10,
-          }}
-        >
+        <Card style={{ marginTop: space[3], gap: space[3] }}>
           <Calendar
+            enableSwipeMonths={true}
             initialDate={""}
             onDayPress={(day: DateData) => handleDayPress(day)}
             markedDates={{
@@ -187,22 +165,24 @@ export default function EarningDetailsDateFilter({
             }}
             markingType="period"
             theme={{
-              arrowColor: earningsTheme.accent,
-              backgroundColor: earningsTheme.surface,
-              calendarBackground: earningsTheme.surface,
-              dayTextColor: earningsTheme.primaryText,
-              monthTextColor: earningsTheme.primaryText,
-              textDisabledColor: earningsTheme.divider,
-              textSectionTitleColor: earningsTheme.mutedText,
-              todayTextColor: earningsTheme.accent,
+              backgroundColor: c.surfaceRaised,
+              calendarBackground: c.surfaceRaised,
+              arrowColor: c.ink,
+              dayTextColor: c.ink,
+              monthTextColor: c.ink,
+              textDisabledColor: c.inkMuted,
+              textSectionTitleColor: c.inkMuted,
+              todayTextColor: c.ink,
             }}
           />
-          <CustomContinueButton
+          <Button
+            block
+            variant="primary"
+            label={isFiltering ? t("Please Wait") : t("Apply Filter")}
+            loading={isFiltering}
             onPress={() => handleFilterSubmit()}
-            title={isFiltering ? t("Please Wait") : t("Apply Filter")}
-            disabled={isFiltering}
           />
-        </View>
+        </Card>
       )}
     </View>
   );

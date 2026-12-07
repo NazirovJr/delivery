@@ -1,22 +1,15 @@
-import { View, Alert, StatusBar, Platform, KeyboardAvoidingView, TextInput } from 'react-native'
-import styles from './styles'
-import RadioComponent from '../../components/CustomizeComponents/RadioComponent/RadioComponent'
-import TitleComponent from '../../components/CustomizeComponents/TitleComponent/TitleComponent'
-import CartComponent from '../../components/CustomizeComponents/CartComponent/CartComponent'
-import HeadingComponent from '../../components/CustomizeComponents/HeadingComponent/HeadingComponent'
-import ImageHeader from '../../components/CustomizeComponents/ImageHeader/ImageHeader'
-import FrequentlyBoughtTogether from '../../components/ItemDetail/Section'
-import Options from './Options'
+import { View, Alert, StatusBar, Platform, KeyboardAvoidingView, TextInput, StyleSheet } from 'react-native'
+import FrequentlyBoughtTogether from '../Cart/Section'
 import { theme } from '../../utils/themeColors'
 import analytics from '../../utils/analytics'
-import { HeaderBackButton } from '@react-navigation/elements'
-import { Ionicons, MaterialIcons } from '@expo/vector-icons'
-import navigationService from '../../routes/navigationService'
 import ThemeContext from '../../ui/ThemeContext/ThemeContext'
 import UserContext from '../../context/User'
 import useNetworkStatus from '../../utils/useNetworkStatus'
 import ErrorView from '../../components/ErrorView/ErrorView'
-import TextDefault from '../../components/Text/TextDefault/TextDefault'
+import { useFavorite } from '../../components/FavButton/useFavorite'
+import { useRestaurant } from '../../ui/hooks'
+import { isOpen } from '../../utils/customFunctions'
+import { Button, Chip, ChipRow, DText, IconButton, OptionRow, PhotoSlot, QuantityStepper, StatusPill, formatPrice, formatRating, radius, space, useDastras } from '../../ui/dastras'
 
 // Hooks
 import React, { useState, useContext, useLayoutEffect, useEffect, useRef, useCallback } from 'react'
@@ -27,10 +20,8 @@ import Animated, { useAnimatedRef } from 'react-native-reanimated'
 import { scale } from '../../utils/scaling'
 import useMultivendorTheme from '../../ui/designSystem/useMultivendorTheme'
 
-// Utils
-import { truncateText } from '../../utils/customFunctions'
-
 const ERROR_SCROLL_OFFSET = scale(132)
+const PHOTO_HEIGHT = 330
 
 function ItemDetail(props) {
   const { food, addons, options, restaurant, cartItem: editCartItem } = props?.route?.params
@@ -60,6 +51,7 @@ function ItemDetail(props) {
   const [specialInstructions, setSpecialInstructions] = useState(editCartItem?.specialInstructions || '')
   const [selectedVariation, setSelectedVariation] = useState(getVariationWithAddons(food?.variations?.find((variation) => variation._id === editCartItem?.variation?._id) || food?.variations[0]))
   const [selectedAddons, setSelectedAddons] = useState(getSelectedAddons)
+  const [quantity, setQuantity] = useState(editCartItem?.quantity || 1)
 
   const { t, i18n } = useTranslation()
   const navigation = useNavigation()
@@ -70,6 +62,10 @@ function ItemDetail(props) {
   const { isConnected: connect } = useNetworkStatus()
   const scrollViewRef = useAnimatedRef()
   const addonRefs = useRef({})
+  const { c, shadow } = useDastras()
+  const { isFavorite, toggleFavorite, loading: favLoading } = useFavorite(restaurant)
+  const { data: restaurantData } = useRestaurant(restaurant)
+  const restaurantInfo = restaurantData?.restaurant
   const { tokens } = useMultivendorTheme()
   const currentTheme = {
     isRTL: i18n.dir() === 'rtl',
@@ -102,32 +98,8 @@ function ItemDetail(props) {
     Track()
   }, [Analytics, food?._id, food?.restaurantName, food?.title, restaurant])
   useLayoutEffect(() => {
-    navigation.setOptions({
-      headerRight: null,
-      title: truncateText(20, food?.restaurantName),
-      headerTitleAlign: 'center',
-      headerStyle: {
-        backgroundColor: currentTheme.colors.canvas
-      },
-      headerTitleStyle: {
-        color: currentTheme.colors.textPrimary
-      },
-      headerShadowVisible: false,
-      headerLeft: () => (
-        <HeaderBackButton
-          truncatedLabel=''
-          backImage={() => (
-            <View style={styles(currentTheme).backBtnContainer}>
-              <MaterialIcons name='arrow-back' size={25} color={currentTheme.colors.textPrimary} />
-            </View>
-          )}
-          onPress={() => {
-            navigationService.goBack()
-          }}
-        />
-      )
-    })
-  }, [currentTheme.colors.canvas, currentTheme.colors.textPrimary, food?.restaurantName, navigation])
+    navigation.setOptions({ headerShown: false })
+  }, [navigation])
 
   function scrollToError(addonId, totalAddons) {
     setTimeout(() => {
@@ -142,20 +114,6 @@ function ItemDetail(props) {
       }
     }, 300)
   }
-  function validateButton() {
-    if (!selectedVariation) return false
-    const validatedAddons = []
-    selectedVariation?.addons?.forEach((addon) => {
-      const selected = selectedAddons?.find((ad) => ad._id === addon._id)
-      if (!selected && addon?.quantityMinimum === 0) {
-        validatedAddons.push(false)
-      } else if (selected && selected?.options?.length >= addon?.quantityMinimum && selected?.options?.length <= addon?.quantityMaximum) {
-        validatedAddons.push(false)
-      } else validatedAddons.push(true)
-    })
-    return validatedAddons.every((val) => val === false)
-  }
-
   async function onPressAddToCart(quantity) {
     const isValidOrder = validateOrderItem()
     if (isValidOrder) {
@@ -293,17 +251,6 @@ function ItemDetail(props) {
     return (variation + addons).toFixed(2)
   }, [selectedVariation, addons, selectedAddons])
 
-  const calculateDiscountedPrice = useCallback(() => {
-    const variation = selectedVariation.discounted
-    let addons = 0
-    selectedAddons.forEach((addon) => {
-      addons += addon?.options?.reduce((acc, option) => {
-        return acc + option?.price
-      }, 0)
-    })
-    return (variation + addons).toFixed(2)
-  }, [selectedVariation, addons])
-
   function validateOrderItem() {
     let hasError = false
     const validatedAddons = selectedVariation?.addons?.map((addon) => {
@@ -326,81 +273,142 @@ function ItemDetail(props) {
     return !hasError
   }
 
+  const unitPrice = Number(calculatePrice())
+  const oldUnitPrice = selectedVariation?.discounted > 0 ? unitPrice + Number(selectedVariation.discounted) : 0
+  const minutes = restaurantInfo?.estimatedDeliveryMinutes ?? restaurantInfo?.deliveryTime
+
+  const renderAddon = (addon) => {
+    const single = addon?.quantityMinimum === 1 && addon?.quantityMaximum === 1
+    const selected = selectedAddons?.find((sel) => sel._id === addon._id)?.options ?? []
+    const status = addon?.quantityMinimum === 0 ? t('optional') : t('Required')
+    return (
+      <View key={addon?._id} ref={(node) => { if (node) addonRefs.current[addon._id] = node }} style={ds.section}>
+        <View style={ds.sectionHead}>
+          <DText variant='h3' style={{ flex: 1 }}>{addon?.title}</DText>
+          <DText variant='caption' color={addon.error ? 'danger' : 'inkMuted'}>{status}</DText>
+        </View>
+        {!!addon?.description && <DText variant='caption' color='inkMuted'>{addon.description}</DText>}
+        <View style={ds.options}>
+          {addon?.options?.map((option) => (
+            <OptionRow
+              key={option?._id}
+              title={option?.title}
+              multiple={!single}
+              checked={selected.some((sel) => sel._id === option._id)}
+              trailing={option?.price > 0 ? `+${formatPrice(option.price)}` : undefined}
+              onPress={() => onSelectOption(addon, option)}
+            />
+          ))}
+        </View>
+        {addon.error && <DText variant='caption' color='danger'>{t('selectOptionforAddon')}</DText>}
+      </View>
+    )
+  }
+
   if (!connect) return <ErrorView />
   return (
-    <KeyboardAvoidingView
-      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-      style={{ flex: 1 }}
-    >
-      <View style={[styles().flex, styles(currentTheme).mainContainer]}>
-        <Animated.ScrollView
-          ref={scrollViewRef}
-          style={styles(currentTheme).scrollViewStyle}
-          contentContainerStyle={styles(currentTheme).scrollContent}
-          showsVerticalScrollIndicator={false}
-        >
-          <View style={styles(currentTheme).productIntro}>
-            {food?.image
-              ? <ImageHeader image={food?.image} style={styles(currentTheme).productImage} />
-              : (
-                <View style={styles(currentTheme).imageFallback}>
-                  <Ionicons name='restaurant-outline' size={scale(36)} color={currentTheme.colors.textMuted} />
-                </View>
-                )}
-            <HeadingComponent title={food?.title} price={calculatePrice()} discountedPrice={calculateDiscountedPrice()} />
-            {!!food?.description?.trim() && (
-              <TextDefault style={styles(currentTheme).descriptionText}>
-                {food.description}
-              </TextDefault>
-            )}
+    <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1, backgroundColor: c.surface }}>
+      <Animated.ScrollView
+        ref={scrollViewRef}
+        style={{ flex: 1 }}
+        contentContainerStyle={{ paddingBottom: space[6] }}
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps='handled'
+      >
+        <View>
+          <PhotoSlot uri={food?.image} rounded={false} ratio={undefined} style={{ height: PHOTO_HEIGHT, aspectRatio: undefined }} icon='bowl' iconSize={48} />
+          <View style={[ds.photoActions, { top: inset.top + space[2] }]}>
+            <IconButton icon='chevron-left' label={t('dsBack')} variant='glass' onPress={() => navigation.goBack()} />
+            <IconButton icon='heart' label={t('dsFavourite')} variant={isFavorite ? 'blue' : 'glass'} disabled={favLoading} onPress={toggleFavorite} />
           </View>
-          <View style={[styles(currentTheme).subContainer]}>
-            <View style={styles(currentTheme).inputContainer}>
-              <TitleComponent title={t('specialInstructions')} subTitle={t('anySpecificPreferences')} status={t('optional')} />
+        </View>
+
+        <View style={[ds.sheet, { backgroundColor: c.surface }]}>
+          <View style={ds.pills}>
+            {!!restaurantInfo?.reviewData?.ratings && <StatusPill icon='star' label={`${formatRating(restaurantInfo.reviewData.ratings)} · ${restaurantInfo.reviewCount ?? 0}`} />}
+            {!!minutes && <StatusPill icon='clock' label={`${minutes} ${t('dsMin')}`} />}
+            {!!restaurantInfo && (isOpen(restaurantInfo)
+              ? <StatusPill tone='blue' icon='check' label={t('Open')} />
+              : <StatusPill tone='danger' icon='close' label={t('Closed')} />)}
+          </View>
+          <DText variant='h1'>{food?.title}</DText>
+          <View style={ds.priceRow}>
+            <DText variant='price'>{formatPrice(unitPrice)}</DText>
+            {oldUnitPrice > unitPrice && <DText variant='caption' color='inkMuted' style={{ textDecorationLine: 'line-through' }}>{formatPrice(oldUnitPrice)}</DText>}
+          </View>
+          {!!food?.description?.trim() && <DText variant='bodyLg' color='inkMuted'>{food.description}</DText>}
+          {!!food?.restaurantName && <DText variant='caption' color='inkMuted'>{food.restaurantName}</DText>}
+
+          {food?.variations?.length > 1 && (
+            <View style={ds.section}>
+              <DText variant='h3'>{t('dsPortion')}</DText>
+              <ChipRow style={{ paddingHorizontal: 0 }}>
+                {food.variations.map((variation) => (
+                  <Chip
+                    key={variation._id}
+                    label={`${variation.title} · ${formatPrice(variation.price)}`}
+                    selected={selectedVariation?._id === variation._id}
+                    onPress={() => onSelectVariation(variation)}
+                  />
+                ))}
+              </ChipRow>
+            </View>
+          )}
+
+          {selectedVariation?.addons?.map(renderAddon)}
+
+          <View style={ds.section}>
+            <DText variant='h3'>{t('specialInstructions')}</DText>
+            <View style={[ds.input, { backgroundColor: c.surfaceRaised, borderColor: c.line }]}>
               <TextInput
-                style={styles(currentTheme).input}
+                style={[ds.inputText, { color: c.ink }]}
                 placeholder={t('noMayo')}
-                placeholderTextColor={tokens.colors.textMuted}
+                placeholderTextColor={c.inkMuted}
                 multiline
                 value={specialInstructions}
                 onChangeText={setSpecialInstructions}
                 maxLength={144}
               />
             </View>
-            <View>
-              {food?.variations?.length > 1 && (
-                <View key='variations' style={styles(currentTheme).optionSection}>
-                  <TitleComponent title={t('SelectVariation')} subTitle={t('SelectOne')} status={t('Required')} />
-                  <RadioComponent
-                    options={food?.variations}
-                    selected={selectedVariation}
-                    onPress={(e) => {
-                      onSelectVariation(food?.variations.find((v) => v._id === e._id))
-                    }}
-                    setSelectedVariation={onSelectVariation}
-                    selectedVariation={selectedVariation}
-                  />
-                </View>
-              )}
-              {selectedVariation?.addons?.map((addon) => {
-                return (<View key={addon?._id} style={styles(currentTheme).optionSection}>
-                  <TitleComponent title={addon?.title} subTitle={addon?.description} error={addon.error} status={addon?.quantityMinimum === 0 ? t('optional') : `${addon?.quantityMinimum} ${t('Required')}`} />
-                  <Options addon={addon} onSelectOption={onSelectOption} addonRefs={addonRefs} selectedAddons={selectedAddons} />
-                </View>)
-              })}
-            </View>
-            {/** frequently bought together */}
-            <FrequentlyBoughtTogether itemId={food?._id} restaurantId={restaurant} />
           </View>
-        </Animated.ScrollView>
 
-        <View style={styles(currentTheme).cartFooter}>
-          <CartComponent onPress={onPressAddToCart} disabled={validateButton()} quantity={editCartItem?.quantity} />
-          <View style={{ height: inset.bottom }} />
+          <FrequentlyBoughtTogether itemId={food?._id} restaurantId={restaurant} title={t('frequentlyBoughtTogether')} />
         </View>
+      </Animated.ScrollView>
+
+      <View style={[ds.bottomBar, { backgroundColor: c.surfaceRaised, paddingBottom: Math.max(inset.bottom, space[3]) }, shadow.float]}>
+        <QuantityStepper size='lg' tone='quiet' value={quantity} min={1} onChange={setQuantity} />
+        <Button
+          variant='primary'
+          size='lg'
+          style={{ flex: 1 }}
+          label={t('dsAddToCart')}
+          trailing={formatPrice(unitPrice * quantity)}
+          onPress={() => onPressAddToCart(quantity)}
+        />
       </View>
     </KeyboardAvoidingView>
   )
 }
+
+const ds = StyleSheet.create({
+  photoActions: { position: 'absolute', left: space[4], right: space[4], flexDirection: 'row', justifyContent: 'space-between' },
+  sheet: {
+    marginTop: -radius.xl,
+    borderTopLeftRadius: radius.xl,
+    borderTopRightRadius: radius.xl,
+    paddingTop: space[6],
+    paddingHorizontal: space[5],
+    gap: space[2]
+  },
+  priceRow: { flexDirection: 'row', alignItems: 'baseline', gap: space[2] },
+  pills: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2] },
+  section: { marginTop: space[4], gap: space[2] },
+  sectionHead: { flexDirection: 'row', alignItems: 'center', gap: space[2] },
+  options: { gap: space[2] },
+  input: { minHeight: 52, borderRadius: radius.md, borderWidth: 1, paddingHorizontal: space[4], justifyContent: 'center' },
+  inputText: { fontFamily: 'Onest-Regular', fontSize: 15, lineHeight: 22, paddingVertical: space[3] },
+  bottomBar: { flexDirection: 'row', alignItems: 'center', gap: space[3], paddingHorizontal: space[4], paddingTop: space[3] }
+})
 
 export default ItemDetail

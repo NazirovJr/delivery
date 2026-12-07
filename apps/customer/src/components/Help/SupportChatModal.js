@@ -1,17 +1,16 @@
 import React, { useEffect, useRef, useState } from 'react'
-import { ActivityIndicator, Keyboard, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, TextInput, TouchableOpacity, View } from 'react-native'
+import { Keyboard, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { MaterialIcons } from '@expo/vector-icons'
 import { useMutation, useQuery } from '@apollo/client'
 import { useTranslation } from 'react-i18next'
 import { FlashMessage } from '../../ui/FlashMessage/FlashMessage'
-import { scale } from '../../utils/scaling'
-import TextDefault from '../Text/TextDefault/TextDefault'
+import { DText, Icon, IconButton, Press, SheetRibbon, Spinner, radius, space, type, useDastras } from '../../ui/dastras'
 import { GET_SINGLE_SUPPORT_TICKET, GET_TICKET_MESSAGES } from '../../apollo/queries'
 import { createTicketMessage } from '../../apollo/mutations'
 
-const SupportChatModal = ({ visible, currentTheme, ticket, onClose }) => {
+const SupportChatModal = ({ visible, ticket, onClose }) => {
   const { t, i18n } = useTranslation()
+  const { c, shadow } = useDastras()
   const [message, setMessage] = useState('')
   const [isSending, setIsSending] = useState(false)
   const [allowBackdropClose, setAllowBackdropClose] = useState(false)
@@ -99,8 +98,6 @@ const SupportChatModal = ({ visible, currentTheme, ticket, onClose }) => {
 
   const ticketData = ticketDetailsData?.getSingleSupportTicket || ticket
   const ticketDescription = ticketData?.description?.trim()
-  const supportBubbleColor = currentTheme.themeBackground === '#000' ? '#1F2937' : currentTheme.gray100
-  const supportTextColor = currentTheme.themeBackground === '#000' ? currentTheme.fontFourthColor : currentTheme.gray700
 
   const orderedMessages = (data?.getTicketMessages?.messages || [])
     .filter((msg) => msg?.content?.trim() !== ticketDescription)
@@ -144,69 +141,47 @@ const SupportChatModal = ({ visible, currentTheme, ticket, onClose }) => {
 
   return (
     <Modal animationType='slide' transparent visible={visible} statusBarTranslucent presentationStyle='overFullScreen' onRequestClose={handleClose}>
-      <View style={styles.modalRoot}>
-        <Pressable style={styles.backdrop} onPress={allowBackdropClose ? handleClose : undefined} />
-        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={Platform.OS === 'ios' ? scale(12) : 0} style={styles.sheetWrap}>
-          <View
-            style={[
-              styles.sheet,
-              {
-                backgroundColor: currentTheme.cardBackground
-              }
-            ]}
-          >
-            <View style={[styles.header, { backgroundColor: currentTheme.newheaderBG }]}>
-              <View style={styles.headerCopy}>
-                <TextDefault H4 bold textColor={currentTheme.newFontcolor} numberOfLines={1}>
+      <View style={ds.modalRoot}>
+        <Pressable style={ds.backdrop} onPress={allowBackdropClose ? handleClose : undefined} />
+        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={Platform.OS === 'ios' ? space[3] : 0} style={ds.sheetWrap}>
+          <View style={[ds.sheet, { backgroundColor: c.surfaceRaised }, shadow.float]}>
+            <SheetRibbon />
+            <View style={ds.header}>
+              <View style={{ flex: 1 }}>
+                <DText variant='h2' numberOfLines={1}>
                   {ticketData?.title ? localizeTicketTitle(ticketData.title) : t('support_chat_title')}
-                </TextDefault>
-                <TextDefault small textColor={currentTheme.gray500} style={{ marginTop: scale(2) }}>
+                </DText>
+                <DText variant='caption' color='inkMuted'>
                   {ticketData?.status === 'inProgress' ? t('in_progress_status_label') : ticketData?.status === 'closed' ? t('Closed') : t('Open')}
-                </TextDefault>
+                </DText>
               </View>
-              <TouchableOpacity onPress={handleClose} style={styles.closeButton}>
-                <MaterialIcons name='close' size={22} color={currentTheme.newIconColor} />
-              </TouchableOpacity>
+              <IconButton icon='close' variant='ghost' label={t('dsBack')} onPress={handleClose} />
             </View>
 
             {ticketData?.description
               ? (
-              <View
-                style={[
-                  styles.ticketMeta,
-                  {
-                    backgroundColor: currentTheme.gray100,
-                    borderBottomColor: currentTheme.borderLight
-                  }
-                ]}
-              >
-                <TextDefault small bold textColor={currentTheme.gray700}>
-                  {t('ticket_description_label')}
-                </TextDefault>
-                <TextDefault small textColor={currentTheme.gray600} style={{ marginTop: scale(4) }}>
-                  {localizeTicketDescription(ticketData.description)}
-                </TextDefault>
-                <TextDefault small textColor={currentTheme.gray500} style={{ marginTop: scale(6) }}>
-                  {formatTimestamp(ticketData.createdAt)}
-                </TextDefault>
+              <View style={[ds.ticketMeta, { backgroundColor: c.surfaceSunken }]}>
+                <DText variant='label'>{t('ticket_description_label')}</DText>
+                <DText variant='caption' color='inkMuted'>{localizeTicketDescription(ticketData.description)}</DText>
+                <DText variant='caption' color='inkMuted'>{formatTimestamp(ticketData.createdAt)}</DText>
               </View>
                 )
               : null}
 
-            <View style={styles.messagesWrap}>
+            <View style={ds.messagesWrap}>
               {ticketLoading || messagesLoading
                 ? (
-                <View style={styles.loadingWrap}>
-                  <ActivityIndicator size='large' color={currentTheme.primary} />
+                <View style={ds.center}>
+                  <Spinner />
                 </View>
                   )
                 : orderedMessages.length > 0
                   ? (
                 <ScrollView
                   ref={scrollRef}
-                  style={styles.messagesScroll}
+                  style={ds.messagesScroll}
                   showsVerticalScrollIndicator={false}
-                  contentContainerStyle={styles.messagesContent}
+                  contentContainerStyle={ds.messagesContent}
                   keyboardShouldPersistTaps='handled'
                   keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}
                   nestedScrollEnabled
@@ -215,69 +190,42 @@ const SupportChatModal = ({ visible, currentTheme, ticket, onClose }) => {
                   }}
                 >
                   {orderedMessages.map((msg) => {
-                    const senderType = String(msg.senderType || '').toLowerCase()
-                    const isUserMessage = senderType === 'user'
-                    const isSupportMessage = senderType === 'admin'
-                    const bubbleStyle = isUserMessage
-                      ? {
-                          alignSelf: 'flex-end',
-                          backgroundColor: currentTheme.primary
-                        }
-                      : {
-                          alignSelf: 'flex-start',
-                          backgroundColor: isSupportMessage ? supportBubbleColor : currentTheme.gray100
-                        }
+                    const isUserMessage = String(msg.senderType || '').toLowerCase() === 'user'
                     return (
-                      <View key={msg._id} style={[styles.messageBubble, bubbleStyle]}>
-                        <TextDefault small textColor={isUserMessage ? currentTheme.color4 : supportTextColor}>
-                          {msg.content}
-                        </TextDefault>
-                        <TextDefault smaller textColor={isUserMessage ? currentTheme.color4 : currentTheme.gray500} style={styles.messageTime}>
-                          {formatTimestamp(msg.createdAt)}
-                        </TextDefault>
+                      <View
+                        key={msg._id}
+                        style={[ds.bubble, isUserMessage ? { alignSelf: 'flex-end', backgroundColor: c.blue } : { alignSelf: 'flex-start', backgroundColor: c.surfaceSunken }]}
+                      >
+                        <DText variant='body' color={isUserMessage ? 'onBlue' : 'ink'}>{msg.content}</DText>
+                        <DText variant='caption' color={isUserMessage ? 'onBlue' : 'inkMuted'} style={ds.time}>{formatTimestamp(msg.createdAt)}</DText>
                       </View>
                     )
                   })}
                 </ScrollView>
                     )
                   : (
-                <View style={styles.emptyWrap}>
-                  <MaterialIcons name='chat-bubble-outline' size={42} color={currentTheme.primary} />
-                  <TextDefault H5 bold textColor={currentTheme.newFontcolor} style={{ marginTop: scale(10) }}>
-                    {t('no_messages_yet')}
-                  </TextDefault>
-                  <TextDefault small textColor={currentTheme.gray500} style={{ marginTop: scale(4), textAlign: 'center' }}>
-                    {t('support_team_available_message')}
-                  </TextDefault>
+                <View style={[ds.center, { paddingHorizontal: space[5], gap: space[2] }]}>
+                  <Icon name='chat' size={42} color={c.blue} />
+                  <DText variant='h3'>{t('no_messages_yet')}</DText>
+                  <DText variant='caption' color='inkMuted' align='center'>{t('support_team_available_message')}</DText>
                 </View>
                     )}
             </View>
 
-            <View
-              style={[
-                styles.footer,
-                {
-                  borderTopColor: currentTheme.borderLight,
-                  backgroundColor: currentTheme.cardBackground,
-                  paddingBottom: scale(12) + insets.bottom
-                }
-              ]}
-            >
+            <View style={[ds.footer, { borderTopColor: c.line, paddingBottom: space[3] + insets.bottom }]}>
               {isClosed
                 ? (
-                <View style={styles.closedState}>
-                  <TextDefault small textColor={currentTheme.gray500} center>
-                    {t('ticket_closed_cannot_send')}
-                  </TextDefault>
-                </View>
+                <DText variant='caption' color='inkMuted' align='center' style={{ paddingVertical: space[2] }}>
+                  {t('ticket_closed_cannot_send')}
+                </DText>
                   )
                 : (
-                <View style={styles.inputRow}>
+                <View style={ds.inputRow}>
                   <TextInput
                     value={message}
                     onChangeText={setMessage}
                     placeholder={t('type_your_message_here_placeholder')}
-                    placeholderTextColor={currentTheme.gray500}
+                    placeholderTextColor={c.inkMuted}
                     multiline
                     scrollEnabled
                     textAlignVertical='top'
@@ -286,29 +234,17 @@ const SupportChatModal = ({ visible, currentTheme, ticket, onClose }) => {
                         scrollRef.current?.scrollToEnd?.({ animated: true })
                       })
                     }}
-                    style={[
-                      styles.input,
-                      {
-                        backgroundColor: currentTheme.gray100,
-                        color: currentTheme.newFontcolor,
-                        borderColor: currentTheme.borderLight
-                      }
-                    ]}
+                    style={[ds.input, { backgroundColor: c.surfaceSunken, color: c.ink, borderColor: c.line }]}
                   />
-                  <TouchableOpacity
-                    activeOpacity={0.85}
+                  <Press
+                    accessibilityRole='button'
+                    accessibilityLabel={t('send_button')}
                     onPress={handleSend}
                     disabled={!message.trim() || isSending}
-                    style={[
-                      styles.sendButton,
-                      {
-                        backgroundColor: currentTheme.primary,
-                        opacity: !message.trim() || isSending ? 0.6 : 1
-                      }
-                    ]}
+                    style={[ds.send, { backgroundColor: c.saffron, opacity: !message.trim() || isSending ? 0.4 : 1 }]}
                   >
-                    {isSending ? <ActivityIndicator size='small' color={currentTheme.color4} /> : <MaterialIcons name='send' size={20} color={currentTheme.color4} />}
-                  </TouchableOpacity>
+                    {isSending ? <Spinner size='small' /> : <Icon name='chevron-right' size={24} strokeWidth={2.4} color={c.onSaffron} />}
+                  </Press>
                 </View>
                   )}
             </View>
@@ -319,115 +255,23 @@ const SupportChatModal = ({ visible, currentTheme, ticket, onClose }) => {
   )
 }
 
-const styles = StyleSheet.create({
-  backdrop: {
-    ...StyleSheet.absoluteFillObject,
-    backgroundColor: 'rgba(0,0,0,0.45)'
-  },
-  modalRoot: {
-    flex: 1
-  },
-  sheetWrap: {
-    flex: 1,
-    justifyContent: 'flex-end'
-  },
-  sheet: {
-    height: '92%',
-    width: '100%',
-    borderTopLeftRadius: scale(22),
-    borderTopRightRadius: scale(22),
-    alignSelf: 'stretch',
-    position: 'relative',
-    zIndex: 2,
-    elevation: 12,
-    overflow: 'hidden'
-  },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: scale(16),
-    paddingVertical: scale(14),
-    minHeight: scale(68)
-  },
-  headerCopy: {
-    flex: 1,
-    paddingRight: scale(12)
-  },
-  closeButton: {
-    width: scale(32),
-    height: scale(32),
-    borderRadius: scale(16),
-    alignItems: 'center',
-    justifyContent: 'center'
-  },
-  ticketMeta: {
-    paddingHorizontal: scale(16),
-    paddingVertical: scale(12),
-    borderBottomWidth: StyleSheet.hairlineWidth
-  },
-  messagesWrap: {
-    flex: 1
-  },
-  messagesScroll: {
-    flex: 1
-  },
-  loadingWrap: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center'
-  },
-  messagesContent: {
-    padding: scale(16),
-    paddingBottom: scale(24),
-    flexGrow: 1
-  },
-  messageBubble: {
-    maxWidth: '82%',
-    borderRadius: scale(16),
-    paddingHorizontal: scale(12),
-    paddingVertical: scale(10),
-    marginBottom: scale(10)
-  },
-  messageTime: {
-    marginTop: scale(4),
-    textAlign: 'right'
-  },
-  emptyWrap: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: scale(18)
-  },
-  footer: {
-    padding: scale(12),
-    borderTopWidth: StyleSheet.hairlineWidth
-  },
-  closedState: {
-    paddingVertical: scale(10)
-  },
-  inputRow: {
-    flexDirection: 'row',
-    alignItems: 'flex-end',
-    gap: scale(10)
-  },
-  input: {
-    flex: 1,
-    minHeight: scale(46),
-    maxHeight: scale(110),
-    borderRadius: scale(16),
-    borderWidth: StyleSheet.hairlineWidth * 2,
-    paddingHorizontal: scale(14),
-    paddingVertical: scale(12),
-    fontSize: scale(12)
-  },
-  sendButton: {
-    width: scale(46),
-    height: scale(46),
-    borderRadius: scale(23),
-    alignItems: 'center',
-    justifyContent: 'center'
-  }
+const ds = StyleSheet.create({
+  backdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(12, 26, 79, 0.55)' },
+  modalRoot: { flex: 1 },
+  sheetWrap: { flex: 1, justifyContent: 'flex-end' },
+  sheet: { height: '92%', width: '100%', borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl, overflow: 'hidden' },
+  header: { flexDirection: 'row', alignItems: 'center', gap: space[2], paddingHorizontal: space[4], paddingTop: space[6], paddingBottom: space[3] },
+  ticketMeta: { paddingHorizontal: space[4], paddingVertical: space[3], gap: 2 },
+  messagesWrap: { flex: 1 },
+  messagesScroll: { flex: 1 },
+  center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  messagesContent: { padding: space[4], paddingBottom: space[6], gap: space[2], flexGrow: 1 },
+  bubble: { maxWidth: '82%', borderRadius: radius.md, paddingHorizontal: space[3], paddingVertical: space[2] },
+  time: { marginTop: 2, textAlign: 'right', opacity: 0.75 },
+  footer: { padding: space[3], borderTopWidth: StyleSheet.hairlineWidth },
+  inputRow: { flexDirection: 'row', alignItems: 'flex-end', gap: space[2] },
+  input: { flex: 1, minHeight: 48, maxHeight: 110, borderRadius: radius.md, borderWidth: 1, paddingHorizontal: space[3], paddingVertical: space[3], ...type.body },
+  send: { width: 48, height: 48, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' }
 })
 
 export default React.memo(SupportChatModal)

@@ -1,7 +1,8 @@
 // Dastras: the merchant's own staff logins for this app (list, add, remove).
 import { ADD_STAFF, REMOVE_STAFF } from "@/lib/apollo/mutations/store-menu.mutation";
 import { STORE_STAFF } from "@/lib/apollo/queries/store-menu.query";
-import { useApptheme } from "@/lib/context/theme.context";
+import { Button, Card, DText, useDastras } from "@/lib/ui/dastras";
+import { TextField } from "@/lib/ui/useable-components";
 import { ApolloError, useMutation, useQuery } from "@apollo/client";
 import { useBottomTabBarHeight } from "@react-navigation/bottom-tabs";
 import { useState } from "react";
@@ -11,10 +12,6 @@ import {
   RefreshControl,
   SafeAreaView,
   ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  TouchableOpacity,
   View,
 } from "react-native";
 import { showMessage } from "react-native-flash-message";
@@ -27,7 +24,7 @@ interface IStaff {
 }
 
 export default function StaffScreen() {
-  const { appTheme } = useApptheme();
+  const { c } = useDastras();
   const { t } = useTranslation();
   const tabBarHeight = useBottomTabBarHeight();
   const { data, loading, refetch } = useQuery<{ storeStaff: IStaff[] }>(STORE_STAFF, {
@@ -39,10 +36,6 @@ export default function StaffScreen() {
   const [addStaff, { loading: adding }] = useMutation(ADD_STAFF, refetchStaff);
   const [removeStaff] = useMutation(REMOVE_STAFF, refetchStaff);
   const [form, setForm] = useState({ username: "", name: "", password: "" });
-
-  const color = { color: appTheme.fontMainColor };
-  const muted = { color: appTheme.fontSecondColor };
-  const input = [styles.input, { borderColor: appTheme.borderLineColor, color: appTheme.fontMainColor }];
 
   const onAdd = () => {
     if (!form.username.trim() || form.password.length < 8) {
@@ -62,58 +55,41 @@ export default function StaffScreen() {
     ]);
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: appTheme.themeBackground }}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: c.surface }}>
       <ScrollView
-        contentContainerStyle={{ padding: 16, paddingBottom: tabBarHeight + 24 }}
+        contentContainerStyle={{ padding: 16, paddingBottom: tabBarHeight + 24, gap: 12 }}
         keyboardShouldPersistTaps="handled"
         refreshControl={<RefreshControl refreshing={loading} onRefresh={() => refetch()} />}
       >
-        <Text style={[muted, { marginBottom: 12 }]}>
+        <DText color="inkMuted">
           {t("Everyone on this list can sign in to this app and take orders for your place.")}
-        </Text>
+        </DText>
         {(data?.storeStaff ?? []).map((s) => (
-          <View key={s._id} style={[styles.card, styles.row, { borderColor: appTheme.borderLineColor }]}>
+          <Card key={s._id} style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
             <View style={{ flex: 1 }}>
-              <Text style={[styles.title, color]}>{s.name || s.username}</Text>
-              <Text style={muted}>
+              <DText variant="h3">{s.name || s.username}</DText>
+              <DText variant="caption" color="inkMuted">
                 {s.username}
                 {s.isMe ? ` · ${t("you")}` : ""}
-              </Text>
+              </DText>
             </View>
             {s.isMe ? null : (
-              <TouchableOpacity onPress={() => onRemove(s)} style={[styles.smallBtn, { borderColor: appTheme.error }]}>
-                <Text style={{ color: appTheme.error }}>{t("Remove")}</Text>
-              </TouchableOpacity>
+              <Button label={t("Remove")} variant="danger" size="sm" onPress={() => onRemove(s)} />
             )}
-          </View>
+          </Card>
         ))}
 
-        <View style={[styles.card, { borderColor: appTheme.borderLineColor, marginTop: 8 }]}>
-          <Text style={[styles.h2, color]}>{t("New staff login")}</Text>
-          <TextInput style={input} placeholder={t("Login")} placeholderTextColor={appTheme.fontSecondColor}
-            autoCapitalize="none" autoCorrect={false} value={form.username}
+        <Card style={{ gap: 12, marginTop: 8 }}>
+          <DText variant="h2">{t("New staff login")}</DText>
+          <TextField placeholder={t("Login")} autoCapitalize="none" autoCorrect={false} value={form.username}
             onChangeText={(username) => setForm((f) => ({ ...f, username }))} />
-          <TextInput style={input} placeholder={t("Name")} placeholderTextColor={appTheme.fontSecondColor}
-            value={form.name} onChangeText={(name) => setForm((f) => ({ ...f, name }))} />
-          <TextInput style={input} placeholder={t("Password (at least 8 characters)")}
-            placeholderTextColor={appTheme.fontSecondColor} secureTextEntry autoCapitalize="none"
+          <TextField placeholder={t("Name")} value={form.name}
+            onChangeText={(name) => setForm((f) => ({ ...f, name }))} />
+          <TextField placeholder={t("Password (at least 8 characters)")} secureTextEntry autoCapitalize="none"
             value={form.password} onChangeText={(password) => setForm((f) => ({ ...f, password }))} />
-          <TouchableOpacity disabled={adding} onPress={onAdd} style={[styles.btn, { backgroundColor: appTheme.primary }]}>
-            <Text style={styles.btnText}>{adding ? "…" : t("Create login")}</Text>
-          </TouchableOpacity>
-        </View>
+          <Button label={t("Create login")} variant="primary" size="lg" block loading={adding} onPress={onAdd} />
+        </Card>
       </ScrollView>
     </SafeAreaView>
   );
 }
-
-const styles = StyleSheet.create({
-  h2: { fontSize: 18, fontWeight: "700", marginBottom: 8 },
-  card: { borderWidth: StyleSheet.hairlineWidth, borderRadius: 12, padding: 12, marginBottom: 10 },
-  row: { flexDirection: "row", alignItems: "center", gap: 8 },
-  title: { fontSize: 16, fontWeight: "600" },
-  input: { borderWidth: 1, borderRadius: 8, paddingHorizontal: 10, paddingVertical: 8, marginBottom: 8, fontSize: 15 },
-  btn: { borderRadius: 8, paddingVertical: 12, alignItems: "center" },
-  smallBtn: { borderRadius: 8, borderWidth: 1, paddingVertical: 6, paddingHorizontal: 12 },
-  btnText: { color: "#000", fontWeight: "600" },
-});

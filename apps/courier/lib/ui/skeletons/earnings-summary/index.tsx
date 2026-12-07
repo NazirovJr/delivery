@@ -6,13 +6,13 @@ import EarningStackSkeleton from "../earnings/earning-stack";
 import EarningSummaryHeader from "./earnings-summary-header";
 
 // Hooks
-import { useApptheme } from "@/lib/context/global/theme.context";
+import { useDastras } from "@/lib/ui/dastras";
 
 export default function EarningsSummaryMainLoading() {
   // Hooks
-  const { appTheme } = useApptheme();
+  const { c } = useDastras();
   return (
-    <MotiView style={{ backgroundColor: appTheme.screenBackground }}>
+    <MotiView style={{ backgroundColor: c.surface }}>
       <EarningSummaryHeader />
       <MotiScrollView>
         {[...Array(10)].map((_, index) => {

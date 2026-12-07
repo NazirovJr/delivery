@@ -1,18 +1,18 @@
 import { UPDATE_AVAILABILITY } from "@/lib/apollo/mutations/store.mutation";
 import { STORE_PROFILE } from "@/lib/apollo/queries";
 import { useUserContext } from "@/lib/context/global/user.context";
-import { useApptheme } from "@/lib/context/theme.context";
+import { DText, useDastras } from "@/lib/ui/dastras";
 import SpinnerComponent from "@/lib/ui/useable-components/spinner";
 import CustomSwitch from "@/lib/ui/useable-components/switch-button";
 import { IStoreProfile } from "@/lib/utils/interfaces";
 import { MutationTuple, useMutation } from "@apollo/client";
 import { useTranslation } from "react-i18next";
-import { Image, Text, View } from "react-native";
+import { Image, View } from "react-native";
 import { showMessage } from "react-native-flash-message";
 
 const CustomDrawerHeader = () => {
   // Hooks
-  const { appTheme } = useApptheme();
+  const { c } = useDastras();
   const { t } = useTranslation();
   const { dataProfile, userId, refetchProfile, loadingProfile } =
     useUserContext();
@@ -49,13 +49,13 @@ const CustomDrawerHeader = () => {
 
   return (
     <View
-      className="w-full -mt-0 h-[150px] flex-row justify-between p-4 pt-8"
-      style={{ backgroundColor: appTheme.primary, marginTop: 1 }}
+      className="w-full min-h-[150px] flex-row justify-between p-4 pt-8"
+      style={{ backgroundColor: c.surfaceRaised, borderBottomWidth: 1, borderBottomColor: c.line }}
     >
       <View className="justify-between flex-1">
         <View
           className="w-[54px] h-[54px] rounded-full items-center justify-center overflow-hidden"
-          style={{ backgroundColor: appTheme.white }}
+          style={{ backgroundColor: c.blueSoft }}
         >
           {dataProfile?.logo ? (
             <Image
@@ -65,12 +65,7 @@ const CustomDrawerHeader = () => {
               resizeMode="cover"
             />
           ) : (
-            <Text
-              className="text-[16px] font-semibold"
-              style={{
-                color: appTheme.primary,
-              }}
-            >
+            <DText variant="h3" color="blue">
               {(() => {
                 const name = dataProfile?.name;
                 if (!name || typeof name !== "string") return "JS";
@@ -83,20 +78,13 @@ const CustomDrawerHeader = () => {
 
                 return firstInitial + secondInitial || "JS";
               })()}
-            </Text>
+            </DText>
           )}
         </View>
         <View className="flex-1 pr-2 pt-3">
-          <Text
-            className="font-semibold text-[16px]"
-            style={{
-              color: appTheme.black,
-            }}
-            numberOfLines={2}
-            ellipsizeMode="tail"
-          >
+          <DText variant="h3" numberOfLines={2} ellipsizeMode="tail">
             {dataProfile?.name ?? t("store name")}
-          </Text>
+          </DText>
           {/* <Text
         className="font-medium"
         style={{
@@ -109,14 +97,11 @@ const CustomDrawerHeader = () => {
       </View>
 
       <View className="items-end justify-end gap-2">
-        <Text
-          className="text-md"
-          style={{ color: appTheme.secondaryTextColor }}
-        >
+        <DText variant="caption" color="inkMuted">
           {t("Availability")}
-        </Text>
+        </DText>
         {loading || loadingProfile ? (
-          <SpinnerComponent color={appTheme.secondaryTextColor} height={10} />
+          <SpinnerComponent color={c.inkMuted} height={10} />
         ) : (
           <CustomSwitch
             value={!!dataProfile?.isAvailable}
@@ -124,12 +109,9 @@ const CustomDrawerHeader = () => {
             onToggle={handleToggleAvailability}
           />
         )}
-        <Text
-          className="text-xs font-medium"
-          style={{ color: appTheme.secondaryTextColor }}
-        >
+        <DText variant="caption" color={dataProfile?.isAvailable ? "blue" : "inkMuted"}>
           {dataProfile?.isAvailable ? t("available") : t("notAvailable")}
-        </Text>
+        </DText>
       </View>
     </View>
   );

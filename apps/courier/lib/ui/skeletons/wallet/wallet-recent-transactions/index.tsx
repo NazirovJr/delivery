@@ -1,5 +1,5 @@
 // Hooks
-import { useApptheme } from "@/lib/context/global/theme.context";
+import { useDastras } from "@/lib/ui/dastras";
 
 // Moti
 import { MotiScrollView, MotiView } from "moti";
@@ -17,31 +17,31 @@ export default function WalletRecentTransactionSkeleton() {
 }
 
 function SkeletonComp() {
-  const { appTheme, currentTheme } = useApptheme();
+  const { c, scheme } = useDastras();
   return (
     <MotiView
       transition={{
         type: "timing",
       }}
       className="w-full flex flex-row items-center justify-between px-5"
-      animate={{ backgroundColor: appTheme.themeBackground }}
+      animate={{ backgroundColor: c.surface }}
     >
       <MotiView className="flex flex-row gap-2 items-center my-2">
-        <Skeleton colorMode={currentTheme ?? "light"} width={20} radius={12} />
+        <Skeleton colorMode={scheme} width={20} radius={12} />
         <MotiView className="flex flex-col gap-2">
           <Skeleton
-            colorMode={currentTheme ?? "light"}
+            colorMode={scheme}
             width={200}
             radius={12}
           />
           <Skeleton
-            colorMode={currentTheme ?? "light"}
+            colorMode={scheme}
             width={200}
             radius={12}
           />
         </MotiView>
       </MotiView>
-      <Skeleton colorMode={currentTheme ?? "light"} width={50} radius={12} />
+      <Skeleton colorMode={scheme} width={50} radius={12} />
     </MotiView>
   );
 }

@@ -1,18 +1,8 @@
 import React, { useContext, useEffect, useRef, useState } from 'react'
-import {
-  Animated,
-  Dimensions,
-  FlatList,
-  ScrollView,
-  StatusBar,
-  StyleSheet,
-  TouchableOpacity,
-  View,
-  Easing
-} from 'react-native'
+import { Dimensions, FlatList, ScrollView, StatusBar, StyleSheet, View } from 'react-native'
 import { Gesture, GestureDetector } from 'react-native-gesture-handler'
-import ReAnimated, { 
-  useSharedValue, 
+import ReAnimated, {
+  useSharedValue,
   useAnimatedStyle,
   withTiming,
   runOnJS
@@ -20,19 +10,16 @@ import ReAnimated, {
 import { useQuery } from '@apollo/client'
 import LottieView from 'lottie-react-native'
 import { useTranslation } from 'react-i18next'
-import { Text } from 'react-native-paper'
 import { GET_SUB_CATEGORIES } from '../../apollo/queries'
-import TextDefault from '../../components/Text/TextDefault/TextDefault'
-import ConfigurationContext from '../../context/Configuration'
 import UserContext from '../../context/User'
 import { useRestaurant } from '../../ui/hooks'
-import ThemeContext from '../../ui/ThemeContext/ThemeContext'
+import { SkeletonBlock } from '../../ui/designSystem'
+import { CartBar, Chip, DText, radius, space, useDastras } from '../../ui/dastras'
+import { populateCart } from '../../utils/populateCart'
 import { scale } from '../../utils/scaling'
-import { theme } from '../../utils/themeColors'
 import SearchOverlay from '../SearchOverlay/searchOverlay'
 import CategoryPageHeader from './CategoryHeader/CategoryHeader'
 import FoodItem from './FoodItem/FoodItem'
-import callStyles from './styles'
 
 const SCREEN_WIDTH = Dimensions.get('window').width
 const ITEM_WIDTH = 180
@@ -52,140 +39,21 @@ const debugLog = (message, type = 'info') => {
   console.log(`${prefix} [${timestamp}] ${message}`)
 }
 
-// Category Tab Skeleton Component
-const CategoryTabSkeleton = ({ currentTheme }) => {
-  const animatedOpacity = useRef(new Animated.Value(0.5)).current
+const CategoryTabsSkeleton = () => (
+  <View style={styles.tabsSkeleton}>
+    {[0, 1, 2, 3].map((i) => (
+      <SkeletonBlock key={i} width={scale(80)} height={40} borderRadius={radius.pill} />
+    ))}
+  </View>
+)
 
-  useEffect(() => {
-    const animation = Animated.loop(
-      Animated.sequence([
-        Animated.timing(animatedOpacity, {
-          toValue: 0.8,
-          duration: 800,
-          easing: Easing.ease,
-          useNativeDriver: true
-        }),
-        Animated.timing(animatedOpacity, {
-          toValue: 0.5,
-          duration: 800,
-          easing: Easing.ease,
-          useNativeDriver: true
-        })
-      ])
-    )
-    animation.start()
-    return () => animation.stop()
-  }, [])
-
-  return (
-    <Animated.View
-      style={[
-        styles.categoryTabSkeleton,
-        {
-          backgroundColor: currentTheme?.colors?.skeleton || currentTheme?.gray || '#ddd',
-          opacity: animatedOpacity
-        }
-      ]}
-    />
-  )
-}
-
-// Category Tabs Skeleton
-const CategoryTabsSkeleton = ({ currentTheme }) => {
-  return (
-    <View style={styles.categoryTabsContainer}>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-        {Array(4).fill(0).map((_, index) => (
-          <CategoryTabSkeleton key={`tab-skeleton-${index}`} currentTheme={currentTheme} />
-        ))}
-      </ScrollView>
-    </View>
-  )
-}
-
-// Food Item Skeleton Component
-const FoodItemSkeleton = ({ currentTheme }) => {
-  const animatedOpacity = useRef(new Animated.Value(0.5)).current
-
-  useEffect(() => {
-    const animation = Animated.loop(
-      Animated.sequence([
-        Animated.timing(animatedOpacity, {
-          toValue: 0.8,
-          duration: 800,
-          easing: Easing.ease,
-          useNativeDriver: true
-        }),
-        Animated.timing(animatedOpacity, {
-          toValue: 0.5,
-          duration: 800,
-          easing: Easing.ease,
-          useNativeDriver: true
-        })
-      ])
-    )
-    animation.start()
-    return () => animation.stop()
-  }, [])
-
-  return (
-    <View style={styles.foodItemContainer}>
-      <Animated.View
-        style={[
-          styles.foodItemCard,
-          {
-            backgroundColor: currentTheme?.cardBackground || '#fff',
-            opacity: animatedOpacity
-          }
-        ]}
-      >
-        <Animated.View
-          style={[
-            styles.addButton,
-            { backgroundColor: currentTheme?.plusIcon || '#000' }
-          ]}
-        />
-        <Animated.View
-          style={[
-            styles.imageContainer,
-            { backgroundColor: currentTheme?.colors?.skeleton || currentTheme?.gray || '#ddd' }
-          ]}
-        />
-        <View style={styles.detailsContainer}>
-          <Animated.View
-            style={[
-              styles.priceSkeleton,
-              { backgroundColor: currentTheme?.colors?.skeleton || currentTheme?.gray || '#ddd' }
-            ]}
-          />
-          <Animated.View
-            style={[
-              styles.titleSkeleton,
-              { backgroundColor: currentTheme?.colors?.skeleton || currentTheme?.gray || '#ddd' }
-            ]}
-          />
-        </View>
-      </Animated.View>
-    </View>
-  )
-}
-
-// Food Items Grid Skeleton
-const FoodItemsGridSkeleton = ({ currentTheme, count = 6 }) => {
-  return (
-    <View style={styles.foodList}>
-      <FlatList
-        data={Array(count).fill(0)}
-        keyExtractor={(_, index) => `skeleton-${index}`}
-        numColumns={2}
-        scrollEnabled={true}
-        renderItem={() => <FoodItemSkeleton currentTheme={currentTheme} />}
-        columnWrapperStyle={{ gap: 10 }}
-        contentContainerStyle={{ gap: 20 }}
-      />
-    </View>
-  )
-}
+const FoodItemsGridSkeleton = ({ count = 6 }) => (
+  <View style={styles.gridSkeleton}>
+    {Array(count).fill(0).map((_, i) => (
+      <SkeletonBlock key={i} width='47.5%' height={scale(210)} borderRadius={radius.md} />
+    ))}
+  </View>
+)
 
 const CategoryPage = ({ route, navigation }) => {
   // Params
@@ -216,23 +84,18 @@ const CategoryPage = ({ route, navigation }) => {
   const { t, i18n } = useTranslation()
 
   // Context
-  const configuration = useContext(ConfigurationContext)
-  const themeContext = useContext(ThemeContext)
-  const { cartCount } = useContext(UserContext)
+  const { c, scheme } = useDastras()
+  const { cartCount, cart, checkItemCart, restaurant: cartRestaurant } = useContext(UserContext)
 
   // Constants
-  const currentTheme = {
-    isRTL: i18n.dir() === 'rtl',
-    ...theme[themeContext.ThemeValue]
-  }
+  const currentTheme = { isRTL: i18n.dir() === 'rtl' }
 
   const NO_ITEM_AVAILABLE = require('../../assets/SVG/ItemUnavailable.json')
 
   const { data: restaurantData, loading: restaurantLoading } = useRestaurant(restaurantId)
   const { data: subcategoriesData, loading: subcategoriesLoading } = useQuery(GET_SUB_CATEGORIES)
 
-  // Cart animation
-  const scaleValue = useRef(new Animated.Value(1)).current
+  const cartTotal = populateCart(restaurantData?.restaurant, cart).reduce((sum, item) => sum + Number(item.price) * item.quantity, 0)
 
   // Handlers
   const handleOpenSearch = () => {
@@ -770,29 +633,26 @@ const CategoryPage = ({ route, navigation }) => {
     }, 10)
   }
 
-  const renderFoodItem = ({ item }) => {
-    return (
-      <View style={styles.foodItemContainer} key={item?._id}>
-        <FoodItem
-          item={item}
-          currentTheme={currentTheme}
-          configuration={configuration}
-          onPress={() => {
-            navigation.navigate('ItemDetail', {
-              food: {
-                ...item,
-                restaurant: restaurantId,
-                restaurantName: restaurantData?.restaurant?.name
-              },
-              addons: restaurantData?.restaurant?.addons || [],
-              options: restaurantData?.restaurant?.options || [],
-              restaurant: restaurantId
-            })
-          }}
-        />
-      </View>
-    )
-  }
+  const renderFoodItem = ({ item }) => (
+    <View style={styles.foodItemContainer} key={item?._id}>
+      <FoodItem
+        item={item}
+        quantity={checkItemCart ? checkItemCart(item._id).quantity : 0}
+        onPress={() => {
+          navigation.navigate('ItemDetail', {
+            food: {
+              ...item,
+              restaurant: restaurantId,
+              restaurantName: restaurantData?.restaurant?.name
+            },
+            addons: restaurantData?.restaurant?.addons || [],
+            options: restaurantData?.restaurant?.options || [],
+            restaurant: restaurantId
+          })
+        }}
+      />
+    </View>
+  )
 
   const renderFoodListEmpty = () => (
     <View style={styles.emptyContainer}>
@@ -804,17 +664,7 @@ const CategoryPage = ({ route, navigation }) => {
             loop
             style={styles.lottie}
           />
-          <Text
-            style={{
-              color:
-                callStyles(currentTheme).backgroundColor === '#000'
-                  ? 'white'
-                  : 'black',
-              fontSize: 20
-            }}
-          >
-            No Items Available
-          </Text>
+          <DText variant='h3' color='inkMuted'>{t('noItemsExists')}</DText>
         </>
       )}
     </View>
@@ -871,24 +721,6 @@ const CategoryPage = ({ route, navigation }) => {
     currentTheme.isRTL
   ])
 
-  // Cart animation
-  useEffect(() => {
-    if (cartCount > 0) {
-      Animated.sequence([
-        Animated.timing(scaleValue, {
-          toValue: 1.3,
-          duration: 150,
-          useNativeDriver: true
-        }),
-        Animated.timing(scaleValue, {
-          toValue: 1,
-          duration: 150,
-          useNativeDriver: true
-        })
-      ]).start()
-    }
-  }, [cartCount])
-
   // Initial render timer
   useEffect(() => {
     if (initialRender) {
@@ -898,394 +730,139 @@ const CategoryPage = ({ route, navigation }) => {
     }
   }, [initialRender])
 
+  const statusBar = (
+    <StatusBar
+      barStyle={scheme === 'dark' ? 'light-content' : 'dark-content'}
+      backgroundColor='transparent'
+      translucent
+    />
+  )
+
+  const header = (
+    <CategoryPageHeader
+      navigation={navigation}
+      restaurantName={restaurantName}
+      deliveryTime={deliveryTime}
+      onOpenSearch={handleOpenSearch}
+    />
+  )
+
   // Show skeleton components until data is preloaded
   if (!isDataLoaded || restaurantLoading || subcategoriesLoading) {
     return (
-      <View style={[callStyles(currentTheme).container, { flex: 1 }]}>
-        <StatusBar
-          barStyle={
-            themeContext.ThemeValue === 'Dark' ? 'light-content' : 'dark-content'
-          }
-          backgroundColor='transparent'
-          translucent={true}
-        />
-        
-        <CategoryPageHeader
-          navigation={navigation}
-          restaurantName={restaurantName}
-          deliveryTime={deliveryTime}
-          currentTheme={currentTheme}
-          onOpenSearch={handleOpenSearch}
-        />
-        
-        <CategoryTabsSkeleton currentTheme={currentTheme} />
-        <FoodItemsGridSkeleton currentTheme={currentTheme} count={8} />
+      <View style={[styles.flex, { backgroundColor: c.surface }]}>
+        {statusBar}
+        {header}
+        <CategoryTabsSkeleton />
+        <FoodItemsGridSkeleton count={8} />
       </View>
     )
   }
 
+  const clip = (text) => (text.length > MAX_CHAR_LEN ? text.slice(0, MAX_CHAR_LEN) + '...' : text)
+
   return (
-    <>
-      <View style={[callStyles(currentTheme).container, { flex: 1 }]}>
-        <StatusBar
-          barStyle={
-            themeContext.ThemeValue === 'Dark' ? 'light-content' : 'dark-content'
-          }
-          backgroundColor='transparent'
-          translucent={true}
-        />
+    <View style={[styles.flex, { backgroundColor: c.surface }]}>
+      {statusBar}
+      {header}
 
-        <CategoryPageHeader
-          navigation={navigation}
-          restaurantName={restaurantName}
-          deliveryTime={deliveryTime}
-          currentTheme={currentTheme}
-          onOpenSearch={handleOpenSearch}
-        />
-
-        <View
-          style={[
-            styles.container,
-            {
-              backgroundColor: callStyles(currentTheme).backgroundColor,
-              flex: 1
-            }
-          ]}
+      <View style={styles.flex}>
+        <ScrollView
+          horizontal
+          ref={categoryScrollRef}
+          showsHorizontalScrollIndicator={false}
+          style={styles.chipsScroll}
+          contentContainerStyle={[styles.chips, { minWidth: SCREEN_WIDTH }]}
         >
-            {/* Category List */}
-          <View style={{ zIndex: 2, marginTop: -6 }}>
-            <ScrollView
-              horizontal
-              ref={categoryScrollRef}
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={styles.categoryTabsContent}
-            >
-              <View
-                style={[
-                  callStyles(currentTheme).container2,
-                  { minWidth: SCREEN_WIDTH }
-                ]}
-              >
-                {displayTabs?.map((tab, displayIndex) => {
-                  const isSelected = tab.originalIndex === selectedCategoryIndex
-                  return (
-                    <TouchableOpacity
-                      key={`${tab._id}-${displayIndex}`}
-                      style={[
-                        callStyles(currentTheme).categoryItem,
-                        isSelected && callStyles(currentTheme).selectedCategoryItem,
-                        {
-                          direction: currentTheme.isRTL ? 'rtl' : 'ltr',
-                          flexDirection: currentTheme.isRTL ? 'row-reverse' : 'row'
-                        }
-                      ]}
-                      onPress={() => handleCategoryPress(displayIndex)}
-                    >
-                      <TextDefault
-                        style={[
-                          callStyles(currentTheme).categoryText,
-                          isSelected &&
-                          callStyles(currentTheme).selectedCategoryText
-                        ]}
-                        textColor={
-                          isSelected
-                            ? currentTheme.buttonText
-                            : currentTheme.fontMainColor
-                        }
-                      >
-                        {tab.name.length > MAX_CHAR_LEN
-                          ? tab.name.slice(0, MAX_CHAR_LEN) + '...'
-                          : tab.name}
-                      </TextDefault>
-                    </TouchableOpacity>
-                  )
-                })}
-              </View>
-            </ScrollView>
-          </View>
+          {displayTabs?.map((tab, displayIndex) => (
+            <Chip
+              key={`${tab._id}-${displayIndex}`}
+              label={clip(tab.name)}
+              selected={tab.originalIndex === selectedCategoryIndex}
+              onPress={() => handleCategoryPress(displayIndex)}
+            />
+          ))}
+        </ScrollView>
 
-          {/* Subcategory List */}
-          {displaySubcategories?.length > 0 && (
-            <View style={{ zIndex: 2 }}>
-              <ScrollView
-                horizontal
-                ref={subcategoryScrollRef}
-                showsHorizontalScrollIndicator={false}
-                style={{
-                  height: 36,
-                  backgroundColor: callStyles(currentTheme).topSectionColor,
-                  width: '100%'
-                }}
-                contentContainerStyle={styles.subcategoryScrollContent}
-              >
-                <View style={styles.subcategoryContainer}>
-                  {displaySubcategories?.map((sub, displayIndex) => {
-                    const isSelected = sub.originalIndex === selectedSubcategoryIndex
-                    return (
-                      <TouchableOpacity
-                        key={`${sub._id}-${displayIndex}`}
-                        style={[
-                          callStyles(currentTheme).subcategoryItem,
-                          isSelected && callStyles(currentTheme).selectedSubcategoryItem,
-                          {
-                            direction: currentTheme.isRTL ? 'rtl' : 'ltr',
-                            flexDirection: currentTheme.isRTL ? 'row-reverse' : 'row'
-                          }
-                        ]}
-                        onPress={() => handleSubcategoryPress(displayIndex)}
-                      >
-                        <TextDefault
-                          style={[
-                            callStyles(currentTheme).subcategoryText,
-                            isSelected &&
-                            callStyles(currentTheme).selectedSubcategoryText
-                          ]}
-                          textColor={
-                            isSelected
-                              ? currentTheme.buttonText
-                              : currentTheme.fontMainColor
-                          }
-                        >
-                          {sub.title.length > MAX_CHAR_LEN
-                            ? sub.title.slice(0, MAX_CHAR_LEN) + '...'
-                            : sub.title}
-                        </TextDefault>
-                      </TouchableOpacity>
-                    )
-                  })}
-                </View>
-              </ScrollView>
-            </View>
-          )}
-
-          {/* Food Items List */}
-          <GestureDetector gesture={panGesture}>
-            <ReAnimated.View
-              style={[
-                {
-                  flex: 1,
-                  backgroundColor: callStyles(currentTheme).backgroundColor
-                },
-                animatedStyle
-              ]}
-            >
-              <FlatList
-                data={currentFoodItems}
-                keyExtractor={(item) => item._id}
-                numColumns={2}
-                scrollEnabled={true}
-                nestedScrollEnabled={true}
-                bounces={true}
-                directionalLockEnabled
-                style={styles.foodList}
-                showsVerticalScrollIndicator={true}
-                contentContainerStyle={{
-                  flexGrow: 1,
-                  gap: 20,
-                  paddingHorizontal: 3,
-                  paddingBottom: 100
-                }}
-                renderItem={renderFoodItem}
-                ListEmptyComponent={renderFoodListEmpty}
-                columnWrapperStyle={{ gap: 10 }}
-                removeClippedSubviews={false}
-                initialNumToRender={8}
-                maxToRenderPerBatch={4}
-                windowSize={10}
-                keyboardShouldPersistTaps='handled'
-                keyboardDismissMode='on-drag'
+        {displaySubcategories?.length > 0 && (
+          <ScrollView
+            horizontal
+            ref={subcategoryScrollRef}
+            showsHorizontalScrollIndicator={false}
+            style={styles.chipsScroll}
+            contentContainerStyle={styles.chips}
+          >
+            {displaySubcategories.map((sub, displayIndex) => (
+              <Chip
+                key={`${sub._id}-${displayIndex}`}
+                label={clip(sub.title)}
+                selected={sub.originalIndex === selectedSubcategoryIndex}
+                onPress={() => handleSubcategoryPress(displayIndex)}
               />
-            </ReAnimated.View>
-          </GestureDetector>
-        </View>
+            ))}
+          </ScrollView>
+        )}
 
-        {/* Search Overlay */}
-        <SearchOverlay
-          isVisible={isSearchVisible}
-          onClose={handleCloseSearch}
-          currentTheme={currentTheme}
-          configuration={configuration}
-          restaurant={restaurantData?.restaurant}
-          navigation={navigation}
-        />
+        <GestureDetector gesture={panGesture}>
+          <ReAnimated.View style={[styles.flex, animatedStyle]}>
+            <FlatList
+              data={currentFoodItems}
+              keyExtractor={(item) => item._id}
+              numColumns={2}
+              nestedScrollEnabled
+              bounces
+              directionalLockEnabled
+              style={styles.flex}
+              showsVerticalScrollIndicator={false}
+              contentContainerStyle={styles.foodList}
+              renderItem={renderFoodItem}
+              ListEmptyComponent={renderFoodListEmpty}
+              columnWrapperStyle={{ gap: space[3] }}
+              removeClippedSubviews={false}
+              initialNumToRender={8}
+              maxToRenderPerBatch={4}
+              windowSize={10}
+              keyboardShouldPersistTaps='handled'
+              keyboardDismissMode='on-drag'
+            />
+          </ReAnimated.View>
+        </GestureDetector>
       </View>
 
-      {cartCount > 0 && (
-        <View style={callStyles(currentTheme).buttonContainer}>
-          <TouchableOpacity
-            activeOpacity={0.7}
-            style={callStyles(currentTheme).button}
+      <SearchOverlay
+        isVisible={isSearchVisible}
+        onClose={handleCloseSearch}
+        restaurant={restaurantData?.restaurant}
+        navigation={navigation}
+      />
+
+      {cartCount > 0 && cartRestaurant === restaurantId && (
+        <View pointerEvents='box-none' style={styles.cartBar}>
+          <CartBar
+            count={cartCount}
+            total={cartTotal}
+            eta={`${deliveryTime} ${t('dsMin')}`}
+            label={t('dsCart')}
             onPress={() => navigation.navigate('Cart')}
-          >
-            <View style={callStyles().buttontLeft}>
-              <Animated.View
-                style={[
-                  callStyles(currentTheme).buttonLeftCircle,
-                  {
-                    width: scale(18),
-                    height: scale(18),
-                    borderRadius: scale(9),
-                    transform: [{ scale: scaleValue }]
-                  }
-                ]}
-              >
-                <Text
-                  style={[
-                    callStyles(currentTheme).buttonTextLeft,
-                    { fontSize: scale(10) }
-                  ]}
-                >
-                  {cartCount}
-                </Text>
-              </Animated.View>
-            </View>
-            <TextDefault
-              style={callStyles().buttonText}
-              textColor={currentTheme.buttonTextPink}
-              uppercase
-              center
-              bolder
-              small
-            >
-              {t('viewCart')}
-            </TextDefault>
-            <View style={callStyles().buttonTextRight} />
-          </TouchableOpacity>
+          />
         </View>
       )}
-    </>
+    </View>
   )
 }
 
 const styles = StyleSheet.create({
-  container: { backgroundColor: '#fff' },
-  
-  // Enhanced Loading Screen Styles
-  loadingContainer: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    paddingHorizontal: 20,
-  },
-  loadingSpinner: {
-    width: 80,
-    height: 80,
-    borderRadius: 40,
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginBottom: 30,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.3,
-    shadowRadius: 8,
-    elevation: 8,
-  },
-  loadingTextContainer: {
-    alignItems: 'center',
-    marginBottom: 30,
-  },
-  loadingDotsContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  loadingDot: {
-    width: 10,
-    height: 10,
-    borderRadius: 5,
-  },
-  categoryTabsContainer: {
-    paddingHorizontal: 16,
-    paddingVertical: 12
-  },
-  categoryTabsContent: {
-    flexGrow: 1
-  },
-  categoryTabSkeleton: {
-    width: 80,
-    height: 32,
-    borderRadius: 16,
-    marginRight: 12
-  },
-  
-  subcategoryContainer: {
-    height: 36,
-    flexDirection: 'row',
-    paddingHorizontal: 12,
-    alignItems: 'center',
-    justifyContent: 'flex-start',
-    paddingVertical: 0,
-    gap: 8
-  },
-  subcategoryScrollContent: {
-    alignItems: 'center'
-  },
-  // Food List
-  foodList: {
-    flex: 1,
-    margin: scale(10)
-  },
-  // Food Card Skeleton
-  foodItemContainer: {
-    flex: 1,
-    marginBottom: 8
-  },
-  foodItemCard: {
-    borderRadius: 20,
-    padding: 10,
-    shadowColor: '#000',
-    shadowOffset: {
-      width: 0,
-      height: 2
-    },
-    shadowOpacity: 0.25,
-    shadowRadius: 3.84,
-    elevation: 5
-  },
-  imageContainer: {
-    width: '100%',
-    height: scale(150),
-    borderRadius: 15
-  },
-  addButton: {
-    position: 'absolute',
-    top: 10,
-    right: 10,
-    width: 30,
-    height: 30,
-    borderRadius: 15,
-    zIndex: 1
-  },
-  detailsContainer: {
-    marginTop: 10,
-    gap: 4
-  },
-  priceSkeleton: {
-    width: '40%',
-    height: 16,
-    borderRadius: 3,
-    marginBottom: 4
-  },
-  titleSkeleton: {
-    width: '80%',
-    height: 14,
-    borderRadius: 3
-  },
-  // Empty Container
-  emptyContainer: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    paddingVertical: 20
-  },
-  emptyText: {
-    fontSize: 16,
-    color: 'gray'
-  },
-  lottie: {
-    width: 250,
-    height: 250
-  }
+  flex: { flex: 1 },
+  chipsScroll: { flexGrow: 0 },
+  chips: { gap: space[2], paddingHorizontal: space[4], paddingVertical: space[2] },
+  tabsSkeleton: { flexDirection: 'row', gap: space[2], paddingHorizontal: space[4], paddingVertical: space[2] },
+  gridSkeleton: { flexDirection: 'row', flexWrap: 'wrap', gap: space[3], padding: space[4] },
+  foodList: { flexGrow: 1, gap: space[3], padding: space[4], paddingBottom: scale(120) },
+  // Fixed half width so a lone last item does not stretch across the row.
+  foodItemContainer: { width: (SCREEN_WIDTH - space[4] * 2 - space[3]) / 2 },
+  emptyContainer: { flex: 1, justifyContent: 'center', alignItems: 'center', paddingVertical: space[5] },
+  lottie: { width: 250, height: 250 },
+  cartBar: { position: 'absolute', left: space[4], right: space[4], bottom: space[4] }
 })
 
 export default CategoryPage

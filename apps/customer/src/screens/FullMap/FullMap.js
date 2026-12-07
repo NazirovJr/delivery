@@ -1,15 +1,10 @@
-import React, { useState, useContext, useLayoutEffect, useEffect } from 'react'
-import { View, TouchableOpacity } from 'react-native'
+import React, { useState, useLayoutEffect, useEffect } from 'react'
+import { View, StatusBar, StyleSheet } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import MapView, { PROVIDER_DEFAULT } from 'react-native-maps'
-import styles from './styles'
-import { theme } from '../../utils/themeColors'
-import ThemeContext from '../../ui/ThemeContext/ThemeContext'
-import TextDefault from '../../components/Text/TextDefault/TextDefault'
-import { mapStyle } from '../../utils/mapStyle'
-import CustomMarker from '../../assets/SVG/imageComponents/CustomMarker'
 import analytics from '../../utils/analytics'
 import { useTranslation } from 'react-i18next'
+import { AppBar, Button, Icon, space, useDastras } from '../../ui/dastras'
 
 const LATITUDE = 33.7001019
 const LONGITUDE = 72.9735978
@@ -22,8 +17,7 @@ export default function FullMap(props) {
   const latitude = props?.route.params.latitude ?? LATITUDE
   const longitude = props?.route.params.longitude ?? LONGITUDE
   const { t } = useTranslation()
-  const themeContext = useContext(ThemeContext)
-  const currentTheme = theme[themeContext.ThemeValue]
+  const { c, scheme } = useDastras()
   const inset = useSafeAreaInsets()
 
   const [mapMargin, setMapMargin] = useState(1)
@@ -42,8 +36,7 @@ export default function FullMap(props) {
   }, [])
   useLayoutEffect(() => {
     props?.navigation.setOptions({
-      headerRight: null,
-      title: t('addAddress')
+      headerShown: false
     })
   }, [props?.navigation])
 
@@ -60,50 +53,36 @@ export default function FullMap(props) {
   }
 
   return (
-    <>
-      <View
-        style={[
-          styles().flex,
-          {
-            backgroundColor: currentTheme.themeBackground
-          }
-        ]}>
+    <View style={[ds.flex, { backgroundColor: c.surface, paddingTop: inset.top }]}>
+      <StatusBar barStyle={scheme === 'dark' ? 'light-content' : 'dark-content'} />
+      <AppBar title={t('addAddress')} onBack={() => props?.navigation.goBack()} backLabel={t('dsBack')} />
+      <View style={ds.flex}>
         <MapView
-          style={[styles().container, { marginTop: mapMargin }]}
+          style={[ds.flex, { marginTop: mapMargin }]}
           initialRegion={region}
           loadingEnabled={true}
           onRegionChangeComplete={setRegion}
           showsUserLocation={true}
           provider={PROVIDER_DEFAULT}
-          customMapStyle={mapStyle}
           showsMyLocationButton
           onMapReady={setMargin}
           showsTraffic={false}
           region={region}
         />
-        <View style={styles().customMarkerContainer}>
-          <CustomMarker
-            width={40}
-            height={40}
-            transform={[{ translateY: -20 }]}
-            translateY={-20}
-          />
+        <View pointerEvents='none' style={ds.pin}>
+          <Icon name='pin' size={40} color={c.blue} />
         </View>
-        <TouchableOpacity
-          activeOpacity={0.7}
-          style={styles(currentTheme).button}
-          onPress={onSave}>
-          <TextDefault textColor={currentTheme.buttonText} H4 bold>
-            Save
-          </TextDefault>
-        </TouchableOpacity>
       </View>
-      <View
-        style={{
-          paddingBottom: inset.bottom,
-          backgroundColor: currentTheme.themeBackground
-        }}
-      />
-    </>
+      <View style={[ds.footer, { paddingBottom: space[4] + inset.bottom }]}>
+        <Button variant='primary' size='lg' block label={t('dsSave')} onPress={onSave} />
+      </View>
+    </View>
   )
 }
+
+const ds = StyleSheet.create({
+  flex: { flex: 1 },
+  // Offset by the pin height so its tip sits at the map centre.
+  pin: { ...StyleSheet.absoluteFillObject, alignItems: 'center', justifyContent: 'center', paddingBottom: 40 },
+  footer: { paddingHorizontal: space[4], paddingTop: space[3] }
+})

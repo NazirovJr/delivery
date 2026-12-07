@@ -338,4 +338,5 @@ export const tr = {
   "has overlapping slots": "örtüşen yuvalara sahip",
   "Loading...": "Yükleniyor...",
   "Oops!": "Hay aksi!",
+  "Close": "Close",
 };

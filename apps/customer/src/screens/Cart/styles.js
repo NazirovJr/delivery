@@ -255,7 +255,7 @@ const styles = (props = null) =>
       height: scale(30)
     },
     headerContainer: {
-      backgroundColor: props !== null ? props.themeBackground : '#6FCF97',
+      backgroundColor: props !== null ? props.themeBackground : '#1C3FB7',
       borderBottomRightRadius: 20,
       borderBottomLeftRadius: 20,
       ...alignment.PLsmall,

@@ -1,22 +1,13 @@
-import { useApptheme } from "@/lib/context/global/theme.context";
+import { Button, DText, useDastras } from "@/lib/ui/dastras";
 import { FAQs } from "@/lib/utils/constants";
-import { FontAwesome } from "@expo/vector-icons";
 import * as Linking from "expo-linking";
-import { useFocusEffect } from "expo-router";
 import { useTranslation } from "react-i18next";
-import {
-  FlatList,
-  Platform,
-  StatusBar,
-  Text,
-  TouchableOpacity,
-  View,
-} from "react-native";
+import { FlatList, Platform, View } from "react-native";
 import HelpAccordian from "../../accordian";
 
 export default function HelpMain() {
   // Hooks
-  const { appTheme } = useApptheme();
+  const { c } = useDastras();
   const { t } = useTranslation();
 
   const openWhatsAppStore = () => {
@@ -65,20 +56,12 @@ export default function HelpMain() {
     }
   };
 
-  useFocusEffect(() => {
-    if (Platform.OS === "android") {
-      StatusBar.setBackgroundColor("white");
-    }
-  });
-
   return (
     <View
-      className="flex-1 w-full dark:bg-gray-900 pb-16"
-      style={{ backgroundColor: appTheme.screenBackground }}
+      className="flex-1 w-full pb-4"
+      style={{ backgroundColor: c.surface }}
     >
-      <StatusBar barStyle="light-content" />
-
-      <View className="h-[90%] p-4">
+      <View className="flex-1 p-4">
         <FlatList
           className="flex flex-col w-[99%] ml-1 overflow-x-hidden"
           data={FAQs}
@@ -87,25 +70,21 @@ export default function HelpMain() {
           ItemSeparatorComponent={() => <View className="h-4" />}
           renderItem={({ item }) => (
             <HelpAccordian heading={t(item.heading)}>
-              <Text style={{ color: appTheme.fontSecondColor }}>
-                {t(item.description)}
-              </Text>
+              <DText color="inkMuted">{t(item.description)}</DText>
             </HelpAccordian>
           )}
         />
       </View>
 
-      <View className="w-full flex items-center mt-4">
-        <TouchableOpacity
-          activeOpacity={0.7}
-          className="w-[90%] h-12 rounded-full bg-green-500 flex flex-row items-center justify-center gap-2 shadow-lg"
+      <View className="w-full px-4">
+        <Button
+          label={t("whatsAppText")}
+          variant="primary"
+          size="lg"
+          block
+          icon="chat"
           onPress={openWhatsAppChat}
-        >
-          <FontAwesome name="whatsapp" size={24} color="white" />
-          <Text className="text-white font-semibold text-lg">
-            {t("whatsAppText")}
-          </Text>
-        </TouchableOpacity>
+        />
       </View>
     </View>
   );

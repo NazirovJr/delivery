@@ -1,5 +1,5 @@
-// Core
-import { CustomContinueButton } from "@/lib/ui/useable-components";
+// Kit
+import { Button } from "@/lib/ui/dastras";
 
 // Hooks
 import { useTranslation } from "react-i18next";
@@ -16,10 +16,13 @@ export default function UpdateScheduleBtn({
   const { t } = useTranslation();
 
   return (
-    <CustomContinueButton
-      title={t("Update Schedule")}
+    <Button
+      label={t("Update Schedule")}
+      variant="primary"
+      size="lg"
+      block
+      loading={isUpatingSchedule}
       onPress={onHandlerSubmit}
-      isLoading={isUpatingSchedule}
     />
   );
 }
