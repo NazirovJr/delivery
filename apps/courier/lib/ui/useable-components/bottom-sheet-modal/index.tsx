@@ -3,7 +3,9 @@ import { Modal, Pressable, View } from "react-native";
 
 interface IBottomSheetModalProps {
   isVisible?: boolean;
-  onClose: () => void;
+  // Omit for a non-dismissable dialog (backdrop tap and back button do nothing).
+  onClose?: () => void;
+  placement?: "bottom" | "center";
   children: ReactNode;
 }
 
@@ -12,18 +14,26 @@ interface IBottomSheetModalProps {
 export default function BottomSheetModal({
   isVisible,
   onClose,
+  placement = "bottom",
   children,
 }: IBottomSheetModalProps) {
+  const center = placement === "center";
   return (
     <Modal
       visible={!!isVisible}
       transparent
-      animationType="slide"
+      animationType={center ? "fade" : "slide"}
       statusBarTranslucent
       navigationBarTranslucent
-      onRequestClose={onClose}
+      onRequestClose={() => onClose?.()}
     >
-      <View style={{ flex: 1, justifyContent: "flex-end" }}>
+      <View
+        style={{
+          flex: 1,
+          justifyContent: center ? "center" : "flex-end",
+          paddingHorizontal: center ? 20 : 0,
+        }}
+      >
         <Pressable
           onPress={onClose}
           style={{

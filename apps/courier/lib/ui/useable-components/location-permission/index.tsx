@@ -4,7 +4,7 @@ import * as Location from "expo-location";
 import { ReactNode, useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Alert, AppState, Linking, View } from "react-native";
-import Modal from "react-native-modal";
+import BottomSheetModal from "@/lib/ui/useable-components/bottom-sheet-modal";
 import { Button, DText, Icon, radius, space, useDastras } from "@/lib/ui/dastras";
 
 export default function LocationPermissionComponent({
@@ -126,7 +126,7 @@ export default function LocationPermissionComponent({
     <View style={{ flex: 1 }}>
       {children}
 
-      <Modal isVisible={isModalVisible} coverScreen={false} backdropOpacity={0.5}>
+      <BottomSheetModal isVisible={isModalVisible} placement="center">
         <PermissionCard
           title={t("Location access for deliveries")}
           text={t(
@@ -141,13 +141,12 @@ export default function LocationPermissionComponent({
             onPress={askLocationPermission}
           />
         </PermissionCard>
-      </Modal>
+      </BottomSheetModal>
 
-      <Modal
+      <BottomSheetModal
         isVisible={isBackgroundLocationDisclosureVisible}
-        backdropOpacity={0.65}
-        onBackdropPress={dismissBackgroundLocationDisclosure}
-        onBackButtonPress={dismissBackgroundLocationDisclosure}
+        placement="center"
+        onClose={dismissBackgroundLocationDisclosure}
       >
         <PermissionCard
           title={t("Allow background location for live delivery tracking")}
@@ -170,7 +169,7 @@ export default function LocationPermissionComponent({
             onPress={dismissBackgroundLocationDisclosure}
           />
         </PermissionCard>
-      </Modal>
+      </BottomSheetModal>
     </View>
   );
 }

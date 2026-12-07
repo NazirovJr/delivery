@@ -10,7 +10,7 @@ import {
 } from 'react-native'
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import * as Notifications from 'expo-notifications'
-import Modal from 'react-native-modal'
+import Modal from '../../components/DialogModal/DialogModal'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { profile } from '../../apollo/queries'
 
@@ -281,8 +281,7 @@ function Settings(props) {
 
       <Modal
         isVisible={modalVisible}
-        onBackdropPress={() => modalVisibleSetter(false)}
-        onBackButtonPress={() => modalVisibleSetter(false)}
+        onClose={() => modalVisibleSetter(false)}
       >
         <View style={[ds.modal, { backgroundColor: c.surface }]}>
           <DText variant='h2' style={{ marginBottom: space[3] }}>{t('selectLanguage')}</DText>
