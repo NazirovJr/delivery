@@ -1,17 +1,11 @@
-import { View, ScrollView, StyleSheet, TouchableOpacity } from 'react-native'
-import { Ionicons } from '@expo/vector-icons'
-import TextDefault from '../../components/Text/TextDefault/TextDefault'
-import { scale } from '../../utils/scaling'
-import { alignment } from '../../utils/alignment'
-import styles from './styles'
+import { View, ScrollView, StyleSheet } from 'react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import React, { useContext, useEffect, useState, useRef, useCallback, useMemo } from 'react'
 import Spinner from '../../components/Spinner/Spinner'
 import MapView, { Marker, Polyline, PROVIDER_DEFAULT } from 'react-native-maps'
-import ConfigurationContext from '../../context/Configuration'
 import ThemeContext from '../../ui/ThemeContext/ThemeContext'
 import { theme } from '../../utils/themeColors'
 // import analytics from '../../utils/analytics'
-import Detail from '../../components/OrderDetail/Detail/Detail'
 import CustomerMarker from '../../assets/SVG/customer-marker'
 import RiderMarker from '../../assets/SVG/rider-marker'
 import RestaurantMarker from '../../assets/SVG/restaurant-marker'
@@ -20,24 +14,21 @@ import { mapStyle } from '../../utils/mapStyle'
 import darkMapStyle from '../../utils/DarkMapStyles'
 import { useTranslation } from 'react-i18next'
 import { useNavigation, useFocusEffect } from '@react-navigation/native'
-import { PriceRow } from '../../components/OrderDetail/PriceRow'
 import { ORDER_STATUS_ENUM } from '../../utils/enums'
 import { CancelModal } from '../../components/OrderDetail/CancelModal'
-import Button from '../../components/Button/Button'
 import { gql, useMutation, useQuery, useSubscription } from '@apollo/client'
 import { cancelOrder as cancelOrderMutation } from '../../apollo/mutations'
 import { subscriptionOrder, subscriptionNewMessage, subscriptionOrderTracking } from '../../apollo/subscriptions'
 import { orderTracking } from '../../apollo/queries'
 import { useUserContext } from '../../context/User'
 import { FlashMessage } from '../../ui/FlashMessage/FlashMessage'
-import { Instructions } from '../../components/Checkout/Instructions'
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake'
-import Taxes from './Taxes'
 
 import useNetworkStatus from '../../utils/useNetworkStatus'
 import ErrorView from '../../components/ErrorView/ErrorView'
 import { useMultivendorTheme } from '../../ui/designSystem'
-import OrderStatusTimeline from '../../components/OrderDetail/OrderStatusTimeline'
+import { callNumber } from '../../utils/callNumber'
+import { AppBar, Button, Card, DText, Icon, IconButton, OptionRow, OrderTracker, SectionHead, SheetRibbon, StatusPill, formatPrice, radius, space, useDastras } from '../../ui/dastras'
 import { decodePolyline, trimPolylineToRider } from '../../utils/polyline'
 
 const CANCEL_ORDER = gql`
@@ -118,14 +109,12 @@ const getStatusMessage = (order, eta, riderLocation, now) => {
 function OrderDetail(props) {
   // console.log("propsdata",props?.route.params)
   const [cancelModalVisible, setCancelModalVisible] = useState(false)
-  const [showPaymentDetails, setShowPaymentDetails] = useState(false)
   // const Analytics = analytics()
   const { t, i18n } = useTranslation()
   const id = props?.route.params ? props?.route.params?._id || props?.route.params?.id : null
   const orderData = props?.route.params ? props?.route.params?.order : null
   // console.log('orderData',orderData)
   const { loadingOrders, errorOrders, orders, reFetchOrders } = useContext(OrdersContext)
-  const configuration = useContext(ConfigurationContext)
   const themeContext = useContext(ThemeContext)
   const { tokens } = useMultivendorTheme()
   const currentTheme = {
@@ -134,6 +123,8 @@ function OrderDetail(props) {
     ...tokens
   }
   const navigation = useNavigation()
+  const { c, shadow } = useDastras()
+  const insets = useSafeAreaInsets()
   const mapView = useRef(null)
   const { isConnected: connect } = useNetworkStatus()
   const [cancelOrder, { loading: loadingCancel }] = useMutation(CANCEL_ORDER, {
@@ -292,41 +283,8 @@ function OrderDetail(props) {
   }, [id, navigation, order?.orderAmount, order?.orderId, order?.rider, props?.route.params?.chat, props?.route.params?.openCourierChat])
 
   useEffect(() => {
-    props?.navigation.setOptions({
-      headerLeft: () => (
-        <TouchableOpacity accessibilityRole='button' accessibilityLabel={t('back')} activeOpacity={0.65} hitSlop={10} onPress={() => navigation.goBack()}>
-          <Ionicons name={currentTheme.isRTL ? 'arrow-forward' : 'arrow-back'} size={scale(23)} color={currentTheme.colors.textPrimary} />
-        </TouchableOpacity>
-      ),
-      headerRight: () => (
-        <TouchableOpacity accessibilityRole='button' accessibilityLabel={t('help')} activeOpacity={0.65} hitSlop={10} onPress={() => navigation.navigate('Help')}>
-          <Ionicons name='information-circle-outline' size={scale(24)} color={currentTheme.colors.textPrimary} />
-        </TouchableOpacity>
-      ),
-      headerTitle: t('trackOrder'),
-      headerTitleAlign: 'center',
-      headerTitleStyle: {
-        color: currentTheme.colors.textPrimary,
-        fontSize: scale(16),
-        fontWeight: '600'
-      },
-      headerLeftContainerStyle: {
-        paddingLeft: scale(14)
-      },
-      headerRightContainerStyle: {
-        paddingRight: scale(14)
-      },
-      headerTitleContainerStyle: {
-        marginHorizontal: scale(52)
-      },
-      headerStyle: {
-        backgroundColor: currentTheme.colors.canvas,
-        borderBottomWidth: StyleSheet.hairlineWidth,
-        borderBottomColor: currentTheme.colors.borderSubtle
-      },
-      headerShadowVisible: false
-    })
-  }, [currentTheme, navigation, order, props?.navigation, t])
+    props?.navigation.setOptions({ headerShown: false })
+  }, [props?.navigation])
 
   // Keep the screen awake only while the order is in active transit so a user
   // tracking a delivery doesn't have the screen sleep. Replaces the app-wide
@@ -371,14 +329,39 @@ function OrderDetail(props) {
 
   if (!connect) return <ErrorView refetchFunctions={[]} />
 
+  const status = order?.orderStatus
+  const isCancelled = [ORDER_STATUS_ENUM.CANCELLED, ORDER_STATUS_ENUM.CANCELLEDBYREST].includes(status)
+  const isDone = [ORDER_STATUS_ENUM.DELIVERED, ORDER_STATUS_ENUM.COMPLETED].includes(status)
+  const showMap = !!order?.rider && [ORDER_STATUS_ENUM.ASSIGNED, ORDER_STATUS_ENUM.PICKED].includes(status)
+  const trackerCurrent = isDone ? 4 : status === ORDER_STATUS_ENUM.PICKED ? 2 : status === ORDER_STATUS_ENUM.PENDING ? 0 : 1
+  const steps = [
+    { label: t('dsRPlaced'), icon: 'check' },
+    { label: t('dsRPreparing'), icon: 'bowl' },
+    { label: t('dsROnWay'), icon: 'scooter' },
+    { label: t('dsRDelivered'), icon: 'pin' }
+  ]
+  const rider = order?.rider
+  const riderPhone = rider?.phone
+  const itemsCount = items?.reduce((sum, item) => sum + item.quantity, 0) ?? 0
+  const itemPrice = (item) => item.variation.price + (item.addons || []).reduce((sum, addon) => sum + addon.options.reduce((acc, option) => acc + (option.price || 0), 0), 0)
+  const hasEta = !isCancelled && !isDone && status !== ORDER_STATUS_ENUM.PENDING
+  const etaText = eta?.windowStartAt && eta?.windowEndAt ? `${formatClockTime(eta.windowStartAt)}–${formatClockTime(eta.windowEndAt)}` : t('calculating', { defaultValue: 'Calculating…' })
+
   return (
-    <View style={styles(currentTheme).screen}>
-      <ScrollView contentContainerStyle={styles(currentTheme).scrollContent} showsVerticalScrollIndicator={false} overScrollMode='never'>
-        {order?.rider && [ORDER_STATUS_ENUM.ASSIGNED, ORDER_STATUS_ENUM.PICKED].includes(order?.orderStatus) && (
-          <View style={styles(currentTheme).mapCard}>
+    <View style={{ flex: 1, backgroundColor: c.surface, paddingTop: insets.top }}>
+      <AppBar
+        title={`${t('dsROrderNo')} ${order?.orderId ?? ''}`}
+        subtitle={`${restaurant?.name ?? ''} · ${itemsCount}`}
+        onBack={() => navigation.goBack()}
+        backLabel={t('dsBack')}
+        actions={<IconButton icon='chat' label={t('help')} onPress={() => navigation.navigate('Help')} />}
+      />
+      <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + space[6] }} showsVerticalScrollIndicator={false} overScrollMode='never'>
+        {showMap && (
+          <View style={ds.map}>
             <MapView
-              ref={(c) => (mapView.current = c)}
-              style={styles(currentTheme).map}
+              ref={(ref) => (mapView.current = ref)}
+              style={StyleSheet.absoluteFill}
               showsUserLocation={false}
               initialRegion={{
                 latitude: +deliveryAddress?.location?.coordinates[1],
@@ -386,86 +369,92 @@ function OrderDetail(props) {
                 latitudeDelta: 0.0922,
                 longitudeDelta: 0.0421
               }}
-              zoomEnabled={true}
-              zoomControlEnabled={true}
+              zoomEnabled
+              zoomControlEnabled
               rotateEnabled={false}
               customMapStyle={themeContext.ThemeValue === 'Dark' ? darkMapStyle : mapStyle}
               userInterfaceStyle={themeContext.ThemeValue === 'Dark' ? 'dark' : 'light'}
               provider={PROVIDER_DEFAULT}
             >
-              <Marker
-                coordinate={{
-                  latitude: +deliveryAddress?.location?.coordinates[1],
-                  longitude: +deliveryAddress?.location?.coordinates[0]
-                }}
-              >
+              <Marker coordinate={{ latitude: +deliveryAddress?.location?.coordinates[1], longitude: +deliveryAddress?.location?.coordinates[0] }}>
                 <CustomerMarker />
               </Marker>
               {!!restaurant?.location?.coordinates?.length && (
-                <Marker
-                  coordinate={{
-                    latitude: +restaurant.location.coordinates[1],
-                    longitude: +restaurant.location.coordinates[0]
-                  }}
-                >
+                <Marker coordinate={{ latitude: +restaurant.location.coordinates[1], longitude: +restaurant.location.coordinates[0] }}>
                   <RestaurantMarker />
                 </Marker>
               )}
-              {routeCoordinates.length > 1 && <Polyline coordinates={routeCoordinates} strokeWidth={5} strokeColor={currentTheme.colors.accent} />}
+              {routeCoordinates.length > 1 && <Polyline coordinates={routeCoordinates} strokeWidth={5} strokeColor={c.blue} />}
               {riderLocation && (
-                <Marker
-                  coordinate={{
-                    latitude: riderLocation.latitude,
-                    longitude: riderLocation.longitude
-                  }}
-                >
+                <Marker coordinate={{ latitude: riderLocation.latitude, longitude: riderLocation.longitude }}>
                   <RiderMarker />
                 </Marker>
               )}
             </MapView>
           </View>
         )}
-        <View style={styles(currentTheme).statusSection}>
-          <TextDefault H4 bold textColor={currentTheme.colors.textPrimary} style={styles(currentTheme).statusHeading}>
-            {getStatusMessage(order, eta, riderLocation, now)}
-          </TextDefault>
-          {![ORDER_STATUS_ENUM.PENDING, ORDER_STATUS_ENUM.DELIVERED, ORDER_STATUS_ENUM.COMPLETED, ORDER_STATUS_ENUM.CANCELLED, ORDER_STATUS_ENUM.CANCELLEDBYREST].includes(order?.orderStatus) && (
-            <View style={styles(currentTheme).estimateRow}>
-              <TextDefault textColor={currentTheme.colors.textSecondary}>{t('estimatedDeliveryTime')}</TextDefault>
-              <TextDefault H4 bolder textColor={currentTheme.colors.accent}>
-                {eta?.windowStartAt && eta?.windowEndAt ? `${formatClockTime(eta.windowStartAt)}–${formatClockTime(eta.windowEndAt)}` : t('calculating', { defaultValue: 'Calculating…' })}
-              </TextDefault>
+        <View style={[ds.sheet, shadow.float, { backgroundColor: c.surfaceRaised, marginTop: showMap ? -space[6] : space[2] }]}>
+          <SheetRibbon />
+          <View style={ds.forecast}>
+            <View style={{ flex: 1 }}>
+              <DText variant='caption' color='inkMuted'>{isCancelled ? t('dsRCancelled') : getStatusMessage(order, eta, riderLocation, now)}</DText>
+              {hasEta ? <DText variant='h1'>{etaText}</DText> : null}
+            </View>
+            {isCancelled ? <StatusPill tone='danger' label={t('dsRCancelled')} /> : hasEta ? <StatusPill tone='saffron' icon='scooter' label={t('estimatedDeliveryTime')} /> : null}
+          </View>
+
+          {rider && !isDone && !isCancelled && (
+            <View style={[ds.courier, { backgroundColor: c.saffronSoft }]}>
+              <View style={[ds.avatar, { backgroundColor: c.saffron }]}>
+                <Icon name='user' size={22} color={c.onSaffron} />
+              </View>
+              <View style={{ flex: 1 }}>
+                <DText variant='h3' numberOfLines={1}>{rider.name}</DText>
+                <DText variant='caption' color='inkMuted'>{t('dsRCourier')}</DText>
+              </View>
+              <IconButton icon='chat' label={t('dsRCourier')} badge={hasUnreadMessage ? 1 : undefined} onPress={() => { setHasUnreadMessage(false); navigation.navigate('ChatWithRider', { id, orderNo: order.orderId, total, riderPhone }) }} />
+              {riderPhone ? <IconButton icon='phone' variant='blue' label={t('dsRCallCourier')} onPress={() => callNumber(riderPhone)} /> : null}
             </View>
           )}
-          <OrderStatusTimeline currentStatus={order?.orderStatus} isPickup={order?.isPickedUp} theme={currentTheme} />
+
+          {!isCancelled && <View style={{ marginTop: space[5] }}><OrderTracker steps={steps} current={trackerCurrent} /></View>}
         </View>
-        <View style={styles(currentTheme).contentInset}>
-          <Instructions title={'Instructions'} theme={currentTheme} message={order?.instructions} />
-        </View>
-        <Detail navigation={props?.navigation} currencySymbol={configuration.currencySymbol} items={items} from={restaurant?.name} orderNo={order?.orderId} deliveryAddress={deliveryAddress?.deliveryAddress} subTotal={subTotal} tip={tip} tax={tax} deliveryCharges={deliveryCharges} total={total} theme={currentTheme} id={id} rider={order?.rider} orderStatus={order?.orderStatus} hasUnread={hasUnreadMessage} onChatOpen={() => setHasUnreadMessage(false)} />
-        <View style={styles(currentTheme).paymentCard}>
-          <TouchableOpacity accessibilityRole='button' accessibilityState={{ expanded: showPaymentDetails }} activeOpacity={0.7} onPress={() => setShowPaymentDetails((visible) => !visible)} style={styles(currentTheme).paymentHeader}>
-            <View>
-              <TextDefault H5 bold textColor={currentTheme.colors.textSecondary} isRTL>
-                {t('paymentDetails', { defaultValue: 'Payment details' })}
-              </TextDefault>
-              <TextDefault H4 bolder textColor={currentTheme.colors.textPrimary} isRTL>
-                {configuration.currencySymbol}
-                {total.toFixed(2)}
-              </TextDefault>
+
+        <View style={ds.section}>
+          <SectionHead title={t('dsRYourOrder')} />
+          <Card style={{ gap: space[3] }}>
+            {items?.map((item) => (
+              <View key={item._id} style={ds.line}>
+                <DText variant='bodyStrong' style={{ flex: 1 }} numberOfLines={2}>{`${item.quantity} × ${item.title}${item.variation?.title ? ` (${item.variation.title})` : ''}`}</DText>
+                <DText variant='bodyStrong'>{formatPrice(itemPrice(item) * item.quantity)}</DText>
+              </View>
+            ))}
+            <View style={[ds.divider, { backgroundColor: c.line }]} />
+            <View style={ds.line}>
+              <DText color='inkMuted'>{t('dsDishes')}</DText>
+              <DText>{formatPrice(subTotal)}</DText>
             </View>
-            <Ionicons color={currentTheme.colors.textSecondary} name={showPaymentDetails ? 'chevron-up' : 'chevron-down'} size={scale(21)} />
-          </TouchableOpacity>
-          {showPaymentDetails && (
-            <View style={styles(currentTheme).paymentBreakdown}>
-              <PriceRow theme={currentTheme} title={t('subTotal')} currency={configuration.currencySymbol} price={subTotal.toFixed(2)} />
-              <Taxes tax={tax} deliveryCharges={deliveryCharges} currency={configuration.currencySymbol} tip={tip} discountAmount={discountAmount} theme={currentTheme} />
+            <View style={ds.line}>
+              <DText color='inkMuted'>{t('dsDelivery')}</DText>
+              <DText>{formatPrice(deliveryCharges)}</DText>
             </View>
-          )}
+            {discountAmount ? <View style={ds.line}><DText color='inkMuted'>{t('discount', { defaultValue: 'Discount' })}</DText><DText>{`−${formatPrice(discountAmount)}`}</DText></View> : null}
+            <View style={ds.line}>
+              <DText variant='h3'>{t('dsTotal')}</DText>
+              <DText variant='price'>{formatPrice(total)}</DText>
+            </View>
+          </Card>
         </View>
+
+        <View style={ds.section}>
+          <SectionHead title={t('dsRPayment')} />
+          <OptionRow icon='cash' title={t('dsCashCourier')} sub={t('dsPrepareChange')} checked hideControl />
+          {order?.instructions ? <Card style={{ marginTop: space[3] }}><DText variant='caption' color='inkMuted'>{order.instructions}</DText></Card> : null}
+        </View>
+
         {isOrderCancelable && (
-          <View style={styles(currentTheme).cancelWrap}>
-            <Button disabled={!isOrderCancelable} text={t('cancelOrder')} buttonProps={{ onPress: cancelModalToggle }} buttonStyles={styles().cancelButtonContainer(currentTheme)} textProps={{ textColor: currentTheme.red600 }} textStyles={{ ...alignment.Pmedium }} />
+          <View style={ds.section}>
+            <Button variant='danger' block label={t('cancelOrder')} onPress={cancelModalToggle} />
           </View>
         )}
       </ScrollView>
@@ -473,5 +462,16 @@ function OrderDetail(props) {
     </View>
   )
 }
+
+const ds = StyleSheet.create({
+  map: { height: 270, marginHorizontal: space[4], borderRadius: radius.lg, overflow: 'hidden' },
+  sheet: { borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl, borderRadius: radius.lg, padding: space[5], paddingTop: space[6], overflow: 'hidden' },
+  forecast: { flexDirection: 'row', alignItems: 'center', gap: space[3] },
+  courier: { flexDirection: 'row', alignItems: 'center', gap: space[3], borderRadius: radius.md, padding: space[3], marginTop: space[4] },
+  avatar: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
+  section: { paddingHorizontal: space[4], marginTop: space[5] },
+  line: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space[3] },
+  divider: { height: 1 }
+})
 
 export default OrderDetail

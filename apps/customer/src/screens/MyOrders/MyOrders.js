@@ -1,24 +1,18 @@
 import React, { useContext, useEffect, useRef, useState } from 'react'
-import { View, TouchableOpacity, StatusBar, Platform } from 'react-native'
-import navigationService from '../../routes/navigationService'
+import { View, StatusBar, Platform, StyleSheet } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import ActiveOrders from '../../components/MyOrders/ActiveOrders'
 import PastOrders from '../../components/MyOrders/PastOrders'
-import ThemeContext from '../../ui/ThemeContext/ThemeContext'
-import { theme } from '../../utils/themeColors'
-import styles from './styles'
-import TextDefault from '../../components/Text/TextDefault/TextDefault'
-import { MaterialIcons } from '@expo/vector-icons'
 import { useFocusEffect } from '@react-navigation/native'
-import { scale } from '../../utils/scaling'
 import Analytics from '../../utils/analytics'
 import OrdersContext from '../../context/Orders'
-import { HeaderBackButton } from '@react-navigation/elements'
 import { useTranslation } from 'react-i18next'
 import ReviewModal from '../../components/Review'
-
+import ThemeContext from '../../ui/ThemeContext/ThemeContext'
+import { theme } from '../../utils/themeColors'
 import useNetworkStatus from '../../utils/useNetworkStatus'
 import ErrorView from '../../components/ErrorView/ErrorView'
+import { AppBar, Chip, ChipRow, space, useDastras } from '../../ui/dastras'
 
 function MyOrders(props) {
   const reviewModalRef = useRef()
@@ -28,6 +22,7 @@ function MyOrders(props) {
   const { activeOrders, pastOrders, loadingActiveOrders, loadingPastOrders, errorActiveOrders, errorPastOrders, reFetchOrders } = useContext(OrdersContext)
   const themeContext = useContext(ThemeContext)
   const currentTheme = { isRTL: i18n.dir() === 'rtl', ...theme[themeContext.ThemeValue] }
+  const { c, scheme } = useDastras()
   const [selectedTab, setSelectedTab] = useState('current')
   const inset = useSafeAreaInsets()
   const closeReviewModal = () => {
@@ -54,57 +49,13 @@ function MyOrders(props) {
   }, [])
   useFocusEffect(() => {
     if (Platform.OS === 'android') {
-      StatusBar.setBackgroundColor(currentTheme.menuBar)
+      StatusBar.setBackgroundColor(c.surface)
     }
-    StatusBar.setBarStyle(themeContext.ThemeValue === 'Dark' ? 'light-content' : 'dark-content')
+    StatusBar.setBarStyle(scheme === 'dark' ? 'light-content' : 'dark-content')
   })
   useEffect(() => {
-    props?.navigation.setOptions({
-      headerRight: null,
-      headerLeft: () => (
-        <HeaderBackButton
-          truncatedLabel=''
-          backImage={() => (
-            <View style={styles().backButton}>
-              <MaterialIcons name='arrow-back' size={25} color={currentTheme.newIconColor} />
-            </View>
-          )}
-          onPress={() => {
-            navigationService.goBack()
-          }}
-        />
-      ),
-      headerTitle: t('titleOrders'),
-      headerTitleAlign: 'center',
-      headerTitleStyle: {
-        color: currentTheme.newFontcolor,
-        fontWeight: 'bold'
-      },
-      headerTitleContainerStyle: {
-        marginTop: '2%',
-        paddingLeft: scale(25),
-        paddingRight: scale(25),
-        height: '75%',
-        marginLeft: 0
-      },
-      headerStyle: {
-        backgroundColor: currentTheme.newheaderBG,
-        elevation: 0
-      }
-    })
+    props?.navigation.setOptions({ headerShown: false })
   }, [props?.navigation])
-
-  const TabButton = ({ text, onPress, isSelected, currentTheme }) => {
-    return (
-      <View style={isSelected ? styles(currentTheme).activeTabStyles : styles(currentTheme).inactiveTabStyles}>
-        <TouchableOpacity onPress={onPress}>
-          <TextDefault H4 bold textColor={isSelected ? currentTheme.newFontcolor : currentTheme.gray500}>
-            {t(text)}
-          </TextDefault>
-        </TouchableOpacity>
-      </View>
-    )
-  }
 
   const onPressReview = (order, selectedRating) => {
     setReviewInfo({ order, selectedRating })
@@ -118,27 +69,21 @@ function MyOrders(props) {
   if (!connect) return <ErrorView refetchFunctions={[reFetchOrders]} />
   return (
     <>
-      <View style={styles(currentTheme).container}>
-        <View style={styles(currentTheme).tabContainer}>
-          <TabButton text={t('current')} onPress={() => setSelectedTab('current')} isSelected={selectedTab === 'current'} currentTheme={currentTheme} />
-
-          <TabButton text={t('past')} onPress={() => setSelectedTab('past')} isSelected={selectedTab === 'past'} currentTheme={currentTheme} />
-        </View>
-        <View style={styles(currentTheme).listContainer}>
-          <View pointerEvents={selectedTab === 'current' ? 'auto' : 'none'} style={selectedTab === 'current' ? styles(currentTheme).visibleTabContent : styles(currentTheme).hiddenTabContent}>
+      <View style={{ flex: 1, backgroundColor: c.surface, paddingTop: inset.top }}>
+        <AppBar title={t('titleOrders')} onBack={() => props?.navigation.goBack()} backLabel={t('dsBack')} />
+        <ChipRow style={{ paddingHorizontal: space[4] }}>
+          <Chip label={t('dsRActive')} selected={selectedTab === 'current'} onPress={() => setSelectedTab('current')} />
+          <Chip label={t('dsRPast')} selected={selectedTab === 'past'} onPress={() => setSelectedTab('past')} />
+        </ChipRow>
+        <View style={ds.list}>
+          <View pointerEvents={selectedTab === 'current' ? 'auto' : 'none'} style={selectedTab === 'current' ? ds.visible : ds.hidden}>
             <ActiveOrders navigation={props?.navigation} activeOrders={activeOrders} loading={loadingActiveOrders} error={errorActiveOrders} />
           </View>
-          <View pointerEvents={selectedTab === 'past' ? 'auto' : 'none'} style={selectedTab === 'past' ? styles(currentTheme).visibleTabContent : styles(currentTheme).hiddenTabContent}>
+          <View pointerEvents={selectedTab === 'past' ? 'auto' : 'none'} style={selectedTab === 'past' ? ds.visible : ds.hidden}>
             <PastOrders navigation={props?.navigation} pastOrders={pastOrders} loading={loadingPastOrders} error={errorPastOrders} onPressReview={onPressReview} />
           </View>
         </View>
-
-        <View
-          style={{
-            paddingBottom: inset.bottom,
-            backgroundColor: currentTheme.themeBackground
-          }}
-        />
+        <View style={{ paddingBottom: inset.bottom }} />
       </View>
       {!!reviewInfo?.order?._id && (
         <ReviewModal
@@ -154,5 +99,11 @@ function MyOrders(props) {
     </>
   )
 }
+
+const ds = StyleSheet.create({
+  list: { flex: 1 },
+  visible: { flex: 1 },
+  hidden: { ...StyleSheet.absoluteFillObject, opacity: 0 }
+})
 
 export default MyOrders
