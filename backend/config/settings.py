@@ -6,19 +6,44 @@ from datetime import timedelta
 from pathlib import Path
 
 import environ
+from django.core.exceptions import ImproperlyConfigured
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 env = environ.Env()
 environ.Env.read_env(BASE_DIR / ".env", overwrite=False)
 
-SECRET_KEY = env("DJANGO_SECRET_KEY", default="dev-insecure-change-me")
 DEBUG = env.bool("DJANGO_DEBUG", default=False)
+# Demo stack (demo.sh, CI): allows seed_demo and fixed OTP test numbers outside DEBUG.
+DEMO_MODE = env.bool("DASTRAS_DEMO", default=False)
+
+
+def _require_secret(name, default_in_debug=None):
+    """A real secret from the environment; only DEBUG may fall back to a development value."""
+    value = env(name, default="")
+    weak = len(value) < 32 or value.startswith(("change-me", "dev-insecure"))
+    if weak and not DEBUG:
+        raise ImproperlyConfigured(f"{name} must be set to a random string of 32+ characters (DJANGO_DEBUG is off)")
+    return value or default_in_debug
+
+
+SECRET_KEY = _require_secret("DJANGO_SECRET_KEY", "dev-insecure-change-me")
 ALLOWED_HOSTS = env.list("DJANGO_ALLOWED_HOSTS", default=["localhost", "127.0.0.1"])
 # The container health check calls http://localhost:8000/health from inside.
 ALLOWED_HOSTS += [h for h in ("localhost", "127.0.0.1") if h not in ALLOWED_HOSTS]
 CSRF_TRUSTED_ORIGINS = env.list("DJANGO_CSRF_TRUSTED_ORIGINS", default=[])
 # Behind Caddy (HTTPS). Cookies only over HTTPS unless running in debug.
 SESSION_COOKIE_SECURE = CSRF_COOKIE_SECURE = env.bool("SECURE_COOKIES", default=not DEBUG)
+# Caddy terminates TLS and sets X-Forwarded-Proto; port 8000 must not be reachable except through it.
+SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https") if env.bool("BEHIND_PROXY", default=True) else None
+SECURE_CONTENT_TYPE_NOSNIFF = True
+SECURE_REFERRER_POLICY = "same-origin"
+X_FRAME_OPTIONS = "DENY"
+# HSTS and the HTTPS redirect stay off by default so the plain-http demo works; turn them on in production.
+SECURE_HSTS_SECONDS = env.int("SECURE_HSTS_SECONDS", default=0)
+SECURE_HSTS_INCLUDE_SUBDOMAINS = env.bool("SECURE_HSTS_INCLUDE_SUBDOMAINS", default=False)
+SECURE_HSTS_PRELOAD = env.bool("SECURE_HSTS_PRELOAD", default=False)
+SECURE_SSL_REDIRECT = env.bool("SECURE_SSL_REDIRECT", default=False)
+SECURE_REDIRECT_EXEMPT = [r"^health$"]  # the container health check speaks plain http
 
 INSTALLED_APPS = [
     # unfold must come before django.contrib.admin
@@ -58,6 +83,7 @@ MIDDLEWARE = [
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     "auditlog.middleware.AuditlogMiddleware",
+    "apps.api.middleware.ThrottleMiddleware",
 ]
 
 ROOT_URLCONF = "config.urls"
@@ -112,7 +138,9 @@ MEDIA_URL = env("MEDIA_URL", default="/media/")
 PUBLIC_BASE_URL = env("PUBLIC_BASE_URL", default="")
 MEDIA_ROOT = env("MEDIA_ROOT", default=str(BASE_DIR / "media"))
 
-CORS_ALLOW_ALL_ORIGINS = env.bool("CORS_ALLOW_ALL_ORIGINS", default=True)
+# The native apps send no Origin header; this is only for web builds. Allow-all must be asked for.
+CORS_ALLOWED_ORIGINS = env.list("CORS_ALLOWED_ORIGINS", default=[])
+CORS_ALLOW_ALL_ORIGINS = env.bool("CORS_ALLOW_ALL_ORIGINS", default=DEBUG)
 CORS_ALLOW_HEADERS = ["*"]
 
 REDIS_URL = env("REDIS_URL", default="")
@@ -126,10 +154,14 @@ CACHES = {
 
 CELERY_BROKER_URL = env("CELERY_BROKER_URL", default=REDIS_URL or "memory://")
 CELERY_TASK_ALWAYS_EAGER = env.bool("CELERY_TASK_ALWAYS_EAGER", default=not REDIS_URL)
+if CELERY_TASK_ALWAYS_EAGER and not (DEBUG or env.bool("ALLOW_CELERY_EAGER", default=False)):
+    raise ImproperlyConfigured("Celery tasks would run inline in the web process: set REDIS_URL (or ALLOW_CELERY_EAGER=1)")
 CELERY_TIMEZONE = TIME_ZONE
 
 # --- Auth tokens (JWT, as the Enatega apps expect: they read the `exp` claim) ---
-JWT_SECRET = env("JWT_SECRET", default=SECRET_KEY)
+JWT_SECRET = _require_secret("JWT_SECRET", SECRET_KEY)
+if not DEBUG and JWT_SECRET == SECRET_KEY:
+    raise ImproperlyConfigured("JWT_SECRET must differ from DJANGO_SECRET_KEY")
 JWT_ACCESS_TTL = timedelta(days=env.int("JWT_ACCESS_TTL_DAYS", default=30))
 PUBLIC_TOKEN_TTL = timedelta(hours=env.int("PUBLIC_TOKEN_TTL_HOURS", default=12))
 
@@ -151,6 +183,12 @@ OTP_SEND_WINDOW = timedelta(minutes=env.int("OTP_SEND_WINDOW_MINUTES", default=1
 OTP_TEST_NUMBERS = dict(
     item.split(":", 1) for item in env.list("OTP_TEST_NUMBERS", default=[]) if ":" in item
 )
+if OTP_TEST_NUMBERS and not (DEBUG or DEMO_MODE):
+    raise ImproperlyConfigured("OTP_TEST_NUMBERS (fixed codes) are allowed only in the demo stack (DASTRAS_DEMO=1)")
+
+# Per-address request caps, see apps/api/middleware.py
+THROTTLE_GRAPHQL_PER_MINUTE = env.int("THROTTLE_GRAPHQL_PER_MINUTE", default=600)
+THROTTLE_ADMIN_LOGIN_PER_5MIN = env.int("THROTTLE_ADMIN_LOGIN_PER_5MIN", default=10)
 
 # --- Push (the Enatega apps register Expo push tokens) ---
 PUSH_BACKEND = env("PUSH_BACKEND", default="console")  # console | expo

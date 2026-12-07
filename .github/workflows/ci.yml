@@ -29,6 +29,7 @@ jobs:
     env:
       DATABASE_URL: postgis://dastras:dastras@localhost:5432/dastras
       DJANGO_SECRET_KEY: ci-only-secret
+      DJANGO_DEBUG: "1"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -67,6 +68,7 @@ jobs:
           POSTGRES_PASSWORD=ci-only
           SMS_BACKEND=console
           PUSH_BACKEND=console
+          DASTRAS_DEMO=1
           OTP_TEST_NUMBERS=+992900000099:123456
           ENV
       - run: docker compose up -d --build --wait --wait-timeout 300

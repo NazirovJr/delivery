@@ -8,9 +8,10 @@ one courier, one merchant login and an admin. Safe to run twice.
 import random
 from datetime import timedelta
 
+from django.conf import settings
 from django.contrib.auth.models import Group
 from django.contrib.gis.geos import Point, Polygon
-from django.core.management.base import BaseCommand
+from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 from django.utils import timezone
 
@@ -28,6 +29,13 @@ CENTER = (67.6093, 39.4952)  # Panjakent, lng/lat
 BOX = ((67.565, 39.470), (67.655, 39.470), (67.655, 39.520), (67.565, 39.520), (67.565, 39.470))
 
 
+def _init_password(user, password):
+    """Set the demo password only on a freshly created account, so a re-run never resets a changed one."""
+    if not user.password:
+        user.set_password(password)
+        user.save()
+
+
 class Command(BaseCommand):
     help = "Create demo data for local testing"
 
@@ -36,6 +44,8 @@ class Command(BaseCommand):
                             help="Also add sample merchants, couriers, customers and two weeks of orders")
 
     def handle(self, *args, **opts):
+        if not (settings.DEBUG or settings.DEMO_MODE):
+            raise CommandError("seed_demo creates accounts with well-known passwords: set DASTRAS_DEMO=1 to run it")
         cfg = Configuration.get()
         Tipping.get()
         zone, _ = Zone.objects.get_or_create(
@@ -70,14 +80,12 @@ class Command(BaseCommand):
                 v.addons.add(salad)
 
         store, _ = User.objects.get_or_create(username="demo-store", defaults={"role": User.Role.STORE, "name": "Демо ошхона"})
-        store.set_password("demo-store-123")
-        store.save()
+        _init_password(store, "demo-store-123")
         r.staff.add(store)
 
         ru, _ = User.objects.get_or_create(username="demo-rider", defaults={"role": User.Role.RIDER, "name": "Демо курьер",
                                                                             "phone": "+992900000020"})
-        ru.set_password("demo-rider-123")
-        ru.save()
+        _init_password(ru, "demo-rider-123")
         Rider.objects.get_or_create(user=ru, defaults={"zone": zone})
 
         if not User.objects.filter(username="admin").exists():
@@ -142,8 +150,7 @@ class Command(BaseCommand):
             ))
             merchants.append(m)
             login, _ = User.objects.get_or_create(username=slug, defaults={"role": User.Role.STORE, "name": name})
-            login.set_password("demo-store-123")
-            login.save()
+            _init_password(login, "demo-store-123")
             m.staff.add(login)
             if not created:
                 continue
@@ -169,8 +176,7 @@ class Command(BaseCommand):
         riders = list(Rider.objects.filter(user__username="demo-rider"))
         for username, name, phone in D.RIDERS:
             u, _ = User.objects.get_or_create(username=username, defaults={"role": User.Role.RIDER, "name": name, "phone": phone})
-            u.set_password("demo-rider-123")
-            u.save()
+            _init_password(u, "demo-rider-123")
             riders.append(Rider.objects.get_or_create(user=u, defaults={"zone": zone, "available": True})[0])
 
         customers = []
