@@ -108,7 +108,7 @@ export default function HomeNewOrdersMain(props: IOrderTabsComponentProps) {
   // Render
   return (
     <View
-      className="pt-14 flex-1"
+      className="flex-1"
       style={[style.container, { backgroundColor: c.surface }]}
     >
       <FlashList
@@ -127,7 +127,9 @@ export default function HomeNewOrdersMain(props: IOrderTabsComponentProps) {
 }
 
 const style = StyleSheet.create({
+  // Clears the absolutely positioned order tabs (about 58 dp) with a small gap.
   container: {
+    paddingTop: 68,
     paddingBottom: 8,
   },
 });
