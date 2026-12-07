@@ -2089,6 +2089,7 @@ query Configuration {
     currency
     currencySymbol
     riderAppSentryUrl
+    officePhone
   }
 }
 
@@ -3854,3 +3855,47 @@ fragment FoodItem on Food {
   }
 }
 
+
+# courier: courier/lib/apollo/queries/chat.query.ts
+query RiderOfficeChat {
+  riderOfficeChat {
+    _id
+    riderId
+    message
+    fromOffice
+    senderName
+    isRead
+    createdAt
+  }
+}
+
+# courier: courier/lib/apollo/mutations/chat.mutation.ts
+mutation RiderSendOfficeMessage($message: String!) {
+  riderSendOfficeMessage(message: $message) {
+    _id
+    riderId
+    message
+    fromOffice
+    senderName
+    isRead
+    createdAt
+  }
+}
+
+# courier: courier/lib/apollo/mutations/chat.mutation.ts
+mutation RiderMarkOfficeChatRead {
+  riderMarkOfficeChatRead
+}
+
+# courier: courier/lib/apollo/subscriptions.ts
+subscription SubscriptionOfficeChat($riderId: ID!) {
+  subscriptionOfficeChat(riderId: $riderId) {
+    _id
+    riderId
+    message
+    fromOffice
+    senderName
+    isRead
+    createdAt
+  }
+}

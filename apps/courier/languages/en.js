@@ -317,6 +317,11 @@ export const en = {
 
   // Chat Screen
   "Contact Customer": "Contact Customer",
+  "Office": "Office",
+  "Write to the office": "Write to the office",
+  "Call the office": "Call the office",
+  "Office phone is not set": "Office phone is not set",
+  "Error": "Error",
   "Type a message": "Type a message",
   "Send": "Send",
   "Menu": "Menu",

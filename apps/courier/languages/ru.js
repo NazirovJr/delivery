@@ -320,6 +320,11 @@ export const ru = {
     "Формат документов транспортного средства не поддерживается",
 
   "Contact Customer": "Связаться с клиентом",
+  "Office": "Офис",
+  "Write to the office": "Написать в офис",
+  "Call the office": "Позвонить в офис",
+  "Office phone is not set": "Номер офиса не указан",
+  "Error": "Ошибка",
   "Type a message": "Введите сообщение",
   Send: "Отправить",
   "Message sent": "Сообщение отправлено",

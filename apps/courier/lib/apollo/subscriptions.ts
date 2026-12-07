@@ -376,3 +376,17 @@ export const SUBSCRIPTION_ORDERS = gql`
     }
   }
 `;
+
+export const SUBSCRIPTION_OFFICE_CHAT = gql`
+  subscription SubscriptionOfficeChat($riderId: ID!) {
+    subscriptionOfficeChat(riderId: $riderId) {
+    _id
+    riderId
+    message
+    fromOffice
+    senderName
+    isRead
+    createdAt
+    }
+  }
+`;
