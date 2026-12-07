@@ -812,6 +812,7 @@ export const ru ={
   dsCart: 'Корзина',
   dsBack: 'Назад',
   dsVerified: 'Подтверждён',
+  dsRate: 'Оценка',
   dsUnverified: 'Не подтверждён',
   dsNameTitle: 'Как вас зовут?',
   dsNameText: 'Имя увидят курьер и заведение в вашем заказе.',

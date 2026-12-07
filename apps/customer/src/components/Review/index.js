@@ -1,12 +1,7 @@
 import React, { forwardRef, useEffect, useRef, useState } from 'react'
-import { Dimensions, Platform, StyleSheet, TextInput, TouchableOpacity, TouchableWithoutFeedback, View } from 'react-native'
+import { Dimensions, Platform, StyleSheet, TextInput, View } from 'react-native'
 import { Modalize } from 'react-native-modalize'
-import TextDefault from '../Text/TextDefault/TextDefault'
-import CrossCirleIcon from '../../assets/SVG/cross-circle-icon'
-import { scale } from '../../utils/scaling'
-import StarIcon from '../../assets/SVG/star-icon'
-import { styles } from './styles'
-import Button from '../Button/Button'
+import { Button, DText, Icon, IconButton, Press, radius, space, type, useDastras } from '../../ui/dastras'
 import { order } from '../../apollo/queries'
 import gql from 'graphql-tag'
 import { useApolloClient, useMutation } from '@apollo/client'
@@ -24,8 +19,9 @@ const REVIEWORDER = gql`
   ${reviewOrder}
 `
 
-function Review({ onOverlayPress, onClosed, onSubmitted, theme, orderId, rating }, ref) {
+function Review({ onOverlayPress, onClosed, onSubmitted, orderId, rating }, ref) {
   const { t } = useTranslation()
+  const { c } = useDastras()
 
   const ratingRef = useRef()
   const contentRef = useRef(null)
@@ -103,115 +99,97 @@ function Review({ onOverlayPress, onClosed, onSubmitted, theme, orderId, rating 
       scrollViewProps={{
         keyboardShouldPersistTaps: 'handled',
         showsVerticalScrollIndicator: false,
-        contentContainerStyle: styles.content(theme)
+        contentContainerStyle: ds.content
       }}
-      modalStyle={{
-        borderWidth: StyleSheet.hairlineWidth,
-        backgroundColor: theme.cardBackground
-      }}
+      modalStyle={{ backgroundColor: c.surfaceRaised, borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl }}
       onOverlayPress={onOverlayPress}
       onClosed={onClosed}
     >
-      <View style={styles.container(theme)}>
-        <View style={styles.headingContainer(theme)}>
-            <TextDefault bolder H3 textColor={theme.gray900}>
-              {t('howWasOrder')}
-            </TextDefault>
-            <TouchableOpacity onPress={onCompleted}>
-              <CrossCirleIcon stroke={theme.newIconColor}/>
-            </TouchableOpacity>
-          </View>
-          <View style={styles.itemContainer(theme)}>
-            <View style={styles.summaryTextWrap}>
-              {order?.items?.slice(0, 2).map((item, index) => (
-                <TextDefault
-                  key={`${item.food}-${index}`}
-                  H5
-                  bold
-                  textColor={theme.gray900}
-                  isRTL
-                  numberOfLines={1}
-                  ellipsizeMode='tail'
-                >
-                  {item.title}
-                </TextDefault>
-              ))}
-              <View>
-                {order?.deliveredAt && (
-                  <TextDefault
-                    textColor={theme.gray500}
-                    isRTL
-                    numberOfLines={1}
-                    ellipsizeMode='tail'
-                  >
-                    {new Date(order?.deliveredAt).toString()}
-                  </TextDefault>
-                )}
-              </View>
-            </View>
-            <View>
-              <CachedImage source={order?.restaurant?.image ? { uri: order?.restaurant?.image } : require('../../assets/images/food_placeholder.png') } style={styles.image}/>
-            </View>
-          </View>
+      <View style={ds.container}>
+        <View style={ds.head}>
+          <DText variant='h2' style={{ flex: 1 }}>{t('howWasOrder')}</DText>
+          <IconButton icon='close' variant='ghost' label={t('dsBack')} onPress={onCompleted} />
+        </View>
 
-          <View style={styles.starRow}>
-            <StarRating numberOfStars={5} onSelect={onSelectRating} selectedRating={selectedRating} theme={theme} />
+        <View style={ds.summary}>
+          <View style={ds.summaryText}>
+            {order?.items?.slice(0, 2).map((item, index) => (
+              <DText key={`${item.food}-${index}`} variant='bodyStrong' numberOfLines={1}>{item.title}</DText>
+            ))}
+            {order?.deliveredAt && (
+              <DText variant='caption' color='inkMuted' numberOfLines={1}>{new Date(order?.deliveredAt).toString()}</DText>
+            )}
           </View>
+          <CachedImage
+            source={order?.restaurant?.image ? { uri: order?.restaurant?.image } : require('../../assets/images/food_placeholder.png')}
+            style={ds.image}
+          />
+        </View>
 
-          {isFeedbackVisible && (
-            <View style={styles.feedbackSection}>
-              <TextDefault textColor={theme.gray900} H4 bolder style={{ marginVertical: scale(8) }} isRTL>
-                {t('tellAboutExp')} {order?.restaurant?.name}
-              </TextDefault>
-              <TextInput
-                placeholder={t('typeHere')}
-                placeholderTextColor={theme.placeholderColor}
-                value={description}
-                onChangeText={(text) => setDescription(text)}
-                multiline
-                textAlignVertical='top'
-                scrollEnabled
-                onFocus={() => {
-                  ref?.current?.open('top')
-                  requestAnimationFrame(() => {
-                    contentRef.current?.scrollToEnd({ animated: true })
-                  })
-                }}
-                style={styles.modalInput(theme)}
-              />
-              <Button
-                text={t('submit')}
-                buttonProps={{ onPress: onSubmit, disabled: loading }}
-                buttonStyles={{
-                  borderRadius: 15,
-                  backgroundColor: theme.primary,
-                  marginTop: scale(12),
-                  opacity: loading ? 0.6 : 1
-                }}
-                textStyles={{ marginVertical: scale(10), alignSelf: 'center' }}
-                textProps={{ H4: true, bold: true, textColor: theme.black }}
-              />
-            </View>
-          )}
+        <StarRating numberOfStars={5} onSelect={onSelectRating} selectedRating={selectedRating} />
+
+        {isFeedbackVisible && (
+          <View style={ds.feedback}>
+            <DText variant='h3'>{t('tellAboutExp')} {order?.restaurant?.name}</DText>
+            <TextInput
+              placeholder={t('typeHere')}
+              placeholderTextColor={c.inkMuted}
+              value={description}
+              onChangeText={(text) => setDescription(text)}
+              multiline
+              textAlignVertical='top'
+              scrollEnabled
+              onFocus={() => {
+                ref?.current?.open('top')
+                requestAnimationFrame(() => {
+                  contentRef.current?.scrollToEnd({ animated: true })
+                })
+              }}
+              style={[ds.input, { color: c.ink, backgroundColor: c.surfaceSunken, borderColor: c.line }]}
+            />
+            <Button variant='primary' size='lg' block label={t('submit')} loading={loading} disabled={loading} onPress={onSubmit} />
+          </View>
+        )}
       </View>
     </Modalize>
   )
 }
 
-const StarRating = ({ numberOfStars = 5, onSelect, selectedRating = 0, theme }) => {
+const StarRating = ({ numberOfStars = 5, onSelect, selectedRating = 0 }) => {
+  const { t } = useTranslation()
+  const { c } = useDastras()
   const stars = Array.from({ length: numberOfStars }, (_, index) => index + 1)
-  const onPress = index => {
-    onSelect(index)
-  }
   return (
-    <View style={styles.starContainer(theme)}>
-      {stars.map(index => <TouchableWithoutFeedback key={`star-${index}`} onPress={() => onPress(index)}>
-        <View style={{ flex: 1 }}>
-          <StarIcon isFilled={index <= selectedRating}/>
-        </View>
-      </TouchableWithoutFeedback>)}
+    <View style={ds.stars}>
+      {stars.map(index => {
+        const on = index <= selectedRating
+        return (
+          <Press
+            key={`star-${index}`}
+            accessibilityRole='button'
+            accessibilityLabel={`${t('dsRate')} ${index}`}
+            onPress={() => onSelect(index)}
+            style={[ds.star, { backgroundColor: on ? c.saffron : c.surfaceSunken }]}
+          >
+            <Icon name='star' size={26} strokeWidth={2} color={on ? c.onSaffron : c.inkMuted} />
+          </Press>
+        )
+      })}
     </View>
   )
 }
+
+const ds = StyleSheet.create({
+  container: { paddingHorizontal: space[4], paddingTop: space[6], paddingBottom: space[6], gap: space[4], flexGrow: 1 },
+  content: { flexGrow: 1 },
+  head: { flexDirection: 'row', alignItems: 'center', gap: space[2] },
+  summary: { flexDirection: 'row', alignItems: 'center', gap: space[3] },
+  summaryText: { flex: 1, minWidth: 0, gap: 2 },
+  image: { height: 64, width: 82, borderRadius: radius.sm },
+  stars: { flexDirection: 'row', justifyContent: 'space-between', gap: space[2] },
+  star: { flex: 1, height: 52, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center' },
+  feedback: { gap: space[3] },
+  input: { minHeight: 96, borderWidth: 1, borderRadius: radius.md, paddingHorizontal: space[3], paddingVertical: space[3], ...type.body }
+})
 
 export default forwardRef(Review)
