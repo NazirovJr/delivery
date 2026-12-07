@@ -67,6 +67,7 @@ def verify_code(raw_phone: str, code: str, user=None) -> str:
     `user` is the signed-in account that proves the number, if any.
     """
     phone = normalize_phone(raw_phone)
+    wrong = False
     with transaction.atomic():
         otp = (
             OtpCode.objects.select_for_update()
@@ -81,8 +82,11 @@ def verify_code(raw_phone: str, code: str, user=None) -> str:
         if not hmac.compare_digest(otp.code_hash, _hash(phone, str(code).strip())):
             otp.attempts += 1
             otp.save(update_fields=["attempts"])
-            raise OtpError(_("Wrong code"))
-        otp.used_at = timezone.now()
-        otp.verified_by = user
-        otp.save(update_fields=["used_at", "verified_by"])
+            wrong = True  # raise after commit, or the increment is rolled back
+        else:
+            otp.used_at = timezone.now()
+            otp.verified_by = user
+            otp.save(update_fields=["used_at", "verified_by"])
+    if wrong:
+        raise OtpError(_("Wrong code"))
     return phone

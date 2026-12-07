@@ -60,6 +60,16 @@ def _drop(key):
         pass
 
 
+def rate_limit(scope, ident, limit):
+    """Count one call per (scope, ident) in the login window; refuse past `limit`."""
+    if ident and _bump(f"rl:{scope}:{ident}") > limit:
+        raise UserError(_("Too many attempts. Try again in 15 minutes."))
+
+
+OTP_VERIFY_LIMITS = {"phone": 10, "ip": 30}
+EXIST_LIMIT_PER_IP = 30
+
+
 def authenticate_throttled(info, username, password):
     """authenticate() for the courier and store apps with capped failed attempts.
 
