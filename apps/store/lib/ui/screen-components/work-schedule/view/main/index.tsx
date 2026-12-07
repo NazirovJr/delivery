@@ -456,7 +456,7 @@ export default function WorkScheduleMain() {
             }}
           >
             <Text
-              className="font-[Inter] text-lg font-bold mb-2"
+              className="font-[Onest-Regular] text-lg font-bold mb-2"
               style={{ color: appTheme.fontMainColor }}
             >
               {t("Select Time Slot")}

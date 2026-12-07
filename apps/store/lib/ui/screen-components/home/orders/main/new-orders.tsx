@@ -117,7 +117,7 @@ function HomeNewOrdersMain(props: IOrderTabsComponentProps) {
     >
       <WalletIcon height={100} width={100} color={appTheme.fontMainColor} />
       {orders?.length === 0 ? (
-        <Text className="font-[Inter] text-[18px] text-base font-[500] text-gray-600">
+        <Text className="font-[Onest-Regular] text-[18px] text-base font-[500] text-gray-600">
           {t(NO_ORDER_PROMPT[route.key])}
         </Text>
       ) : (

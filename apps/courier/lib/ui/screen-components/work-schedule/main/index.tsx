@@ -496,7 +496,7 @@ export default function ScheduleScreen() {
             }}
           >
             <Text
-              className="font-[Inter] text-lg font-bold mb-2"
+              className="font-[Onest-Regular] text-lg font-bold mb-2"
               style={{ color: appTheme.fontMainColor }}
             >
               {t("Select Time Slot")}
@@ -523,7 +523,7 @@ export default function ScheduleScreen() {
                   }
                   className="p-2 border-b border-gray-300"
                 >
-                  <Text className="font-[Inter] text-center text-lg">
+                  <Text className="font-[Onest-Regular] text-center text-lg">
                     {time}
                   </Text>
                 </TouchableOpacity>
@@ -717,7 +717,7 @@ export default function ScheduleScreen() {
   //           }}
   //         >
   //           <Text
-  //             className="font-[Inter] text-lg font-bold mb-2"
+  //             className="font-[Onest-Regular] text-lg font-bold mb-2"
   //             style={{ color: appTheme.fontMainColor }}
   //           >
   //             {t("Select Time Slot")}
@@ -743,7 +743,7 @@ export default function ScheduleScreen() {
   //                 }
   //                 className="p-2 border-b border-gray-300"
   //               >
-  //                 <Text className="font-[Inter] text-center text-lg">
+  //                 <Text className="font-[Onest-Regular] text-center text-lg">
   //                   {time}
   //                 </Text>
   //               </TouchableOpacity>
@@ -764,6 +764,6 @@ const style = StyleSheet.create({
   },
   tappedSlot: {
     borderWidth: 1,
-    borderColor: "#22c55e",
+    borderColor: "#1C3FB7",
   },
 });

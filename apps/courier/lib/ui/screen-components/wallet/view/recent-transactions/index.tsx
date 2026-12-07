@@ -40,7 +40,7 @@ export default function RecentTransaction({
           }
           color={
             transaction.status === "TRANSFERRED"
-              ? "#90E36D"
+              ? "#FFC400"
               : transaction.status === "PAID"
                 ? "orange"
                 : transaction.status === "CANCELLED"

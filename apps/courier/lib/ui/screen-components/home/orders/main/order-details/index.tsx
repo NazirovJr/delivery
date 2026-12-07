@@ -694,7 +694,7 @@ export default function OrderDetailScreen() {
 
                 {order?.restaurant?.name && (
                   <Text
-                    className="font-[Inter] text-lg font-bold leading-7 text-left underline-offset-auto decoration-skip-ink "
+                    className="font-[Onest-Regular] text-lg font-bold leading-7 text-left underline-offset-auto decoration-skip-ink "
                     style={{ color: appTheme.fontMainColor }}
                   >
                     {order?.restaurant?.name}
@@ -713,13 +713,13 @@ export default function OrderDetailScreen() {
                 </View>
                 <View>
                   <Text
-                    className="font-[Inter] text-base font-semibold leading-6 text-left underline-offset-auto decoration-skip-ink "
+                    className="font-[Onest-Regular] text-base font-semibold leading-6 text-left underline-offset-auto decoration-skip-ink "
                     style={{ color: appTheme.fontSecondColor }}
                   >
                     {t("Pickup Address")}
                   </Text>
                   <Text
-                    className="font-[Inter] text-base font-bold leading-6 text-left underline-offset-auto decoration-skip-ink "
+                    className="font-[Onest-Regular] text-base font-bold leading-6 text-left underline-offset-auto decoration-skip-ink "
                     style={{ color: appTheme.fontMainColor }}
                   >
                     {order?.restaurant?.address ?? "-"}
@@ -730,13 +730,13 @@ export default function OrderDetailScreen() {
               {/* Payment Method */}
               <View className="flex-1 flex-row justify-between items-center mb-4">
                 <Text
-                  className="font-[Inter] text-[16px] text-base font-[500]"
+                  className="font-[Onest-Regular] text-[16px] text-base font-[500]"
                   style={{ color: appTheme.fontSecondColor }}
                 >
                   {t("Payment Method")}
                 </Text>
                 <Text
-                  className="font-[Inter] text-base font-semibold  text-left underline-offset-auto decoration-skip-ink   mr-2"
+                  className="font-[Onest-Regular] text-base font-semibold  text-left underline-offset-auto decoration-skip-ink   mr-2"
                   style={{ color: appTheme.fontMainColor }}
                 >
                   {order?.paymentMethod}
@@ -746,14 +746,14 @@ export default function OrderDetailScreen() {
               {/* Order Amount */}
               <View className="w-[99%] flex-row justify-between">
                 <Text
-                  className="flex-1 font-[Inter] text-[16px] text-base font-[500] "
+                  className="flex-1 font-[Onest-Regular] text-[16px] text-base font-[500] "
                   style={{ color: appTheme.fontSecondColor }}
                 >
                   {t("Order Amount")}
                 </Text>
 
                 <Text
-                  className="flex-1 font-[Inter] font-semibold text-right "
+                  className="flex-1 font-[Onest-Regular] font-semibold text-right "
                   style={{ color: appTheme.fontMainColor }}
                 >
                   {configuration?.currencySymbol}

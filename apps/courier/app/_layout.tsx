@@ -3,6 +3,7 @@
 // app-wide (e.g. device nonce generation). Must be imported before first use.
 import "react-native-get-random-values";
 import { useFonts } from "expo-font";
+import { dastrasFonts } from "@/lib/ui/dastras";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import "react-native-reanimated";
@@ -119,9 +120,7 @@ function ModeAwareApp({ fontsLoaded }: { fontsLoaded: boolean }) {
 }
 
 function RootLayout() {
-  const [loaded] = useFonts({
-    Inter: require("../lib/assets/fonts/Inter.ttf"),
-  });
+  const [loaded] = useFonts(dastrasFonts);
 
   useEffect(() => {
     void requestMediaLibraryPermissionsAsync();

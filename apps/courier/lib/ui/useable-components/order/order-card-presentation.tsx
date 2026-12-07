@@ -21,8 +21,8 @@ export const getStatusPalette = (tab: ORDER_TYPE, isDark: boolean) => {
   }
 
   return {
-    backgroundColor: isDark ? "rgba(134, 239, 172, 0.14)" : "#DCFCE7",
-    color: isDark ? "#86EFAC" : "#166534",
+    backgroundColor: isDark ? "rgba(134, 239, 172, 0.14)" : "#E6ECFC",
+    color: isDark ? "#E6ECFC" : "#166534",
   };
 };
 

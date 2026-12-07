@@ -327,7 +327,7 @@ const styles = (props = null) =>
       height: scale(42)
     },
     headerContainer: {
-      backgroundColor: props !== null ? props?.themeBackground : '#6FCF97'
+      backgroundColor: props !== null ? props?.themeBackground : '#1C3FB7'
     },
     mapView: {
       height: scale(132)

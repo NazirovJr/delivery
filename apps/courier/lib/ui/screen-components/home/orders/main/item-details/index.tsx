@@ -27,13 +27,13 @@ const ItemDetails = ({
     <View className="pb-4">
       <View className="flex-1 flex-row justify-between items-center">
         <Text
-          className="font-[Inter] text-[11px] text-base font-[500]"
+          className="font-[Onest-Regular] text-[11px] text-base font-[500]"
           style={{ color: appTheme.fontSecondColor }}
         >
           {t("ITEMS AND QUANTITY")}
         </Text>
         <Text
-          className="font-[Inter] text-[11px] text-base font-[500]"
+          className="font-[Onest-Regular] text-[11px] text-base font-[500]"
           style={{ color: appTheme.fontSecondColor }}
         >
           {t("PRICE")}
@@ -63,7 +63,7 @@ const ItemDetails = ({
               <View className="flex-1">
                 <View>
                   <Text
-                    className="font-[Inter] text-[14px] font-semibold text-left "
+                    className="font-[Onest-Regular] text-[14px] font-semibold text-left "
                     style={{ color: appTheme.fontMainColor }}
                   >
                     {item?.title ?? "-"}
@@ -71,7 +71,7 @@ const ItemDetails = ({
                 </View>
                 <View>
                   <Text
-                    className="font-[Inter] text-[12px] font-semibold text-left"
+                    className="font-[Onest-Regular] text-[12px] font-semibold text-left"
                     style={{ color: appTheme.fontSecondColor }}
                   >
                     {item?.description ?? "-"}
@@ -79,7 +79,7 @@ const ItemDetails = ({
                 </View>
                 <View>
                   <Text
-                    className="font-[Inter] text-[12px] font-semibold text-left "
+                    className="font-[Onest-Regular] text-[12px] font-semibold text-left "
                     style={{ color: appTheme.fontMainColor }}
                   >
                     x{item?.quantity ?? "0"}
@@ -136,7 +136,7 @@ const ItemDetails = ({
 
               <View>
                 <Text
-                  className="font-[Inter] text-[14px] font-semibold text-left "
+                  className="font-[Onest-Regular] text-[14px] font-semibold text-left "
                   style={{ color: appTheme.fontMainColor }}
                 >
                   {configuration?.currencySymbol}
@@ -157,14 +157,14 @@ const ItemDetails = ({
       {/* Order Amount */}
       <View className="flex-1 flex-row justify-between mb-4">
         <Text
-          className="font-[Inter] text-[16px] text-base font-[500]"
+          className="font-[Onest-Regular] text-[16px] text-base font-[500]"
           style={{ color: appTheme.fontSecondColor }}
         >
           {t("Total")}
         </Text>
         <View className="flex-row gap-x-1">
           <Text
-            className="font-[Inter] font-semibold text-left "
+            className="font-[Onest-Regular] font-semibold text-left "
             style={{ color: appTheme.fontMainColor }}
           >
             {configuration?.currencySymbol}

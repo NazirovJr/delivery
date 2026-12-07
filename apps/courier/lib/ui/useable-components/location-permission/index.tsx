@@ -149,13 +149,13 @@ export default function LocationPermissionComponent({
           >
             <View className="gap-y-2">
               <Text
-                className="font-[Inter] font-semibold text-[20px] leading-[28px] tracking-[0px] text-center"
+                className="font-[Onest-Regular] font-semibold text-[20px] leading-[28px] tracking-[0px] text-center"
                 style={{ color: appTheme.fontMainColor }}
               >
                 {t("Location access for deliveries")}
               </Text>
               <Text
-                className="font-[Inter] font-[400] text-[14px] leading-[28px] tracking-[0px] text-center"
+                className="font-[Onest-Regular] font-[400] text-[14px] leading-[28px] tracking-[0px] text-center"
                 style={{ color: appTheme.fontSecondColor }}
               >
                 {t(
@@ -202,13 +202,13 @@ export default function LocationPermissionComponent({
             }}
           >
             <Text
-              className="font-[Inter] font-semibold text-[20px] leading-[28px] text-center"
+              className="font-[Onest-Regular] font-semibold text-[20px] leading-[28px] text-center"
               style={{ color: appTheme.fontMainColor }}
             >
               {t("Allow background location for live delivery tracking")}
             </Text>
             <Text
-              className="font-[Inter] font-[400] text-[14px] leading-[22px] text-center mt-3"
+              className="font-[Onest-Regular] font-[400] text-[14px] leading-[22px] text-center mt-3"
               style={{ color: appTheme.fontSecondColor }}
             >
               {t(

@@ -39,7 +39,7 @@ function UpdateTimeBtn({
       style={{ borderColor: appTheme.borderLineColor }}
     >
       <Text
-        className="font-[Inter] text-center text-lg"
+        className="font-[Onest-Regular] text-center text-lg"
         style={{ color: appTheme.fontMainColor }}
       >
         {time}
