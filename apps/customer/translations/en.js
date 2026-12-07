@@ -735,7 +735,7 @@ export const en = {
   dsMin: 'min',
   dsCart: 'Cart',
   dsBack: 'Back',
-  dsNameTitle: 'What's your name?',
+  dsNameTitle: "What's your name?",
   dsNameText: 'The courier and the restaurant will see it with your order.',
   dsTrkPending: 'Waiting for the store to confirm your order.',
   dsTrkPreparing: 'Your order is being prepared.',
