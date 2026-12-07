@@ -29,6 +29,8 @@ import { EarningScreenMainLoading } from "@/lib/ui/skeletons";
 import EarningsBarChart from "../../bar-chart";
 import EarningStack from "../earnings-stack";
 
+import { formatDayKey, parseDayKey } from "@/lib/utils/methods/date-time";
+
 // Kit
 import {
   Card,
@@ -62,12 +64,12 @@ export default function EarningsMain() {
       .slice(0, 5)
       .sort(
         (a, b) =>
-          new Date(String(a.date)).setHours(0, 0, 0, 0) -
-          new Date(String(b.date)).setHours(23, 59, 59, 999),
+          (parseDayKey(String(a.date))?.getTime() ?? 0) -
+          (parseDayKey(String(b.date))?.getTime() ?? 0),
       );
     return earnings.map((earning: IRiderEarnings, i) => ({
       value: Math.abs(earning.totalEarningsSum),
-      label: earning._id,
+      label: formatDayKey(String(earning._id), false),
       frontColor: i === earnings.length - 1 ? c.saffron : c.blue,
       topLabelComponent: () => (
         <DText

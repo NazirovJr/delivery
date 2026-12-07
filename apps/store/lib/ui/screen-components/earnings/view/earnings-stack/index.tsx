@@ -1,24 +1,14 @@
 // Interfaces
 import { IEarningStackProps } from "@/lib/utils/interfaces/earning.interface";
-// SVG
-import { RightArrowIcon } from "@/lib/ui/useable-components/svg";
-
-import { useTranslation } from "react-i18next";
 
 // Core
-import { useApptheme } from "@/lib/context/theme.context";
-import { formatPrice } from "@/lib/ui/dastras";
-import { parseDayKey } from "@/lib/utils/methods/date-time";
-import { Ionicons } from "@expo/vector-icons";
-import { Text, TouchableOpacity, View } from "react-native";
-import { useEarningsTheme } from "../../theme";
+import { View } from "react-native";
+import { useTranslation } from "react-i18next";
 
-const formatEarningDate = (value: string) =>
-  parseDayKey(value)?.toLocaleDateString(undefined, {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-  }) ?? value;
+import { formatDayKey } from "@/lib/utils/methods/date-time";
+
+// Kit
+import { DText, Icon, Press, formatPrice, useDastras } from "@/lib/ui/dastras";
 
 export default function EarningStack({
   date,
@@ -32,9 +22,8 @@ export default function EarningStack({
   isLast = false,
 }: IEarningStackProps) {
   // Hooks
-  const { appTheme } = useApptheme();
+  const { c } = useDastras();
   const { t } = useTranslation();
-  const earningsTheme = useEarningsTheme();
 
   // Handlers
   function handleForwardPress() {
@@ -49,14 +38,16 @@ export default function EarningStack({
     });
   }
 
+  // Rows join into one grouped card: only the outer corners are rounded.
   return (
-    <TouchableOpacity
-      activeOpacity={0.75}
-      className="flex-row justify-between items-center"
+    <Press
       onPress={handleForwardPress}
       style={{
-        backgroundColor: earningsTheme.surface,
-        borderBottomColor: earningsTheme.divider,
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 12,
+        backgroundColor: c.surfaceRaised,
+        borderBottomColor: c.line,
         borderBottomWidth: isLast ? 0 : 1,
         borderTopLeftRadius: isFirst ? 16 : 0,
         borderTopRightRadius: isFirst ? 16 : 0,
@@ -67,61 +58,28 @@ export default function EarningStack({
         paddingVertical: 13,
       }}
     >
-      <View className="flex-row items-center flex-1">
-        <View
-          style={{
-            alignItems: "center",
-            backgroundColor: earningsTheme.accentSoft,
-            borderRadius: 10,
-            height: 42,
-            justifyContent: "center",
-            marginEnd: 10,
-            width: 42,
-          }}
-        >
-          <Ionicons
-            name="calendar-outline"
-            color={earningsTheme.accent}
-            size={21}
-          />
-        </View>
-        <View style={{ flex: 1 }}>
-          <Text
-            style={{
-              color: appTheme.fontMainColor,
-              fontSize: 15,
-              fontFamily: "Onest-Bold",
-            }}
-          >
-            {formatEarningDate(date)}
-          </Text>
-          <Text
-            style={{
-              color: appTheme.fontSecondColor,
-              fontSize: 13,
-              marginTop: 2,
-            }}
-          >
-            {t("Total Earnings")}
-          </Text>
-        </View>
+      <View
+        style={{
+          width: 42,
+          height: 42,
+          borderRadius: 12,
+          alignItems: "center",
+          justifyContent: "center",
+          backgroundColor: c.blueSoft,
+        }}
+      >
+        <Icon name="clock" size={21} color={c.blue} />
       </View>
-      <View className="flex-row items-center gap-3">
-        <Text
-          adjustsFontSizeToFit
-          numberOfLines={1}
-          style={{
-            color: appTheme.fontMainColor,
-            fontSize: 15,
-            fontFamily: "Onest-Bold",
-            fontVariant: ["tabular-nums"],
-            maxWidth: 120,
-          }}
-        >
-          {formatPrice(earning)}
-        </Text>
-        <RightArrowIcon color={earningsTheme.mutedText} />
+      <View style={{ flex: 1 }}>
+        <DText variant="bodyStrong">{formatDayKey(String(date))}</DText>
+        <DText variant="caption" color="inkMuted">
+          {t("Total Earnings")}
+        </DText>
       </View>
-    </TouchableOpacity>
+      <DText variant="price" numberOfLines={1} style={{ maxWidth: 140 }}>
+        {formatPrice(earning)}
+      </DText>
+      <Icon name="chevron-right" size={20} color={c.inkMuted} />
+    </Press>
   );
 }

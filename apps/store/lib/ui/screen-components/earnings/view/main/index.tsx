@@ -36,7 +36,7 @@ import { EarningScreenMainLoading } from "@/lib/ui/skeletons";
 // Components
 import { useApptheme } from "@/lib/context/theme.context";
 import { formatPrice } from "@/lib/ui/dastras";
-import { parseDayKey } from "@/lib/utils/methods/date-time";
+import { formatDayKey, parseDayKey } from "@/lib/utils/methods/date-time";
 import { useBottomTabBarHeight } from "@react-navigation/bottom-tabs";
 import { Ionicons } from "@expo/vector-icons";
 import { useEffect, useMemo, useState } from "react";
@@ -59,10 +59,7 @@ const getQueryDates = (days: number) => {
   return { startDate, endDate };
 };
 
-const formatChartDate = (value: string) => {
-  const date = parseDayKey(value);
-  return date ? `${String(date.getDate()).padStart(2, "0")}/${String(date.getMonth() + 1).padStart(2, "0")}` : value;
-};
+const formatChartDate = (value: string) => formatDayKey(value, false);
 
 const parseEarningDate = (value: string) => parseDayKey(value)?.getTime() ?? 0;
 
