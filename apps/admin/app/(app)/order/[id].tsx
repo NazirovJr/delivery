@@ -23,6 +23,7 @@ import {
 import { isClosed, OfficeOrder, OfficeRunPill, OrderStatusPill } from "@/lib/ui/order-parts";
 import { callNumber } from "@/lib/utils/call-number";
 import { fmtDateTime, itemTotal } from "@/lib/utils/format";
+import { withCapability } from "@/lib/ui/RequireCapability";
 
 type Suggestion = {
   distanceKm?: number | null;
@@ -32,7 +33,7 @@ type Suggestion = {
 
 const ACCEPT_MINUTES = [10, 15, 20, 30, 45, 60];
 
-export default function OrderScreen() {
+function OrderScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { t } = useTranslation();
   const { c } = useDastras();
@@ -257,3 +258,5 @@ export default function OrderScreen() {
     </Screen>
   );
 }
+
+export default withCapability("dispatch", OrderScreen);

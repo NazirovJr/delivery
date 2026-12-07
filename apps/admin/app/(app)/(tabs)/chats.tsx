@@ -6,8 +6,9 @@ import { useRiders } from "@/lib/hooks/useOffice";
 import { Empty, ErrorState, Loading, Screen } from "@/lib/ui/common";
 import { AppBar, Card, DText, space, StatusPill, useDastras } from "@/lib/ui/dastras";
 import { fmtWhen } from "@/lib/utils/format";
+import { withCapability } from "@/lib/ui/RequireCapability";
 
-export default function Chats() {
+function Chats() {
   const { t } = useTranslation();
   const { c } = useDastras();
   const { data, loading, error, refetch, networkStatus } = useRiders();
@@ -52,3 +53,5 @@ export default function Chats() {
     </Screen>
   );
 }
+
+export default withCapability("couriers", Chats);

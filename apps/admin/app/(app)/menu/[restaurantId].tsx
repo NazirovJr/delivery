@@ -8,6 +8,7 @@ import { OFFICE_DELETE_CATEGORY, OFFICE_MERCHANT, OFFICE_SAVE_CATEGORY } from "@
 import { alertError, Category, Food, Merchant, useMenu } from "@/lib/hooks/useMerchants";
 import { Empty, ErrorState, Loading, Screen, Sheet, TextField } from "@/lib/ui/common";
 import { AppBar, Button, Card, DText, formatPrice, IconButton, PhotoSlot, Press, space, StatusPill, useDastras } from "@/lib/ui/dastras";
+import { withCapability } from "@/lib/ui/RequireCapability";
 
 // Lowest price among the variations, as the customer sees it.
 const fromPrice = (f: Food) => {
@@ -15,7 +16,7 @@ const fromPrice = (f: Food) => {
   return prices.length ? Math.min(...prices) : 0;
 };
 
-export default function MenuScreen() {
+function MenuScreen() {
   const { restaurantId } = useLocalSearchParams<{ restaurantId: string }>();
   const { t } = useTranslation();
   const { c } = useDastras();
@@ -109,3 +110,5 @@ export default function MenuScreen() {
     </Screen>
   );
 }
+
+export default withCapability("merchants", MenuScreen);

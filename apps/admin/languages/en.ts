@@ -8,6 +8,8 @@ export const en: Translation = {
     back: "Back",
     call: "Call",
     retry: "Retry",
+    noAccess: "No access to this section",
+    crash: "Something went wrong. Please try again.",
     loading: "Loading…",
     search: "Search",
     clear: "Clear",
