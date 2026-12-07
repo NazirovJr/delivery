@@ -256,6 +256,14 @@ def _guard(callable_, *args):
         raise OrderError(_("This order can no longer be changed this way"))
 
 
+def _deliver(order):
+    """Deliver and journal the money; the caller saves the order in the same transaction."""
+    from apps.delivery.wallet import record_delivery
+
+    _guard(order.deliver)
+    record_delivery(order)
+
+
 def _check_restaurant(order, restaurant, actor):
     """The merchant's own order, or any order for staff acting for the merchant (restaurant=None)."""
     if restaurant is None and actor is not None and actor.is_staff:
@@ -302,7 +310,7 @@ def merchant_handed_to_customer(order_id, restaurant, actor) -> Order:
     order = _locked(order_id)
     _check_restaurant(order, restaurant, actor)
     if order.is_picked_up:
-        _guard(order.deliver)
+        _deliver(order)
     elif order.rider_id is None:
         raise OrderError(_("A delivery order needs a courier before it can be picked up"))
     else:
@@ -377,7 +385,7 @@ def rider_set_status(order_id, rider, actor, status) -> Order:
     if status == OrderStatus.PICKED:
         _guard(order.pick)
     elif status == OrderStatus.DELIVERED:
-        _guard(order.deliver)
+        _deliver(order)
     else:
         raise OrderError(_("Unknown status"))
     order.save()

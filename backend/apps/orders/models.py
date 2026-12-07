@@ -236,8 +236,12 @@ class Refund(models.Model):
     def save(self, *args, **kwargs):
         from django.db import transaction
 
+        from apps.delivery.wallet import record_refund
+
         if self._state.adding:
             with transaction.atomic():
                 self._validate_against_order()
-                return super().save(*args, **kwargs)
+                super().save(*args, **kwargs)
+                record_refund(self)
+            return
         return super().save(*args, **kwargs)

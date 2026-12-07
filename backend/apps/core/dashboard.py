@@ -10,7 +10,7 @@ from django.utils.translation import gettext as _
 
 from apps.core.models import Configuration
 from apps.delivery.models import Rider
-from apps.delivery.wallet import rider_wallet
+from apps.delivery.wallet import cash_held_by_rider
 from apps.orders.models import ACTIVE_STATUSES, Order, OrderStatus
 
 
@@ -55,9 +55,10 @@ def dashboard_callback(request, context):
 
     riders = Rider.objects.filter(is_active=True).select_related("user", "zone")
     cash_rows, on_shift = [], 0
+    cash = cash_held_by_rider()
     for rd in riders:
         on_shift += 1 if rd.available else 0
-        held = Decimal(str(rider_wallet(rd)["cash_held"]))
+        held = cash.get(rd.pk, Decimal(0))
         if held > 0:
             cash_rows.append((held, [rd.user.name or rd.user.username,
                                      _("On shift") if rd.available else _("Off shift"), _money(held)]))

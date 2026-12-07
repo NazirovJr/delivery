@@ -1,21 +1,20 @@
 """Merchant (store) app."""
 from datetime import timedelta
 
-from django.db.models import Q
+from django.db.models import Q, Sum
 from django.utils import timezone
 from django.utils.translation import gettext as _
 
 from apps.api import serializers as S
 from apps.api.auth import MONEY_PERMS, issue_token
 from apps.catalog.models import DAYS
-from apps.delivery.models import WithdrawRequest
-from apps.delivery.wallet import store_earning
+from apps.delivery.models import WalletEntry, WithdrawRequest
 from apps.orders import services
-from apps.orders.models import ACTIVE_STATUSES, Order, OrderStatus
+from apps.orders.models import ACTIVE_STATUSES, Order
 
 from .common import UserError, as_dict, authenticate_throttled, ctx, guarded
 from .config import mutation, query
-from .rider import _group_by_day, _range
+from .rider import _earning_days
 
 
 @mutation.field("restaurantLogin")
@@ -143,28 +142,22 @@ def resolve_store_bank(obj, info, id, bussinessDetails=None):
 @guarded
 def resolve_store_earnings(obj, info, storeId, page=None, limit=None, startDate=None, endDate=None):
     r = _mine(info, storeId)
-    qs = Order.objects.filter(restaurant=r, order_status=OrderStatus.DELIVERED).order_by("-delivered_at")
-    start, end = _range(startDate, endDate)
-    if start:
-        qs = qs.filter(delivered_at__date__gte=start)
-    if end:
-        qs = qs.filter(delivered_at__date__lte=end)
+    qs = WalletEntry.objects.filter(restaurant=r, kind=WalletEntry.Kind.EARNING)
 
-    def entry(o):
+    def entry(e):
+        o = e.order
         return {
             "totalOrderAmount": float(o.order_amount),
-            "totalEarnings": float(store_earning(o)),
+            "totalEarnings": float(e.amount),
             "date": S.iso(o.delivered_at),
             "orderDetails": {"orderId": o.order_id, "orderType": "PICKUP" if o.is_picked_up else "DELIVERY",
                              "paymentMethod": o.payment_method},
         }
 
-    days = _group_by_day(qs, entry)
+    total_days, days = _earning_days(qs, startDate, endDate, page, limit, entry)
     out = [{"_id": d, "date": d, "totalEarningsSum": round(sum(i["totalEarnings"] for i in items), 2),
             "earningsArray": items} for d, items in days.items()]
-    limit = limit or 10
-    start_i = max((page or 1) - 1, 0) * limit
-    return {"totalCount": len(out), "earnings": out[start_i: start_i + limit]}
+    return {"totalCount": total_days, "earnings": out}
 
 
 @query.field("storeCurrentWithdrawRequest")
@@ -178,7 +171,7 @@ def resolve_store_withdraw(obj, info, storeId=None):
 @guarded
 def resolve_earnings(obj, info, userId=None, **_filters):
     r = _mine(info, userId)
-    total = sum((store_earning(o) for o in Order.objects.filter(restaurant=r, order_status=OrderStatus.DELIVERED)), 0)
+    total = WalletEntry.objects.filter(restaurant=r, kind=WalletEntry.Kind.EARNING).aggregate(s=Sum("amount"))["s"] or 0
     return {
         "message": "",
         "data": {"grandTotalEarnings": {"storeTotal": float(total)},
