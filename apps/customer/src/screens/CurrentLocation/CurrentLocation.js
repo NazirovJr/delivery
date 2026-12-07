@@ -1,12 +1,12 @@
 import React, { useContext, useEffect, useState } from 'react'
-import { View, TouchableOpacity, Linking, Platform, StatusBar, ActivityIndicator, Text, StyleSheet, Alert } from 'react-native'
+import { View, Linking, Platform, StatusBar, ActivityIndicator, StyleSheet, Alert, useWindowDimensions } from 'react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useLocation } from '../../ui/hooks'
 import { FlashMessage } from '../../ui/FlashMessage/FlashMessage'
 import { useFocusEffect, useNavigation } from '@react-navigation/native'
 import ThemeContext from '../../ui/ThemeContext/ThemeContext'
 import { theme } from '../../utils/themeColors'
 import styles from './styles'
-import TextDefault from '../../components/Text/TextDefault/TextDefault'
 import analytics from '../../utils/analytics'
 import { useTranslation } from 'react-i18next'
 import MapView, { PROVIDER_DEFAULT, Polygon, Marker } from 'react-native-maps'
@@ -24,6 +24,7 @@ import useNetworkStatus from '../../utils/useNetworkStatus'
 import ErrorView from '../../components/ErrorView/ErrorView'
 import useWatchLocation from '../../ui/hooks/useWatchLocation'
 import ConfigurationContext from '../../context/Configuration'
+import { Atlas, Button, DText, Wordmark, radius, space, useDastras } from '../../ui/dastras'
 
 export default function CurrentLocation() {
   const Analytics = analytics()
@@ -33,6 +34,9 @@ export default function CurrentLocation() {
   const [isCheckingZone, setIsCheckingZone] = useState(false)
   const navigation = useNavigation()
   const themeContext = useContext(ThemeContext)
+  const { c, shadow } = useDastras()
+  const insets = useSafeAreaInsets()
+  const { height } = useWindowDimensions()
   const currentTheme = {
     isRTL: i18n.dir() === 'rtl',
     ...theme[themeContext.ThemeValue]
@@ -214,9 +218,9 @@ export default function CurrentLocation() {
 
   useFocusEffect(() => {
     if (Platform.OS === 'android') {
-      StatusBar.setBackgroundColor(currentTheme.white)
+      StatusBar.setBackgroundColor(c.navy)
     }
-    StatusBar.setBarStyle('dark-content')
+    StatusBar.setBarStyle('light-content')
   })
 
   useEffect(() => {
@@ -247,12 +251,22 @@ export default function CurrentLocation() {
   if (!connect) return <ErrorView refetchFunctions={[]} />
 
   return !currentLocation && !isInitialLoading ? (
-    <View style={[allowedLocationStyles.container, { backgroundColor: currentTheme.themeBackground }]}>
-      <Text style={allowedLocationStyles.title}>Enable Location Services</Text>
-      <Text style={allowedLocationStyles.description}>We need access to your location to show nearby restaurants and provide accurate delivery services.</Text>
-      <TouchableOpacity style={allowedLocationStyles.button} onPress={onRequestPermissionHandler}>
-        <Text style={allowedLocationStyles.buttonText}>Allow Location Access</Text>
-      </TouchableOpacity>
+    <View style={{ flex: 1, backgroundColor: c.surface }}>
+      <View style={[ds.hero, { backgroundColor: c.navy, paddingTop: insets.top }]}>
+        <Atlas kind='abr' scale={1.3} height={height * 0.6} style={StyleSheet.absoluteFill} />
+        <View style={[ds.plaque, shadow.float, { backgroundColor: c.navy }]}>
+          <Wordmark size='lg' tone='saffron' />
+        </View>
+      </View>
+      <View style={[ds.sheet, { backgroundColor: c.surface, paddingBottom: space[5] + insets.bottom }]}>
+        <DText variant='h1'>{t('dsLocTitle')}</DText>
+        <DText variant='bodyLg' color='inkMuted' style={{ marginTop: space[2] }}>{t('dsLocText')}</DText>
+        <View style={{ marginTop: 'auto', gap: space[2] }}>
+          <Button variant='primary' size='lg' block icon='pin' label={t('dsLocAllow')} onPress={onRequestPermissionHandler} />
+          <Button variant='ghost' block label={t('dsLocPickCity')} onPress={() => setCitiesModalVisible(true)} />
+        </View>
+      </View>
+      <ModalDropdown theme={currentTheme} visible={citiesModalVisible} onItemPress={handleMarkerPress} onClose={() => setCitiesModalVisible(false)} />
     </View>
   ) : (
     <View
@@ -292,7 +306,7 @@ export default function CurrentLocation() {
                       latitude: coord[1],
                       longitude: coord[0]
                     }))}
-                    strokeColor={currentTheme.orderComplete}
+                    strokeColor={c.blue}
                     fillColor={currentTheme.radiusFill}
                     strokeWidth={2}
                   />
@@ -302,20 +316,13 @@ export default function CurrentLocation() {
           </MapView>
         </View>
 
-        <View style={styles(currentTheme).subContainerImage}>
-          {loading && <Spinner spinnerColor={currentTheme.spinnerColor} backColor={currentTheme.themeBackground} />}
-          <TextDefault textColor={currentTheme.fontMainColor} center bolder H2 style={styles(currentTheme).welcomeHeading}>
-            {t('welcomeScreen')}
-          </TextDefault>
-          <TextDefault textColor={currentTheme.fontMainColor} bold center style={styles(currentTheme).descriptionEmpty}>
-            {t('enategaUseYourLocationMessage')}
-          </TextDefault>
-
-          <TouchableOpacity activeOpacity={0.7} style={styles(currentTheme).linkButton} onPress={() => setCitiesModalVisible(true)}>
-            <TextDefault textColor={currentTheme.fontMainColor} H5 center>
-              {t('exploreYallaCities')}
-            </TextDefault>
-          </TouchableOpacity>
+        <View style={[ds.sheet, { backgroundColor: c.surface, paddingBottom: space[5] + insets.bottom }]}>
+          {loading && <Spinner spinnerColor={c.blue} backColor={c.surface} />}
+          <DText variant='h1'>{t('welcomeScreen')}</DText>
+          <DText variant='bodyLg' color='inkMuted' style={{ marginTop: space[2] }}>{t('enategaUseYourLocationMessage')}</DText>
+          <View style={{ marginTop: 'auto' }}>
+            <Button variant='primary' size='lg' block icon='pin' label={t('exploreYallaCities')} onPress={() => setCitiesModalVisible(true)} />
+          </View>
         </View>
       </View>
 
@@ -327,13 +334,13 @@ export default function CurrentLocation() {
             left: 0,
             right: 0,
             bottom: 0,
-            backgroundColor: 'rgba(0, 0, 0, 0.7)',
+            backgroundColor: 'rgba(12, 26, 79, 0.7)',
             justifyContent: 'center',
             alignItems: 'center',
             zIndex: 9999
           }}
         >
-          <ActivityIndicator size='large' color={currentTheme.spinnerColor} />
+          <ActivityIndicator size='large' color={c.saffron} />
         </View>
       )}
 
@@ -344,35 +351,8 @@ export default function CurrentLocation() {
   )
 }
 
-const allowedLocationStyles = StyleSheet.create({
-  container: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: 20,
-  },
-  title: {
-    fontSize: 24,
-    fontWeight: 'bold',
-    marginBottom: 20,
-    textAlign: 'center'
-  },
-  description: {
-    fontSize: 16,
-    textAlign: 'center',
-    marginBottom: 40,
-    color: '#666',
-    lineHeight: 24
-  },
-  button: {
-    backgroundColor: '#007BFF',
-    paddingHorizontal: 30,
-    paddingVertical: 15,
-    borderRadius: 8
-  },
-  buttonText: {
-    color: '#fff',
-    fontSize: 16,
-    fontWeight: '600'
-  }
+const ds = StyleSheet.create({
+  hero: { height: '60%', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+  plaque: { borderRadius: radius.lg, paddingVertical: space[4], paddingHorizontal: space[6], alignItems: 'center' },
+  sheet: { flex: 1, marginTop: -space[8], borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl, padding: space[5], paddingTop: space[8] }
 })

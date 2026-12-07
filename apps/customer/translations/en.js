@@ -819,5 +819,9 @@ export const en = {
   dsRSignOut: 'Sign out',
   dsRDelete: 'Delete account',
   dsRShow: 'Show',
-  dsRHide: 'Hide'
+  dsRHide: 'Hide',
+  dsLocTitle: 'Turn on location',
+  dsLocText: 'We need your location to show nearby restaurants and deliver to the right door.',
+  dsLocAllow: 'Allow location access',
+  dsLocPickCity: 'Choose a city'
 }

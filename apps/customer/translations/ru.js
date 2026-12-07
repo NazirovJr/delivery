@@ -895,5 +895,9 @@ export const ru ={
   dsRSignOut: 'Выйти',
   dsRDelete: 'Удалить аккаунт',
   dsRShow: 'Показать',
-  dsRHide: 'Скрыть'
+  dsRHide: 'Скрыть',
+  dsLocTitle: 'Включите геолокацию',
+  dsLocText: 'Так мы покажем заведения рядом и привезём заказ точно к двери.',
+  dsLocAllow: 'Разрешить доступ к геолокации',
+  dsLocPickCity: 'Выбрать город'
 };
