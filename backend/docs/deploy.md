@@ -36,7 +36,13 @@ In `.env` change at least:
 | `DJANGO_CSRF_TRUSTED_ORIGINS`, `PUBLIC_BASE_URL` | `https://api.dastras.tj` |
 | `SMS_BACKEND` | `console` while testing; `osonsms` or `failover` once the SMS account works |
 | `PUSH_BACKEND` | `expo` once the apps are built in our Expo account |
-| `OTP_TEST_NUMBERS` | a number with a fixed code for testing and app-store review, e.g. `+992900000099:482915` |
+| `CORS_ALLOWED_ORIGINS` | only if a web build of an app is used: its origin(s), comma separated |
+| `SECURE_HSTS_SECONDS`, `SECURE_SSL_REDIRECT` | `31536000` and `1` once HTTPS works (HSTS is off by default) |
+
+Production refuses to start without strong, different `DJANGO_SECRET_KEY` and `JWT_SECRET`, with fixed OTP codes
+(`OTP_TEST_NUMBERS`) or with Celery running inline (no `REDIS_URL`). Do not keep fixed OTP numbers in production:
+anyone who knows the number and code can sign in as that user. App-store reviewers get a real account on a
+real phone number, or a separate staging server with `DASTRAS_DEMO=1`. `seed_demo` also needs `DASTRAS_DEMO=1`.
 
 ## 3. Start
 
@@ -47,8 +53,10 @@ docker compose exec web python manage.py createsuperuser
 
 Open `https://api.dastras.tj/admin/` and sign in.
 
-Do not publish port 8000 to the internet: `FORWARDED_ALLOW_IPS=*` in `docker-compose.yml` is safe only because
-Caddy is the sole way in; otherwise anyone could fake their address in `X-Forwarded-For` and dodge the sign-in and SMS limits.
+Do not publish port 8000 to the internet. The app trusts `X-Forwarded-For` only from the Caddy container
+(`FORWARDED_ALLOW_IPS`, fixed at `172.29.77.10` on the compose network), so the sign-in and SMS limits see the real
+client address and a faked header from anywhere else is ignored. Requests are also capped per address:
+600 per minute on `/graphql` and 10 per 5 minutes on the admin sign-in form.
 
 ## 4. Set up the business in the admin
 
