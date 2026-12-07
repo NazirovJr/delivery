@@ -49,7 +49,6 @@ import {
   SINGLE_VENDOR_RIDER_ORDERS,
 } from "@/lib/apollo/queries";
 import { useRiderMode } from "@/lib/context/global/rider-mode.context";
-import { useApptheme } from "@/lib/context/global/theme.context";
 import { useUserContext } from "@/lib/context/global/user.context";
 import {
   useChatNotifications,
@@ -137,8 +136,7 @@ export default function OrderDetailScreen() {
   const insets = useSafeAreaInsets();
 
   // Hooks
-  const { appTheme, currentTheme } = useApptheme();
-  const { c } = useDastras();
+  const { c, scheme } = useDastras();
   const { t } = useTranslation();
   const { mode } = useRiderMode();
   const riderOrdersQuery =
@@ -162,12 +160,10 @@ export default function OrderDetailScreen() {
     useDetails(order);
 
   // States
-  // customMapStyles is a pure derivation of the active theme — memoize it
-  // instead of mirroring it into state via an effect (avoids an extra render).
   const customMapStyles = useMemo<MapStyleElement[]>(
-    () => CustomMapStyles(appTheme),
+    () => CustomMapStyles(c),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [currentTheme],
+    [scheme],
   );
   const [orderId, setOrderId] = useState("");
   const [retryCount, setRetryCount] = useState(0);
@@ -458,7 +454,7 @@ export default function OrderDetailScreen() {
     <>
       <GestureHandlerRootView
         className="flex-1"
-        style={{ backgroundColor: appTheme.themeBackground, height: "100%" }}
+        style={{ backgroundColor: c.surface, height: "100%" }}
       >
         <View
           style={{
@@ -485,7 +481,7 @@ export default function OrderDetailScreen() {
               style={{
                 width: "100%",
                 height: "100%",
-                backgroundColor: appTheme.themeBackground,
+                backgroundColor: c.surface,
               }}
               customMapStyle={customMapStyles}
               showsUserLocation
@@ -577,7 +573,7 @@ export default function OrderDetailScreen() {
                     destination={restaurantAddressPin?.location}
                     apikey={GOOGLE_MAPS_KEY}
                     strokeWidth={6}
-                    strokeColor={appTheme.mapRoute}
+                    strokeColor={c.blue}
                     precision="low"
                     resetOnChange={false} // Prevents unnecessary recalculations
                     onReady={handleRouteReady}
@@ -598,7 +594,7 @@ export default function OrderDetailScreen() {
                     destination={deliveryAddressPin?.location}
                     apikey={GOOGLE_MAPS_KEY}
                     strokeWidth={6}
-                    strokeColor={appTheme.mapRoute}
+                    strokeColor={c.blue}
                     precision="low"
                     resetOnChange={false}
                     optimizeWaypoints={true}
@@ -620,7 +616,7 @@ export default function OrderDetailScreen() {
                     apikey={GOOGLE_MAPS_KEY ?? ""}
                     strokeWidth={6}
                     precision="low"
-                    strokeColor={appTheme.mapRoute}
+                    strokeColor={c.blue}
                     resetOnChange={false}
                     optimizeWaypoints={true}
                     onReady={handleRouteReady}

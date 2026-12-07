@@ -1,12 +1,12 @@
-import { AppTheme } from "../interfaces/app-theme";
+import type { DastrasColors } from "@/lib/ui/dastras";
 
-export const CustomMapStyles = (appTheme: AppTheme) => {
+export const CustomMapStyles = (c: DastrasColors) => {
   return [
     {
       elementType: "geometry",
       stylers: [
         {
-          color: appTheme.mapBackground,
+          color: c.surfaceSunken,
         },
       ],
     },
@@ -15,7 +15,7 @@ export const CustomMapStyles = (appTheme: AppTheme) => {
       elementType: "geometry",
       stylers: [
         {
-          color: appTheme.borderLineColor,
+          color: c.line,
         },
       ],
     },
@@ -24,7 +24,7 @@ export const CustomMapStyles = (appTheme: AppTheme) => {
       elementType: "geometry",
       stylers: [
         {
-          color: appTheme.mapRoad,
+          color: c.surfaceRaised,
         },
       ],
     },
@@ -33,7 +33,7 @@ export const CustomMapStyles = (appTheme: AppTheme) => {
       elementType: "labels.text.fill",
       stylers: [
         {
-          color: appTheme.mapLabel,
+          color: c.inkMuted,
         },
       ],
     },
@@ -42,7 +42,7 @@ export const CustomMapStyles = (appTheme: AppTheme) => {
       elementType: "geometry",
       stylers: [
         {
-          color: appTheme.mapRoad,
+          color: c.surfaceRaised,
         },
       ],
     },
@@ -51,7 +51,7 @@ export const CustomMapStyles = (appTheme: AppTheme) => {
       elementType: "geometry.stroke",
       stylers: [
         {
-          color: appTheme.mapBackground,
+          color: c.surfaceSunken,
         },
       ],
     },
@@ -60,7 +60,7 @@ export const CustomMapStyles = (appTheme: AppTheme) => {
       elementType: "geometry",
       stylers: [
         {
-          color: appTheme.mapWater,
+          color: c.blueSoft,
         },
       ],
     },
@@ -69,7 +69,7 @@ export const CustomMapStyles = (appTheme: AppTheme) => {
       elementType: "labels.text.fill",
       stylers: [
         {
-          color: appTheme.mapLabel,
+          color: c.inkMuted,
         },
       ],
     },

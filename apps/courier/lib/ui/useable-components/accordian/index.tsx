@@ -1,10 +1,9 @@
-import { useApptheme } from "@/lib/context/global/theme.context";
 import type { PropsWithChildren, JSX } from "react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Text, TouchableOpacity, View } from "react-native";
-import { MaterialIcons } from '@expo/vector-icons'
+import { View } from "react-native";
 
+import { DText, Icon, Press, space, useDastras } from "@/lib/ui/dastras";
 
 type AccordionItemPros = PropsWithChildren<{
   title: string;
@@ -14,34 +13,30 @@ export default function AccordionItem({
   children,
   title,
 }: AccordionItemPros): JSX.Element {
-  // Hooks
   const { t } = useTranslation();
-  const { appTheme } = useApptheme();
+  const { c } = useDastras();
   const [expanded, setExpanded] = useState(false);
-
-  function toggleItem() {
-    setExpanded(!expanded);
-  }
 
   return (
     <View>
-      <TouchableOpacity
-        className="bg-transparent flex-1 flex-row justify-between"
-        onPress={toggleItem}
+      <Press
+        onPress={() => setExpanded((v) => !v)}
+        accessibilityRole="button"
+        accessibilityState={{ expanded }}
+        style={{
+          flexDirection: "row",
+          alignItems: "center",
+          justifyContent: "space-between",
+          paddingVertical: space[2],
+        }}
       >
-        <Text
-          className="font-[Onest-Regular] text-[14px] font-semibold text-left"
-          style={{ color: appTheme.fontMainColor }}
-        >
+        <DText variant="bodyStrong" style={{ flex: 1 }}>
           {t(title)}
-        </Text>
-        <MaterialIcons
-  name={expanded ? "expand-less" : "expand-more"}
-  size={30}
-  color={appTheme.iconPink}
-/>
-
-      </TouchableOpacity>
+        </DText>
+        <View style={{ transform: [{ rotate: expanded ? "180deg" : "0deg" }] }}>
+          <Icon name="chevron-down" size={22} color={c.blue} />
+        </View>
+      </Press>
       {expanded && children}
     </View>
   );

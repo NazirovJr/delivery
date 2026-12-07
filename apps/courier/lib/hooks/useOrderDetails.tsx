@@ -1,18 +1,16 @@
 import { useContext, useEffect, useLayoutEffect, useState } from "react";
 
-import { Ionicons } from "@expo/vector-icons";
-
 import { useNavigation } from "@react-navigation/native";
 
 import getEnvVars from "@/environment";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useLocationContext } from "../context/global/location.context";
-import { useApptheme } from "../context/global/theme.context";
+import { Icon, Press, useDastras } from "../ui/dastras";
 import UserContext from "../context/global/user.context";
 
 const useOrderDetail = () => {
   // Hooks
-  const { appTheme } = useApptheme();
+  const { c } = useDastras();
   const navigation = useNavigation();
   const router = useRouter();
   const params = useLocalSearchParams<{ itemId?: string; tab?: string }>();
@@ -36,15 +34,16 @@ const useOrderDetail = () => {
       headerRight: null,
       headerTitle: null,
       headerLeft: () => (
-        <Ionicons
+        <Press
           onPress={() => router.replace("/(tabs)/home/orders")}
-          name="chevron-back"
-          size={24}
-          color={appTheme.fontMainColor}
-        />
+          hitSlop={8}
+          accessibilityRole="button"
+        >
+          <Icon name="chevron-left" size={24} color={c.ink} />
+        </Press>
       ),
     });
-  }, [navigation, router, appTheme]);
+  }, [navigation, router, c]);
 
   useEffect(() => {
     if (!loadingAssigned) {
