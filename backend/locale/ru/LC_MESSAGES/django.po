@@ -234,6 +234,10 @@ msgstr "Купон недействителен"
 msgid "Coupon applied"
 msgstr "Купон применён"
 
+#: apps/api/resolvers/customer.py:330
+msgid "Invalid request key"
+msgstr "Недопустимый ключ запроса"
+
 #: apps/api/resolvers/customer.py:321
 msgid "Confirm your phone number before ordering"
 msgstr "Подтвердите номер телефона перед заказом"

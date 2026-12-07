@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from decimal import ROUND_HALF_UP, Decimal
 
 from django.contrib.gis.geos import Point
-from django.db import transaction
+from django.db import IntegrityError, transaction
 from django.utils import timezone
 from django.utils.translation import gettext as _
 
@@ -152,7 +152,11 @@ def next_order_id(restaurant: Restaurant) -> str:
 
 @transaction.atomic
 def place_order(user, *, restaurant_id, order_input, payment_method, address, is_picked_up,
-                tipping=0, coupon_code=None, instructions="", order_date=None) -> Order:
+                tipping=0, coupon_code=None, instructions="", order_date=None, idempotency_key=None) -> Order:
+    if idempotency_key:
+        existing = Order.objects.filter(user=user, idempotency_key=idempotency_key).first()
+        if existing is not None:
+            return existing
     config = Configuration.get()
     restaurant = Restaurant.objects.select_for_update().filter(pk=restaurant_id, is_active=True).first()
     if restaurant is None:
@@ -187,7 +191,7 @@ def place_order(user, *, restaurant_id, order_input, payment_method, address, is
     tax = q((items_total - discount + fee) * restaurant.tax / 100)
     total = items_total - discount + fee + tax + tip
 
-    order = Order.objects.create(
+    fields = dict(
         order_id=next_order_id(restaurant),
         user=user,
         restaurant=restaurant,
@@ -209,7 +213,16 @@ def place_order(user, *, restaurant_id, order_input, payment_method, address, is
         instructions=(instructions or "")[:1000],
         order_date=order_date or timezone.now(),
         expected_time=timezone.now() + timezone.timedelta(minutes=restaurant.delivery_time),
+        idempotency_key=idempotency_key or None,
     )
+    try:
+        with transaction.atomic():  # savepoint: the outer transaction survives a lost race
+            order = Order.objects.create(**fields)
+    except IntegrityError:
+        existing = Order.objects.filter(user=user, idempotency_key=idempotency_key).first() if idempotency_key else None
+        if existing is None:
+            raise
+        return existing
     OrderItem.objects.bulk_create([
         OrderItem(
             order=order, food=ln.food, title=ln.food.title, description=ln.food.description,

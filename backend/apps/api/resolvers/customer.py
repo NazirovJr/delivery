@@ -1,4 +1,5 @@
 """Customer app: sign-in, profile, addresses, ordering, chat, support."""
+import re
 from datetime import timedelta
 
 from django.contrib.auth import get_user_model
@@ -316,12 +317,22 @@ def resolve_coupon(obj, info, coupon, restaurantId=None):
     }
 
 
+IDEMPOTENCY_KEY_RE = re.compile(r"[A-Za-z0-9_-]{1,64}")
+PLACE_ORDER_LIMIT = 10  # per user per rate-limit window
+
+
 @mutation.field("placeOrder")
 @guarded
 def resolve_place_order(obj, info, restaurant, orderInput, paymentMethod, address, isPickedUp,
-                        tipping=0, couponCode=None, instructions=None, orderDate=None, **_ignored):
-    """Client-sent deliveryCharges, taxationAmount and checkout totals are ignored."""
+                        tipping=0, couponCode=None, instructions=None, orderDate=None, idempotencyKey=None, **_ignored):
+    """Client-sent deliveryCharges, taxationAmount and checkout totals are ignored.
+
+    A repeated idempotencyKey from the same user returns the order it created the first time.
+    """
     user = ctx(info).require_user()
+    if idempotencyKey is not None and not IDEMPOTENCY_KEY_RE.fullmatch(idempotencyKey):
+        raise UserError(_("Invalid request key"))
+    rate_limit("place-order", user.pk, PLACE_ORDER_LIMIT)
     if not user.phone_is_verified and not Configuration.get().skip_mobile_verification:
         raise UserError(_("Confirm your phone number before ordering"))
     when = parse_datetime(orderDate) if orderDate else None
@@ -338,6 +349,7 @@ def resolve_place_order(obj, info, restaurant, orderInput, paymentMethod, addres
         coupon_code=couponCode,
         instructions=instructions or "",
         order_date=when if when and when > timezone.now() else None,
+        idempotency_key=idempotencyKey,
     )
     return S.order(order)
 
