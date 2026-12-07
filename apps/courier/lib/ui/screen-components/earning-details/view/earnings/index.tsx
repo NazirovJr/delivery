@@ -1,11 +1,11 @@
 // Core
-import { Text } from "react-native";
+import { View } from "react-native";
 
 // Interfaces
 import { IRiderEarningsDetailProps } from "@/lib/utils/interfaces/earning.interface";
 
 // Components
-import { useApptheme } from "@/lib/context/global/theme.context";
+import { DText, space } from "@/lib/ui/dastras";
 import NoRecordFound from "@/lib/ui/useable-components/no-record-found";
 import { useTranslation } from "react-i18next";
 import { FlatList } from "react-native-gesture-handler";
@@ -17,7 +17,6 @@ export default function EarningsDetailStacks({
   setModalVisible,
 }: IRiderEarningsDetailProps) {
   // Hooks
-  const { appTheme } = useApptheme();
   const { t } = useTranslation();
 
   // If Loading
@@ -26,16 +25,19 @@ export default function EarningsDetailStacks({
   return (
     <FlatList
       data={riderEarningsData?.riderEarningsGraph?.earnings}
-      contentContainerClassName="scroll-smooth pb-12"
+      contentContainerStyle={{ paddingHorizontal: space[4], paddingBottom: 48 }}
+      ItemSeparatorComponent={() => <View style={{ height: space[2] }} />}
       keyExtractor={(item, index) => item?._id ?? String(item?.date ?? index)}
       style={{ height: "55%" }}
       ListEmptyComponent={
-        <Text
-          className="block mx-auto font-bold text-center w-full my-12 "
-          style={{ color: appTheme.fontSecondColor }}
+        <DText
+          variant="bodyStrong"
+          color="inkMuted"
+          align="center"
+          style={{ marginVertical: 48 }}
         >
           {t("No record found")}
-        </Text>
+        </DText>
       }
       renderItem={(info) => {
         return (

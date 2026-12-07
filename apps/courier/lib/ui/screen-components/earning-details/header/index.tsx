@@ -6,20 +6,19 @@ import { useUserContext } from "@/lib/context/global/user.context";
 import { QueryResult, useQuery } from "@apollo/client";
 
 // Components
-import SpinnerComponent from "@/lib/ui/useable-components/spinner";
+import { Card, DText, Spinner, formatPrice, space, useDastras } from "@/lib/ui/dastras";
 
 // Interfacs
 import { IRiderEarningsResponse } from "@/lib/utils/interfaces/rider-earnings.interface";
 
 // Core
-import { useApptheme } from "@/lib/context/global/theme.context";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Text, View } from "react-native";
+import { View } from "react-native";
 
 export default function EarningDetailsHeader() {
   // Hooks
-  const { appTheme } = useApptheme();
+  const { c } = useDastras();
   const { t } = useTranslation();
 
   // States
@@ -66,62 +65,41 @@ export default function EarningDetailsHeader() {
     }
   }, []);
 
-  if (isRiderEarningsLoading) return <SpinnerComponent />;
+  if (isRiderEarningsLoading) return <Spinner />;
+
+  const items = [
+    { label: t("Total Earnings"), value: formatPrice(riderEarningsGrandTotal.earnings) },
+    { label: t("Total Tips"), value: formatPrice(riderEarningsGrandTotal.tips) },
+    { label: t("Total Deliveries"), value: String(riderEarningsGrandTotal.totalDeliveries) },
+  ];
+
   return (
-    <View
-      className=" py-3 border"
-      style={{
-        borderColor: appTheme.borderLineColor,
-        backgroundColor: appTheme.themeBackground,
-      }}
-    >
-      <Text
-        className="left-5 text-xl font-semibold"
-        style={{ color: appTheme.fontMainColor }}
-      >
+    <View style={{ paddingHorizontal: space[4], paddingBottom: space[3] }}>
+      <DText variant="h3" style={{ marginBottom: space[3] }}>
         {t("Summary")}
-      </Text>
-      <View className="flex flex-row justify-between items-center p-5">
-        <View className="flex gap-2 items-center">
-          <Text className="text-lg" style={{ color: appTheme.fontMainColor }}>
-            {t("Total Earnings")}
-          </Text>
-          <Text
-            className="font-semibold text-lg text-start self-start"
-            style={{ color: appTheme.mainTextColor }}
+      </DText>
+      <Card style={{ flexDirection: "row" }}>
+        {items.map((item, index) => (
+          <View
+            key={item.label}
+            style={{
+              flex: 1,
+              gap: space[1],
+              paddingStart: index === 0 ? 0 : space[3],
+              paddingEnd: index === items.length - 1 ? 0 : space[3],
+              borderStartWidth: index === 0 ? 0 : 1,
+              borderStartColor: c.line,
+            }}
           >
-            ${Number(riderEarningsGrandTotal.earnings).toFixed(2)}
-          </Text>
-        </View>
-        <View
-          className="flex gap-2 items-center border-l-2 pl-3"
-          style={{ borderLeftColor: appTheme.borderLineColor }}
-        >
-          <Text className="text-lg" style={{ color: appTheme.fontMainColor }}>
-            {t("Total Tips")}
-          </Text>
-          <Text
-            className="font-semibold text-lg text-start self-start"
-            style={{ color: appTheme.mainTextColor }}
-          >
-            ${Number(riderEarningsGrandTotal.tips).toFixed(2)}
-          </Text>
-        </View>
-        <View
-          className="flex gap-2 items-center border-l-2 pl-3"
-          style={{ borderLeftColor: appTheme.borderLineColor }}
-        >
-          <Text className="text-lg" style={{ color: appTheme.fontMainColor }}>
-            {t("Total Deliveries")}
-          </Text>
-          <Text
-            className="font-semibold text-lg text-start self-start"
-            style={{ color: appTheme.mainTextColor }}
-          >
-            {riderEarningsGrandTotal.totalDeliveries}
-          </Text>
-        </View>
-      </View>
+            <DText variant="caption" color="inkMuted" numberOfLines={2}>
+              {item.label}
+            </DText>
+            <DText variant="price" adjustsFontSizeToFit numberOfLines={1}>
+              {item.value}
+            </DText>
+          </View>
+        ))}
+      </Card>
     </View>
   );
 }
