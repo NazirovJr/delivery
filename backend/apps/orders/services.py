@@ -243,15 +243,23 @@ def _guard(callable_, *args):
         raise OrderError(_("This order can no longer be changed this way"))
 
 
+def _check_restaurant(order, restaurant, actor):
+    """The merchant's own order, or any order for staff acting for the merchant (restaurant=None)."""
+    if restaurant is None and actor is not None and actor.is_staff:
+        return
+    if restaurant is None or order.restaurant_id != restaurant.pk:
+        raise OrderError(_("Order not found"))
+
+
 @transaction.atomic
 def merchant_accept(order_id, restaurant, actor, minutes=None) -> Order:
     order = _locked(order_id)
-    if order.restaurant_id != restaurant.pk:
-        raise OrderError(_("Order not found"))
+    _check_restaurant(order, restaurant, actor)
+    default = order.restaurant.delivery_time
     try:
-        minutes = int(minutes) if minutes not in (None, "") else restaurant.delivery_time
+        minutes = int(minutes) if minutes not in (None, "") else default
     except ValueError:
-        minutes = restaurant.delivery_time
+        minutes = default
     _guard(order.accept, max(1, min(minutes, 240)))
     order.is_ringed = False
     order.save()
@@ -262,8 +270,7 @@ def merchant_accept(order_id, restaurant, actor, minutes=None) -> Order:
 @transaction.atomic
 def merchant_reject(order_id, restaurant, actor, reason) -> Order:
     order = _locked(order_id)
-    if order.restaurant_id != restaurant.pk:
-        raise OrderError(_("Order not found"))
+    _check_restaurant(order, restaurant, actor)
     if order.order_status == OrderStatus.PENDING:
         _guard(order.reject, reason)
     else:
@@ -278,8 +285,7 @@ def merchant_reject(order_id, restaurant, actor, reason) -> Order:
 def merchant_handed_to_customer(order_id, restaurant, actor) -> Order:
     """Store app 'picked up': for pickup orders the customer collected it; done."""
     order = _locked(order_id)
-    if order.restaurant_id != restaurant.pk:
-        raise OrderError(_("Order not found"))
+    _check_restaurant(order, restaurant, actor)
     if order.is_picked_up:
         _guard(order.deliver)
     else:
@@ -308,6 +314,8 @@ def rider_take(order_id, rider, actor) -> Order:
     order = _locked(order_id)
     if not rider.is_active:
         raise OrderError(_("Your account is not active"))
+    if Configuration.get().dispatch_mode == Configuration.DispatchMode.RECOMMEND:
+        raise OrderError(_("Orders are assigned by the office"))
     if order.rider_id and order.rider_id != rider.pk:
         raise OrderError(_("Another courier already took this order"))
     if order.is_picked_up:
@@ -322,7 +330,7 @@ def rider_take(order_id, rider, actor) -> Order:
 
 
 @transaction.atomic
-def staff_assign(order_id, rider, actor) -> Order:
+def staff_assign(order_id, rider, actor, note="") -> Order:
     order = _locked(order_id)
     previous = order.rider
     if order.order_status == OrderStatus.ASSIGNED:
@@ -333,7 +341,8 @@ def staff_assign(order_id, rider, actor) -> Order:
     order.save()
     if previous and previous != rider:
         events.rider_unassigned(order, previous)
-    events.order_changed(order, "update", actor=actor, note=f"assigned to courier {rider.pk} by staff")
+    events.order_changed(order, "update", actor=actor, note=note or f"assigned to courier {rider.pk} by staff")
+    events.rider_assigned(order, rider)
     return order
 
 

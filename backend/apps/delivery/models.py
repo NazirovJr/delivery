@@ -82,3 +82,23 @@ class CashHandIn(models.Model):
         verbose_name = _("cash hand-in")
         verbose_name_plural = _("cash hand-ins")
         ordering = ["-created_at"]
+
+
+class OfficeMessage(models.Model):
+    """One permanent chat thread per courier with the office (not per order)."""
+
+    rider = models.ForeignKey(Rider, on_delete=models.CASCADE, related_name="office_messages", verbose_name=_("courier"))
+    sender = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="+")
+    from_office = models.BooleanField(_("from the office"), default=False)
+    message = models.TextField(_("message"))
+    read_at = models.DateTimeField(_("read"), null=True, blank=True)  # read by the other side
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = _("office message")
+        verbose_name_plural = _("office messages")
+        ordering = ["created_at", "id"]
+        indexes = [models.Index(fields=["rider", "created_at"])]
+
+    def __str__(self):
+        return f"{self.rider}: {self.message[:40]}"

@@ -37,6 +37,7 @@ def rider_unassigned(order, rider):
 
 
 def _fan_out(order_pk, origin):
+    from . import dispatch
     from .models import Order
 
     order = Order.objects.select_related("restaurant", "rider__user", "user").get(pk=order_pk)
@@ -46,22 +47,53 @@ def _fan_out(order_pk, origin):
     pubsub.publish(pubsub.ch_restaurant_orders(order.restaurant_id), msg)
     if order.rider_id:
         pubsub.publish(pubsub.ch_rider_assign(order.rider_id), {**msg, "origin": "new" if order.order_status == OrderStatus.ASSIGNED and origin == "update" else origin})
-    if order.order_status == OrderStatus.ACCEPTED and not order.is_picked_up and not order.rider_id:
-        pubsub.publish(pubsub.ch_zone_orders(order.zone_id), {**msg, "origin": "new"})
-        _push_zone_riders(order)
-        from .tasks import unassigned_alert
+    pubsub.publish(pubsub.ch_office_orders(), msg)
 
-        unassigned_alert.schedule(order.pk)
+    if origin == "new":
+        if order.restaurant.office_run:
+            _push_office(order, "Новый заказ без аккаунта магазина", f"{order.restaurant.name}: {order.order_id}")
+        else:
+            _push_restaurant_new_order(order)
+            from .tasks import merchant_sms_fallback
+
+            merchant_sms_fallback.schedule(order.pk)
+    _push_customer(order)
+
+    # last, so the customer hears "accepted" before "courier assigned" when AUTO assigns at once
+    if dispatch.needs_courier(order):
+        _dispatch(order, msg)
     elif order.order_status in (OrderStatus.ASSIGNED, OrderStatus.CANCELLED):
         # tell other couriers in the zone it is gone
         pubsub.publish(pubsub.ch_zone_orders(order.zone_id), {**msg, "origin": "update"})
 
-    if origin == "new":
-        _push_restaurant_new_order(order)
-        from .tasks import merchant_sms_fallback
 
-        merchant_sms_fallback.schedule(order.pk)
-    _push_customer(order)
+def _dispatch(order, msg):
+    """An accepted delivery order has no courier: act on the dispatch mode."""
+    from apps.core.models import Configuration
+
+    from . import dispatch
+    from .tasks import unassigned_alert
+
+    mode = Configuration.get().dispatch_mode
+    if mode == Configuration.DispatchMode.AUTO and dispatch.auto_assign(order):
+        return
+    if mode == Configuration.DispatchMode.RECOMMEND:
+        _push_office(order, "Заказ ждёт курьера", f"{order.restaurant.name}: {order.order_id}")
+    else:
+        pubsub.publish(pubsub.ch_zone_orders(order.zone_id), {**msg, "origin": "new"})
+        _push_zone_riders(order)
+        if mode == Configuration.DispatchMode.AUTO:
+            _push_office(order, "Нет свободного курьера", f"{order.restaurant.name}: {order.order_id}")
+    unassigned_alert.schedule(order.pk)
+
+
+def rider_assigned(order, rider):
+    """The office gave this courier an order: tell them."""
+    from apps.accounts.push import send_push
+
+    transaction.on_commit(lambda: send_push(
+        rider.user.notification_token, "Вам назначен заказ", f"{order.restaurant.name}: {order.order_id}",
+        {"type": "assigned_order", "orderId": str(order.pk)}))
 
 
 def _push_customer(order):
@@ -91,6 +123,16 @@ def _push_restaurant_new_order(order):
     for staff in r.staff.exclude(notification_token=""):
         send_push(staff.notification_token, title, f"{order.order_id}: {order.order_amount} TJS",
                   {"type": "new_order", "orderId": str(order.pk)})
+
+
+def _push_office(order, title, body):
+    """Push to office staff who may assign orders."""
+    from apps.accounts.models import User
+    from apps.accounts.push import send_push
+
+    for u in User.objects.filter(is_staff=True, is_active=True).exclude(notification_token=""):
+        if u.has_perm("orders.change_order"):
+            send_push(u.notification_token, title, body, {"type": "office_order", "orderId": str(order.pk)})
 
 
 def _push_zone_riders(order, reminder=False):

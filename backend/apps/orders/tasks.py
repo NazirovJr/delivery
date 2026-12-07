@@ -18,6 +18,8 @@ def merchant_sms_fallback_task(order_pk):
     order = Order.objects.select_related("restaurant").filter(pk=order_pk).first()
     if order is None or order.order_status != OrderStatus.PENDING or not order.restaurant.phone:
         return "skipped"
+    if order.restaurant.office_run:  # the office handles it, nobody to text
+        return "skipped"
     try:
         get_sender().send(order.restaurant.phone, f"Dastras: new order {order.order_id}. Open the app.", f"ord{order.pk}")
     except Exception as e:  # never let a provider error crash the worker loop
@@ -46,14 +48,22 @@ def unassigned_alert_task(order_pk):
     from apps.accounts.sms import get_sender
     from apps.core.models import Configuration
 
-    from .events import _push_zone_riders
+    from . import dispatch
+    from .events import _push_office, _push_zone_riders
     from .models import Order, OrderStatus
 
     order = Order.objects.select_related("restaurant").filter(pk=order_pk).first()
     if order is None or order.order_status != OrderStatus.ACCEPTED or order.rider_id or order.is_picked_up:
         return "skipped"
-    _push_zone_riders(order, reminder=True)
-    phone = Configuration.get().dispatcher_phone
+    config = Configuration.get()
+    mode = config.dispatch_mode
+    if mode == Configuration.DispatchMode.AUTO and dispatch.auto_assign(order):
+        return "assigned"
+    if mode == Configuration.DispatchMode.RECOMMEND:  # couriers are not offered the order, only the office is told
+        _push_office(order, "Заказ всё ещё без курьера", f"{order.restaurant.name}: {order.order_id}")
+    else:
+        _push_zone_riders(order, reminder=True)
+    phone = config.dispatcher_phone
     if not phone:
         return "reminded"
     minutes = int((timezone.now() - (order.accepted_at or order.created_at)).total_seconds() // 60)

@@ -9,6 +9,11 @@ class Configuration(models.Model):
         FIXED = "fixed", _("Flat fee")
         PER_KM = "perKM", _("Per kilometre")
 
+    class DispatchMode(models.TextChoices):
+        SELF = "SELF", _("Couriers take orders themselves")
+        RECOMMEND = "RECOMMEND", _("System recommends, the office assigns")
+        AUTO = "AUTO", _("System assigns by itself")
+
     currency = models.CharField(max_length=8, default="TJS")
     currency_symbol = models.CharField(max_length=8, default="смн")
     cost_type = models.CharField(
@@ -41,6 +46,17 @@ class Configuration(models.Model):
     dispatcher_phone = models.CharField(
         _("Office phone for alerts (SMS)"), max_length=32, blank=True,
         help_text=_("For example +992 92 000 0000. Empty: no SMS, the order still shows as late in the admin."),
+    )
+    dispatch_mode = models.CharField(
+        _("who assigns couriers"), max_length=10, choices=DispatchMode.choices, default=DispatchMode.SELF
+    )
+    office_phone = models.CharField(
+        _("Office phone for couriers"), max_length=32, blank=True,
+        help_text=_("Shown to couriers for calls. Empty: the alert phone above is used."),
+    )
+    max_rider_load = models.PositiveSmallIntegerField(
+        _("Orders a courier can carry at once"), default=2,
+        help_text=_("Automatic assignment skips couriers with this many orders or more."),
     )
 
     class Meta:

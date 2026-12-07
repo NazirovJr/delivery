@@ -307,8 +307,8 @@ extend type Subscription {
 ```
 
 `Configuration` (public type) gains `officePhone: String` for the courier app.
-`Order.restaurant` gains nothing; the admin app reads `officeRun`/`createdByName`
-through `officeMerchant` or the queue name.
+`Restaurant` (the type of `Order.restaurant`) gains `officeRun: Boolean` (no staff account)
+and `createdByName: String`, so the admin app can badge an order without extra queries.
 
 Deleting a category/food/addon that past orders reference is fine: order items keep
 snapshots. A category with foods cannot be deleted (error «Сначала удалите товары»).

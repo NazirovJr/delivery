@@ -41,6 +41,10 @@ class Restaurant(models.Model):
     staff = models.ManyToManyField(
         settings.AUTH_USER_MODEL, blank=True, related_name="restaurants", verbose_name=_("staff accounts")
     )
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+",
+        verbose_name=_("created by"),
+    )
     notification_token = models.CharField(max_length=255, blank=True)
     enable_notification = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
@@ -53,6 +57,11 @@ class Restaurant(models.Model):
 
     def __str__(self):
         return self.name
+
+    @property
+    def office_run(self):
+        """No staff account: nobody can accept its orders in the store app, the office does."""
+        return not self.staff.exists()
 
     @property
     def effective_commission(self):
