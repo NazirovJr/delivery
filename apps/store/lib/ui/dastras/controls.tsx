@@ -224,7 +224,7 @@ export function AppBar({
   );
 }
 
-export function SearchField({ onFilter, style, ...rest }: TextInputProps & { onFilter?: () => void }) {
+export function SearchField({ onFilter, onClear, clearLabel = "Очистить", style, ...rest }: TextInputProps & { onFilter?: () => void; onClear?: () => void; clearLabel?: string }) {
   const { c } = useDastras();
   return (
     <View style={[styles.search, { backgroundColor: c.surfaceRaised, borderColor: c.line }, style]}>
@@ -236,6 +236,7 @@ export function SearchField({ onFilter, style, ...rest }: TextInputProps & { onF
         style={[type.body, { flex: 1, color: c.ink, paddingVertical: 0 }]}
         {...rest}
       />
+      {onClear ? <IconButton icon="close" label={clearLabel} variant="ghost" size="sm" onPress={onClear} /> : null}
       {onFilter ? <IconButton icon="sliders" label="Фильтры" variant="ghost" size="sm" onPress={onFilter} /> : null}
     </View>
   );
