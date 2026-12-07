@@ -98,7 +98,12 @@ class Order(models.Model):
         self.rider = rider
         self.assigned_at = timezone.now()
 
-    @transition(order_status, source=[OrderStatus.ACCEPTED, OrderStatus.ASSIGNED], target=OrderStatus.PICKED)
+    @transition(
+        order_status,
+        source=[OrderStatus.ACCEPTED, OrderStatus.ASSIGNED],
+        target=OrderStatus.PICKED,
+        conditions=[lambda o: o.is_picked_up or o.rider_id is not None],  # delivery needs a courier
+    )
     def pick(self):
         self.picked_at = timezone.now()
 
