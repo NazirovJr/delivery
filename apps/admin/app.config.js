@@ -1,3 +1,5 @@
+const googleMapsApiKey = process.env.EXPO_PUBLIC_GOOGLE_MAPS_API_KEY_ANDROID || process.env.GOOGLE_MAPS_API_KEY
+
 const fs = require('fs')
 const path = require('path')
 
@@ -33,6 +35,10 @@ const config = {
           },
         },
       ],
+      [
+        'expo-image-picker',
+        { photosPermission: 'The app accesses your photos to upload pictures of merchants and dishes.' },
+      ],
       'expo-asset',
       'expo-font',
       'expo-localization',
@@ -51,6 +57,7 @@ const config = {
     android: {
       versionCode: 1,
       package: 'tj.dastras.office',
+      config: { googleMaps: { ...(googleMapsApiKey ? { apiKey: googleMapsApiKey } : {}) } },
       adaptiveIcon: {
         foregroundImage: './lib/assets/images/appIcon.png',
         backgroundColor: '#ffffff',
