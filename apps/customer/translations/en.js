@@ -816,6 +816,8 @@ export const en = {
   dsRWelcomeTitle: 'Welcome!',
   dsLocOffline: "You're offline. Check your internet connection.",
   dsClose: 'Close',
+  dsSave: 'Save',
+  dsCurrentAddress: 'Current address',
   dsSearchNotConfigured: 'Location search is not configured',
   dsNoPlaces: 'No places found',
   dsNoPlacesHint: 'Try a different search term',

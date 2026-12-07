@@ -724,6 +724,8 @@ export const tg = {
   dsRWelcomeTitle: 'Хуш омадед!',
   dsLocOffline: 'Интернет нест. Пайвастшавиро санҷед.',
   dsClose: 'Пӯшидан',
+  dsSave: 'Захира кардан',
+  dsCurrentAddress: 'Суроғаи ҷорӣ',
   dsSearchNotConfigured: 'Ҷустуҷӯи ҷойҳо танзим нашудааст',
   dsNoPlaces: 'Ҷой ёфт нашуд',
   dsNoPlacesHint: 'Ибораи дигарро санҷед',
