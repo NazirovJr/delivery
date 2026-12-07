@@ -223,6 +223,8 @@ export const tg = {
   welcome: 'Хуш омадед ба Dastras! Баъзан ба шумо танҳо муҳаббат лозим аст. Аммо каме хӯрок ҳам зарар надорад.',
   welcomeScreen: 'Хуш омадед ба Dastras',
   loginBtn: 'Ворид шудан',
+  dsSessionTitle: 'Сеанс ба охир расид',
+  dsSessionText: 'Сеанси шумо ба охир расид. Лутфан аз нав ворид шавед.',
   registerBtn: 'Сабт шудан',
   phone: 'Телефон',
   email: 'Почтаи электронӣ',

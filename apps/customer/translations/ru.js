@@ -179,6 +179,8 @@ export const ru ={
     welcome: 'Добро пожаловать в Yalla, иногда все, что вам нужно, — это любовь. Но немного еды время от времени тоже не повредит.',
     welcomeScreen: 'Добро пожаловать в Dastras',
     loginBtn: 'Войти',
+    dsSessionTitle: 'Сеанс истёк',
+    dsSessionText: 'Ваш сеанс завершён. Войдите снова.',
     registerBtn: 'Зарегистрироваться',
     name: 'Имя',
     phone: 'Телефон',

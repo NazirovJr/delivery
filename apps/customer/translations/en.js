@@ -20,6 +20,8 @@ export const en = {
     "Welcome to Yalla, sometimes all you need is love. But a little food now and then doesn't hurt.",
   welcomeScreen: 'Welcome to Dastras',
   loginBtn: 'Login',
+  dsSessionTitle: 'Session expired',
+  dsSessionText: 'Your session has ended. Please sign in again.',
   registerBtn: 'Register',
   name: 'Name',
   phone: 'Phone',
