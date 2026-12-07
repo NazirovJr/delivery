@@ -8,6 +8,7 @@ one courier, one merchant login and an admin. Safe to run twice.
 import random
 from datetime import timedelta
 
+from django.contrib.auth.models import Group
 from django.contrib.gis.geos import Point, Polygon
 from django.core.management.base import BaseCommand
 from django.db import transaction
@@ -17,6 +18,7 @@ from apps.accounts.models import User
 from apps.catalog.models import Addon, Category, Coupon, Food, Option, Restaurant, Review, Variation
 from apps.core import demo_data as D
 from apps.core.models import Configuration, Cuisine, Section, ShopType, Tipping, Zone
+from apps.core.roles import ensure_roles
 from apps.delivery.models import CashHandIn, Rider
 from apps.orders import services
 from apps.orders.models import Order, OrderStatus
@@ -42,6 +44,7 @@ class Command(BaseCommand):
         )
         food_type, _ = ShopType.objects.get_or_create(slug="restaurant", defaults={"name": "Рестораны", "name_tg": "Тарабхонаҳо"})
         ShopType.objects.get_or_create(slug="grocery", defaults={"name": "Продукты", "name_tg": "Хӯрокворӣ"})
+        ShopType.objects.get_or_create(slug="pharmacy", defaults={"name": "Аптеки", "name_tg": "Дорухонаҳо"})
         national, _ = Cuisine.objects.get_or_create(name="Национальная", defaults={"name_tg": "Миллӣ", "shop_type": food_type})
 
         r, created = Restaurant.objects.get_or_create(
@@ -79,9 +82,9 @@ class Command(BaseCommand):
 
         if not User.objects.filter(username="admin").exists():
             User.objects.create_superuser("admin", password="admin-change-me", role=User.Role.STAFF, name="Admin")
+        self.office_side(zone)
         if opts["full"]:
             self.full(zone, r)
-
 
         full = opts["full"]
         self.stdout.write(self.style.SUCCESS("\n".join([
@@ -89,9 +92,37 @@ class Command(BaseCommand):
             "Store app: demo-store / demo-store-123"
             + (" (other merchants: their slug, e.g. pizza-zarafshon, same password)" if full else ""),
             "Rider app: demo-rider / demo-rider-123" + (" (also demo-rider-2, demo-rider-3)" if full else ""),
-            "Admin: /admin/ admin / admin-change-me (change it)",
+            "Admin: /admin/ admin / admin-change-me (change it); the same login works in the office app",
+            "Dispatcher (role Диспетчер): dispatcher / dispatcher-change-me",
+            "Office-run merchant (no store account): Аптека «Здоровье», orders go to the office queue",
             "Customer app: any +992 number; with SMS_BACKEND=console the code is printed in this server's log.",
         ])))
+
+    def office_side(self, zone):
+        """A dispatcher login and a merchant without a store account (its orders go to the office)."""
+        ensure_roles()
+        dispatcher, created = User.objects.get_or_create(
+            username="dispatcher", defaults={"role": User.Role.STAFF, "name": "Диспетчер", "is_staff": True})
+        if created:
+            dispatcher.set_password("dispatcher-change-me")
+            dispatcher.save()
+        dispatcher.groups.add(Group.objects.get(name="Диспетчер"))
+
+        slug, name, name_tg, addr, addr_tg, point, phone, cats = D.OFFICE_RUN
+        m, created = Restaurant.objects.get_or_create(slug=slug, defaults=dict(
+            name=name, name_tg=name_tg, address=addr, address_tg=addr_tg, location=Point(*point, srid=4326),
+            zone=zone, shop_type=ShopType.objects.get(slug="pharmacy"), is_active=True, delivery_time=25,
+            minimum_order=10, phone=phone, opening_times=_hours("00-24"), created_by=User.objects.get(username="admin"),
+        ))
+        if not created:
+            return
+        for n, (c_ru, c_tg, items) in enumerate(cats):
+            cat = Category.objects.create(restaurant=m, title=c_ru, title_tg=c_tg, sort_order=n)
+            for i, (f_ru, f_tg, d_ru, d_tg, variations, _addon, popular) in enumerate(items):
+                f = Food.objects.create(category=cat, title=f_ru, title_tg=f_tg, description=d_ru,
+                                        description_tg=d_tg, is_popular=popular, sort_order=i)
+                for v_ru, v_tg, price in variations:
+                    Variation.objects.create(food=f, title=v_ru, title_tg=v_tg, price=price)
 
     # --- --full -------------------------------------------------------------
 

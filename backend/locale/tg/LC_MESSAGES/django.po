@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-06 21:44+0500\n"
+"POT-Creation-Date: 2026-12-07 19:00+0500\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -38,7 +38,9 @@ msgstr "Корбарон ва воридшавӣ"
 msgid "Customer"
 msgstr "Мизоҷ"
 
-#: apps/accounts/models.py:26 apps/core/dashboard.py:76
+#: apps/accounts/models.py:26 apps/api/resolvers/office.py:142
+#: apps/api/resolvers/office.py:212 apps/api/resolvers/office.py:227
+#: apps/api/resolvers/office.py:234 apps/core/dashboard.py:76
 #: apps/core/reports.py:100
 msgid "Courier"
 msgstr "Хаткашон"
@@ -55,13 +57,13 @@ msgstr ""
 msgid "role"
 msgstr ""
 
-#: apps/accounts/models.py:31 apps/catalog/models.py:16 apps/core/models.py:75
-#: apps/core/models.py:91 apps/core/models.py:147
+#: apps/accounts/models.py:31 apps/catalog/models.py:16 apps/core/models.py:91
+#: apps/core/models.py:107 apps/core/models.py:163
 msgid "name"
 msgstr ""
 
-#: apps/accounts/models.py:32 apps/catalog/models.py:24
-#: apps/delivery/admin.py:19
+#: apps/accounts/models.py:32 apps/catalog/admin.py:50
+#: apps/catalog/models.py:24 apps/delivery/admin.py:21
 msgid "phone"
 msgstr ""
 
@@ -89,54 +91,66 @@ msgstr ""
 msgid "favourites"
 msgstr ""
 
-#: apps/accounts/models.py:46
+#: apps/accounts/models.py:43
+msgid "token version"
+msgstr ""
+
+#: apps/accounts/models.py:43
+msgid "Raised to sign the user out everywhere: older tokens stop working."
+msgstr ""
+
+#: apps/accounts/models.py:49
 msgid "user"
 msgstr ""
 
-#: apps/accounts/models.py:47
+#: apps/accounts/models.py:50
 msgid "users"
 msgstr ""
 
-#: apps/accounts/models.py:59
+#: apps/accounts/models.py:62
 msgid "label"
 msgstr ""
 
-#: apps/accounts/models.py:60 apps/accounts/models.py:70
+#: apps/accounts/models.py:63 apps/accounts/models.py:73
 #: apps/catalog/models.py:21
 msgid "address"
 msgstr ""
 
-#: apps/accounts/models.py:62
+#: apps/accounts/models.py:65
 msgid "landmark / details"
 msgstr ""
 
-#: apps/accounts/models.py:63
+#: apps/accounts/models.py:66
 msgid ""
 "Free text such as 'next to school no. 5'; streets in Panjakent are often "
 "unnamed."
 msgstr ""
 
-#: apps/accounts/models.py:65
+#: apps/accounts/models.py:68
 msgid "pin"
 msgstr ""
 
-#: apps/accounts/models.py:71
+#: apps/accounts/models.py:74
 msgid "addresses"
 msgstr ""
 
-#: apps/accounts/models.py:92
+#: apps/accounts/models.py:95
+msgid "The signed-in user who proved this number with the code."
+msgstr ""
+
+#: apps/accounts/models.py:99
 msgid "SMS code"
 msgstr ""
 
-#: apps/accounts/models.py:93
+#: apps/accounts/models.py:100
 msgid "SMS codes"
 msgstr ""
 
-#: apps/accounts/models.py:109
+#: apps/accounts/models.py:116
 msgid "notification"
 msgstr ""
 
-#: apps/accounts/models.py:110
+#: apps/accounts/models.py:117
 msgid "notifications"
 msgstr ""
 
@@ -148,15 +162,15 @@ msgstr "Рақами телефон нодуруст аст"
 msgid "Too many codes requested. Try again in a few minutes."
 msgstr "Рамз бисёр дархост шуд. Пас аз чанд дақиқа бори дигар кӯшиш кунед."
 
-#: apps/accounts/otp.py:75
+#: apps/accounts/otp.py:78
 msgid "The code has expired. Request a new one."
 msgstr "Мӯҳлати рамз гузашт. Рамзи навро дархост кунед."
 
-#: apps/accounts/otp.py:77
+#: apps/accounts/otp.py:80
 msgid "Too many wrong attempts. Request a new code."
 msgstr "Кӯшишҳои нодуруст аз ҳад зиёд. Рамзи навро дархост кунед."
 
-#: apps/accounts/otp.py:81
+#: apps/accounts/otp.py:84
 msgid "Wrong code"
 msgstr "Рамз нодуруст аст"
 
@@ -164,99 +178,227 @@ msgstr "Рамз нодуруст аст"
 msgid "API"
 msgstr "API"
 
-#: apps/api/resolvers/common.py:51
+#: apps/api/resolvers/common.py:74
 msgid "Too many failed sign-in attempts. Try again in 15 minutes."
 msgstr ""
 "Кӯшишҳои нодурусти воридшавӣ аз ҳад зиёд шуданд. Пас аз 15 дақиқа бори дигар"
 " кӯшиш кунед."
 
-#: apps/api/resolvers/customer.py:66
+#: apps/api/resolvers/customer.py:67
 msgid "Email codes are not used. Sign in with your phone number."
 msgstr ""
 "Рамз тавассути email истифода намешавад. Бо рақами телефон ворид шавед."
 
-#: apps/api/resolvers/customer.py:73 apps/api/resolvers/customer.py:137
+#: apps/api/resolvers/customer.py:74 apps/api/resolvers/customer.py:140
 msgid "This phone number belongs to another account"
 msgstr "Ин рақам ба ҳисоби дигар тааллуқ дорад"
 
-#: apps/api/resolvers/customer.py:91
+#: apps/api/resolvers/customer.py:90
 msgid "This account is blocked. Contact support."
 msgstr "Ҳисоб баста шудааст. Ба хадамоти дастгирӣ муроҷиат кунед."
 
-#: apps/api/resolvers/customer.py:120
+#: apps/api/resolvers/customer.py:123
 msgid "Sign in with your phone number"
 msgstr "Бо рақами телефон ворид шавед"
 
-#: apps/api/resolvers/customer.py:135
+#: apps/api/resolvers/customer.py:138
 msgid "Confirm the new number with an SMS code"
 msgstr "Рақами навро бо рамзи SMS тасдиқ кунед"
 
-#: apps/api/resolvers/customer.py:151 apps/api/resolvers/customer.py:156
+#: apps/api/resolvers/customer.py:154 apps/api/resolvers/customer.py:159
 msgid "Email sign-in is not available. Sign in with your phone number."
 msgstr "Воридшавӣ бо email дастрас нест. Бо рақами телефон ворид шавед."
 
-#: apps/api/resolvers/customer.py:164
+#: apps/api/resolvers/customer.py:167
 msgid "The current password is wrong"
 msgstr "Рамзи ҷорӣ нодуруст аст"
 
-#: apps/api/resolvers/customer.py:166
+#: apps/api/resolvers/customer.py:169
 msgid "Use at least 8 characters"
 msgstr "Ҳадди ақал 8 аломат"
 
-#: apps/api/resolvers/customer.py:218
+#: apps/api/resolvers/customer.py:221
 msgid "Choose the address on the map"
 msgstr "Суроғаро дар харита интихоб кунед"
 
-#: apps/api/resolvers/customer.py:233
+#: apps/api/resolvers/customer.py:236
 msgid "You can keep up to 20 addresses"
 msgstr "То 20 суроға нигоҳ доштан мумкин аст"
 
-#: apps/api/resolvers/customer.py:249 apps/api/resolvers/customer.py:279
+#: apps/api/resolvers/customer.py:252 apps/api/resolvers/customer.py:282
 msgid "Address not found"
 msgstr "Суроға ёфт нашуд"
 
-#: apps/api/resolvers/customer.py:304
+#: apps/api/resolvers/customer.py:307
 msgid "This coupon is not valid"
 msgstr "Купон эътибор надорад"
 
-#: apps/api/resolvers/customer.py:306
+#: apps/api/resolvers/customer.py:309
 msgid "Coupon applied"
 msgstr "Купон татбиқ шуд"
 
-#: apps/api/resolvers/customer.py:318
+#: apps/api/resolvers/customer.py:321
 msgid "Confirm your phone number before ordering"
 msgstr "Пеш аз фармоиш рақами телефонро тасдиқ кунед"
 
-#: apps/api/resolvers/customer.py:341 apps/api/resolvers/customer.py:419
-#: apps/orders/services.py:233 apps/orders/services.py:250
-#: apps/orders/services.py:266 apps/orders/services.py:282
-#: apps/orders/services.py:296
+#: apps/api/resolvers/customer.py:344 apps/api/resolvers/customer.py:422
+#: apps/api/resolvers/office.py:54 apps/orders/services.py:233
+#: apps/orders/services.py:251 apps/orders/services.py:302
 msgid "Order not found"
 msgstr "Фармоиш ёфт нашуд"
 
-#: apps/api/resolvers/customer.py:399
+#: apps/api/resolvers/customer.py:402
 msgid "You can rate an order after it is delivered"
 msgstr "Фармоишро пас аз расонидан баҳо додан мумкин аст"
 
-#: apps/api/resolvers/customer.py:405
+#: apps/api/resolvers/customer.py:408
 msgid "Rating must be from 1 to 5"
 msgstr "Баҳо бояд аз 1 то 5 бошад"
 
-#: apps/api/resolvers/customer.py:437 apps/api/resolvers/customer.py:530
+#: apps/api/resolvers/customer.py:440 apps/api/resolvers/customer.py:533
 msgid "Empty message"
 msgstr "Паёми холӣ"
 
-#: apps/api/resolvers/customer.py:466
+#: apps/api/resolvers/customer.py:469
 msgid "Support request"
 msgstr "Муроҷиат ба дастгирӣ"
 
-#: apps/api/resolvers/customer.py:494
+#: apps/api/resolvers/customer.py:497
 msgid "Ticket not found"
 msgstr "Муроҷиат ёфт нашуд"
 
-#: apps/api/resolvers/rider.py:35 apps/api/resolvers/store.py:27
+#: apps/api/resolvers/office.py:62
+#, python-format
+#| msgid "Item not found"
+msgid "%(what)s not found"
+msgstr "Ёфт нашуд: %(what)s"
+
+#: apps/api/resolvers/office.py:73 apps/api/resolvers/rider.py:35
+#: apps/api/resolvers/store.py:27
 msgid "Wrong username or password"
 msgstr "Номи корбар ё рамз нодуруст аст"
+
+#: apps/api/resolvers/office.py:109
+#| msgid "Unknown status"
+msgid "Unknown list"
+msgstr "Рӯйхати номаълум"
+
+#: apps/api/resolvers/office.py:132 apps/core/dashboard.py:75
+msgid "Order"
+msgstr "Фармоиш"
+
+#: apps/api/resolvers/office.py:157 apps/api/resolvers/office.py:171
+#| msgid "reason"
+msgid "a reason"
+msgstr "сабаб"
+
+#: apps/api/resolvers/office.py:271
+#| msgid "Unknown status"
+msgid "Unknown dispatch mode"
+msgstr "Тарзи таъини номаълум"
+
+#: apps/api/resolvers/office.py:277
+msgid "A courier can carry from 1 to 20 orders"
+msgstr "Хаткашон аз 1 то 20 фармоишро бурда метавонад"
+
+#: apps/api/resolvers/office.py:312
+msgid "Upload the image first"
+msgstr "Аввал расмро бор кунед"
+
+#: apps/api/resolvers/office.py:361 apps/api/resolvers/office.py:363
+#| msgid "Choose the address on the map"
+msgid "Choose the location on the map"
+msgstr "Ҷойро дар харита интихоб кунед"
+
+#: apps/api/resolvers/office.py:369
+msgid "Enter the delivery time in minutes"
+msgstr "Вақти расониданро бо дақиқа ворид кунед"
+
+#: apps/api/resolvers/office.py:378 apps/api/resolvers/office.py:424
+#: apps/core/dashboard.py:75 apps/core/reports.py:97 apps/orders/models.py:183
+#: templates/admin/courier_map.html:25
+msgid "Merchant"
+msgstr "Муассиса"
+
+#: apps/api/resolvers/office.py:382 apps/api/resolvers/office.py:455
+#: apps/api/resolvers/office.py:490 apps/api/resolvers/office.py:500
+#: apps/api/resolvers/office.py:543 apps/api/resolvers/office.py:550
+#: apps/api/resolvers/store_menu.py:93 apps/api/resolvers/store_menu.py:106
+msgid "a name"
+msgstr "ном"
+
+#: apps/api/resolvers/office.py:382
+msgid "an address"
+msgstr "суроға"
+
+#: apps/api/resolvers/office.py:385
+msgid "Zone"
+msgstr "Минтақа"
+
+#: apps/api/resolvers/office.py:389
+#| msgid "No delivered orders in this period."
+msgid "No delivery zone covers this point"
+msgstr "Ин нуқта ба ягон минтақаи расондан дохил намешавад"
+
+#: apps/api/resolvers/office.py:396
+msgid "Shop type"
+msgstr "Навъи муассиса"
+
+#: apps/api/resolvers/office.py:401
+#| msgid "The minimum order is %(amount)s"
+msgid "The minimum order cannot be negative"
+msgstr "Фармоиши ҳадди ақал манфӣ буда наметавонад"
+
+#: apps/api/resolvers/office.py:454 apps/api/resolvers/office.py:464
+#: apps/api/resolvers/office.py:484
+#| msgid "Category not found"
+msgid "Category"
+msgstr "Категория"
+
+#: apps/api/resolvers/office.py:466
+msgid "Delete the items first"
+msgstr "Аввал молҳоро нест кунед"
+
+#: apps/api/resolvers/office.py:475
+#, fuzzy
+#| msgid "Address not found"
+msgid "Add-on group not found"
+msgstr "Суроға ёфт нашуд"
+
+#: apps/api/resolvers/office.py:485 apps/api/resolvers/office.py:517
+msgid "Item"
+msgstr "Мол"
+
+#: apps/api/resolvers/office.py:488
+msgid "Add at least one price"
+msgstr "Ақаллан як нарх илова кунед"
+
+#: apps/api/resolvers/office.py:499
+#| msgid "Portion"
+msgid "Price option"
+msgstr "Варианти нарх"
+
+#: apps/api/resolvers/office.py:525 apps/api/resolvers/office.py:527
+#: apps/api/resolvers/store_menu.py:28
+msgid "Enter a price"
+msgstr "Нархро ворид кунед"
+
+#: apps/api/resolvers/office.py:536 apps/api/resolvers/office.py:568
+msgid "Add-on group"
+msgstr "Гурӯҳи иловаҳо"
+
+#: apps/api/resolvers/office.py:539
+msgid "The most picks must be at least 1 and not less than the fewest"
+msgstr "Ҳадди аксар на камтар аз 1 ва на камтар аз ҳадди ақал бошад"
+
+#: apps/api/resolvers/office.py:542
+msgid "Add at least one option"
+msgstr "Ақаллан як интихоб илова кунед"
+
+#: apps/api/resolvers/office.py:549
+#| msgid "Portion"
+msgid "Option"
+msgstr "Интихоб"
 
 #: apps/api/resolvers/rider.py:37
 msgid "Your account is not active. Contact the office."
@@ -266,29 +408,25 @@ msgstr "Ҳисоби шумо фаъол нест. Ба идора муроҷи�
 msgid "Rider not found"
 msgstr "Хаткашон ёфт нашуд"
 
-#: apps/api/resolvers/rider.py:246
+#: apps/api/resolvers/rider.py:247
 msgid "Enter an amount"
 msgstr "Маблағро ворид кунед"
 
-#: apps/api/resolvers/rider.py:254
+#: apps/api/resolvers/rider.py:255
 msgid "You already have a payout request in progress"
 msgstr "Шумо аллакай дархости пардохт доред"
 
-#: apps/api/resolvers/rider.py:256
+#: apps/api/resolvers/rider.py:257
 msgid "The amount is more than your balance"
 msgstr "Маблағ аз тавозуни шумо зиёд аст"
 
-#: apps/api/resolvers/store.py:114
+#: apps/api/resolvers/store.py:111
 msgid "Unknown day"
 msgstr "Рӯзи номаълум"
 
-#: apps/api/resolvers/store.py:121
+#: apps/api/resolvers/store.py:118
 msgid "Invalid time"
 msgstr "Вақти нодуруст"
-
-#: apps/api/resolvers/store_menu.py:28
-msgid "Enter a price"
-msgstr "Нархро ворид кунед"
 
 #: apps/api/resolvers/store_menu.py:30
 msgid "Enter a price above 0"
@@ -303,10 +441,6 @@ msgstr "%(what)s-ро ворид кунед"
 #: apps/api/resolvers/store_menu.py:83
 msgid "Item not found"
 msgstr "Таом ёфт нашуд"
-
-#: apps/api/resolvers/store_menu.py:93 apps/api/resolvers/store_menu.py:106
-msgid "a name"
-msgstr "ном"
 
 #: apps/api/resolvers/store_menu.py:105
 msgid "Category not found"
@@ -332,23 +466,36 @@ msgstr "Корманд ёфт нашуд"
 msgid "You cannot remove your own login"
 msgstr "Логини худро нест кардан мумкин нест"
 
-#: apps/catalog/admin.py:34
+#: apps/catalog/admin.py:36
 msgid "Where"
 msgstr ""
 
-#: apps/catalog/admin.py:35
+#: apps/catalog/admin.py:37
 msgid "Ordering"
 msgstr ""
 
-#: apps/catalog/admin.py:37
+#: apps/catalog/admin.py:39
 msgid "Access and payouts"
 msgstr ""
 
-#: apps/catalog/admin.py:40
+#: apps/catalog/admin.py:54
+#| msgid "Enter an amount"
+msgid "store app account"
+msgstr "ҳисоб дар барнома"
+
+#: apps/catalog/admin.py:56
+msgid "no account (run by the office)"
+msgstr "ҳисоб нест (идора пеш мебарад)"
+
+#: apps/catalog/admin.py:56
+msgid "yes"
+msgstr "бале"
+
+#: apps/catalog/admin.py:58
 msgid "Approve (show in the app)"
 msgstr ""
 
-#: apps/catalog/admin.py:63 apps/catalog/models.py:50
+#: apps/catalog/admin.py:81 apps/catalog/models.py:54
 msgid "merchant"
 msgstr ""
 
@@ -376,11 +523,11 @@ msgstr ""
 msgid "zone"
 msgstr ""
 
-#: apps/catalog/models.py:26 apps/core/models.py:82
+#: apps/catalog/models.py:26 apps/core/models.py:98
 msgid "shop type"
 msgstr ""
 
-#: apps/catalog/models.py:28 apps/core/models.py:99
+#: apps/catalog/models.py:28 apps/core/models.py:115
 msgid "cuisines"
 msgstr ""
 
@@ -392,7 +539,7 @@ msgstr ""
 msgid "minimum order, TJS"
 msgstr ""
 
-#: apps/catalog/models.py:32 apps/core/models.py:63
+#: apps/catalog/models.py:32 apps/core/models.py:79
 msgid "tax, %"
 msgstr ""
 
@@ -424,126 +571,135 @@ msgstr ""
 msgid "staff accounts"
 msgstr ""
 
-#: apps/catalog/models.py:51
+#: apps/catalog/models.py:46
+#| msgid "recorded by"
+msgid "created by"
+msgstr "сохт"
+
+#: apps/catalog/models.py:55
 msgid "merchants"
 msgstr ""
 
-#: apps/catalog/models.py:72 apps/catalog/models.py:87
-#: apps/catalog/models.py:101 apps/catalog/models.py:117
-#: apps/catalog/models.py:134 apps/catalog/models.py:160
-#: apps/core/models.py:60 apps/core/models.py:107
+#: apps/catalog/models.py:81 apps/catalog/models.py:96
+#: apps/catalog/models.py:110 apps/catalog/models.py:126
+#: apps/catalog/models.py:143 apps/catalog/models.py:169
+#: apps/core/models.py:76 apps/core/models.py:123
 msgid "title"
 msgstr ""
 
-#: apps/catalog/models.py:77
+#: apps/catalog/models.py:86
 msgid "menu category"
 msgstr ""
 
-#: apps/catalog/models.py:78
+#: apps/catalog/models.py:87
 msgid "menu categories"
 msgstr ""
 
-#: apps/catalog/models.py:90
+#: apps/catalog/models.py:99
 msgid "subcategory"
 msgstr ""
 
-#: apps/catalog/models.py:91
+#: apps/catalog/models.py:100
 msgid "subcategories"
 msgstr ""
 
-#: apps/catalog/models.py:102 apps/catalog/models.py:118
-#: apps/catalog/models.py:135 apps/core/models.py:61 apps/core/models.py:92
-#: apps/core/models.py:108
+#: apps/catalog/models.py:111 apps/catalog/models.py:127
+#: apps/catalog/models.py:144 apps/core/models.py:77 apps/core/models.py:108
+#: apps/core/models.py:124
 msgid "description"
 msgstr ""
 
-#: apps/catalog/models.py:103 apps/catalog/models.py:161
+#: apps/catalog/models.py:112 apps/catalog/models.py:170
 msgid "price"
 msgstr ""
 
-#: apps/catalog/models.py:106
+#: apps/catalog/models.py:115
 msgid "add-on option"
 msgstr ""
 
-#: apps/catalog/models.py:107
+#: apps/catalog/models.py:116
 msgid "add-on options"
 msgstr ""
 
-#: apps/catalog/models.py:124
+#: apps/catalog/models.py:133
 msgid "add-on group"
 msgstr ""
 
-#: apps/catalog/models.py:125
+#: apps/catalog/models.py:134
 msgid "add-on groups"
 msgstr ""
 
-#: apps/catalog/models.py:136
+#: apps/catalog/models.py:145
 msgid "image"
 msgstr ""
 
-#: apps/catalog/models.py:137
+#: apps/catalog/models.py:146
 msgid "on the menu"
 msgstr ""
 
-#: apps/catalog/models.py:138
+#: apps/catalog/models.py:147
 msgid "out of stock"
 msgstr ""
 
-#: apps/catalog/models.py:139
+#: apps/catalog/models.py:148
 msgid "popular"
 msgstr ""
 
-#: apps/catalog/models.py:144
+#: apps/catalog/models.py:153
 msgid "menu item"
 msgstr ""
 
-#: apps/catalog/models.py:145
+#: apps/catalog/models.py:154
 msgid "menu items"
 msgstr ""
 
-#: apps/catalog/models.py:163
+#: apps/catalog/models.py:172
 msgid "price before discount"
 msgstr ""
 
-#: apps/catalog/models.py:164
+#: apps/catalog/models.py:173
 msgid "Optional crossed-out price shown in the app."
 msgstr ""
 
-#: apps/catalog/models.py:170
+#: apps/catalog/models.py:179
 msgid "price option"
 msgstr ""
 
-#: apps/catalog/models.py:171
+#: apps/catalog/models.py:180
 msgid "price options"
 msgstr ""
 
-#: apps/catalog/models.py:179
+#: apps/catalog/models.py:188
 msgid "code"
 msgstr ""
 
-#: apps/catalog/models.py:180
+#: apps/catalog/models.py:189
 msgid "discount, %"
 msgstr ""
 
-#: apps/catalog/models.py:184
+#: apps/catalog/models.py:193
 msgid "Empty = valid at every merchant."
 msgstr ""
 
-#: apps/catalog/models.py:189
+#: apps/catalog/models.py:198
 msgid "coupon"
 msgstr ""
 
-#: apps/catalog/models.py:190
+#: apps/catalog/models.py:199
 msgid "coupons"
 msgstr ""
 
-#: apps/catalog/models.py:206
+#: apps/catalog/models.py:215
 msgid "review"
 msgstr ""
 
-#: apps/catalog/models.py:207
+#: apps/catalog/models.py:216
 msgid "reviews"
 msgstr ""
+
+#: apps/core/admin.py:17 templates/admin/office_chats.html:33
+msgid "Call"
+msgstr "Занг задан"
 
 #: apps/core/apps.py:8
 msgid "Settings and zones"
@@ -553,12 +709,12 @@ msgstr "Танзимот ва минтақаҳо"
 msgid "Live courier map"
 msgstr "Хаткашонҳо дар харита"
 
-#: apps/core/dashboard.py:47 apps/orders/admin.py:64
+#: apps/core/dashboard.py:47 apps/orders/admin.py:67
 msgid "Waiting for a courier"
 msgstr ""
 
 #: apps/core/dashboard.py:48 apps/core/dashboard.py:52
-#: apps/orders/admin.py:117
+#: apps/orders/admin.py:145
 #, python-format
 msgid "%(m)s min"
 msgstr "%(m)s дақ"
@@ -612,15 +768,6 @@ msgid "of %(n)s active"
 msgstr "аз %(n)s фаъол"
 
 #: apps/core/dashboard.py:75
-msgid "Order"
-msgstr "Фармоиш"
-
-#: apps/core/dashboard.py:75 apps/core/reports.py:97 apps/orders/models.py:183
-#: templates/admin/courier_map.html:25
-msgid "Merchant"
-msgstr "Муассиса"
-
-#: apps/core/dashboard.py:75
 msgid "Problem"
 msgstr "Мушкил"
 
@@ -644,48 +791,61 @@ msgstr ""
 msgid "Per kilometre"
 msgstr ""
 
+#: apps/core/models.py:13
+#| msgid "Courier with an order"
+msgid "Couriers take orders themselves"
+msgstr "Хаткашонҳо худашон мегиранд"
+
+#: apps/core/models.py:14
+msgid "System recommends, the office assigns"
+msgstr "Система тавсия медиҳад, идора таъин мекунад"
+
 #: apps/core/models.py:15
+msgid "System assigns by itself"
+msgstr "Система худаш таъин мекунад"
+
+#: apps/core/models.py:20
 msgid "delivery fee type"
 msgstr ""
 
-#: apps/core/models.py:16
+#: apps/core/models.py:21
 msgid ""
 "Same formula the customer app uses: flat fee, or rate x straight-line km."
 msgstr ""
 
-#: apps/core/models.py:18
+#: apps/core/models.py:23
 msgid "delivery fee / rate per km"
 msgstr ""
 
-#: apps/core/models.py:20
+#: apps/core/models.py:25
 msgid "courier share of delivery fee, %"
 msgstr ""
 
-#: apps/core/models.py:23
+#: apps/core/models.py:28
 msgid "default merchant commission, %"
 msgstr ""
 
-#: apps/core/models.py:35
+#: apps/core/models.py:40
 msgid "SMS the merchant if a new order is not accepted after (minutes)"
 msgstr ""
 
-#: apps/core/models.py:38
+#: apps/core/models.py:43
 msgid "Alert the office if no courier takes an accepted order after (minutes)"
 msgstr ""
 "Ба идора хабар додан, агар хаткашон фармоиши қабулшударо дар давоми (дақиқа)"
 " нагирад"
 
-#: apps/core/models.py:39
+#: apps/core/models.py:44
 msgid ""
 "0 turns the alert off. Couriers in the zone are reminded at the same time."
 msgstr ""
 "0 — хомӯш кардан. Ҳамзамон ба хаткашонҳои минтақа ёдрас фиристода мешавад."
 
-#: apps/core/models.py:42
+#: apps/core/models.py:47
 msgid "Office phone for alerts (SMS)"
 msgstr "Телефони идора барои огоҳиҳо (SMS)"
 
-#: apps/core/models.py:43
+#: apps/core/models.py:48
 msgid ""
 "For example +992 92 000 0000. Empty: no SMS, the order still shows as late "
 "in the admin."
@@ -693,95 +853,117 @@ msgstr ""
 "Масалан +992 92 000 0000. Холӣ — бе SMS, фармоиш дар админ ҳамчун дермонда "
 "намоён мешавад."
 
-#: apps/core/models.py:47 apps/core/models.py:48
+#: apps/core/models.py:51
+msgid "who assigns couriers"
+msgstr "кӣ хаткашонро таъин мекунад"
+
+#: apps/core/models.py:54
+#| msgid "Office phone for alerts (SMS)"
+msgid "Office phone for couriers"
+msgstr "Телефони идора барои хаткашонҳо"
+
+#: apps/core/models.py:55
+msgid "Shown to couriers for calls. Empty: the alert phone above is used."
+msgstr ""
+"Хаткашонҳо ба ин занг мезананд. Холӣ — телефони огоҳиҳо истифода мешавад."
+
+#: apps/core/models.py:58
+msgid "Orders a courier can carry at once"
+msgstr "Хаткашон чанд фармоишро якбора мебарад"
+
+#: apps/core/models.py:59
+msgid "Automatic assignment skips couriers with this many orders or more."
+msgstr "Таъини худкор хаткашонҳоро бо ин қадар фармоиш ё бештар мегузаронад."
+
+#: apps/core/models.py:63 apps/core/models.py:64
 msgid "platform settings"
 msgstr ""
 
-#: apps/core/models.py:51
+#: apps/core/models.py:67
 msgid "Platform settings"
 msgstr ""
 
-#: apps/core/models.py:62
+#: apps/core/models.py:78
 msgid "area"
 msgstr ""
 
-#: apps/core/models.py:64
+#: apps/core/models.py:80
 msgid "active"
 msgstr ""
 
-#: apps/core/models.py:67
+#: apps/core/models.py:83
 msgid "delivery zone"
 msgstr ""
 
-#: apps/core/models.py:68
+#: apps/core/models.py:84
 msgid "delivery zones"
 msgstr ""
 
-#: apps/core/models.py:83
+#: apps/core/models.py:99
 msgid "shop types"
 msgstr ""
 
-#: apps/core/models.py:98
+#: apps/core/models.py:114
 msgid "cuisine"
 msgstr ""
 
-#: apps/core/models.py:109
+#: apps/core/models.py:125
 msgid "e.g. 'Navigate Specific Restaurant'"
 msgstr ""
 
-#: apps/core/models.py:112
+#: apps/core/models.py:128
 msgid "e.g. a restaurant id"
 msgstr ""
 
-#: apps/core/models.py:117
+#: apps/core/models.py:133
 msgid "banner"
 msgstr ""
 
-#: apps/core/models.py:118
+#: apps/core/models.py:134
 msgid "banners"
 msgstr ""
 
-#: apps/core/models.py:126
+#: apps/core/models.py:142
 msgid "Suggested tips in TJS, e.g. [0, 5, 10, 15]"
 msgstr ""
 
-#: apps/core/models.py:130 apps/core/models.py:131
+#: apps/core/models.py:146 apps/core/models.py:147
 msgid "tip options"
 msgstr ""
 
-#: apps/core/models.py:143
+#: apps/core/models.py:159
 msgid "Offer"
 msgstr ""
 
-#: apps/core/models.py:144
+#: apps/core/models.py:160
 msgid "Section"
 msgstr ""
 
-#: apps/core/models.py:153
+#: apps/core/models.py:169
 msgid "home section"
 msgstr ""
 
-#: apps/core/models.py:154
+#: apps/core/models.py:170
 msgid "home sections"
 msgstr ""
 
-#: apps/core/models.py:164
+#: apps/core/models.py:180
 msgid "Terms of use"
 msgstr "Шартҳои истифода"
 
-#: apps/core/models.py:165
+#: apps/core/models.py:181
 msgid "Privacy policy"
 msgstr "Сиёсати махфият"
 
-#: apps/core/models.py:169
+#: apps/core/models.py:185
 msgid "Plain text. A blank line starts a new paragraph."
 msgstr "Матни оддӣ. Сатри холӣ сарсатри навро оғоз мекунад."
 
-#: apps/core/models.py:173
+#: apps/core/models.py:189
 msgid "legal page"
 msgstr "саҳифаи ҳуқуқӣ"
 
-#: apps/core/models.py:174
+#: apps/core/models.py:190
 msgid "legal pages"
 msgstr "саҳифаҳои ҳуқуқӣ"
 
@@ -866,28 +1048,28 @@ msgstr "Ба мизоҷон баргардонида шуд (TJS)"
 msgid "Last updated"
 msgstr "Навсозӣ шуд"
 
-#: apps/delivery/admin.py:23
+#: apps/delivery/admin.py:25
 msgid "earned, TJS"
 msgstr ""
 
-#: apps/delivery/admin.py:27
+#: apps/delivery/admin.py:29
 msgid "cash on hand, TJS"
 msgstr ""
 
-#: apps/delivery/admin.py:31
+#: apps/delivery/admin.py:33
 msgid "last location"
 msgstr ""
 
-#: apps/delivery/admin.py:55
+#: apps/delivery/admin.py:72
 msgid "Mark as paid out"
 msgstr ""
 
-#: apps/delivery/admin.py:58
+#: apps/delivery/admin.py:75
 #, python-format
 msgid "%(n)s payouts marked as paid"
 msgstr ""
 
-#: apps/delivery/admin.py:60
+#: apps/delivery/admin.py:77
 msgid "Cancel"
 msgstr ""
 
@@ -923,7 +1105,7 @@ msgstr ""
 msgid "approved"
 msgstr ""
 
-#: apps/delivery/models.py:42
+#: apps/delivery/models.py:42 apps/delivery/models.py:90
 msgid "courier"
 msgstr ""
 
@@ -959,40 +1141,132 @@ msgstr ""
 msgid "cash hand-ins"
 msgstr ""
 
-#: apps/orders/admin.py:60
+#: apps/delivery/models.py:92
+msgid "from the office"
+msgstr "аз идора"
+
+#: apps/delivery/models.py:93
+#| msgid "Empty message"
+msgid "message"
+msgstr "паём"
+
+#: apps/delivery/models.py:94
+msgid "read"
+msgstr "хондашуд"
+
+#: apps/delivery/models.py:98
+msgid "office message"
+msgstr "паём ба идора"
+
+#: apps/delivery/models.py:99
+msgid "office messages"
+msgstr "паёмҳо ба идора"
+
+#: apps/delivery/office_chat.py:28
+#| msgid "Empty message"
+msgid "Write a message"
+msgstr "Паём нависед"
+
+#: apps/delivery/office_chat_admin.py:32 templates/admin/index.html:14
+#: templates/admin/office_chats.html:13
+#| msgid "Couriers"
+msgid "Courier chats"
+msgstr "Чат бо хаткашонҳо"
+
+#: apps/orders/admin.py:63
 msgid "state"
 msgstr ""
 
-#: apps/orders/admin.py:64 apps/support/models.py:9
+#: apps/orders/admin.py:67 apps/support/models.py:9
 msgid "In progress"
 msgstr ""
 
-#: apps/orders/admin.py:96
+#: apps/orders/admin.py:68
+msgid "Office queue: merchant without an account"
+msgstr "Навбати идора: муассиса бе ҳисоб"
+
+#: apps/orders/admin.py:103
 msgid "Delivery"
 msgstr ""
 
-#: apps/orders/admin.py:98
+#: apps/orders/admin.py:105
 msgid "Money (TJS)"
 msgstr ""
 
-#: apps/orders/admin.py:101
+#: apps/orders/admin.py:108
 msgid "Times"
 msgstr ""
 
-#: apps/orders/admin.py:108
+#: apps/orders/admin.py:115
+#| msgid "Merchant"
+msgid "merchant phone"
+msgstr "телефони муассиса"
+
+#: apps/orders/admin.py:119
+#| msgid "no courier yet"
+msgid "courier phone"
+msgstr "телефони хаткашон"
+
+#: apps/orders/admin.py:123
+#| msgid "Cash held by couriers"
+msgid "Suggested couriers"
+msgstr "Хаткашонҳои тавсияшуда"
+
+#: apps/orders/admin.py:130
+#| msgid "No courier is holding cash."
+msgid "No courier is online in this zone."
+msgstr "Дар ин минтақа хаткашони онлайн нест."
+
+#: apps/orders/admin.py:133
+#, python-format
+#| msgid "%(m)s min"
+msgid "%(km)s km"
+msgstr "%(km)s км"
+
+#: apps/orders/admin.py:133
+#| msgid "Unknown day"
+msgid "unknown distance"
+msgstr "масофа маълум нест"
+
+#: apps/orders/admin.py:134
+#, python-format
+msgid "orders: %(n)s"
+msgstr "фармоишҳо: %(n)s"
+
+#: apps/orders/admin.py:136
 msgid "Waiting"
 msgstr "Интизорӣ"
 
-#: apps/orders/admin.py:135
+#: apps/orders/admin.py:163
+msgid "Accept for the merchant (usual preparation time)"
+msgstr "Ба ҷои муассиса қабул кардан (вақти маъмулии тайёрӣ)"
+
+#: apps/orders/admin.py:172
+#, python-format
+#| msgid "%(n)s cancelled"
+msgid "%(n)s orders accepted"
+msgstr "%(n)s фармоиш қабул шуд"
+
+#: apps/orders/admin.py:174
+#| msgid "Not accepted by the merchant"
+msgid "Reject for the merchant"
+msgstr "Ба ҷои муассиса рад кардан"
+
+#: apps/orders/admin.py:183
+#, python-format
+msgid "%(n)s orders rejected"
+msgstr "%(n)s фармоиш рад шуд"
+
+#: apps/orders/admin.py:185
 msgid "Cancel selected orders"
 msgstr ""
 
-#: apps/orders/admin.py:144
+#: apps/orders/admin.py:194
 #, python-format
 msgid "%(n)s orders cancelled"
 msgstr ""
 
-#: apps/orders/events.py:87
+#: apps/orders/events.py:119
 msgid "New order"
 msgstr "Фармоиши нав"
 
@@ -1168,34 +1442,38 @@ msgstr "Фармоиши ҳадди ақал %(amount)s сомонӣ"
 msgid "This order can no longer be changed this way"
 msgstr "Ин фармоишро дигар чунин тағйир додан мумкин нест"
 
-#: apps/orders/services.py:298
+#: apps/orders/services.py:304
 msgid ""
 "The merchant has already accepted this order. Contact support to cancel."
 msgstr ""
 "Муассиса фармоишро аллакай қабул кард. Барои бекор кардан ба дастгирӣ "
 "муроҷиат кунед."
 
-#: apps/orders/services.py:310
+#: apps/orders/services.py:316
 msgid "Your account is not active"
 msgstr "Ҳисоби шумо фаъол нест"
 
-#: apps/orders/services.py:312
+#: apps/orders/services.py:318
+msgid "Orders are assigned by the office"
+msgstr "Фармоишҳоро идора таъин мекунад"
+
+#: apps/orders/services.py:320
 msgid "Another courier already took this order"
 msgstr "Ин фармоишро хаткашони дигар гирифт"
 
-#: apps/orders/services.py:314
+#: apps/orders/services.py:322
 msgid "This is a pickup order"
 msgstr "Ин фармоиш барои худ гирифтан аст"
 
-#: apps/orders/services.py:316
+#: apps/orders/services.py:324
 msgid "This order is outside your zone"
 msgstr "Фармоиш берун аз минтақаи шумост"
 
-#: apps/orders/services.py:344
+#: apps/orders/services.py:353
 msgid "This order is not assigned to you"
 msgstr "Ин фармоиш ба шумо таъин нашудааст"
 
-#: apps/orders/services.py:351
+#: apps/orders/services.py:360
 msgid "Unknown status"
 msgstr "Ҳолати номаълум"
 
@@ -1220,7 +1498,7 @@ msgid "support tickets"
 msgstr "муроҷиатҳо ба дастгирӣ"
 
 #: templates/admin/courier_map.html:4 templates/admin/index.html:4
-#: templates/admin/reports/money.html:4
+#: templates/admin/office_chats.html:4 templates/admin/reports/money.html:4
 msgid "Django site admin"
 msgstr ""
 
@@ -1276,25 +1554,46 @@ msgstr "Ҳоло хаткашон дар навбат нест."
 msgid "no courier yet"
 msgstr "хаткашон ҳоло нест"
 
-#: templates/admin/index.html:15
+#: templates/admin/index.html:16
 msgid "Money report: merchants and couriers"
 msgstr "Ҳисоботи пулӣ: муассисаҳо ва хаткашонҳо"
 
-#: templates/admin/index.html:29
+#: templates/admin/index.html:30
 msgid "Needs attention"
 msgstr "Диққат лозим"
 
-#: templates/admin/index.html:33
+#: templates/admin/index.html:34
 msgid "Nothing waiting. Every order has a courier or is being handled."
 msgstr "Ҳама чиз дар тартиб: ҳар фармоиш хаткашон дорад ё дар иҷро аст."
 
-#: templates/admin/index.html:37
+#: templates/admin/index.html:38
 msgid "Cash held by couriers"
 msgstr "Пули нақд дар дасти хаткашонҳо"
 
-#: templates/admin/index.html:41
+#: templates/admin/index.html:42
 msgid "No courier is holding cash."
 msgstr "Ягон хаткашон пули нақд надорад."
+
+#: templates/admin/office_chats.html:25
+msgid "No messages from couriers yet."
+msgstr "Ҳоло аз хаткашонҳо паём нест."
+
+#: templates/admin/office_chats.html:43
+msgid "No messages yet."
+msgstr "Ҳоло паём нест."
+
+#: templates/admin/office_chats.html:51
+msgid "Reply to the courier"
+msgstr "Ҷавоб ба хаткашон"
+
+#: templates/admin/office_chats.html:52
+msgid "Send"
+msgstr "Фиристодан"
+
+#: templates/admin/office_chats.html:56
+#| msgid "Couriers on the map"
+msgid "Pick a courier on the left."
+msgstr "Хаткашонро аз чап интихоб кунед."
 
 #: templates/admin/reports/money.html:23
 msgid "From"
