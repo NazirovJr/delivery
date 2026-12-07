@@ -1,7 +1,13 @@
-import { Redirect, Stack } from "expo-router";
+import { ErrorBoundaryProps, Redirect, Stack } from "expo-router";
 
 import { useAuth } from "@/lib/context/auth";
+import { AppErrorScreen } from "@/lib/ui/AppErrorScreen";
 import { useDastras } from "@/lib/ui/dastras";
+
+// Keeps the providers alive: a crashing screen does not take the session down.
+export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
+  return <AppErrorScreen error={error} retry={retry} />;
+}
 
 export default function AppLayout() {
   const { status } = useAuth();

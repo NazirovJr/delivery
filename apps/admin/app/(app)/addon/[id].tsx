@@ -10,10 +10,11 @@ import { Addon, AddonOption, alertError, numText, parseNumber, useAddons } from 
 import { Empty, ErrorState, Loading, Screen, TextField } from "@/lib/ui/common";
 import { AppBar, Button, Card, DText, SectionHead, space, useDastras } from "@/lib/ui/dastras";
 import { Field } from "@/lib/ui/form";
+import { withCapability } from "@/lib/ui/RequireCapability";
 
 type OptState = { key: number; id?: string; title: string; description: string; price: string };
 
-export default function AddonScreen() {
+function AddonScreen() {
   const { id, restaurantId } = useLocalSearchParams<{ id: string; restaurantId: string }>();
   const { t } = useTranslation();
   const { addons, options } = useAddons(restaurantId);
@@ -130,3 +131,5 @@ function AddonForm({ addon, options, restaurantId }: { addon: Addon | null; opti
     </Screen>
   );
 }
+
+export default withCapability("merchants", AddonScreen);

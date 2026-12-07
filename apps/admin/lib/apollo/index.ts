@@ -17,26 +17,27 @@ import { Platform } from "react-native";
 import { Subscription } from "zen-observable-ts";
 
 import { GRAPHQL_URL, WS_GRAPHQL_URL } from "@/environment";
+import { isExpiredJwt } from "@/lib/utils/jwt";
 
 export const TOKEN_KEY = "office_token";
 
 let isAuthRedirecting = false;
 
-const isExpiredJwt = (token: string | null): boolean => {
-  if (!token) return false;
-  try {
-    const payload = JSON.parse(globalThis.atob(token.split(".")[1]));
-    return typeof payload.exp === "number" && payload.exp * 1000 <= Date.now() + 15000;
-  } catch {
-    return true;
-  }
+let onSessionExpired: (() => void) | null = null;
+let socketClient: { close: (forced?: boolean, byUser?: boolean) => void } | null = null;
+
+export const setOnSessionExpired = (cb: (() => void) | null) => {
+  onSessionExpired = cb;
 };
+export const closeSocket = () => socketClient?.close(true, true);
 
 async function handleInvalidSession() {
   if (isAuthRedirecting) return;
   isAuthRedirecting = true;
   try {
     await SecureStore.deleteItemAsync(TOKEN_KEY);
+    closeSocket();
+    onSessionExpired?.();
     router.replace("/login");
   } finally {
     setTimeout(() => {
@@ -126,9 +127,7 @@ const setupApollo = () => {
     cache: new InMemoryCache(),
   });
 
-  Object.assign(client, {
-    closeSocket: () => (wsLink as unknown as { subscriptionClient: { close: (f?: boolean, u?: boolean) => void } }).subscriptionClient.close(true, true),
-  });
+  socketClient = (wsLink as unknown as { subscriptionClient: NonNullable<typeof socketClient> }).subscriptionClient;
   return client;
 };
 

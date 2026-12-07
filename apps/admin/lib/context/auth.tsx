@@ -4,10 +4,11 @@ import * as SecureStore from "expo-secure-store";
 import { createContext, ReactNode, useCallback, useContext, useEffect, useMemo, useState } from "react";
 
 import { OFFICE_ME, OFFICE_SAVE_TOKEN } from "@/lib/apollo/documents";
-import { TOKEN_KEY } from "@/lib/apollo";
+import { closeSocket, setOnSessionExpired, TOKEN_KEY } from "@/lib/apollo";
+import { Capability } from "@/lib/utils/capability";
 import { registerForPush } from "@/lib/utils/push";
 
-export type Capability = "dispatch" | "couriers" | "merchants" | "settings";
+export type { Capability };
 export type OfficeMe = { _id: string; username: string; name?: string | null; capabilities: string[] };
 type Status = "loading" | "out" | "in" | "error";
 
@@ -55,6 +56,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, [client, attempt]);
 
+  // The Apollo link drops the token on a rejected session; mirror that here so the UI leaves "in".
+  useEffect(() => {
+    setOnSessionExpired(() => {
+      setMe(null);
+      setStatus("out");
+      void client.clearStore().catch(() => {});
+    });
+    return () => setOnSessionExpired(null);
+  }, [client]);
+
   useEffect(() => {
     if (status !== "in") return;
     registerForPush().then((token) => {
@@ -80,6 +91,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // Signing out must work offline too.
     }
     await SecureStore.deleteItemAsync(TOKEN_KEY);
+    closeSocket();
     await client.clearStore();
     setMe(null);
     setStatus("out");

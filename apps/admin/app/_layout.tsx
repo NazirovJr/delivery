@@ -1,6 +1,6 @@
 import { ApolloProvider } from "@apollo/client";
 import { useFonts } from "expo-font";
-import { Slot } from "expo-router";
+import { ErrorBoundaryProps, Slot } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { useEffect, useMemo, useState } from "react";
@@ -11,11 +11,18 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import { i18nReady } from "@/i18next";
 import setupApollo from "@/lib/apollo";
 import { AuthProvider } from "@/lib/context/auth";
+import { AppErrorScreen } from "@/lib/ui/AppErrorScreen";
 import { DastrasThemeProvider, dastrasFonts, useDastras } from "@/lib/ui/dastras";
+import { initMonitoring } from "@/lib/utils/monitoring";
 
 import "../global.css";
 
+initMonitoring();
 SplashScreen.preventAutoHideAsync().catch(() => {});
+
+export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
+  return <AppErrorScreen error={error} retry={retry} />;
+}
 
 function Root() {
   const { scheme } = useDastras();

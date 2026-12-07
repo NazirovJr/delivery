@@ -9,8 +9,9 @@ import { Merchant } from "@/lib/hooks/useMerchants";
 import { Empty, ErrorState, Loading, Screen } from "@/lib/ui/common";
 import { AppBar, Button, Card, DText, IconButton, PhotoSlot, SearchField, space, StatusPill, useDastras } from "@/lib/ui/dastras";
 import { callNumber } from "@/lib/utils/call-number";
+import { withCapability } from "@/lib/ui/RequireCapability";
 
-export default function Merchants() {
+function Merchants() {
   const { t } = useTranslation();
   const { c } = useDastras();
   const [search, setSearch] = useState("");
@@ -80,3 +81,5 @@ function MerchantRow({ merchant: m }: { merchant: Merchant }) {
     </Card>
   );
 }
+
+export default withCapability("merchants", Merchants);

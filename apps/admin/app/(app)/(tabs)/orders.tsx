@@ -10,13 +10,14 @@ import { Empty, ErrorState, Loading, Screen } from "@/lib/ui/common";
 import { AppBar, Card, Chip, ChipRow, DText, formatPrice, Icon, space, useDastras } from "@/lib/ui/dastras";
 import { OfficeOrder, OfficeRunPill, OrderStatusPill } from "@/lib/ui/order-parts";
 import { fmtWhen } from "@/lib/utils/format";
+import { withCapability } from "@/lib/ui/RequireCapability";
 
 const SEGMENTS = ["officeQueue", "unassigned", "active"] as const;
 type Segment = (typeof SEGMENTS)[number];
 const LABEL: Record<Segment, string> = { officeQueue: "orders.queue", unassigned: "orders.unassigned", active: "orders.active" };
 const EMPTY: Record<Segment, string> = { officeQueue: "orders.emptyQueue", unassigned: "orders.emptyUnassigned", active: "orders.emptyActive" };
 
-export default function Orders() {
+function Orders() {
   const { t } = useTranslation();
   const { c } = useDastras();
   const [segment, setSegment] = useState<Segment>("unassigned");
@@ -84,3 +85,5 @@ function OrderCard({ order }: { order: OfficeOrder }) {
     </Card>
   );
 }
+
+export default withCapability("dispatch", Orders);
