@@ -858,5 +858,11 @@ export const en = {
   dsLocTitle: 'Turn on location',
   dsLocText: 'We need your location to show nearby restaurants and deliver to the right door.',
   dsLocAllow: 'Allow location access',
-  dsLocPickCity: 'Choose a city'
+  dsLocPickCity: 'Choose a city',
+  dsFindWhat: 'Find what you want',
+  dsOutOfStock: 'Out of stock',
+  dsDeliveryIn: 'Delivery in {{time}} min',
+  dsNoReviews: 'No reviews yet',
+  dsDeliveryShort: 'Delivery',
+  dsMinOrder: 'Min. order'
 }

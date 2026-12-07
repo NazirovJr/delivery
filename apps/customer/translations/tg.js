@@ -766,5 +766,11 @@ export const tg = {
   dsLocTitle: 'Ҷойгиршавиро фаъол кунед',
   dsLocText: 'Ҳамин тавр мо муассисаҳои наздикро нишон медиҳем ва фармоишро рост ба дари шумо мерасонем.',
   dsLocAllow: 'Иҷозати дастрасӣ ба ҷойгиршавӣ',
-  dsLocPickCity: 'Интихоби шаҳр'
+  dsLocPickCity: 'Интихоби шаҳр',
+  dsFindWhat: 'Ёфтани чизи даркорӣ',
+  dsOutOfStock: 'Дар анбор нест',
+  dsDeliveryIn: 'Таҳвил дар {{time}} дақ.',
+  dsNoReviews: 'Ҳанӯз тақриз нест',
+  dsDeliveryShort: 'Таҳвил',
+  dsMinOrder: 'Ҳадди ақали фармоиш'
 }

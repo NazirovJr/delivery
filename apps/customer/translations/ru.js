@@ -934,5 +934,11 @@ export const ru ={
   dsLocTitle: 'Включите геолокацию',
   dsLocText: 'Так мы покажем заведения рядом и привезём заказ точно к двери.',
   dsLocAllow: 'Разрешить доступ к геолокации',
-  dsLocPickCity: 'Выбрать город'
+  dsLocPickCity: 'Выбрать город',
+  dsFindWhat: 'Найдите нужное',
+  dsOutOfStock: 'Нет в наличии',
+  dsDeliveryIn: 'Доставка за {{time}} мин',
+  dsNoReviews: 'Пока нет отзывов',
+  dsDeliveryShort: 'Доставка',
+  dsMinOrder: 'Мин. заказ'
 };
