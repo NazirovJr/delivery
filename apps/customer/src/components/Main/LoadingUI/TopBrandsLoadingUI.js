@@ -1,28 +1,27 @@
 import React from 'react'
-import { View } from 'react-native'
-import styles from './styles'
-import { SkeletonBlock, useMultivendorTheme } from '../../../ui/designSystem'
-import { scale } from '../../../utils/scaling'
+import { View, StyleSheet } from 'react-native'
+import Bone from './Bone'
+import { radius, space, useDastras } from '../../../ui/dastras'
 
 const TopBrandsLoadingUI = () => {
-  const { tokens } = useMultivendorTheme()
+  const { c } = useDastras()
 
   return (
-    <View style={styles(tokens).brandSectionSkeleton}>
-      <View style={styles(tokens).sectionHeaderSkeleton}>
-        <SkeletonBlock width={scale(112)} height={scale(22)} borderRadius={scale(7)} />
-        <SkeletonBlock width={scale(58)} height={scale(18)} borderRadius={scale(7)} />
+    <View style={ds.section}>
+      <View style={ds.head}>
+        <Bone width={112} height={22} />
+        <Bone width={58} height={18} />
       </View>
-      <View style={styles(tokens).brandRowSkeleton}>
+      <View style={ds.row}>
         {[0, 1, 2].map((item) => (
-          <View key={item} style={[styles(tokens).brandItemSkeleton, { borderRadius: tokens.radii.lg, borderColor: tokens.colors.borderSubtle }]}>
-            <SkeletonBlock width='100%' height={scale(86)} borderRadius={0} />
-            <View style={[styles(tokens).brandLogoSkeleton, { backgroundColor: tokens.colors.canvas }]}>
-              <SkeletonBlock width={scale(50)} height={scale(50)} borderRadius={scale(25)} />
+          <View key={item} style={[ds.item, { backgroundColor: c.surfaceRaised, borderColor: c.line }]}>
+            <Bone height={86} borderRadius={0} />
+            <View style={[ds.logo, { backgroundColor: c.surfaceRaised }]}>
+              <Bone width={50} height={50} borderRadius={radius.pill} />
             </View>
-            <View style={styles(tokens).brandTextSkeleton}>
-              <SkeletonBlock width='78%' height={scale(13)} borderRadius={scale(6)} />
-              <SkeletonBlock width='52%' height={scale(11)} borderRadius={scale(6)} />
+            <View style={ds.text}>
+              <Bone width='78%' height={13} />
+              <Bone width='52%' height={11} />
             </View>
           </View>
         ))}
@@ -30,5 +29,14 @@ const TopBrandsLoadingUI = () => {
     </View>
   )
 }
+
+const ds = StyleSheet.create({
+  section: { paddingVertical: space[3] },
+  head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: space[4], marginBottom: space[3] },
+  row: { flexDirection: 'row', gap: space[3], paddingLeft: space[4], overflow: 'hidden' },
+  item: { width: 148, borderRadius: radius.md, borderWidth: StyleSheet.hairlineWidth, overflow: 'hidden' },
+  logo: { position: 'absolute', top: 58, start: 9, padding: 3, borderRadius: radius.pill },
+  text: { paddingTop: 33, paddingHorizontal: space[3], paddingBottom: space[3], gap: space[2] }
+})
 
 export default TopBrandsLoadingUI
