@@ -51,6 +51,12 @@ docker compose up -d --build --wait
 docker compose exec web python manage.py createsuperuser
 ```
 
+This builds the image on the server, which is fine for the first start. For updates use the
+tagged-image flow below. Database migrations run in the one-shot `migrate` service; `web` and `worker`
+start only after it exits with 0, so two web workers or a restart never race the migrations.
+`docker compose ps -a` shows `migrate` as `Exited (0)`; if it failed, `web` does not start and
+`docker compose logs migrate` says why.
+
 Open `https://api.dastras.tj/admin/` and sign in.
 
 Do not publish port 8000 to the internet. The app trusts `X-Forwarded-For` only from the Caddy container
@@ -84,7 +90,7 @@ python tools/smoke_test.py https://api.dastras.tj --phone +992900000099 --code 4
 It places a real cash order at the first open merchant near the town centre,
 accepts it, delivers it and checks that the customer saw every step live.
 Cancel or ignore that order afterwards in the admin. (On a test server,
-`docker compose exec web python manage.py seed_demo` creates a demo merchant
+`docker compose exec web python manage.py seed_demo` (needs `DASTRAS_DEMO=1`) creates a demo merchant
 and the default demo users.)
 
 ## Every day
@@ -108,16 +114,82 @@ and the default demo users.)
 - **Monthly:** `deploy/restore_check.sh backups/dastras-db-<latest>.dump` restores the dump
   into a throwaway database, counts users and orders, and drops it. Non-zero exit = the
   backup is not usable.
-- **Update to a new version:** first take a backup and run `restore_check.sh` on it
-  before applying migrations (some migrations delete or cancel rows and cannot be undone).
-  ```bash
-  deploy/backup.sh && deploy/restore_check.sh "$(ls -t backups/dastras-db-*.dump | head -1)"
-  git pull
-  docker compose up -d --build --wait
-  ```
-  Database changes are applied automatically when the web container starts.
-  The first update that brings the fixed compose network (`172.29.77.0/24`) needs the containers recreated
-  once: `docker compose down && docker compose up -d --build --wait` (data volumes are kept).
+- **Update to a new version:** see "Releases" below.
+
+## Releases: images, staging, production
+
+CI builds the backend image on every push to `main` (and on `v*` tags) and pushes it to GitHub Container
+Registry as `ghcr.io/<owner>/dastras-backend:<full commit sha>` (plus `:main`, and the tag name for tags).
+Servers pull a tag instead of building. The compose files use
+`image: ${DASTRAS_IMAGE:-dastras-backend:local}`; without `DASTRAS_IMAGE` they build from the checkout
+as before (local work, the demo, CI).
+
+One-time on each server: make the image pullable. Either make the package public, or sign in with a
+read-only token (`read:packages`) of a deploy user:
+
+```bash
+echo "$GHCR_READ_TOKEN" | docker login ghcr.io -u <github user> --password-stdin
+```
+
+The checkout on the server (`git pull`) is only for `docker-compose.yml`, `deploy/` and the scripts.
+Pick the matching commit first, then the image with the same sha.
+
+### Staging
+
+Staging is a second compose project with its own `.env` and its own data, on the same server
+(different directory, different ports) or on another one. A separate server is better: it is also
+where app-store reviewers and rehearsals of risky migrations go.
+
+```bash
+git clone https://github.com/NazirovJr/delivery.git /srv/delivery-staging
+cd /srv/delivery-staging/backend
+cp .env.example .env     # own secrets and POSTGRES_PASSWORD, API_DOMAIN=<staging domain>, DASTRAS_DEMO=1 if demo data is wanted
+```
+
+Same server as production: use `docker compose -p dastras-staging`, give the compose network a free subnet and
+change `FORWARDED_ALLOW_IPS` to match, and publish other ports (or put staging behind the production Caddy as a
+second site). Staging sends no real SMS or push: `SMS_BACKEND=console`, `PUSH_BACKEND=console`.
+
+### Deploy a tag (staging first, then production)
+
+`SHA` is the full commit sha of a green `main` run (the image exists only after CI passed).
+
+```bash
+# 1. staging
+cd /srv/delivery-staging/backend
+git fetch && git checkout <SHA>
+export DASTRAS_IMAGE=ghcr.io/<owner>/dastras-backend:<SHA>
+deploy/backup.sh && deploy/restore_check.sh "$(ls -t backups/dastras-db-*.dump | head -1)"
+docker compose pull
+docker compose up -d --wait         # migrate runs once, then web and worker
+python tools/smoke_test.py https://<staging domain> --phone <test number> --code <code> --insecure
+
+# 2. production: the same tag, only after staging is green
+cd /srv/delivery/backend
+git fetch && git checkout <SHA>
+export DASTRAS_IMAGE=ghcr.io/<owner>/dastras-backend:<SHA>
+deploy/backup.sh && deploy/restore_check.sh "$(ls -t backups/dastras-db-*.dump | head -1)"
+docker compose pull
+docker compose up -d --wait
+docker compose ps -a                # migrate: Exited (0); web: healthy
+```
+
+Take the backup and run `restore_check.sh` before every deploy: some migrations delete or cancel rows and
+cannot be undone. Keep `DASTRAS_IMAGE` in the server's `.env` (or `export` it as above) so a later
+`docker compose up -d` or a reboot starts the same tag, not `dastras-backend:local`.
+
+The first update that brings the fixed compose network (`172.29.77.0/24`) needs the containers recreated
+once: `docker compose down && docker compose up -d --wait` (data volumes are kept).
+
+### Rollback
+
+1. Set `DASTRAS_IMAGE` back to the previous tag (see `docker compose images` or the deploy log) and
+   `git checkout` its commit, then `docker compose up -d --wait`.
+2. Migrations only go forward. If the failed release applied migrations, the old code runs against the
+   new schema: that works only when the migrations were additive. Otherwise restore the backup taken
+   just before the deploy (next section), start the previous tag, and expect to lose the orders placed
+   since the backup.
+3. `migrate` runs on every `up`; for the old tag it applies nothing and exits 0.
 
 ## Restore a backup
 
@@ -129,7 +201,7 @@ docker compose exec -T db psql -U dastras -d postgres -c "DROP DATABASE dastras"
 docker compose exec -T db pg_restore -U dastras -d dastras --no-owner --exit-on-error < backups/dastras-db-YYYYMMDD-HHMM.dump
 # media (uploaded photos and documents)
 docker compose run --rm --no-deps -T web sh -c 'cd /app/media && tar xzf -' < backups/dastras-media-YYYYMMDD-HHMM.tar.gz
-docker compose up -d --wait
+docker compose up -d --wait   # with the previous DASTRAS_IMAGE tag when rolling back
 ```
 
 Pull a file back from off-site first with `rclone copy <remote>/dastras-db-....dump backups/`.
