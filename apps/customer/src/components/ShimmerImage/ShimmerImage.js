@@ -90,15 +90,17 @@ const ShimmerImage = ({ imageUrl, style, resizeMode = 'cover', defaultSource, fa
   if (!hasValidUrl || imageError) {
     return (
       <View style={[styles.container, style]}>
-        {defaultSource ? (
+        {defaultSource
+          ? (
           <Image
             source={defaultSource}
             style={[StyleSheet.absoluteFill]}
             resizeMode={resizeMode}
           />
-        ) : (
-          <PhotoSlot rounded={false} icon={fallbackIcon} iconSize={fallbackIconSize} style={{ height: '100%' }} />
-        )}
+            )
+          : (
+          <PhotoSlot rounded={false} icon={fallbackIcon} iconSize={fallbackIconSize} style={{ height: '100%', aspectRatio: undefined }} />
+            )}
       </View>
     )
   }
