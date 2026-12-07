@@ -15,6 +15,7 @@ export function ThemedView({
 }: ThemedViewProps) {
   const backgroundColor = useThemeColor(
     { light: lightColor, dark: darkColor },
+    // @ts-expect-error 'background' is not a key of Colors (template leftover)
     "background",
   );
 

@@ -28,7 +28,7 @@ const calulateRemainingTime = (order: IOrder) => {
   const expectedTime = [
     ORDER_STATUS_ENUM.ACCEPTED,
     ORDER_STATUS_ENUM.ASSIGNED,
-  ].includes(order?.orderStatus)
+  ].includes(order?.orderStatus ?? "")
     ? order?.preparationTime
     : order?.completionTime;
   const expectedAt = parseTimestamp(expectedTime);

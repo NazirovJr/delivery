@@ -39,6 +39,7 @@ export default function Layout() {
 
         tabBarButton: (props) => {
           return (
+            // @ts-expect-error Pressable ref typing mismatch from tabBarButton props
             <Pressable
               {...props}
               android_ripple={{ color: "transparent" }}
