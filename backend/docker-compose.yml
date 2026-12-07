@@ -77,7 +77,7 @@ services:
       - caddy_data:/data
     networks:
       default:
-        ipv4_address: 172.29.77.10
+        ipv4_address: ${DASTRAS_PROXY_IP:-172.29.77.10}
     environment:
       API_DOMAIN: ${API_DOMAIN:-localhost}
     depends_on:
@@ -87,7 +87,7 @@ services:
 networks:
   default:
     ipam:
-      config: [{subnet: 172.29.77.0/24}]
+      config: [{subnet: "${DASTRAS_SUBNET:-172.29.77.0/24}"}]
 
 volumes:
   pgdata:

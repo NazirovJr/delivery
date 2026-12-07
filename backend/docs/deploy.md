@@ -146,8 +146,8 @@ cd /srv/delivery-staging/backend
 cp .env.example .env     # own secrets and POSTGRES_PASSWORD, API_DOMAIN=<staging domain>, DASTRAS_DEMO=1 if demo data is wanted
 ```
 
-Same server as production: use `docker compose -p dastras-staging`, give the compose network a free subnet and
-change `FORWARDED_ALLOW_IPS` to match, and publish other ports (or put staging behind the production Caddy as a
+Same server as production: use `docker compose -p dastras-staging` and give it its own network in staging's `.env`
+(`DASTRAS_SUBNET=172.29.78.0/24`, `DASTRAS_PROXY_IP=172.29.78.10`, `FORWARDED_ALLOW_IPS=172.29.78.10`), and publish other ports (or put staging behind the production Caddy as a
 second site). Staging sends no real SMS or push: `SMS_BACKEND=console`, `PUSH_BACKEND=console`.
 
 ### Deploy a tag (staging first, then production)
