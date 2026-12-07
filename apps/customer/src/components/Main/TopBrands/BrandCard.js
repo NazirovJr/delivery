@@ -6,6 +6,7 @@ import TextDefault from '../../Text/TextDefault/TextDefault'
 import { useCachedMediaUri } from '../../../utils/mediaCache'
 import { resolveLogoImage, resolveRestaurantImage } from '../../../utils/resolveImageUrl'
 import { scale } from '../../../utils/scaling'
+import { formatRating as formatDsRating } from '../../../ui/dastras'
 
 export const BRAND_CARD_WIDTH = scale(148)
 const COVER_HEIGHT = scale(86)
@@ -41,7 +42,7 @@ const hashString = (value = '') => {
 
 const formatRating = (average, count) => {
   if (!count || !average) return null
-  return Number(average).toFixed(1)
+  return formatDsRating(average)
 }
 
 function BrandCard({ item, tokens, minsLabel, newLabel, closedLabel, isOpen, onPress }) {

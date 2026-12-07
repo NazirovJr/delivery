@@ -9,7 +9,7 @@ import ErrorView from '../../components/ErrorView/ErrorView'
 import { useFavorite } from '../../components/FavButton/useFavorite'
 import { useRestaurant } from '../../ui/hooks'
 import { isOpen } from '../../utils/customFunctions'
-import { Button, Chip, ChipRow, DText, IconButton, OptionRow, PhotoSlot, QuantityStepper, StatusPill, formatPrice, radius, space, useDastras } from '../../ui/dastras'
+import { Button, Chip, ChipRow, DText, IconButton, OptionRow, PhotoSlot, QuantityStepper, StatusPill, formatPrice, formatRating, radius, space, useDastras } from '../../ui/dastras'
 
 // Hooks
 import React, { useState, useContext, useLayoutEffect, useEffect, useRef, useCallback } from 'react'
@@ -325,7 +325,7 @@ function ItemDetail(props) {
 
         <View style={[ds.sheet, { backgroundColor: c.surface }]}>
           <View style={ds.pills}>
-            {!!restaurantInfo?.reviewData?.ratings && <StatusPill icon='star' label={`${restaurantInfo.reviewData.ratings} · ${restaurantInfo.reviewCount ?? 0}`} />}
+            {!!restaurantInfo?.reviewData?.ratings && <StatusPill icon='star' label={`${formatRating(restaurantInfo.reviewData.ratings)} · ${restaurantInfo.reviewCount ?? 0}`} />}
             {!!minutes && <StatusPill icon='clock' label={`${minutes} ${t('dsMin')}`} />}
             {!!restaurantInfo && (isOpen(restaurantInfo)
               ? <StatusPill tone='blue' icon='check' label={t('Open')} />

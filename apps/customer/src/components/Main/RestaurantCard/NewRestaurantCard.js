@@ -13,7 +13,7 @@ import { storeSearch } from '../../../utils/recentSearch'
 import { useCachedMediaUri } from '../../../utils/mediaCache'
 import { resolveRestaurantImage } from '../../../utils/resolveImageUrl'
 import { RESTAURANT } from '../../../ui/hooks/useRestaurant'
-import { Card, DText, formatPrice, IconButton, PhotoSlot, space, StatusPill } from '../../../ui/dastras'
+import { Card, DText, formatPrice, formatRating, IconButton, PhotoSlot, space, StatusPill } from '../../../ui/dastras'
 import { RESTAURANT_CARD_WIDTH } from './styles'
 
 const ADD_FAVOURITE = gql`
@@ -25,8 +25,6 @@ const PROFILE = gql`
 const FAVOURITERESTAURANTS = gql`
   ${FavouriteRestaurant}
 `
-
-const formatRating = (value) => String(Number(value).toFixed(1)).replace('.', ',')
 
 function NewRestaurantCard(props) {
   const { t } = useTranslation()

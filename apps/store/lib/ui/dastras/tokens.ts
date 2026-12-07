@@ -115,6 +115,11 @@ export function formatPrice(somoni: number, currency = "сомонӣ"): string {
   return `${grouped}${frac ? "," + frac : ""} ${currency}`;
 }
 
+// «4,2»: one decimal with a comma, as in prices and distances.
+export function formatRating(value: number | string): string {
+  return (Number(value) || 0).toFixed(1).replace(".", ",");
+}
+
 // «850 м» under a kilometre, «2,4 км» above; decimal comma as in prices.
 export function formatDistance(km: number, units = { m: "м", km: "км" }): string {
   const value = Math.max(0, Number(km) || 0);

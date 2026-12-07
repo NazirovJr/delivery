@@ -1,4 +1,5 @@
 import { scale } from '../../utils/scaling'
+import { space } from '../../ui/dastras'
 import { StyleSheet } from 'react-native'
 import { alignment } from '../../utils/alignment'
 
@@ -41,7 +42,7 @@ const styles = (props = null) =>
       justifyContent: 'center'
     },
     checkoutContent: {
-      paddingHorizontal: scale(8),
+      paddingHorizontal: space[4],
       paddingTop: scale(8),
       paddingBottom: scale(112)
     },

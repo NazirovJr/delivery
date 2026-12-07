@@ -677,7 +677,7 @@ function Checkout(props) {
                         rotateEnabled={false}
                         loadingEnabled
                         loadingBackgroundColor={currentTheme.themeBackground}
-                        loadingIndicatorColor={currentTheme.main}
+                        loadingIndicatorColor={c.blue}
                         initialRegion={initialRegion}
                         customMapStyle={customMapStyle}
                         provider={PROVIDER_DEFAULT}
@@ -920,7 +920,7 @@ const sheetProps = (c) => ({
 })
 
 const ds = StyleSheet.create({
-  sections: { paddingHorizontal: space[4], paddingTop: space[3], gap: space[5] },
+  sections: { paddingTop: space[3], gap: space[5] },
   block: { gap: space[2] },
   tipHead: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' },
   totals: { borderWidth: 1, borderRadius: radius.md, gap: space[2] },

@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next'
 import ReviewCard from '../../components/Review/ReviewCard'
 import { GET_REVIEWS_BY_RESTAURANT } from '../../apollo/queries'
 import { useQuery, gql } from '@apollo/client'
-import { AppBar, Card, Chip, ChipRow, DText, Icon, SectionHead, Spinner, StatusPill, radius, space, useDastras } from '../../ui/dastras'
+import { AppBar, Card, Chip, ChipRow, DText, Icon, SectionHead, Spinner, StatusPill, formatRating, radius, space, useDastras } from '../../ui/dastras'
 
 import useNetworkStatus from '../../utils/useNetworkStatus'
 import ErrorView from '../../components/ErrorView/ErrorView'
@@ -19,8 +19,6 @@ import {
 const Review = gql`
   ${GET_REVIEWS_BY_RESTAURANT}
 `
-
-const formatRating = (value) => String(Number(value || 0).toFixed(1)).replace('.', ',')
 
 const Reviews = ({ navigation, route }) => {
   const { t } = useTranslation()

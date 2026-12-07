@@ -7,7 +7,7 @@ import { scale } from '../../utils/scaling'
 import FavoriteButton from '../FavButton/FavouriteButton'
 import ShimmerImage from '../ShimmerImage/ShimmerImage'
 import { resolveRestaurantImage } from '../../utils/resolveImageUrl'
-import { Button, DText, StatusPill, radius, space, useDastras } from '../../ui/dastras'
+import { Button, DText, StatusPill, formatRating, radius, space, useDastras } from '../../ui/dastras'
 
 const HERO_TRANSLATE_DISTANCE = scale(18)
 
@@ -56,7 +56,7 @@ function RestaurantHero({ aboutObject, displayedDeliveryMinutes, scrollY, fadeDi
 
         <View style={styles.pills}>
           <Pressable accessibilityRole='button' onPress={openReviews} hitSlop={8}>
-            <StatusPill icon='star' label={`${aboutObject?.average ?? '...'} · ${aboutObject?.reviewsCount ?? 0}`} />
+            <StatusPill icon='star' label={`${aboutObject?.average > 0 ? formatRating(aboutObject.average) : '–'} · ${aboutObject?.reviewsCount ?? 0}`} />
           </Pressable>
           <StatusPill icon='clock' label={`${displayedDeliveryMinutes} ${t('dsMin')}`} />
           {aboutObject?.IsOpen
