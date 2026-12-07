@@ -203,8 +203,15 @@ def restaurant(r, here=None):
 
     own = _sees_restaurant(r)
 
+    memo = {}
+
     def wallet(key):
-        return _gated(own, lambda: restaurant_wallet(r)[key])
+        def get():
+            if not memo:
+                memo.update(restaurant_wallet(r))
+            return float(memo[key])
+
+        return _gated(own, get)
 
     distance = None
     if here is not None:
@@ -344,6 +351,16 @@ def rider(rd):
     u = rd.user
     own = _sees_rider(rd)
     bd, ld, vd = rd.business_details or {}, rd.license_details or {}, rd.vehicle_details or {}
+    memo = {}
+
+    def wallet(key):
+        def get():
+            if not memo:
+                memo.update(rider_wallet(rd))
+            return float(memo[key])
+
+        return _gated(own, get)
+
     return {
         "_id": str(rd.pk),
         "name": u.name,
@@ -358,9 +375,9 @@ def rider(rd):
         "isActive": rd.is_active,
         "vehicleType": rd.vehicle_type,
         "accountNumber": _gated(own, lambda: bd.get("accountNumber", "")),
-        "currentWalletAmount": _gated(own, lambda: rider_wallet(rd)["current"]),
-        "totalWalletAmount": _gated(own, lambda: rider_wallet(rd)["total"]),
-        "withdrawnWalletAmount": _gated(own, lambda: rider_wallet(rd)["withdrawn"]),
+        "currentWalletAmount": wallet("current"),
+        "totalWalletAmount": wallet("total"),
+        "withdrawnWalletAmount": wallet("withdrawn"),
         "bussinessDetails": _gated(own, lambda: {k: bd.get(k, "") for k in ("bankName", "accountName", "accountCode", "accountNumber")}),
         "licenseDetails": _gated(own, lambda: {k: ld.get(k, "") for k in ("number", "expiryDate", "image")}),
         "vehicleDetails": _gated(own, lambda: {k: vd.get(k, "") for k in ("number", "image")}),

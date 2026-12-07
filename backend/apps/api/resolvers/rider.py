@@ -1,12 +1,12 @@
 """Courier (rider) app."""
-from collections import OrderedDict
 from datetime import timedelta
 from decimal import Decimal
 
 from django.contrib.auth import get_user_model
 from django.contrib.gis.geos import Point
 from django.db import IntegrityError, transaction
-from django.db.models import Q
+from django.db.models import Count, Q
+from django.db.models.functions import Coalesce, TruncDate
 from django.utils import timezone
 from django.utils.dateparse import parse_date
 from django.utils.translation import gettext as _
@@ -15,8 +15,8 @@ from apps.api import pubsub
 from apps.api import serializers as S
 from apps.api.auth import MONEY_PERMS, issue_token
 from apps.core.models import Configuration
-from apps.delivery.models import Rider, WithdrawRequest
-from apps.delivery.wallet import restaurant_wallet, rider_earning, rider_wallet
+from apps.delivery.models import Rider, WalletEntry, WithdrawRequest
+from apps.delivery.wallet import restaurant_wallet, rider_wallet
 from apps.orders import services
 from apps.orders.models import ACTIVE_STATUSES, Order, OrderStatus
 
@@ -185,37 +185,43 @@ def _range(startDate, endDate):
     return start, end
 
 
-def _group_by_day(orders, entry):
-    days = OrderedDict()
-    for o in orders:
-        day = timezone.localtime(o.delivered_at or o.updated_at).date().isoformat()
-        days.setdefault(day, []).append(entry(o))
-    return days
+def _earning_days(entries, startDate, endDate, page, limit, entry):
+    """Delivery EARNING rows grouped by local day, newest first. Counts and pages the days in SQL."""
+    start, end = _range(startDate, endDate)
+    if start:
+        entries = entries.filter(order__delivered_at__date__gte=start)
+    if end:
+        entries = entries.filter(order__delivered_at__date__lte=end)
+    entries = entries.annotate(day=TruncDate(Coalesce("order__delivered_at", "order__updated_at")))
+    days = entries.order_by().values("day").annotate(n=Count("id")).order_by("-day")
+    limit = limit or 10
+    start_i = max((page or 1) - 1, 0) * limit
+    page_days = [d["day"] for d in days[start_i: start_i + limit]]
+    out = {d.isoformat(): [] for d in page_days}
+    rows = entries.filter(day__in=page_days).select_related("order").order_by("-day", "-order__delivered_at", "-id")
+    for e in rows:
+        out[e.day.isoformat()].append(entry(e))
+    return days.count(), out
 
 
 @query.field("riderEarningsGraph")
 @guarded
 def resolve_rider_earnings(obj, info, riderId, page=None, limit=None, startDate=None, endDate=None):
     rider = _me(info, riderId)
-    config = Configuration.get()
-    qs = Order.objects.filter(rider=rider, order_status=OrderStatus.DELIVERED).order_by("-delivered_at")
-    start, end = _range(startDate, endDate)
-    if start:
-        qs = qs.filter(delivered_at__date__gte=start)
-    if end:
-        qs = qs.filter(delivered_at__date__lte=end)
+    qs = WalletEntry.objects.filter(rider=rider, kind=WalletEntry.Kind.EARNING)
 
-    def entry(o):
+    def entry(e):
+        o = e.order
         return {
             "tip": float(o.tipping),
-            "deliveryFee": float(rider_earning(o, config) - o.tipping),
-            "totalEarnings": float(rider_earning(o, config)),
+            "deliveryFee": float(e.amount - o.tipping),
+            "totalEarnings": float(e.amount),
             "date": S.iso(o.delivered_at),
             "orderDetails": {"orderId": o.order_id, "orderType": "PICKUP" if o.is_picked_up else "DELIVERY",
                              "paymentMethod": o.payment_method},
         }
 
-    days = _group_by_day(qs, entry)
+    total_days, days = _earning_days(qs, startDate, endDate, page, limit, entry)
     out = []
     for day, items in days.items():
         out.append({
@@ -226,9 +232,7 @@ def resolve_rider_earnings(obj, info, riderId, page=None, limit=None, startDate=
             "totalHours": None,
             "earningsArray": items,
         })
-    limit = limit or 10
-    start_i = max((page or 1) - 1, 0) * limit
-    return {"totalCount": len(out), "earnings": out[start_i: start_i + limit]}
+    return {"totalCount": total_days, "earnings": out}
 
 
 @query.field("riderCurrentWithdrawRequest")
