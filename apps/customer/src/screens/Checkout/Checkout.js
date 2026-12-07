@@ -743,7 +743,7 @@ function Checkout(props) {
                   {isLoggedIn && profile && (
                     <View style={ds.block}>
                       <DText variant='h3'>{t('titlePayment')}</DText>
-                      <OptionRow icon='cash' title={t('dsCashCourier')} sub={t('dsPrepareChange')} checked onPress={() => setPaymentMode('COD')} />
+                      <OptionRow icon='cash' title={t('dsCashCourier')} checked onPress={() => setPaymentMode('COD')} />
                     </View>
                   )}
 

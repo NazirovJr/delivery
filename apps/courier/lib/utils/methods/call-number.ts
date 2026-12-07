@@ -1,40 +1,12 @@
+import i18next from "i18next";
 import { Alert, Linking } from "react-native";
 
-const formatPhoneNumber = (phone: string): string => {
-  // Remove all non-numeric characters except '+'
-  return phone.replace(/[^\d+]/g, "");
-};
-
-// export const callNumber = (phone: string) => {
-//   let phoneNumber = phone;
-//   if (Platform.OS !== "android") {
-//     phoneNumber = `telprompt:${phone}`;
-//   } else {
-//     phoneNumber = `tel:${phone}`;
-//   }
-
-//   phoneNumber = formatPhoneNumber(phoneNumber);
-//   console.log({ phoneNumber });
-
-//   Linking.canOpenURL(phoneNumber)
-//     .then((supported) => {
-//       if (!supported) {
-//         Alert.alert("Phone number is not available");
-//       } else {
-//         return Linking.openURL(phoneNumber);
-//       }
-//     })
-//     .catch((err) => console.log(err));
-// };
-
-export const callNumber = async (phoneNumber: string) => {
-  const formattedNumber = formatPhoneNumber(phoneNumber);
-  const url = `tel:${formattedNumber}`;
-
-  const supported = await Linking.canOpenURL(url);
-  if (supported) {
-    Linking.openURL(url);
-  } else {
-    Alert.alert("Error", "Calling is not supported on this device");
+// No canOpenURL here: on Android 11+ it reports tel: as unsupported unless the manifest declares it.
+export const callNumber = (phoneNumber: string) => {
+  const digits = phoneNumber.replace(/[^\d+]/g, "");
+  if (!digits) {
+    Alert.alert(i18next.t("No phone number"));
+    return;
   }
+  Linking.openURL(`tel:${digits}`).catch(() => Alert.alert(i18next.t("Could not start the call")));
 };

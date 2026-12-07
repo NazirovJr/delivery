@@ -1,19 +1,12 @@
 import { Linking, Alert, Platform } from 'react-native'
+import i18next from 'i18next'
 
+// No canOpenURL here: on Android 11+ it reports tel: as unsupported unless the manifest declares it.
 export const callNumber = phone => {
-  let phoneNumber = phone
-  if (Platform.OS !== 'android') {
-    phoneNumber = `telprompt:${phone}`
-  } else {
-    phoneNumber = `tel:${phone}`
+  const digits = (phone || '').replace(/[^\d+]/g, '')
+  if (!digits) {
+    Alert.alert(i18next.t('dsNoCourierPhone'))
+    return
   }
-  Linking.canOpenURL(phoneNumber)
-    .then(supported => {
-      if (!supported) {
-        Alert.alert('Phone number is not available')
-      } else {
-        return Linking.openURL(phoneNumber)
-      }
-    })
-    .catch(err => console.log(err))
+  Linking.openURL(`${Platform.OS === 'ios' ? 'telprompt' : 'tel'}:${digits}`).catch(() => Alert.alert(i18next.t('dsCallFailed')))
 }

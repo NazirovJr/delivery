@@ -166,6 +166,8 @@ export const ru = {
   "See More": "Смотреть больше",
   Status: "Статус",
   ACCEPTED: "ПРИНЯТО",
+  "No phone number": "Нет номера телефона",
+  "Could not start the call": "Не удалось позвонить",
   "ASSIGNED": "НАЗНАЧЕН",
   "Chat with Customer": "Чат с клиентом",
   "Messages and orders": "Сообщения и заказы",

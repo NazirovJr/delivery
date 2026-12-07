@@ -1,15 +1,13 @@
-import React, { useContext } from 'react'
+import React from 'react'
 import { Image, Platform, StatusBar, StyleSheet, View } from 'react-native'
 import { GiftedChat, Bubble, Send, InputToolbar, Actions, Time } from 'react-native-gifted-chat'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useTranslation } from 'react-i18next'
 import { useChatScreen } from './useChatScreen'
-import ConfigurationContext from '../../context/Configuration'
 import CachedImage from '../../components/CachedImage'
-import { AppBar, DText, IconButton, Icon, Press, Spinner, radius, space, type, useDastras } from '../../ui/dastras'
+import { AppBar, DText, IconButton, Icon, Press, Spinner, formatPrice, radius, space, type, useDastras } from '../../ui/dastras'
 
 const ChatScreen = ({ navigation, route }) => {
-  const configuration = useContext(ConfigurationContext)
   const insets = useSafeAreaInsets()
   const { t } = useTranslation()
   const { c, scheme } = useDastras()
@@ -111,10 +109,7 @@ const ChatScreen = ({ navigation, route }) => {
             <DText variant='caption'>{orderNo}</DText>
           </View>
         </View>
-        <DText variant='label'>
-          {configuration.currencySymbol}
-          {total}
-        </DText>
+        <DText variant='label'>{formatPrice(total)}</DText>
       </View>
 
       <View style={ds.root}>
@@ -141,6 +136,9 @@ const ChatScreen = ({ navigation, route }) => {
             autoFocus: true
           }}
           renderTime={renderTime}
+          timeFormat='HH:mm'
+          dateFormat='DD.MM.YYYY'
+          dateFormatCalendar={{ sameDay: `[${t('dsToday')}]` }}
           renderActions={renderActions}
           renderInputToolbar={renderInputToolbar}
           renderAccessory={image.length > 0 ? renderAccessory : null}

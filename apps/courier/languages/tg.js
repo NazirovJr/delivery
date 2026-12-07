@@ -150,6 +150,8 @@ export const tg = {
   "See More": "Бештар дидан",
   "Status": "Ҳолат",
   "ACCEPTED": "ҚАБУЛ ШУД",
+  "No phone number": "Рақами телефон нест",
+  "Could not start the call": "Занг задан нашуд",
   "ASSIGNED": "ТАЪИН ШУД",
   "Chat with Customer": "Чат бо мизоҷ",
   "Messages and orders": "Паёмҳо ва фармоишҳо",

@@ -1,0 +1,42 @@
+import React from 'react'
+import { StyleSheet, View } from 'react-native'
+import { useNavigation } from '@react-navigation/native'
+import { useTranslation } from 'react-i18next'
+import { callNumber } from '../../utils/callNumber'
+import { DText, Icon, IconButton, radius, space, useDastras } from '../../ui/dastras'
+
+// Courier row with chat and call; renders nothing until a courier has the order.
+const CourierContact = ({ order, total, unread = false, onOpenChat, style }) => {
+  const { t } = useTranslation()
+  const { c } = useDastras()
+  const navigation = useNavigation()
+  const rider = order?.rider
+  if (!rider) return null
+
+  const openChat = () => {
+    onOpenChat?.()
+    navigation.navigate('ChatWithRider', { id: order._id, orderNo: order.orderId, total: total ?? order.orderAmount, riderPhone: rider.phone })
+  }
+
+  return (
+    <View style={[styles.row, { backgroundColor: c.saffronSoft }, style]}>
+      <View style={[styles.avatar, { backgroundColor: c.saffron }]}>
+        <Icon name='user' size={22} color={c.onSaffron} />
+      </View>
+      <View style={styles.name}>
+        <DText variant='h3' numberOfLines={1}>{rider.name}</DText>
+        <DText variant='caption' color='inkMuted'>{t('dsRCourier')}</DText>
+      </View>
+      <IconButton icon='chat' label={t('dsChatCourier')} badge={unread ? 1 : undefined} onPress={openChat} />
+      <IconButton icon='phone' variant='blue' label={t('dsRCallCourier')} onPress={() => callNumber(rider.phone)} />
+    </View>
+  )
+}
+
+const styles = StyleSheet.create({
+  row: { flexDirection: 'row', alignItems: 'center', gap: space[3], borderRadius: radius.md, padding: space[3] },
+  avatar: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
+  name: { flex: 1 }
+})
+
+export default CourierContact

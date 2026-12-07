@@ -275,7 +275,7 @@ function Cart(props) {
 
             <View style={ds.block}>
               <DText variant='h3'>{t('titlePayment')}</DText>
-              <OptionRow icon='cash' title={t('dsCashCourier')} sub={t('dsPrepareChange')} checked />
+              <OptionRow icon='cash' title={t('dsCashCourier')} checked />
             </View>
 
             <Card style={[ds.totals, { borderColor: c.line }]}>

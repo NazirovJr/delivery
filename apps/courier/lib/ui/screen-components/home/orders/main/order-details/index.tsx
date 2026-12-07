@@ -31,7 +31,7 @@ import MapView, {
 import MapViewDirections from "react-native-maps-directions";
 
 // Methods
-import { linkToMapsApp } from "@/lib/utils/methods";
+import { callNumber, linkToMapsApp } from "@/lib/utils/methods";
 
 
 // Screen Components
@@ -734,7 +734,7 @@ export default function OrderDetailScreen() {
                     icon="phone"
                     label={t("Contact Customer")}
                     variant="blue"
-                    onPress={() => Linking.openURL(`tel:${order.user.phone}`)}
+                    onPress={() => callNumber(order.user.phone)}
                   />
                 )}
                 {tab === "processing" && (
