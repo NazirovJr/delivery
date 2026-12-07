@@ -1,167 +1,55 @@
-// Expo
 import { Drawer } from "expo-router/drawer";
-
-// Components
-import CustomDrawerContent from "@/lib/ui/screen-components/home/drawer/drawer-content";
-
-// Icons
-import {
-  BikeRidingIcon,
-  CardIcon,
-  ClockIcon,
-  HelpIcon,
-  // UserIcon,
-  HomeIcon,
-  LanguageIcon,
-} from "@/lib/ui/useable-components/svg";
-import { Ionicons } from "@expo/vector-icons";
-
-// Core
-import { ColorSchemeName, TouchableOpacity } from "react-native";
-
-// React Navigation
 import { DrawerActions } from "@react-navigation/native";
-// Hooks
-
-import { AppTheme } from "@/lib/utils/interfaces/app-theme";
 import { memo } from "react";
 import { useTranslation } from "react-i18next";
 
+import CustomDrawerContent from "@/lib/ui/screen-components/home/drawer/drawer-content";
+import { IconButton, fontFamily, space, useDastras } from "@/lib/ui/dastras";
 
-const DrawerMain = ({
-  currentTheme,
-  appTheme,
-}: {
-  currentTheme: ColorSchemeName;
-  appTheme: AppTheme;
-}) => {
+// Row icons come from drawer-content, so screens only carry label and title.
+const SCREENS = [
+  { name: "orders", label: "Home", title: "Orders" },
+  { name: "language", label: "Language", title: "Language" },
+  { name: "vehicle-type", label: "Vehicle Type", title: "Vehicle Type" },
+  { name: "work-schedule", label: "Work Schedule", title: "Work Schedule" },
+  { name: "bank-management", label: "Bank Management", title: "Bank Management" },
+  { name: "help", label: "Help", title: "Help" },
+];
+
+const DrawerMain = () => {
   const { t } = useTranslation();
+  const { c, scheme } = useDastras();
 
   return (
     <Drawer
-      key={currentTheme}
+      key={scheme}
       drawerContent={CustomDrawerContent}
       initialRouteName="orders"
       screenOptions={({ navigation }) => ({
         swipeEnabled: false,
         lazy: true,
-        headerStyle: {
-          backgroundColor: appTheme.themeBackground,
-        },
-        headerTitleStyle: { color: appTheme.mainTextColor },
-        headerLeft: () => {
-          return (
-            <TouchableOpacity
-              onPress={() => {
-                navigation.dispatch(DrawerActions.toggleDrawer());
-              }}
-              style={{ marginLeft: 16 }}
-            >
-              <Ionicons name="menu" size={24} color={appTheme.primary} />
-            </TouchableOpacity>
-          );
-        },
+        headerStyle: { backgroundColor: c.surface },
+        headerTitleStyle: { color: c.ink, fontFamily: fontFamily.semibold, fontSize: 17 },
+        headerTintColor: c.ink,
+        headerLeft: () => (
+          <IconButton
+            icon="menu"
+            label={t("Menu")}
+            variant="ghost"
+            style={{ marginLeft: space[2] }}
+            onPress={() => navigation.dispatch(DrawerActions.toggleDrawer())}
+          />
+        ),
         drawerHideStatusBarOnOpen: true,
-        drawerActiveBackgroundColor: appTheme?.lowOpacityPrimaryColor,
-        drawerActiveTintColor: appTheme?.mainTextColor,
         headerShadowVisible: false,
         headerTitleAlign: "center",
         drawerStatusBarAnimation: "slide",
-        drawerItemStyle: {
-          borderRadius: 0,
-          // marginTop: 4,
-        },
-        drawerStyle: {
-          backgroundColor: appTheme?.themeBackground,
-          marginBottom: 45,
-        },
+        drawerStyle: { backgroundColor: c.surface },
       })}
     >
-      <Drawer.Screen
-        name="orders"
-        options={{
-          drawerLabel: t("Home"),
-          title: t("Orders"),
-          drawerIcon: ({ color, size }) => (
-            <HomeIcon
-              color={appTheme.iconColor ?? color}
-              height={size}
-              width={size}
-            />
-          ),
-        }}
-      />
-      <Drawer.Screen
-        name="language"
-        options={{
-          drawerLabel: t("Language"),
-          title: t("Language"),
-          drawerIcon: ({ color, size }) => (
-            <LanguageIcon
-              color={appTheme.iconColor ?? color}
-              height={size}
-              width={size}
-            />
-          ),
-        }}
-      />
-      <Drawer.Screen
-        name="vehicle-type"
-        options={{
-          drawerLabel: t("Vehicle Type"),
-          title: t("Vehicle Type"),
-          drawerIcon: ({ color, size }) => (
-            <BikeRidingIcon
-              color={appTheme.iconColor ?? color}
-              height={size}
-              width={size}
-            />
-          ),
-        }}
-      />
-
-      <Drawer.Screen
-        name="work-schedule"
-        options={{
-          drawerLabel: t("Work Schedule"),
-          title: t("Work Schedule"),
-          drawerIcon: ({ color, size }) => (
-            <ClockIcon
-              color={appTheme.iconColor ?? color}
-              height={size}
-              width={size}
-            />
-          ),
-        }}
-      />
-      <Drawer.Screen
-        name="bank-management"
-        options={{
-          drawerLabel: t("Bank Management"),
-          title: t("Bank Management"),
-          drawerIcon: ({ color, size }) => (
-            <CardIcon
-              color={appTheme.iconColor ?? color}
-              height={size}
-              width={size}
-            />
-          ),
-        }}
-      />
-      <Drawer.Screen
-        name="help"
-        options={{
-          drawerLabel: t("Help"),
-          title: t("Help"),
-          drawerIcon: ({ color, size }) => (
-            <HelpIcon
-              color={appTheme.iconColor ?? color}
-              height={size}
-              width={size}
-            />
-          ),
-        }}
-      />
+      {SCREENS.map((s) => (
+        <Drawer.Screen key={s.name} name={s.name} options={{ drawerLabel: t(s.label), title: t(s.title) }} />
+      ))}
     </Drawer>
   );
 };

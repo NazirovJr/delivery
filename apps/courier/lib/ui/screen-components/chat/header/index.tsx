@@ -1,21 +1,20 @@
 // Core
-import { Text, TouchableOpacity, View } from "react-native";
+import { View } from "react-native";
 
-// Components
-import { CallIcon, CircleCrossIcon } from "@/lib/ui/useable-components/svg";
+// Dastras kit
+import { AppBar, IconButton, useDastras } from "@/lib/ui/dastras";
 
 // Methods
 import { callNumber } from "@/lib/utils/methods";
 
 // Hooks
-import { useApptheme } from "@/lib/context/global/theme.context";
 import { useRoute } from "@react-navigation/native";
 import { useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
 
 export default function ChatHeader() {
   // Hooks
-  const { appTheme } = useApptheme();
+  const { c } = useDastras();
   const { t } = useTranslation();
   const route = useRoute();
   const router = useRouter();
@@ -26,44 +25,27 @@ export default function ChatHeader() {
 
   return (
     <View
-      className="mt-2 p-2"
-      style={{ backgroundColor: appTheme.themeBackground }}
+      style={{
+        backgroundColor: c.surfaceRaised,
+        borderBottomWidth: 1,
+        borderBottomColor: c.line,
+        paddingTop: 8,
+      }}
     >
-      <View className="flex-row justify-between">
-        <TouchableOpacity onPress={() => router.back()}>
-          <CircleCrossIcon color={appTheme.fontMainColor} height={22} width={22}/>
-        </TouchableOpacity>
-        <Text style={{ color: appTheme.fontMainColor }}>
-          {t("Contact Customer")}
-        </Text>
-        <TouchableOpacity onPress={() => callNumber(phoneNumber ?? "")} >
-          <CallIcon color={appTheme.fontMainColor} height={22} width={22}/>
-        </TouchableOpacity>
-      </View>
-      <View
-        className="h-[1px] w-full  mt-4"
-        style={{ backgroundColor: appTheme.themeBackground }}
-      ></View>
-      <View className="flex-row gap-x-2 items-center mt-4 mb-4">
-        <Text
-          className="font-[Inter] font-[12px] "
-          style={{ color: appTheme.fontSecondColor }}
-        >
-          {t("Order number")}
-        </Text>
-        <View
-          className="w-fit p-2 pl-6 pr-6 border border-gray-200 rounded-2xl"
-          style={{ backgroundColor: appTheme.screenBackground }}
-        >
-          <Text style={{ color: appTheme.fontSecondColor }}>
-            {orderId ?? "-"}
-          </Text>
-        </View>
-      </View>
-      <View
-        className="h-[1px] w-full mb-4"
-        style={{ backgroundColor: appTheme.borderLineColor }}
-      ></View>
+      <AppBar
+        title={t("Contact Customer")}
+        subtitle={`${t("Order number")} ${orderId ?? "-"}`}
+        onBack={() => router.back()}
+        backLabel={t("Back")}
+        actions={
+          <IconButton
+            icon="phone"
+            label={t("Contact Customer")}
+            variant="blue"
+            onPress={() => callNumber(phoneNumber ?? "")}
+          />
+        }
+      />
     </View>
   );
 }

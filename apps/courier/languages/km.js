@@ -315,4 +315,5 @@ export const km = {
   "has overlapping slots": "មានរន្ធត្រួតស៊ីគ្នា។",
   "Loading...": "កំពុង​ផ្ទុក...",
   "Oops!": "អូ!",
+  "Close": "Close",
 };

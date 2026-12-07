@@ -338,4 +338,5 @@ export const nl = {
   "has overlapping slots": "heeft overlappende sleuven",
   "Loading...": "Laden...",
   "Oops!": "Oeps!",
+  "Close": "Close",
 };

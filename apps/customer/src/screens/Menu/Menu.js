@@ -1,22 +1,15 @@
 /* eslint-disable react/display-name */
 import React, { useRef, useContext, useLayoutEffect, useState, useEffect, useCallback } from 'react'
-import { View, TouchableOpacity, Animated, StatusBar, Platform, RefreshControl, FlatList, Dimensions, StyleSheet } from 'react-native'
-import { SafeAreaView } from 'react-native-safe-area-context'
-import { SimpleLineIcons, AntDesign, MaterialCommunityIcons } from '@expo/vector-icons'
+import { View, Animated, StatusBar, Platform, RefreshControl, FlatList, StyleSheet } from 'react-native'
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useQuery, useMutation } from '@apollo/client'
-import { useCollapsibleSubHeader } from 'react-navigation-collapsible'
 import gql from 'graphql-tag'
 import { useLocation } from '../../ui/hooks'
 import UserContext from '../../context/User'
 import { getCuisines, RestaurantCuisines } from '../../apollo/queries'
 import { selectAddress } from '../../apollo/mutations'
 import { scale } from '../../utils/scaling'
-import styles from './styles'
 import { useNavigation, useFocusEffect, useRoute } from '@react-navigation/native'
-import ThemeContext from '../../ui/ThemeContext/ThemeContext'
-import { theme } from '../../utils/themeColors'
-import navigationOptions from './navigationOptions'
-import TextDefault from '../../components/Text/TextDefault/TextDefault'
 import { LocationContext } from '../../context/Location'
 import analytics from '../../utils/analytics'
 import { useTranslation } from 'react-i18next'
@@ -27,7 +20,6 @@ import CustomWorkIcon from '../../assets/SVG/imageComponents/CustomWorkIcon'
 import CustomApartmentIcon from '../../assets/SVG/imageComponents/CustomApartmentIcon'
 import ErrorView from '../../components/ErrorView/ErrorView'
 import { useRestaurantQueries } from '../../ui/hooks/useRestaurantQueries'
-import Spinner from '../../components/Spinner/Spinner'
 import MainModalize from '../../components/Main/Modalize/MainModalize'
 import { useMemo } from 'react'
 import NewRestaurantCard from '../../components/Main/RestaurantCard/NewRestaurantCard'
@@ -40,7 +32,8 @@ import { isOpen, sortRestaurantsByOpenStatus } from '../../utils/customFunctions
 import useGeocoding from '../../ui/hooks/useGeocoding'
 import { FlashMessage } from '../../ui/FlashMessage/FlashMessage'
 import CollectionCard from '../../components/CollectionCard/CollectionCard'
-import { SectionAction, SectionHeader, SkeletonBlock, useMultivendorTheme } from '../../ui/designSystem'
+import { AppBar, Button, DText, IconButton, SectionHead, Spinner, StatusPill, radius, space, useDastras } from '../../ui/dastras'
+import FloatingCartBar from '../../components/Main/FloatingCartBar/FloatingCartBar'
 
 const SELECT_ADDRESS = gql`
   ${selectAddress}
@@ -80,7 +73,6 @@ const cloneFilterState = (filters = {}) =>
     }
     return acc
   }, {})
-const { height: HEIGHT } = Dimensions.get('window')
 function Menu({ route, props }) {
   const Analytics = analytics()
   const selectedType = route.params?.selectedType
@@ -103,8 +95,8 @@ function Menu({ route, props }) {
   const onEndReachedDuringMomentum = useRef(false)
   const navigation = useNavigation()
   const routeData = useRoute()
-  const themeContext = useContext(ThemeContext)
-  const { tokens } = useMultivendorTheme()
+  const { c, scheme } = useDastras()
+  const insets = useSafeAreaInsets()
 
   useEffect(() => {
     const unsubscribe = NetInfo.addEventListener((state) => {
@@ -119,11 +111,6 @@ function Menu({ route, props }) {
     return () => unsubscribe()
   }, [])
 
-  const currentTheme = {
-    isRTL: i18n.dir() === 'rtl',
-    ...theme[themeContext.ThemeValue],
-    ...tokens
-  }
   const { getCurrentLocation } = useLocation()
 
   const locationData = location
@@ -191,36 +178,27 @@ function Menu({ route, props }) {
 
   console.log('allCuisines::restaurants cuisins', cuisinesData?.nearByRestaurantsCuisines, allCuisines, cuisinesError)
 
-  const { onScroll /* Event handler */, containerPaddingTop /* number */, scrollIndicatorInsetTop /* number */ } = useCollapsibleSubHeader()
 
   const emptyViewDesc = selectedType === 'restaurant' ? t('noRestaurant') : t('noGrocery')
-  const menuPageTitle = heading
-    ? t(heading)
-    : routeData?.params?.menuTitle
-      ? t(routeData.params.menuTitle)
-      : t(
-          routeData?.name === 'Restaurants'
-            ? 'Restaurants'
-            : routeData?.name === 'Store'
-              ? 'All Stores'
-              : 'Restaurants'
-        )
+  const menuPageTitle = routeData?.params?.menuTitle
+    ? t(routeData.params.menuTitle)
+    : heading
+      ? t(heading)
+      : t(selectedType === 'grocery' ? 'dsCatGrocery' : 'dsCatFood')
+  // Pharmacy and parcels have no vendors connected yet.
+  const isComingSoonShop = !!selectedType && !['restaurant', 'grocery'].includes(selectedType)
   const cuisinesHeaderTitle = activeCollection || routeData?.params?.collection || t('BrowseCuisines')
-  const restaurantSectionTitle = t(
-    heading || (
-      routeData?.name === 'Restaurants'
-        ? 'Restaurants'
-        : routeData?.name === 'Store'
-          ? 'All Stores'
-          : 'Restaurants'
-    )
-  )
-  const emptyCuisineTitle = activeCollection
+  const restaurantSectionTitle = menuPageTitle
+  const emptyCuisineTitle = isComingSoonShop
+    ? t('dsEmptyTitle')
+    : activeCollection
     ? `No ${activeCollection} ${selectedType === 'grocery' ? 'stores' : 'restaurants'} yet`
     : !filterApplied
       ? t('notAvailableinYourArea')
       : t('noMatchingResults')
-  const emptyCuisineDescription = activeCollection
+  const emptyCuisineDescription = isComingSoonShop
+    ? t('dsEmptyText')
+    : activeCollection
     ? `Try another cuisine or clear the selection to explore more ${selectedType === 'grocery' ? 'stores' : 'restaurants'}.`
     : !filterApplied
       ? emptyViewDesc
@@ -228,9 +206,9 @@ function Menu({ route, props }) {
 
   useFocusEffect(() => {
     if (Platform.OS === 'android') {
-      StatusBar.setBackgroundColor(currentTheme.themeBackground)
+      StatusBar.setBackgroundColor(c.surface)
     }
-    StatusBar.setBarStyle(themeContext.ThemeValue === 'Dark' ? 'light-content' : 'dark-content')
+    StatusBar.setBarStyle(scheme === 'dark' ? 'light-content' : 'dark-content')
   })
   useEffect(() => {
     async function Track() {
@@ -239,30 +217,19 @@ function Menu({ route, props }) {
     Track()
   }, [])
   useLayoutEffect(() => {
-    navigation.setOptions(
-      navigationOptions({
-        headerMenuBackground: currentTheme.themeBackground,
-        horizontalLine: currentTheme.headerColor,
-        fontMainColor: currentTheme.darkBgFont,
-        iconColorPink: currentTheme.iconColor,
-        open: onOpen,
-        icon: 'back',
-        haveBackBtn: routeData?.name === 'Menu',
-        onPressFilter: () => filtersModalRef?.current?.open(),
-        onPressMap: () => {
-          if (!isLoggedIn) {
-            FlashMessage({ message: t('mapLoginRequired') })
-            return
-          }
-          navigation.navigate('MapSection', {
-            location,
-            restaurants: restaurantData
-          })
-        },
-        onPressBack: () => navigation.goBack()
-      })
-    )
-  }, [navigation, currentTheme, restaurantData])
+    navigation.setOptions({ headerShown: false })
+  }, [navigation])
+
+  const onPressMap = () => {
+    if (!isLoggedIn) {
+      FlashMessage({ message: t('mapLoginRequired') })
+      return
+    }
+    navigation.navigate('MapSection', {
+      location,
+      restaurants: restaurantData
+    })
+  }
 
   useEffect(() => {
     setFilters((prev) => ({
@@ -306,13 +273,6 @@ function Menu({ route, props }) {
 
     return unsubscribeBlur
   }, [navigation, routeData?.name])
-
-  const onOpen = () => {
-    const modal = modalRef.current
-    if (modal) {
-      modal.open()
-    }
-  }
 
   function onError(error) {
     console.log(error)
@@ -487,24 +447,8 @@ function Menu({ route, props }) {
   // }
 
   const modalHeader = () => (
-    <View style={[styles().addNewAddressbtn]}>
-      <View style={styles(currentTheme).addressContainer}>
-        <TouchableOpacity style={[styles(currentTheme).addButton]} activeOpacity={0.7} onPress={setCurrentLocation} disabled={busy}>
-          <View style={styles(currentTheme).addressSubContainer}>
-            {busy ? (
-              <Spinner size='small' />
-            ) : (
-              <>
-                <SimpleLineIcons name='target' size={scale(18)} color={currentTheme.black} />
-                <View style={styles().mL5p} />
-                <TextDefault bold textColor={currentTheme.black}>
-                  {t('currentLocation')}
-                </TextDefault>
-              </>
-            )}
-          </View>
-        </TouchableOpacity>
-      </View>
+    <View style={ds.modalAction}>
+      <Button variant='quiet' icon='pin' label={t('currentLocation')} loading={busy} disabled={busy} block onPress={setCurrentLocation} />
     </View>
   )
 
@@ -512,21 +456,11 @@ function Menu({ route, props }) {
     if (isInitialLoading || mutationLoading || loadingOrders || (restaurantData === null && !error)) return loadingScreen()
     else {
       return (
-        <View style={styles().emptyViewContainer}>
-          <View style={styles(currentTheme).emptyViewBox}>
-            {activeCollection ? (
-              <View style={styles(currentTheme).emptyBadge}>
-                <TextDefault small bold textColor={currentTheme.main}>
-                  {cuisinesHeaderTitle}
-                </TextDefault>
-              </View>
-            ) : null}
-            <TextDefault bold H4 center textColor={currentTheme.fontMainColor} style={styles(currentTheme).emptyTitle}>
-              {emptyCuisineTitle}
-            </TextDefault>
-            <TextDefault textColor={currentTheme.fontMainColor} center style={styles(currentTheme).emptyDescription}>
-              {emptyCuisineDescription}
-            </TextDefault>
+        <View style={ds.emptyBox}>
+          <View style={[ds.emptyCard, { backgroundColor: c.surfaceRaised, borderColor: c.line }]}>
+            {activeCollection ? <StatusPill label={cuisinesHeaderTitle} tone='saffron' /> : null}
+            <DText variant='h3' align='center'>{emptyCuisineTitle}</DText>
+            <DText variant='body' color='inkMuted' align='center'>{emptyCuisineDescription}</DText>
           </View>
         </View>
       )
@@ -534,56 +468,29 @@ function Menu({ route, props }) {
   }
 
   const modalFooter = () => (
-    <View style={styles().addNewAddressbtn}>
-      <View style={styles(currentTheme).addressContainer}>
-        <TouchableOpacity
-          activeOpacity={0.5}
-          style={styles(currentTheme).addButton}
-          onPress={() => {
-            if (isLoggedIn) {
-              navigation.navigate('AddNewAddress', { ...locationData })
-            } else {
-              const modal = modalRef.current
-              modal?.close()
-              navigation.navigate({ name: 'CreateAccount' })
-            }
-          }}
-        >
-          <View style={styles(currentTheme).addressSubContainer}>
-            <AntDesign name='pluscircleo' size={scale(20)} color={currentTheme.black} />
-            <View style={styles().mL5p} />
-            <TextDefault bold textColor={currentTheme.black}>
-              {t('addAddress')}
-            </TextDefault>
-          </View>
-        </TouchableOpacity>
-      </View>
-      <View style={styles().addressTick}></View>
+    <View style={ds.modalAction}>
+      <Button
+        variant='quiet'
+        icon='plus'
+        label={t('addAddress')}
+        block
+        onPress={() => {
+          if (isLoggedIn) {
+            navigation.navigate('AddNewAddress', { ...locationData })
+          } else {
+            const modal = modalRef.current
+            modal?.close()
+            navigation.navigate({ name: 'CreateAccount' })
+          }
+        }}
+      />
     </View>
   )
 
   function loadingScreen() {
     return (
-      <View style={[styles(currentTheme).screenBackground, { paddingHorizontal: scale(12), paddingTop: scale(12), gap: scale(14) }]}>
-        <SkeletonBlock width='42%' height={scale(24)} borderRadius={scale(7)} />
-        <View style={{ flexDirection: 'row', gap: scale(10), overflow: 'hidden' }}>
-          {[0, 1, 2, 3].map((item) => (
-            <View key={item} style={{ width: scale(92), gap: scale(7) }}>
-              <SkeletonBlock width={scale(92)} height={scale(92)} borderRadius={scale(12)} />
-              <SkeletonBlock width='78%' height={scale(12)} borderRadius={scale(6)} />
-            </View>
-          ))}
-        </View>
-        {[0, 1, 2].map((item) => (
-          <View key={item} style={{ borderRadius: scale(16), overflow: 'hidden', backgroundColor: tokens.colors.surface, borderWidth: StyleSheet.hairlineWidth, borderColor: tokens.colors.borderSubtle }}>
-            <SkeletonBlock height={scale(172)} borderRadius={0} />
-            <View style={{ padding: scale(12), gap: scale(10) }}>
-              <SkeletonBlock width='54%' height={scale(20)} borderRadius={scale(6)} />
-              <SkeletonBlock width='82%' height={scale(12)} borderRadius={scale(6)} />
-              <SkeletonBlock width='48%' height={scale(12)} borderRadius={scale(6)} />
-            </View>
-          </View>
-        ))}
+      <View style={[ds.loading, { backgroundColor: c.surface }]}>
+        <Spinner />
       </View>
     )
   }
@@ -594,7 +501,7 @@ function Menu({ route, props }) {
   )
 
   const renderRestaurantItem = useCallback(({ item }) => {
-    if (item && item?.image && item?._id) {
+    if (item?._id) {
       const restaurantOpen = isOpen(item)
       return <NewRestaurantCard {...item} fullWidth isOpen={restaurantOpen} />
     }
@@ -606,11 +513,11 @@ function Menu({ route, props }) {
     if (!isNearbyPaginatedQuery || !isFetchingMore) return <View style={{ height: 24 }} />
 
     return (
-      <View style={{ paddingVertical: 12, alignItems: 'center', backgroundColor: 'transparent' }}>
-        <Spinner backColor='transparent' spinnerColor={currentTheme.main} />
+      <View style={ds.footerSpinner}>
+        <Spinner />
       </View>
     )
-  }, [currentTheme.main, isFetchingMore, isNearbyPaginatedQuery])
+  }, [isFetchingMore, isNearbyPaginatedQuery])
 
   const { isConnected: connect, setIsConnected: setConnect } = useNetworkStatus()
 
@@ -769,25 +676,22 @@ function Menu({ route, props }) {
   if (isInitialLoading || mutationLoading || loadingOrders || (restaurantData === null && !error)) return loadingScreen()
 
   const menuHeader = (
-    <View style={styles(tokens).menuHeader}>
-      <SectionHeader
-        style={styles(tokens).menuSectionHeader}
-        title={menuPageTitle}
-        description={cuisinesHeaderTitle}
-        action={<SectionAction
-          label={t('SeeAll')}
-          onPress={() => {
-            const collectionType = selectedType === 'grocery' ? 'Store' : 'Restaurants'
-            navigation.navigate('Collection', {
-              collectionType,
-              title: t('BrowseCuisines'),
-              data: collectionData,
-              showHeader: true
-            })
-          }}
-        />}
+    <View style={ds.menuHeader}>
+      {collectionData?.length > 0 && (<>
+      <SectionHead
+        title={cuisinesHeaderTitle}
+        action={t('dsAll')}
+        onAction={() => {
+          const collectionType = selectedType === 'grocery' ? 'Store' : 'Restaurants'
+          navigation.navigate('Collection', {
+            collectionType,
+            title: t('BrowseCuisines'),
+            data: collectionData,
+            showHeader: true
+          })
+        }}
       />
-      <View style={styles(tokens).collectionRail}>
+      <View style={ds.collectionRail}>
         <FlatList
           ref={flatListRef}
           data={collectionData ?? []}
@@ -797,15 +701,16 @@ function Menu({ route, props }) {
               image={item?.image}
               name={item?.name}
               selected={activeCollection === item.name}
+              icon={selectedType === 'grocery' ? 'basket' : 'bowl'}
             />
           )}
           initialScrollIndex={0}
           keyExtractor={(item) => item?._id}
-          contentContainerStyle={styles(tokens).collectionContainer}
-          ItemSeparatorComponent={() => <View style={styles(tokens).collectionSeparator} />}
+          contentContainerStyle={ds.collectionContainer}
+          ItemSeparatorComponent={() => <View style={ds.collectionSeparator} />}
           showsHorizontalScrollIndicator={false}
           horizontal
-          inverted={currentTheme?.isRTL}
+          inverted={i18n.dir() === 'rtl'}
           getItemLayout={getItemLayout}
           onScrollToIndexFailed={({ index }) => {
             setTimeout(() => {
@@ -818,14 +723,11 @@ function Menu({ route, props }) {
           }}
         />
       </View>
+      </>)}
 
       {restaurantData?.length === 0
         ? null
-        : <SectionHeader
-            style={styles(tokens).restaurantSectionHeader}
-            title={restaurantSectionTitle}
-            description={t(subHeading || '')}
-          />
+        : <SectionHead title={restaurantSectionTitle} />
       }
 
       {filterSectionApplied && <AppliedFilters filters={appliedFilters} />}
@@ -833,27 +735,33 @@ function Menu({ route, props }) {
   )
 
   return (
-    <SafeAreaView edges={['left', 'right']} style={[styles().flex, { backgroundColor: currentTheme.themeBackground }]}>
+    <SafeAreaView edges={['top', 'left', 'right']} style={[ds.flex, { backgroundColor: c.surface }]}>
+      <AppBar
+        title={menuPageTitle}
+        subtitle={t('dsDelivery')}
+        backLabel={t('dsBack')}
+        onBack={() => navigation.goBack()}
+        actions={
+          <>
+            <IconButton icon='sliders' label={t('dsFilters')} onPress={() => filtersModalRef?.current?.open()} />
+            <IconButton icon='pin' label={t('dsMap')} onPress={onPressMap} />
+          </>
+        }
+      />
       <Animated.FlatList
-        style={[styles(currentTheme).container]}
+        style={[ds.flex, { backgroundColor: c.surface }]}
         ListHeaderComponent={menuHeader}
-        contentInset={{ top: containerPaddingTop }}
         contentContainerStyle={{
-          paddingTop: Platform.OS === 'ios' ? 0 : containerPaddingTop,
-          paddingBottom: HEIGHT * 0.34,
-          paddingHorizontal: tokens.spacing.md
+          paddingBottom: space[10] * 2,
+          paddingHorizontal: space[4]
         }}
-        contentOffset={{ y: -containerPaddingTop }}
-        onScroll={onScroll}
-        scrollIndicatorInsets={{ top: scrollIndicatorInsetTop }}
         showsVerticalScrollIndicator={false}
         ListEmptyComponent={emptyView()}
         ListFooterComponent={renderListFooter}
         keyExtractor={(item, index) => item?._id || index.toString()}
         refreshControl={
           <RefreshControl
-            progressViewOffset={containerPaddingTop}
-            colors={[currentTheme.iconColorPink]}
+            colors={[c.saffron]}
             refreshing={isRefreshing && !isFetchingMore}
             onRefresh={() => {
               if (networkStatus === 7) {
@@ -864,7 +772,7 @@ function Menu({ route, props }) {
         }
         data={renderedRestaurants}
         renderItem={renderRestaurantItem}
-        ItemSeparatorComponent={() => <View style={styles(tokens).restaurantSeparator} />}
+        ItemSeparatorComponent={() => <View style={ds.restaurantSeparator} />}
         onEndReached={() => {
           if (
             onEndReachedDuringMomentum.current ||
@@ -895,32 +803,14 @@ function Menu({ route, props }) {
         windowSize={7}
         removeClippedSubviews
       />
-      {cartCount > 0 && (
-        <TouchableOpacity
-          activeOpacity={0.8}
-          accessibilityRole='button'
-          accessibilityLabel={t('viewCart')}
-          style={[
-            styles(currentTheme).floatingCart,
-            { [currentTheme.isRTL ? 'left' : 'right']: scale(20) }
-          ]}
-          onPress={() => navigation.navigate('Cart')}
-        >
-          <MaterialCommunityIcons name='cart-outline' size={scale(26)} color={currentTheme.fontWhite} />
-          <View style={styles(currentTheme).cartBadge}>
-            <TextDefault small bolder center textColor={currentTheme.fontWhite}>
-              {cartCount}
-            </TextDefault>
-          </View>
-        </TouchableOpacity>
-      )}
-      <MainModalize modalRef={modalRef} currentTheme={currentTheme} isLoggedIn={isLoggedIn} addressIcons={addressIcons} modalHeader={modalHeader} modalFooter={modalFooter} setAddressLocation={setAddressLocation} profile={profile} location={location} />
+      <FloatingCartBar bottom={space[4] + insets.bottom} />
+      <MainModalize modalRef={modalRef} isLoggedIn={isLoggedIn} addressIcons={addressIcons} modalHeader={modalHeader} modalFooter={modalFooter} setAddressLocation={setAddressLocation} profile={profile} location={location} />
       <Modalize
         ref={filtersModalRef}
-        modalStyle={styles(currentTheme).modal}
+        modalStyle={[ds.modal, { backgroundColor: c.surface, borderColor: c.line }]}
         adjustToContentHeight
-        overlayStyle={styles(currentTheme).overlay}
-        handleStyle={styles(currentTheme).handle}
+        overlayStyle={ds.overlay}
+        handleStyle={[ds.handle, { backgroundColor: c.line }]}
         handlePosition='inside'
         openAnimationConfig={{
           timing: { duration: 400 },
@@ -944,5 +834,22 @@ function Menu({ route, props }) {
     </SafeAreaView>
   )
 }
+
+const ds = StyleSheet.create({
+  flex: { flex: 1 },
+  loading: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  footerSpinner: { paddingVertical: space[3], alignItems: 'center' },
+  menuHeader: { paddingTop: space[3], gap: space[3] },
+  collectionRail: { marginHorizontal: -space[4] },
+  collectionContainer: { flexGrow: 1, paddingHorizontal: space[4], paddingBottom: space[2] },
+  collectionSeparator: { width: space[4] },
+  restaurantSeparator: { height: space[4] },
+  emptyBox: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  emptyCard: { width: '90%', minHeight: 150, alignItems: 'center', justifyContent: 'center', gap: space[2], padding: space[4], marginTop: space[6], borderRadius: radius.md, borderWidth: 1 },
+  modalAction: { paddingHorizontal: space[4], paddingVertical: space[2] },
+  modal: { borderTopEndRadius: radius.lg, borderTopStartRadius: radius.lg, borderTopWidth: 1, zIndex: 9999999, shadowOpacity: 0 },
+  overlay: { backgroundColor: 'rgba(14, 22, 51, 0.5)' },
+  handle: { width: 36, height: 4, borderRadius: 2 }
+})
 
 export default Menu

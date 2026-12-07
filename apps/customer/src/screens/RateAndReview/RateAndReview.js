@@ -1,32 +1,18 @@
-import React, { useState, useContext, useLayoutEffect, useEffect } from 'react'
-import {
-  View,
-  TextInput,
-  TouchableOpacity,
-  KeyboardAvoidingView,
-  ScrollView
-} from 'react-native'
+import React, { useState, useLayoutEffect, useEffect } from 'react'
+import { View, TextInput, KeyboardAvoidingView, Platform, ScrollView, StatusBar, StyleSheet } from 'react-native'
+import { SafeAreaView } from 'react-native-safe-area-context'
 import gql from 'graphql-tag'
-import Spinner from '../../components/Spinner/Spinner'
-import ImageHeader from '../../components/CustomizeComponents/ImageHeader/ImageHeader'
-import styles from './styles'
 import { reviewOrder } from '../../apollo/mutations'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useMutation } from '@apollo/client'
-import ThemeContext from '../../ui/ThemeContext/ThemeContext'
-import { theme } from '../../utils/themeColors'
 import { FlashMessage } from '../../ui/FlashMessage/FlashMessage'
-import TextDefault from '../../components/Text/TextDefault/TextDefault'
-
-import { scale } from '../../utils/scaling'
 import analytics from '../../utils/analytics'
-import { HeaderBackButton } from '@react-navigation/elements'
-import { MaterialIcons } from '@expo/vector-icons'
 import navigationService from '../../routes/navigationService'
 import { useTranslation } from 'react-i18next'
+import { resolveRestaurantImage } from '../../utils/resolveImageUrl'
 
 import useNetworkStatus from '../../utils/useNetworkStatus'
 import ErrorView from '../../components/ErrorView/ErrorView'
+import { AppBar, Button, DText, Icon, PhotoSlot, Press, radius, space, useDastras } from '../../ui/dastras'
 
 // constants
 const REVIEWORDER = gql`
@@ -37,43 +23,18 @@ function RateAndReview(props) {
   const Analytics = analytics()
 
   const { t } = useTranslation()
+  const { c, scheme } = useDastras()
   const [id] = useState(props?.route.params._id ?? null)
+  const restaurant = props?.route.params.restaurant
   const [rating, setRating] = useState(0)
   const [description, setDescription] = useState('')
-  const themeContext = useContext(ThemeContext)
-  const currentTheme = theme[themeContext.ThemeValue]
-  const inset = useSafeAreaInsets()
 
   const [mutate, { loading: loadingMutation }] = useMutation(REVIEWORDER, {
     onError,
     onCompleted
   })
   useLayoutEffect(() => {
-    props?.navigation.setOptions({
-      headerTitle: '',
-      headerRight: null,
-
-      headerTransparent: true,
-      headerTitleAlign: 'center',
-      headerRight: null,
-      headerLeft: () => (
-        <HeaderBackButton
-          truncatedLabel=''
-          backImage={() => (
-            <View style={styles().backImageContainer}>
-              <MaterialIcons
-                name='arrow-back'
-                size={30}
-                color={currentTheme.black}
-              />
-            </View>
-          )}
-          onPress={() => {
-            navigationService.goBack()
-          }}
-        />
-      )
-    })
+    props?.navigation.setOptions({ headerShown: false })
   }, [props?.navigation])
   useEffect(() => {
     async function Track() {
@@ -81,13 +42,6 @@ function RateAndReview(props) {
     }
     Track()
   }, [])
-  function onFinishRating(rating) {
-    setRating(rating)
-  }
-
-  function onChangeText(description) {
-    setDescription(description)
-  }
 
   function onSubmit() {
     if (rating > 0 && rating < 6) {
@@ -100,7 +54,7 @@ function RateAndReview(props) {
       })
     } else {
       FlashMessage({
-        message: 'Please add star rating first'
+        message: t('dsRateFirst')
       })
     }
   }
@@ -116,126 +70,62 @@ function RateAndReview(props) {
     })
   }
 
-  const { isConnected: connect, setIsConnected: setConnect } =
-    useNetworkStatus()
+  const { isConnected: connect } = useNetworkStatus()
   if (!connect) return <ErrorView refetchFunctions={[]} />
   return (
-    <>
-      <View
-        style={[
-          styles().flex,
-          { backgroundColor: currentTheme.themeBackground }
-        ]}
-      >
-        <View style={{ display: 'flex' }}>
-          <ImageHeader image={props?.route.params.restaurant.image} />
-          <View style={styles().mainView}>
-            <TextDefault
-              H4
-              bolder
-              Center
-              textColor={currentTheme.fontWhite}
-              numberOfLines={1}
-              ellipsizeMode='tail'
-            >
-              {t('RateYourOrder')}
-            </TextDefault>
-            {!props?.loading && (
-              <View style={{ padding: scale(5) }}>
-                <TextDefault
-                  textColor='white'
-                  paddingRight={scale(5)}
-                  paddingLeft={scale(5)}
-                  marginTop={scale(5)}
-                  bold
-                >
-                  {props?.route.params.restaurant.name.length > 12
-                    ? `${props?.route.params.restaurant.name.slice(0, 15)}...`
-                    : props?.route.params.restaurant.name}
-                </TextDefault>
-              </View>
-            )}
+    <SafeAreaView edges={['top', 'bottom', 'left', 'right']} style={{ flex: 1, backgroundColor: c.surface }}>
+      <StatusBar backgroundColor={c.surface} barStyle={scheme === 'dark' ? 'light-content' : 'dark-content'} />
+      <AppBar title={t('RateYourOrder')} subtitle={restaurant?.name} onBack={() => navigationService.goBack()} backLabel={t('dsBack')} />
+      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
+        <ScrollView contentContainerStyle={ds.body} keyboardShouldPersistTaps='handled' showsVerticalScrollIndicator={false}>
+          <PhotoSlot uri={resolveRestaurantImage(restaurant) || null} ratio={16 / 9} tone='blue' icon='bowl' iconSize={48} />
+          <View style={{ gap: space[1] }}>
+            <DText variant='h2'>{t('howWasMeal')}</DText>
+            <DText variant='body' color='inkMuted'>{t('howWasMealP')}</DText>
           </View>
-        </View>
-        <ScrollView>
-          <View style={styles().reviewTextContainer}>
-            <View style={styles().reviewTextSubContainer}>
-              <View style={[styles().reviewTextContainerText]}>
-                <TextDefault
-                  textColor={currentTheme.fontMainColor}
-                  H3
-                  bolder
-                  style={styles().reviewText}
-                >
-                  {t('howWasMeal')}
-                </TextDefault>
-                <TextDefault textColor={currentTheme.fontMainColor} H5>
-                  {t('howWasMealP')}
-                </TextDefault>
-              </View>
-            </View>
+          <View style={ds.stars}>
+            {[1, 2, 3, 4, 5].map((n) => (
+              <Press
+                key={n}
+                accessibilityRole='button'
+                accessibilityLabel={t('dsStarsOf', { count: n })}
+                accessibilityState={{ selected: n === rating }}
+                hitSlop={4}
+                onPress={() => setRating(n)}
+              >
+                <Icon name='star' size={44} strokeWidth={1.6} color={n <= rating ? c.saffron : c.line} />
+              </Press>
+            ))}
           </View>
-          <View style={styles().ratingContainer}>
-            <View style={styles().ratingSubContainer}></View>
-          </View>
-          <View style={styles().line}></View>
-
-          <TextDefault
-            textColor={currentTheme.fontMainColor}
-            H3
-            bolder
-            style={{ padding: 20, marginTop: 20 }}
-          >
-            {t('yourExperience')}
-          </TextDefault>
-          <KeyboardAvoidingView style={styles().inputContainer}>
-            <View style={styles(currentTheme).inputSubContainer}>
-              <TextInput
-                style={[
-                  styles().textinput,
-                  { color: currentTheme.fontMainColor }
-                ]}
-                placeholderTextColor={currentTheme.fontSecondColor}
-                onChangeText={onChangeText}
-                labelFontSize={scale(6)}
-                multiline={true}
-                fontSize={scale(12)}
-                labelHeight={10}
-                maxLength={scale(144)}
-                placeholder={t('reviewPlaceholder')}
-              />
-            </View>
-          </KeyboardAvoidingView>
-          <View style={styles().btnContainer}>
-            <View style={styles().btnSubContainer}>
-              {loadingMutation && (
-                <Spinner
-                  backColor='transparent'
-                  spinnerColor={currentTheme.main}
-                />
-              )}
-              {!loadingMutation && (
-                <TouchableOpacity
-                  activeOpacity={0.7}
-                  onPress={onSubmit}
-                  style={styles(currentTheme).btnTouch}
-                >
-                  <TextDefault textColor={currentTheme.black} H3 bold>
-                    {t('submit')}
-                  </TextDefault>
-                </TouchableOpacity>
-              )}
-            </View>
+          <DText variant='h3'>{t('yourExperience')}</DText>
+          <View style={[ds.field, { backgroundColor: c.surfaceRaised, borderColor: c.line }]}>
+            <TextInput
+              style={[ds.input, { color: c.ink }]}
+              placeholder={t('reviewPlaceholder')}
+              placeholderTextColor={c.inkMuted}
+              value={description}
+              onChangeText={setDescription}
+              multiline
+              maxLength={144}
+              textAlignVertical='top'
+              accessibilityLabel={t('yourExperience')}
+            />
           </View>
         </ScrollView>
-      </View>
-      <View
-        style={{
-          paddingBottom: inset.bottom,
-          backgroundColor: currentTheme.themeBackground
-        }}
-      />
-    </>
+        <View style={ds.footer}>
+          <Button variant='primary' size='lg' block label={t('submit')} loading={loadingMutation} disabled={loadingMutation} onPress={onSubmit} />
+        </View>
+      </KeyboardAvoidingView>
+    </SafeAreaView>
   )
 }
+
+const ds = StyleSheet.create({
+  body: { padding: space[4], paddingTop: space[2], gap: space[4] },
+  stars: { flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: space[2] },
+  field: { minHeight: 120, borderWidth: 1, borderRadius: radius.md, padding: space[3] },
+  input: { fontFamily: 'Onest-Regular', fontSize: 15, lineHeight: 22, minHeight: 96, paddingVertical: 0 },
+  footer: { padding: space[4] }
+})
+
 export default RateAndReview

@@ -1,39 +1,14 @@
 import React, { useContext, useLayoutEffect, useState } from 'react'
-import {
-  View,
-  TouchableOpacity,
-  Platform,
-  KeyboardAvoidingView,
-  ScrollView,
-  StatusBar,
-  Alert
-} from 'react-native'
+import { View, Platform, KeyboardAvoidingView, ScrollView, StatusBar, StyleSheet, Alert } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import styles from './styles'
-import { scale } from '../../utils/scaling'
-import ThemeContext from '../../ui/ThemeContext/ThemeContext'
-import { theme } from '../../utils/themeColors'
-import TextDefault from '../../components/Text/TextDefault/TextDefault'
 import { LocationContext } from '../../context/Location'
-import { MaterialIcons } from '@expo/vector-icons'
-import { HeaderBackButton } from '@react-navigation/elements'
-import navigationService from '../../routes/navigationService'
 import { useTranslation } from 'react-i18next'
-import CustomOtherIcon from '../../assets/SVG/imageComponents/CustomOtherIcon'
-import CustomHomeIcon from '../../assets/SVG/imageComponents/CustomHomeIcon'
-import CustomWorkIcon from '../../assets/SVG/imageComponents/CustomWorkIcon'
-import {
-  StackActions,
-  useFocusEffect,
-  useNavigation
-} from '@react-navigation/native'
+import { useNavigation } from '@react-navigation/native'
 import { createAddress, editAddress } from '../../apollo/mutations'
 import gql from 'graphql-tag'
 import { useMutation } from '@apollo/client'
 import { FlashMessage } from '../../ui/FlashMessage/FlashMessage'
-import Spinner from '../../components/Spinner/Spinner'
-import CustomApartmentIcon from '../../assets/SVG/imageComponents/CustomApartmentIcon'
-// import UserContext from '../../context/User'
+import { AppBar, Button, Card, Chip, DText, Icon, radius, space, useDastras } from '../../ui/dastras'
 
 const CREATE_ADDRESS = gql`
   ${createAddress}
@@ -42,18 +17,21 @@ const EDIT_ADDRESS = gql`
   ${editAddress}
 `
 
+const LABELS = [
+  { key: 'Apartment', icon: 'home' },
+  { key: 'House', icon: 'home' },
+  { key: 'Office', icon: 'bag' },
+  { key: 'Other', icon: 'pin' }
+]
+
 function SaveAddress(props) {
   const navigation = useNavigation()
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
   const { locationData } = props?.route.params
   const { setLocation } = useContext(LocationContext)
-  const themeContext = useContext(ThemeContext)
-  const currentTheme = {isRTL : i18n.dir() === 'rtl', ...theme[themeContext.ThemeValue]}
+  const { c, shadow } = useDastras()
   const [selectedLabel, setSelectedLabel] = useState('')
   const inset = useSafeAreaInsets()
-  // const [selectedLabelExist, setselectedLabelExist] = useState('')
-  // const { profile, refetchProfile, networkStatus } = useContext(UserContext)
-
 
   const [mutate, { loading }] = useMutation(locationData?.id ? EDIT_ADDRESS : CREATE_ADDRESS, {
     onCompleted,
@@ -77,7 +55,6 @@ function SaveAddress(props) {
       navigation.navigate(locationData.prevScreen)
     } else {
       navigation.navigate('Main')
-      // navigation.dispatch(StackActions.popToTop())
     }
   }
 
@@ -87,50 +64,9 @@ function SaveAddress(props) {
     })
   }
 
-  useFocusEffect(() => {
-    if (Platform.OS === 'android') {
-      StatusBar.setBackgroundColor(currentTheme.menuBar)
-    }
-    StatusBar.setBarStyle(
-      themeContext.ThemeValue === 'Dark' ? 'light-content' : 'dark-content'
-    )
-  })
-
   useLayoutEffect(() => {
-    props?.navigation.setOptions({
-      headerRight: null,
-      title: t('saveAddress'),
-      headerTitleStyle: {
-        color: currentTheme.newFontcolor,
-        fontWeight: 'bold'
-      },
-      headerTitleContainerStyle: {
-        marginTop: '2%',
-        paddingLeft: scale(25),
-        paddingRight: scale(25),
-        height: '75%',
-        marginLeft: 0
-      },
-      headerStyle: {
-        backgroundColor: currentTheme.newheaderBG,
-        elevation: 0
-      },
-      headerTitleAlign: 'center',
-      headerLeft: () => (
-        <HeaderBackButton
-          truncatedLabel=''
-          backImage={() => (
-            <View>
-              <MaterialIcons name='arrow-back' size={30} color={currentTheme.newIconColor} />
-            </View>
-          )}
-          onPress={() => {
-            navigationService.goBack()
-          }}
-        />
-      )
-    })
-  })
+    props?.navigation.setOptions({ headerShown: false })
+  }, [props?.navigation])
 
   const onSelectLocation = () => {
     if (!selectedLabel) {
@@ -152,241 +88,45 @@ function SaveAddress(props) {
     mutate({ variables: { addressInput } })
   }
 
-  const handleLabelSelection = (label) => {
-    setSelectedLabel(label)
-  }
-
   return (
-    <>
-      <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-        keyboardVerticalOffset={Platform.OS === 'android' ? 20 : 0}
-        style={styles(currentTheme).flex}
-      >
-        <View style={styles(currentTheme).flex}>
-          <ScrollView
-            style={{ flex: 1 }}
-            contentContainerStyle={{ flexGrow: 1 }}
-            showsVerticalScrollIndicator={false}
-          >
-            <View style={styles(currentTheme).subContainer}>
-              <View style={styles().upperContainer}>
-                <View style={styles(currentTheme).addressContainer}>
-                  <View style={styles(currentTheme).addressTag}>
-                    <TextDefault
-                      H4
-                      bolder
-                      textColor={currentTheme.newFontcolor}
-                      isRTL
-                    >
-                      {t('address')}
-                    </TextDefault>
-                  </View>
-                  <View style={styles().address}>
-                    <View style={styles().addressTag}>
-                      <TextDefault
-                        H5
-                        bold
-                        textColor={currentTheme.newFontcolor}
-                        isRTL
-                      >
-                        {locationData.city}
-                      </TextDefault>
-                    </View>
-                    <View style={styles().addressDetails}>
-                      <TextDefault bold textColor={currentTheme.gray600} isRTL>
-                        {locationData.deliveryAddress}
-                      </TextDefault>
-                    </View>
-                  </View>
-                  <View style={styles().address}>
-                    <View style={styles().addressTag}>
-                      <TextDefault
-                        H5
-                        bold
-                        textColor={currentTheme.newFontcolor}
-                        isRTL
-                      >
-                        {t('locationType')}
-                      </TextDefault>
-                    </View>
-                    <View style={styles().addressDetails}>
-                      <TextDefault bold textColor={currentTheme.gray600} isRTL>
-                        {t('locationTypeDetails')}
-                      </TextDefault>
-                    </View>
-                  </View>
-                  <View style={styles(currentTheme).locationContainer}>
-                    <View style={styles(currentTheme).locationRow}>
-                      <View style={styles().locationIcon}>
-                        <TouchableOpacity
-                          style={styles().locationIconStyles}
-                          onPress={() => handleLabelSelection('Apartment')}
-                        >
-                          <CustomApartmentIcon
-                            iconColor={
-                              selectedLabel === 'Apartment'
-                                ? currentTheme.newheaderColor
-                                : currentTheme.darkBgFont
-                            }
-                          />
-                        </TouchableOpacity>
-                      </View>
-                      <View style={styles().locationTypes}>
-                        <TouchableOpacity
-                          style={styles().locationStyles}
-                          onPress={() => handleLabelSelection('Apartment')}
-                        >
-                          <TextDefault
-                            H5
-                            bolder
-                            textColor={
-                              selectedLabel === 'Apartment'
-                                ? currentTheme.newheaderColor
-                                : currentTheme.darkBgFont
-                            }
-                            isRTL
-                          >
-                            {t('Apartment')}
-                          </TextDefault>
-                        </TouchableOpacity>
-                      </View>
-                    </View>
-                    <View style={styles(currentTheme).locationRow}>
-                      <View style={styles().locationIcon}>
-                        <TouchableOpacity
-                          style={styles().locationIconStyles}
-                          onPress={() => handleLabelSelection('House')}
-                        >
-                          <CustomHomeIcon
-                            iconColor={
-                              selectedLabel === 'House'
-                                ? currentTheme.newheaderColor
-                                : currentTheme.darkBgFont
-                            }
-                          />
-                        </TouchableOpacity>
-                      </View>
-                      <View style={styles().locationTypes}>
-                        <TouchableOpacity
-                          style={styles().locationStyles}
-                          onPress={() => handleLabelSelection('House')}
-                        >
-                          <TextDefault
-                            H5
-                            bolder
-                            textColor={
-                              selectedLabel === 'House'
-                                ? currentTheme.newheaderColor
-                                : currentTheme.darkBgFont
-                            }
-                            isRTL
-                          >
-                            {t('House')}
-                          </TextDefault>
-                        </TouchableOpacity>
-                      </View>
-                    </View>
-                    <View style={styles(currentTheme).locationRow}>
-                      <View style={styles().locationIcon}>
-                        <TouchableOpacity
-                          style={styles().locationIconStyles}
-                          onPress={() => handleLabelSelection('Office')}
-                        >
-                          <CustomWorkIcon
-                            iconColor={
-                              selectedLabel === 'Office'
-                                ? currentTheme.newheaderColor
-                                : currentTheme.darkBgFont
-                            }
-                          />
-                        </TouchableOpacity>
-                      </View>
-                      <View style={styles().locationTypes}>
-                        <TouchableOpacity
-                          style={styles().locationStyles}
-                          onPress={() => handleLabelSelection('Office')}
-                        >
-                          <TextDefault
-                            H5
-                            bolder
-                            textColor={
-                              selectedLabel === 'Office'
-                                ? currentTheme.newheaderColor
-                                : currentTheme.darkBgFont
-                            }
-                            isRTL
-                          >
-                            {t('Office')}
-                          </TextDefault>
-                        </TouchableOpacity>
-                      </View>
-                    </View>
-                    <View style={styles(currentTheme).lastLocationRow}>
-                      <View style={styles().locationIcon}>
-                        <TouchableOpacity
-                          style={styles().locationIconStyles}
-                          onPress={() => handleLabelSelection('Other')}
-                        >
-                          <CustomOtherIcon
-                            iconColor={
-                              selectedLabel === 'Other'
-                                ? currentTheme.newheaderColor
-                                : currentTheme.darkBgFont
-                            }
-                          />
-                        </TouchableOpacity>
-                      </View>
-                      <View style={styles().locationTypes}>
-                        <TouchableOpacity
-                          style={styles().locationStyles}
-                          onPress={() => handleLabelSelection('Other')}
-                        >
-                          <TextDefault
-                            H5
-                            bolder
-                            textColor={
-                              selectedLabel === 'Other'
-                                ? currentTheme.newheaderColor
-                                : currentTheme.darkBgFont
-                            }
-                            isRTL
-                          >
-                            {t('Other')}
-                          </TextDefault>
-                        </TouchableOpacity>
-                      </View>
-                    </View>
-                  </View>
-                </View>
-              </View>
-            </View>
-            <View>
-              <TouchableOpacity
-                disabled={loading}
-                onPress={onSelectLocation}
-                activeOpacity={0.5}
-                style={styles(currentTheme).saveBtnContainer}
-              >
-                {!loading && (
-                  <TextDefault textColor={currentTheme.black} H5 bold>
-                    {t('saveAddress')}
-                  </TextDefault>
-                )}
-                {loading && <Spinner backColor={'transparent'} />}
-              </TouchableOpacity>
-            </View>
-          </ScrollView>
+    <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, backgroundColor: c.surface }}>
+      <StatusBar barStyle='dark-content' />
+      <View style={{ paddingTop: inset.top }}>
+        <AppBar title={t('saveAddress')} onBack={() => navigation.goBack()} backLabel={t('dsBack')} />
+      </View>
+      <ScrollView contentContainerStyle={ds.content} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps='handled'>
+        <Card style={ds.addressCard}>
+          <View style={[ds.pinWrap, { backgroundColor: c.blueSoft }]}>
+            <Icon name='pin' size={22} color={c.blue} />
+          </View>
+          <View style={{ flex: 1 }}>
+            <DText variant='bodyStrong'>{locationData.city}</DText>
+            <DText variant='body' color='inkMuted'>{locationData.deliveryAddress}</DText>
+          </View>
+        </Card>
+        <View style={{ gap: space[1] }}>
+          <DText variant='h3'>{t('locationType')}</DText>
+          <DText variant='body' color='inkMuted'>{t('locationTypeDetails')}</DText>
         </View>
-      </KeyboardAvoidingView>
-      <View
-        style={{
-          paddingBottom: inset.bottom,
-          backgroundColor: currentTheme.themeBackground
-        }}
-      />
-    </>
+        <View style={ds.chips}>
+          {LABELS.map(({ key, icon }) => (
+            <Chip key={key} icon={icon} label={t(key)} selected={selectedLabel === key} onPress={() => setSelectedLabel(key)} />
+          ))}
+        </View>
+      </ScrollView>
+      <View style={[ds.footer, { backgroundColor: c.surfaceRaised, paddingBottom: Math.max(inset.bottom, space[3]) }, shadow.float]}>
+        <Button variant='primary' size='lg' block label={t('saveAddress')} loading={loading} disabled={loading} onPress={onSelectLocation} />
+      </View>
+    </KeyboardAvoidingView>
   )
 }
+
+const ds = StyleSheet.create({
+  content: { padding: space[4], gap: space[4] },
+  addressCard: { flexDirection: 'row', alignItems: 'center', gap: space[3] },
+  pinWrap: { width: 44, height: 44, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2] },
+  footer: { paddingHorizontal: space[4], paddingTop: space[3] }
+})
 
 export default SaveAddress

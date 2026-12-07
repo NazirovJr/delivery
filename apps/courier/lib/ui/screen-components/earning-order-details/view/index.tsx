@@ -7,7 +7,7 @@ import { IRiderEarningsArray } from "@/lib/utils/interfaces/rider-earnings.inter
 // Core
 
 // Components
-import { useApptheme } from "@/lib/context/global/theme.context";
+import { space, useDastras } from "@/lib/ui/dastras";
 import { NoRecordFound } from "@/lib/ui/useable-components";
 import { useEffect, useState } from "react";
 import { FlatList, View } from "react-native";
@@ -20,7 +20,7 @@ export default function EarningsOrderDetailsMain() {
   >([] as IRiderEarningsArray[]);
 
   // Hooks
-  const { appTheme } = useApptheme();
+  const { c } = useDastras();
   const { riderOrderEarnings } = useUserContext();
 
   // UseEffects
@@ -37,10 +37,10 @@ export default function EarningsOrderDetailsMain() {
 
   if (!recentOrderEarnings.length) return <NoRecordFound />;
   return (
-    <View style={{ backgroundColor: appTheme.themeBackground, height: "100%" }}>
+    <View style={{ backgroundColor: c.surface, height: "100%" }}>
       <FlatList
         data={recentOrderEarnings}
-        contentContainerClassName="scroll-smooth"
+        contentContainerStyle={{ padding: space[4], gap: space[3] }}
         keyExtractor={(_, index) => index.toString()}
         style={{ height: "55%" }}
         ListEmptyComponent={<NoRecordFound />}

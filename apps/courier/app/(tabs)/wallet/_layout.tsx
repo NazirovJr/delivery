@@ -1,25 +1,18 @@
 // Expo
-import { useApptheme } from "@/lib/context/global/theme.context";
+import { fontFamily, useDastras } from "@/lib/ui/dastras";
 import { Stack } from "expo-router";
 
 // Hooks
 import { useTranslation } from "react-i18next";
 import { View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 export default function StackLayout() {
   // Hooks
-  const { appTheme } = useApptheme();
+  const { c } = useDastras();
   const { t } = useTranslation();
-  const { top } = useSafeAreaInsets();
   return (
-    <View
-      style={{
-        paddingTop: top + 10,
-        flex: 1,
-        backgroundColor: appTheme.themeBackground,
-      }}
-    >
+    // The native header already pads for the status bar.
+    <View style={{ flex: 1, backgroundColor: c.surface }}>
       <Stack>
         <Stack.Screen
           name="index"
@@ -28,11 +21,10 @@ export default function StackLayout() {
             headerTitle: t("Wallet"),
             headerTitleAlign: "center",
             headerShadowVisible: false,
-            headerStyle: { backgroundColor: appTheme.themeBackground },
-            headerTitleStyle: { color: appTheme.mainTextColor },
-            contentStyle: {
-              backgroundColor: appTheme.fontMainColor,
-            },
+            headerTintColor: c.ink,
+            headerStyle: { backgroundColor: c.surface },
+            headerTitleStyle: { color: c.ink, fontFamily: fontFamily.semibold },
+            contentStyle: { backgroundColor: c.surface },
             headerBackTitle: t("Wallet"),
           }}
         />

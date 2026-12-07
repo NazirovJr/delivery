@@ -5,7 +5,6 @@ import BottomSheet, {
 } from "@gorhom/bottom-sheet";
 import {
   useCallback,
-  useContext,
   useEffect,
   useMemo,
   useRef,
@@ -17,12 +16,8 @@ import {
   Alert,
   Animated,
   Dimensions,
-  Image,
   Linking,
   Platform,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
   View,
 } from "react-native";
 import { useRouter } from "expo-router";
@@ -38,8 +33,6 @@ import MapViewDirections from "react-native-maps-directions";
 // Methods
 import { linkToMapsApp } from "@/lib/utils/methods";
 
-// Icons
-import Icons from "@expo/vector-icons/MaterialIcons";
 
 // Screen Components
 import ItemDetails from "@/lib/ui/screen-components/home/orders/main/item-details";
@@ -49,7 +42,6 @@ import useDetails from "@/lib/hooks/useDetail";
 import useOrderDetail from "@/lib/hooks/useOrderDetails";
 
 // Context
-import { ConfigurationContext } from "@/lib/context/global/configuration.context";
 
 // UI Components
 import {
@@ -65,7 +57,18 @@ import {
 } from "@/lib/context/global/chat-notification.context";
 import AccordionItem from "@/lib/ui/useable-components/accordian";
 import SpinnerComponent from "@/lib/ui/useable-components/spinner";
-import { ChatIcon, HomeIcon } from "@/lib/ui/useable-components/svg";
+import {
+  Button,
+  DText,
+  Icon,
+  IconButton,
+  IconName,
+  OrderTracker,
+  SheetRibbon,
+  StatusPill,
+  formatPrice,
+  useDastras,
+} from "@/lib/ui/dastras";
 import WelldoneComponent from "@/lib/ui/useable-components/well-done";
 import { CustomMapStyles } from "@/lib/utils/constants/map";
 import { map_styles } from "@/lib/utils/constants/order-details";
@@ -98,19 +101,44 @@ const isValidCoordinate = (
   );
 };
 
+// 44px map pin: restaurant on raised, courier on saffron, customer on blue.
+const MapPin = ({ icon, tone }: { icon: IconName; tone: "raised" | "saffron" | "blue" }) => {
+  const { c, shadow } = useDastras();
+  const bg = { raised: c.surfaceRaised, saffron: c.saffron, blue: c.blue }[tone];
+  const fg = { raised: c.ink, saffron: c.onSaffron, blue: c.onBlue }[tone];
+  return (
+    <View
+      style={[
+        {
+          width: 44,
+          height: 44,
+          borderRadius: 22,
+          alignItems: "center",
+          justifyContent: "center",
+          backgroundColor: bg,
+          borderWidth: 2,
+          borderColor: c.surfaceRaised,
+        },
+        shadow.card,
+      ]}
+    >
+      <Icon name={icon} size={22} color={fg} />
+    </View>
+  );
+};
+
 export default function OrderDetailScreen() {
   // Ref
   const bottomSheetRef = useRef<BottomSheet>(null);
   const mapRef = useRef<MapView>(null);
   const router = useRouter();
 
-  // Context
-  const configuration = useContext(ConfigurationContext);
   const retryTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const insets = useSafeAreaInsets();
 
   // Hooks
   const { appTheme, currentTheme } = useApptheme();
+  const { c } = useDastras();
   const { t } = useTranslation();
   const { mode } = useRiderMode();
   const riderOrdersQuery =
@@ -408,6 +436,12 @@ export default function OrderDetailScreen() {
 
   if (!order) return;
 
+  const trackerStep =
+    order?.orderStatus === "DELIVERED"
+      ? 3
+      : order?.orderStatus === "PICKED"
+        ? 1
+        : 0;
   const hasValidRiderLocation = isValidCoordinate(locationPin?.location);
   const hasValidRestaurantLocation = isValidCoordinate(
     restaurantAddressPin?.location,
@@ -433,40 +467,13 @@ export default function OrderDetailScreen() {
           }}
         >
           {/* <Button title="Open in Maps" onPress={openMaps} /> */}
-          <View
-            style={{
-              alignItems: "center",
-              justifyContent: "center",
-
-              width: 48,
-              height: 48,
-              borderRadius: 24,
-              backgroundColor: appTheme.mapControlBackground,
-              borderColor: appTheme.borderLineColor,
-              borderWidth: StyleSheet.hairlineWidth,
-              position: "absolute",
-              top: 16,
-              end: 12,
-              zIndex: 1,
-              elevation: 3,
-              shadowColor: appTheme.black,
-              shadowOffset: { width: 0, height: 2 },
-              shadowOpacity: 0.18,
-              shadowRadius: 4,
-            }}
-          >
-            <TouchableOpacity
-              accessibilityRole="button"
-              accessibilityLabel={t("Open in Maps")}
-              className="h-12 w-12 items-center justify-center"
+          <View style={{ position: "absolute", top: 16, end: 12, zIndex: 1 }}>
+            <IconButton
+              icon="pin"
+              label={t("Open in Maps")}
+              variant="glass"
               onPress={openMaps}
-            >
-              <Icons
-                name="navigation"
-                size={26}
-                color={appTheme.fontMainColor}
-              />
-            </TouchableOpacity>
+            />
           </View>
           {!GOOGLE_MAPS_KEY ? (
             <View className="flex-1 justify-center items-center">
@@ -521,10 +528,7 @@ export default function OrderDetailScreen() {
                     );
                   }}
                 >
-                  <Image
-                    source={require("@/lib/assets/home_icon.png")}
-                    style={{ height: 35, width: 32 }}
-                  />
+                  <MapPin icon="home" tone="blue" />
                 </Marker>
               )}
               {restaurantAddressPin?.location && (
@@ -538,10 +542,7 @@ export default function OrderDetailScreen() {
                     );
                   }}
                 >
-                  <Image
-                    source={require("@/lib/assets/rest_icon.png")}
-                    style={{ height: 35, width: 32 }}
-                  />
+                  <MapPin icon="bowl" tone="raised" />
                 </Marker>
               )}
               {/* Added multiple validation checks for rider marker to prevent array index errors */}
@@ -560,10 +561,7 @@ export default function OrderDetailScreen() {
                       }
                     }}
                   >
-                    <Image
-                      source={require("@/lib/assets/rider_icon.png")}
-                      style={{ height: 35, width: 32 }}
-                    />
+                    <MapPin icon="scooter" tone="saffron" />
                   </Marker.Animated>
                 )}
 
@@ -578,7 +576,7 @@ export default function OrderDetailScreen() {
                     origin={locationPin?.location}
                     destination={restaurantAddressPin?.location}
                     apikey={GOOGLE_MAPS_KEY}
-                    strokeWidth={5}
+                    strokeWidth={6}
                     strokeColor={appTheme.mapRoute}
                     precision="low"
                     resetOnChange={false} // Prevents unnecessary recalculations
@@ -599,7 +597,7 @@ export default function OrderDetailScreen() {
                     origin={locationPin?.location}
                     destination={deliveryAddressPin?.location}
                     apikey={GOOGLE_MAPS_KEY}
-                    strokeWidth={5}
+                    strokeWidth={6}
                     strokeColor={appTheme.mapRoute}
                     precision="low"
                     resetOnChange={false}
@@ -620,7 +618,7 @@ export default function OrderDetailScreen() {
                     origin={restaurantAddressPin?.location}
                     destination={deliveryAddressPin?.location}
                     apikey={GOOGLE_MAPS_KEY ?? ""}
-                    strokeWidth={5}
+                    strokeWidth={6}
                     precision="low"
                     strokeColor={appTheme.mapRoute}
                     resetOnChange={false}
@@ -633,13 +631,8 @@ export default function OrderDetailScreen() {
             </MapView>
           ) : (
             <View className="flex-1 justify-center items-center gap-y-3">
-              <Text className="text-3xl">{t("Map not loaded.")}</Text>
-              <Text
-                className="text-lg "
-                style={{ color: appTheme.fontSecondColor }}
-              >
-                {t("Location data is unavailable.")}
-              </Text>
+              <DText variant="h2">{t("Map not loaded.")}</DText>
+              <DText color="inkMuted">{t("Location data is unavailable.")}</DText>
             </View>
           )}
         </View>
@@ -658,213 +651,174 @@ export default function OrderDetailScreen() {
           maxDynamicContentSize={height * 0.8} // Set a maximum dynamic content size (optional)
         >
           <BottomSheetView
-            className="flex-1  border p-1.5 rounded-lg"
+            className="flex-1 overflow-hidden"
             style={{
-              backgroundColor: appTheme.themeBackground,
-              borderColor: appTheme.borderLineColor,
+              backgroundColor: c.surfaceRaised,
+              borderTopLeftRadius: 24,
+              borderTopRightRadius: 24,
             }}
           >
+            <SheetRibbon />
             <BottomSheetScrollView
-              className="p-2"
               showsVerticalScrollIndicator={false}
-              style={{ backgroundColor: appTheme.themeBackground }}
+              style={{ backgroundColor: c.surfaceRaised }}
+              contentContainerStyle={{
+                paddingHorizontal: 16,
+                paddingTop: 20,
+                paddingBottom: insets.bottom + 16,
+                gap: 16,
+              }}
             >
-              {/* Order ID */}
-              <View className="flex-row justify-between mb-4">
-                <Text
-                  className="font-bold "
-                  style={{ color: appTheme.fontSecondColor }}
-                >
-                  {t("Order ID")}
-                </Text>
-                <Text style={{ color: appTheme.fontMainColor }}>
-                  #{order?.orderId ?? "-"}
-                </Text>
+              <View className="flex-row items-center justify-between gap-3">
+                <View style={{ flex: 1 }}>
+                  <DText variant="h2" numberOfLines={2}>
+                    {order?.restaurant?.name ?? "-"}
+                  </DText>
+                  <DText variant="caption" color="inkMuted" selectable>
+                    {t("Order ID")}
+                    {order?.orderId ?? "-"}
+                  </DText>
+                </View>
+                <StatusPill label={t(order?.orderStatus ?? "")} tone="blue" />
               </View>
 
-              <View className="flex-1 flex-row justify-start items-center gap-x-4 mb-4">
-                <Image
-                  source={
-                      order?.restaurant?.image
-                        ? { uri: order?.restaurant?.image }
-                        : require("../../../../../../assets/images/placeholder.jpg")
-                    }
-                  style={{ width: 32, height: 30, borderRadius: 8 }}
+              {tab !== "new_orders" && (
+                <OrderTracker
+                  current={trackerStep}
+                  steps={[
+                    { label: t("Order assigned"), icon: "bag" },
+                    { label: t("Order picked up"), icon: "bowl" },
+                    { label: t("Delivered"), icon: "home" },
+                  ]}
                 />
+              )}
 
-                {order?.restaurant?.name && (
-                  <Text
-                    className="font-[Inter] text-lg font-bold leading-7 text-left underline-offset-auto decoration-skip-ink "
-                    style={{ color: appTheme.fontMainColor }}
-                  >
-                    {order?.restaurant?.name}
-                  </Text>
+              {/* Restaurant */}
+              <View className="flex-row items-center gap-3">
+                <View style={{ flex: 1 }}>
+                  <DText variant="label" color="inkMuted">
+                    {t("Pickup Address")}
+                  </DText>
+                  <DText variant="bodyStrong">
+                    {order?.restaurant?.address ?? "-"}
+                  </DText>
+                </View>
+                {isValidCoordinate(restaurantAddressPin?.location) && (
+                  <IconButton
+                    icon="pin"
+                    label={t("Open in Maps")}
+                    variant="blue"
+                    onPress={() =>
+                      linkToMapsApp(
+                        restaurantAddressPin.location,
+                        restaurantAddressPin.label,
+                      )
+                    }
+                  />
                 )}
               </View>
 
-              {/* Pickup Address */}
-              <View className="w-[90%] flex-row items-center gap-x-2 mb-4">
-                <View>
-                  <HomeIcon
-                    width={30}
-                    height={30}
-                    color={appTheme.fontMainColor}
+              {/* Customer */}
+              <View className="flex-row items-center gap-3">
+                <View style={{ flex: 1 }}>
+                  <DText variant="label" color="inkMuted">
+                    {t("Delivery Address")}
+                  </DText>
+                  <DText variant="bodyStrong">
+                    {order?.deliveryAddress?.deliveryAddress ?? "-"}
+                  </DText>
+                  {!!order?.user?.name && (
+                    <DText variant="caption" color="inkMuted">
+                      {order.user.name}
+                    </DText>
+                  )}
+                </View>
+                {!!order?.user?.phone && (
+                  <IconButton
+                    icon="phone"
+                    label={t("Contact Customer")}
+                    variant="blue"
+                    onPress={() => Linking.openURL(`tel:${order.user.phone}`)}
                   />
+                )}
+                {tab === "processing" && (
+                  <IconButton
+                    icon="chat"
+                    label={t("Chat")}
+                    variant="blue"
+                    badge={
+                      unreadChat?.count
+                        ? unreadChat.count > 99
+                          ? "99+"
+                          : unreadChat.count
+                        : undefined
+                    }
+                    onPress={() => {
+                      if (order?._id) markChatRead(order._id);
+                      router.push({
+                        pathname: "/chat",
+                        params: {
+                          phoneNumber: order?.user?.phone,
+                          orderId: order?.orderId,
+                          id: order?._id,
+                        },
+                      });
+                    }}
+                  />
+                )}
+              </View>
+
+              {/* Payment: cash to the courier */}
+              <View
+                className="flex-row items-center justify-between rounded-2xl p-3"
+                style={{ backgroundColor: c.surfaceSunken }}
+              >
+                <View className="flex-row items-center gap-2" style={{ flex: 1 }}>
+                  <Icon name="cash" size={20} color={c.inkMuted} />
+                  <DText variant="caption" color="inkMuted">
+                    {order?.paymentStatus === "PAID"
+                      ? t("Paid")
+                      : t("Collect cash")}
+                  </DText>
                 </View>
-                <View>
-                  <Text
-                    className="font-[Inter] text-base font-semibold leading-6 text-left underline-offset-auto decoration-skip-ink "
-                    style={{ color: appTheme.fontSecondColor }}
-                  >
-                    {t("Pickup Address")}
-                  </Text>
-                  <Text
-                    className="font-[Inter] text-base font-bold leading-6 text-left underline-offset-auto decoration-skip-ink "
-                    style={{ color: appTheme.fontMainColor }}
-                  >
-                    {order?.restaurant?.address ?? "-"}
-                  </Text>
-                </View>
+                <DText variant="price">
+                  {formatPrice(Number(order?.orderAmount) || 0)}
+                </DText>
               </View>
-
-              {/* Payment Method */}
-              <View className="flex-1 flex-row justify-between items-center mb-4">
-                <Text
-                  className="font-[Inter] text-[16px] text-base font-[500]"
-                  style={{ color: appTheme.fontSecondColor }}
-                >
-                  {t("Payment Method")}
-                </Text>
-                <Text
-                  className="font-[Inter] text-base font-semibold  text-left underline-offset-auto decoration-skip-ink   mr-2"
-                  style={{ color: appTheme.fontMainColor }}
-                >
-                  {order?.paymentMethod}
-                </Text>
-              </View>
-
-              {/* Order Amount */}
-              <View className="w-[99%] flex-row justify-between">
-                <Text
-                  className="flex-1 font-[Inter] text-[16px] text-base font-[500] "
-                  style={{ color: appTheme.fontSecondColor }}
-                >
-                  {t("Order Amount")}
-                </Text>
-
-                <Text
-                  className="flex-1 font-[Inter] font-semibold text-right "
-                  style={{ color: appTheme.fontMainColor }}
-                >
-                  {configuration?.currencySymbol}
-                  {order?.orderAmount}
-                  {order?.paymentStatus === "PAID"
-                    ? t("Paid")
-                    : t("(Not paid yet)")}
-                </Text>
-              </View>
-
-              {/* Divider */}
-              <View className="flex-1 h-[1px] mb-4" />
 
               <AccordionItem title={t("Order Details")}>
                 <ItemDetails orderData={order} tab={tab} />
               </AccordionItem>
 
-              {tab === "processing" && (
-                <TouchableOpacity
-                  className="h-14 rounded-3xl py-3 w-full mt-4"
-                  style={{ backgroundColor: appTheme.themeBackground, borderWidth: 1, borderColor: appTheme.borderLineColor }}
-                  onPress={() => {
-                    if (order?._id) markChatRead(order._id);
-                    router.push({
-                      pathname: "/chat",
-                      params: {
-                        phoneNumber: order?.user?.phone,
-                        orderId: order?.orderId,
-                        id: order?._id,
-                      },
+              {/* Main action: one primary button */}
+              {tab === "processing" && canPickupOrderForMode(order, mode) && (
+                <Button
+                  label={t("Pick up")}
+                  variant="primary"
+                  size="lg"
+                  block
+                  loading={loadingOrderStatus}
+                  disabled={loadingOrderStatus}
+                  onPress={() =>
+                    mutateOrderStatus({
+                      variables: { id: order?._id, status: "PICKED" },
                     })
-                  }}
-                >
-                  <View className="flex-row items-center justify-center gap-x-3">
-                    <View>
-                      <ChatIcon
-                        width={24}
-                        height={24}
-                        color={appTheme.fontMainColor}
-                      />
-                      {!!unreadChat?.count && (
-                        <View
-                          style={{
-                            position: "absolute",
-                            top: -8,
-                            end: -12,
-                            minWidth: 18,
-                            height: 18,
-                            paddingHorizontal: 4,
-                            borderRadius: 9,
-                            alignItems: "center",
-                            justifyContent: "center",
-                            backgroundColor: appTheme.orderUncomplete,
-                          }}
-                        >
-                          <Text
-                            style={{
-                              color: appTheme.white,
-                              fontSize: 10,
-                              fontWeight: "700",
-                            }}
-                          >
-                            {unreadChat.count > 99 ? "99+" : unreadChat.count}
-                          </Text>
-                        </View>
-                      )}
-                    </View>
-                    <Text
-                      className="text-center text-lg font-medium"
-                      style={{ color: appTheme.fontMainColor }}
-                    >
-                      {t("Chat")}
-                    </Text>
-                  </View>
-                </TouchableOpacity>
+                  }
+                />
               )}
 
-              {/* Pick up Button */}
-              {tab === "processing" && canPickupOrderForMode(order, mode) && (
-                  <TouchableOpacity
-                    className="h-14 rounded-3xl py-3 w-full mt-4 mb-10"
-                    style={{ backgroundColor: appTheme.primary }}
-                    disabled={loadingOrderStatus}
-                    onPress={() =>
-                      mutateOrderStatus({
-                        variables: { id: order?._id, status: "PICKED" },
-                      })
-                    }
-                  >
-                    {loadingOrderStatus ? (
-                      <SpinnerComponent color="white" />
-                    ) : (
-                      <Text
-                        className="text-center  text-lg font-medium"
-                        style={{ color: appTheme.black }}
-                      >
-                        {t("Pick up")}
-                      </Text>
-                    )}
-                  </TouchableOpacity>
-                )}
-
               {tab == "processing" && canDeliverOrderForMode(order, mode) && (
-                <TouchableOpacity
-                  className="h-14 rounded-3xl py-3 w-full mt-4 mb-10"
-                  style={{ backgroundColor: appTheme.primary }}
+                <Button
+                  label={t("Delivered it")}
+                  variant="primary"
+                  size="lg"
+                  block
+                  loading={loadingOrderStatus}
                   disabled={loadingOrderStatus}
                   onPress={() => {
                     const isUnpaid = order?.paymentStatus !== "PAID";
                     const amountNote = isUnpaid
-                      ? `\n\n${t("Confirm you have collected")} ${configuration?.currencySymbol ?? ""}${order?.orderAmount}.`
+                      ? `\n\n${t("Confirm you have collected")} ${formatPrice(Number(order?.orderAmount) || 0)}.`
                       : "";
                     Alert.alert(
                       t("Mark as Delivered?"),
@@ -888,51 +842,30 @@ export default function OrderDetailScreen() {
                       ],
                     );
                   }}
-                >
-                  {loadingOrderStatus ? (
-                    <SpinnerComponent color="white" />
-                  ) : (
-                    <Text
-                      className="text-center text-lg font-medium"
-                      style={{ color: appTheme.black }}
-                    >
-                      {t("Mark as Delivered")}
-                    </Text>
-                  )}
-                </TouchableOpacity>
+                />
               )}
 
               {tab === "new_orders" && isNewOrderForMode(order, mode) && (
-                  <View style={{ paddingBottom: Platform.OS === 'ios' ? insets.bottom : insets.bottom + 10 }}>
-                    <TouchableOpacity
-                      className="w-[55%] mx-auto h-14 rounded-3xl py-3 items-center justify-center"
-                      style={{ backgroundColor: appTheme.primary }}
-                      disabled={loadingAssignOrder}
-                      onPress={() =>
-                        mutateAssignOrder({
-                          variables: { id: order?._id },
-                          refetchQueries: [
-                            {
-                              query: riderOrdersQuery,
-                              variables: { userId: userId },
-                            },
-                          ],
-                        })
-                      }
-                    >
-                      {loadingAssignOrder ? (
-                        <SpinnerComponent color="white" />
-                      ) : (
-                        <Text
-                          className="text-center text-lg font-medium"
-                          style={{ color: appTheme.black }}
-                        >
-                          {t("Assign me")}
-                        </Text>
-                      )}
-                    </TouchableOpacity>
-                  </View>
-                )}
+                <Button
+                  label={t("Assign me")}
+                  variant="primary"
+                  size="lg"
+                  block
+                  loading={loadingAssignOrder}
+                  disabled={loadingAssignOrder}
+                  onPress={() =>
+                    mutateAssignOrder({
+                      variables: { id: order?._id },
+                      refetchQueries: [
+                        {
+                          query: riderOrdersQuery,
+                          variables: { userId: userId },
+                        },
+                      ],
+                    })
+                  }
+                />
+              )}
             </BottomSheetScrollView>
           </BottomSheetView>
         </BottomSheet>

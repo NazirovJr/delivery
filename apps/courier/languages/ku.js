@@ -365,4 +365,5 @@ export const ku = {
   "has overlapping slots": "heye slots hevgirtî",
   "Loading...": "Barkirin...",
   "Oops!": "Wey!",
+  "Close": "Close",
 };

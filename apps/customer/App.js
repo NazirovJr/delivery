@@ -57,6 +57,7 @@ import {
   savePendingOrderNavigation
 } from './src/mode/orderOrigin'
 import { getGoogleAuthConfigurationErrors } from './src/utils/googleAuthConfig'
+import { DastrasThemeProvider, dastrasFonts } from './src/ui/dastras'
 const { getEnvironmentConfig } = require('./environment.config')
 
 Notifications.setNotificationHandler({
@@ -229,11 +230,7 @@ function ModeAwareApp() {
         setIsThemeReady(true)
       }
 
-      await Font.loadAsync({
-        MuseoSans300: require('./src/assets/font/MuseoSans/MuseoSans300.ttf'),
-        MuseoSans500: require('./src/assets/font/MuseoSans/MuseoSans500.ttf'),
-        MuseoSans700: require('./src/assets/font/MuseoSans/MuseoSans700.ttf')
-      })
+      await Font.loadAsync(dastrasFonts)
       setAppIsReady(true)
     }
 
@@ -404,6 +401,7 @@ function ModeAwareApp() {
             <ThemeContext.Provider
               value={{ ThemeValue: theme, dispatch: themeSetter }}
             >
+              <DastrasThemeProvider scheme={theme === 'Dark' ? 'dark' : 'light'}>
               <StatusBar backgroundColor={Theme[theme].menuBar} barStyle={theme === 'Dark' ? 'light-content' : 'dark-content'} />
               <AuthProvider key={`auth-${mode}`}>
                 <ConfigurationProvider key={`configuration-${mode}`}>
@@ -426,6 +424,7 @@ function ModeAwareApp() {
                 </ConfigurationProvider>
               </AuthProvider>
               <FlashMessage MessageComponent={MessageComponent} />
+              </DastrasThemeProvider>
             </ThemeContext.Provider>
           </ApolloProvider>
         </AnimatedSplashScreen>

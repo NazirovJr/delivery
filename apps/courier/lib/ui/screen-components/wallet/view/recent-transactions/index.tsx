@@ -1,13 +1,11 @@
 // Interfaces
-import { useApptheme } from "@/lib/context/global/theme.context";
 import { IRiderTransaction } from "@/lib/utils/interfaces/rider.interface";
-
-// Icons
-import { Ionicons } from "@expo/vector-icons";
 import { useTranslation } from "react-i18next";
+import { formatDate } from "@/lib/utils/methods/date-time";
 
 // Core
-import { Text, View } from "react-native";
+import { View } from "react-native";
+import { DText, Icon, formatPrice, useDastras } from "@/lib/ui/dastras";
 
 export default function RecentTransaction({
   transaction,
@@ -17,62 +15,49 @@ export default function RecentTransaction({
   isLast: boolean;
 }) {
   // Hooks
-  const { appTheme } = useApptheme();
+  const { c } = useDastras();
   const { t } = useTranslation();
 
   // Constants
   const date = new Date(transaction.createdAt);
+  const cancelled = transaction.status === "CANCELLED";
+  const pending = transaction.status === "REQUESTED";
+
   return (
     <View
-      className={`flex flex-row justify-between p-4 w-full ${isLast && "mb-24"}`}
+      className="flex flex-row justify-between items-center p-4 w-full gap-3"
+      style={{
+        borderBottomWidth: isLast ? 0 : 1,
+        borderBottomColor: c.line,
+      }}
     >
-      <View className="flex flex-row gap-3 items-center">
-        <Ionicons
-          size={20}
-          name={
-            transaction.status === "TRANSFERRED"
-              ? "cash-outline"
-              : transaction.status === "PAID"
-                ? "cash-sharp"
-                : transaction.status === "CANCELLED"
-                  ? "remove-circle-outline"
-                  : "arrow-down-circle"
-          }
-          color={
-            transaction.status === "TRANSFERRED"
-              ? "#90E36D"
-              : transaction.status === "PAID"
-                ? "orange"
-                : transaction.status === "CANCELLED"
-                  ? "red"
-                  : transaction.status === "REQUESTED"
-                    ? "#0EA5E9"
-                    : "arrow-down-circle"
-          }
-        />
-        <View className="flex flex-col justify-between gap-1">
-          <Text
-            className="font-semibold"
-            style={{ color: appTheme.fontMainColor }}
-          >
-            {t(transaction.status)}
-          </Text>
-          <Text style={{ color: appTheme.fontSecondColor }}>
-            {date.toDateString()}
-          </Text>
+      <View className="flex flex-row gap-3 items-center" style={{ flex: 1 }}>
+        <View
+          className="w-11 h-11 rounded-xl items-center justify-center"
+          style={{
+            backgroundColor: cancelled
+              ? c.dangerSoft
+              : pending
+                ? c.saffronSoft
+                : c.blueSoft,
+          }}
+        >
+          <Icon
+            name={cancelled ? "close" : pending ? "clock" : "cash"}
+            size={22}
+            color={cancelled ? c.danger : pending ? c.ink : c.blue}
+          />
+        </View>
+        <View style={{ flex: 1 }}>
+          <DText variant="bodyStrong">{t(transaction.status)}</DText>
+          <DText variant="caption" color="inkMuted">
+            {formatDate(date)}
+          </DText>
         </View>
       </View>
-      <Text
-        className="font-bold text-md"
-        style={{
-          color:
-            transaction.status === "REQUESTED"
-              ? "#0EA5E9"
-              : appTheme.fontMainColor,
-        }}
-      >
-        ${transaction?.amountTransferred}
-      </Text>
+      <DText variant="price" color={cancelled ? "danger" : "ink"}>
+        {formatPrice(Number(transaction?.amountTransferred) || 0)}
+      </DText>
     </View>
   );
 }

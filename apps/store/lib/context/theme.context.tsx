@@ -21,6 +21,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 
 // Core
 import { Appearance } from "react-native";
+import { DastrasThemeProvider } from "@/lib/ui/dastras";
 
 // Context
 const ThemeContext = createContext<AppThemeContext>({
@@ -91,7 +92,9 @@ export default function AppThemeProvidor({
   );
 
   return (
-    <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>
+    <ThemeContext.Provider value={value}>
+      <DastrasThemeProvider scheme={currentTheme}>{children}</DastrasThemeProvider>
+    </ThemeContext.Provider>
   );
 }
 

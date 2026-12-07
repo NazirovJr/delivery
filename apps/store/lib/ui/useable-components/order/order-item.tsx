@@ -2,13 +2,12 @@ import { Ionicons } from "@expo/vector-icons";
 import { Image, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { useTranslation } from "react-i18next";
 
+import { formatPrice, useDastras } from "@/lib/ui/dastras";
 import { useApptheme } from "@/lib/context/theme.context";
 import { Item } from "@/lib/utils/interfaces/order.interface";
-import { formatAmount } from "@/lib/utils/methods";
 import { InstructionCard, styles } from "./order-card-presentation";
 
 interface OrderItemProps {
-  currencySymbol?: string;
   hasDivider: boolean;
   item: Item;
   onToggleDetails: (itemId: string) => void;
@@ -16,13 +15,13 @@ interface OrderItemProps {
 }
 
 const OrderItem = ({
-  currencySymbol,
   hasDivider,
   item,
   onToggleDetails,
   showDetails,
 }: OrderItemProps) => {
   const { appTheme } = useApptheme();
+  const { c } = useDastras();
   const { t } = useTranslation();
   const variation = item.variation || {};
   const itemTotal = (variation.price ?? 0) * (item.quantity ?? 1);
@@ -41,11 +40,11 @@ const OrderItem = ({
       <View
         style={[
           styles.itemImage,
-          { backgroundColor: appTheme.lowOpacityPrimaryColor },
+          { backgroundColor: c.blueSoft },
         ]}
       >
         <Ionicons
-          color={appTheme.primary}
+          color={c.blue}
           name="restaurant-outline"
           size={24}
           style={styles.itemImagePlaceholder}
@@ -68,7 +67,7 @@ const OrderItem = ({
               lineHeight: 20,
             }}
           >
-            <Text style={{ color: appTheme.primary, fontWeight: "700" }}>
+            <Text style={{ color: c.blue, fontWeight: "700" }}>
               {`${item.quantity}× `}
             </Text>
             {item.title}
@@ -85,7 +84,7 @@ const OrderItem = ({
               marginStart: 12,
             }}
           >
-            {`${currencySymbol}${formatAmount(itemTotal)}`}
+            {formatPrice(itemTotal ?? 0)}
           </Text>
         </View>
 
@@ -112,7 +111,7 @@ const OrderItem = ({
           >
             <Text
               style={{
-                color: appTheme.primary,
+                color: c.blue,
                 fontSize: 13,
                 fontWeight: "600",
               }}
@@ -120,7 +119,7 @@ const OrderItem = ({
               {showDetails ? t("Hide Details") : t("Show Details")}
             </Text>
             <Ionicons
-              color={appTheme.primary}
+              color={c.blue}
               name={showDetails ? "chevron-up" : "chevron-down"}
               size={16}
             />
@@ -147,7 +146,7 @@ const OrderItem = ({
                     fontWeight: "600",
                   }}
                 >
-                  {`${currencySymbol}${formatAmount(variation.price)}`}
+                  {formatPrice(variation.price ?? 0)}
                 </Text>
               </View>
             )}
@@ -165,7 +164,7 @@ const OrderItem = ({
                     {option.title}
                   </Text>
                   <Text style={{ color: appTheme.fontMainColor, fontSize: 12 }}>
-                    {`+${currencySymbol}${formatAmount(option.price)}`}
+                    {`+${formatPrice(option.price ?? 0)}`}
                   </Text>
                 </View>
               )),

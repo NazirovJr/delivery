@@ -1,24 +1,9 @@
-import React, { useContext } from 'react'
+import React from 'react'
 import { ActivityIndicator } from 'react-native'
-import ThemeContext from '../../ui/ThemeContext/ThemeContext'
-import { theme } from '../../utils/themeColors'
+import { useDastras } from '../../ui/dastras'
 
-function Spinner(props) {
-  const themeContext = useContext(ThemeContext)
-  const currentTheme = theme[themeContext.ThemeValue]
-
-  return (
-    <ActivityIndicator
-      animating={true}
-      style={{
-        flex: 1,
-        backgroundColor: props.backColor
-          ? props.backColor
-          : undefined
-      }}
-      size={props.size || 'large'}
-      color={props.spinnerColor ? props.spinnerColor : currentTheme.white}
-    />
-  )
+function Spinner({ size = 'large', backColor, spinnerColor }) {
+  const { c } = useDastras()
+  return <ActivityIndicator animating size={size} color={spinnerColor || c.blue} style={{ flex: 1, backgroundColor: backColor }} />
 }
 export default Spinner

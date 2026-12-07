@@ -1,24 +1,15 @@
 import React, { useState, useEffect, useContext, useMemo } from 'react'
-import { View, RefreshControl, Animated, TouchableOpacity, ScrollView } from 'react-native'
+import { View, RefreshControl, Animated, ScrollView, StyleSheet } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { useQuery, gql } from '@apollo/client'
 import { useNavigation } from '@react-navigation/native'
-import Search from '../../components/Main/Search/Search'
-import { scale } from '../../utils/scaling'
-import styles from './styles'
-import { theme } from '../../utils/themeColors'
 import { useTranslation } from 'react-i18next'
-import ThemeContext from '../../ui/ThemeContext/ThemeContext'
 import { restaurantListPreview, topRatedVendorsInfo, recentOrderRestaurantsQuery, mostOrderedRestaurantsQuery } from '../../apollo/queries'
-import TextDefault from '../../components/Text/TextDefault/TextDefault'
 import { LocationContext } from '../../context/Location'
-import Spinner from '../../components/Spinner/Spinner'
-import { alignment } from '../../utils/alignment'
-import { Ionicons } from '@expo/vector-icons'
 import { getRecentSearches, clearRecentSearches } from '../../utils/recentSearch'
 import NewRestaurantCard from '../../components/Main/RestaurantCard/NewRestaurantCard'
 import { isOpen, sortRestaurantsByOpenStatus } from '../../utils/customFunctions'
-import { SectionAction, SectionHeader, useMultivendorTheme } from '../../ui/designSystem'
+import { Chip, DText, OptionRow, SearchField, SectionHead, Spinner, space, useDastras } from '../../ui/dastras'
 
 import useNetworkStatus from '../../utils/useNetworkStatus'
 import ErrorView from '../../components/ErrorView/ErrorView'
@@ -41,18 +32,12 @@ const MOST_ORDERED_RESTAURANTS = gql`
 `
 
 const SearchScreen = () => {
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
   const [search, setSearch] = useState('')
   const [debouncedSearch, setDebouncedSearch] = useState('')
   const { location } = useContext(LocationContext)
   const navigation = useNavigation()
-  const themeContext = useContext(ThemeContext)
-  const currentTheme = {
-    isRTL: i18n.dir() === 'rtl',
-    ...theme[themeContext.ThemeValue]
-  }
-  const { tokens } = useMultivendorTheme()
-  const searchTheme = { ...tokens, isRTL: currentTheme.isRTL }
+  const { c } = useDastras()
   const [recentSearches, setRecentSearches] = useState([])
   const [hasAnimated, setHasAnimated] = useState(false) // Track first render
 
@@ -221,12 +206,8 @@ const SearchScreen = () => {
 
   const emptyView = () => {
     return (
-      <View style={styles(searchTheme).emptyViewContainer}>
-        <View style={styles(searchTheme).emptyViewBox}>
-          <TextDefault textColor={tokens.colors.textMuted} center>
-            {t('noResults')}
-          </TextDefault>
-        </View>
+      <View style={[ds.emptyBox, { backgroundColor: c.surfaceRaised, borderColor: c.line }]}>
+        <DText variant='body' color='inkMuted' align='center'>{t('noResults')}</DText>
       </View>
     )
     // }
@@ -248,18 +229,18 @@ const SearchScreen = () => {
   const renderTagsOrSearches = () => {
     if (search) {
       return (
-        <View style={styles(searchTheme).searchList}>
+        <View style={ds.searchList}>
           <Animated.FlatList
             contentContainerStyle={{
               gap: 16,
-              ...alignment.PBlarge
+              paddingBottom: space[6]
             }}
             showsVerticalScrollIndicator={false}
             ListEmptyComponent={emptyView()}
             keyExtractor={(item, index) => index.toString()}
             refreshControl={
               <RefreshControl
-                colors={[currentTheme.iconColorPink]}
+                colors={[c.saffron]}
                 refreshing={networkStatus === 4}
                 onRefresh={() => {
                   if (networkStatus === 7) {
@@ -278,54 +259,26 @@ const SearchScreen = () => {
       )
     } else if (recentSearches.length > 0) {
       return (
-        <View style={styles(searchTheme).recentSearchContainer}>
-          <SectionHeader
-            style={styles(searchTheme).recentSectionHeader}
-            title={t('recentSearches')}
-            action={<SectionAction label={t('clear')} onPress={handleClearRecentSearches} />}
-          />
-
-          <View style={styles(searchTheme).recentList}>
-            {recentSearches.map((recentSearch, index) => (
-              <React.Fragment key={`${recentSearch}-${index}`}>
-                <TouchableOpacity
-                  activeOpacity={0.72}
-                  onPress={() => handleTagPress(recentSearch)}
-                  style={styles(searchTheme).recentListBtn}
-                >
-                  <View style={styles(searchTheme).recentIcon}>
-                    <Ionicons name='time-outline' color={tokens.colors.accent} size={scale(17)} />
-                  </View>
-                  <TextDefault numberOfLines={1} style={styles(searchTheme).recentText} textColor={tokens.colors.textPrimary}>
-                    {recentSearch}
-                  </TextDefault>
-                  <Ionicons
-                    name={currentTheme.isRTL ? 'chevron-back' : 'chevron-forward'}
-                    color={tokens.colors.textMuted}
-                    size={scale(16)}
-                  />
-                </TouchableOpacity>
-                {index !== recentSearches.length - 1 && <View style={styles(searchTheme).line} />}
-              </React.Fragment>
-            ))}
-          </View>
+        <View style={ds.recent}>
+          <SectionHead title={t('recentSearches')} action={t('clear')} onAction={handleClearRecentSearches} />
+          {recentSearches.map((recentSearch, index) => (
+            <OptionRow
+              key={`${recentSearch}-${index}`}
+              icon='clock'
+              title={recentSearch}
+              hideControl
+              onPress={() => handleTagPress(recentSearch)}
+            />
+          ))}
         </View>
       )
     } else {
       return (
-        <View style={styles(searchTheme).tagView}>
-          {loading && (
-            <View style={{ ...alignment.MTmedium }}>
-              <Spinner size={'small'} backColor={'transparent'} spinnerColor={currentTheme.main} />
-            </View>
-          )}
+        <View style={ds.tags}>
+          {loading && <Spinner size='small' />}
           {!loading && uniqueTags.map((tag, index) => {
             const tagButton = (
-              <TouchableOpacity onPress={() => handleTagPress(tag)}>
-                <View style={styles(searchTheme).tagItem}>
-                  <TextDefault textColor={tokens.colors.accentForeground} numberOfLines={1} ellipsizeMode='tail'>{tag}</TextDefault>
-                </View>
-              </TouchableOpacity>
+              <Chip label={tag} onPress={() => handleTagPress(tag)} />
             )
 
             if (hasAnimated) {
@@ -340,15 +293,22 @@ const SearchScreen = () => {
   }
 
   return (
-    <SafeAreaView edges={['top', 'left', 'right']} style={styles(searchTheme).flex}>
-      <View style={styles(searchTheme).stickySearchBar}>
-        <Search setSearch={setSearch} search={search} placeHolder={t('searchRestaurant')} />
+    <SafeAreaView edges={['top', 'left', 'right']} style={[ds.flex, { backgroundColor: c.surface }]}>
+      <View style={ds.searchBar}>
+        <SearchField
+          value={search}
+          onChangeText={setSearch}
+          placeholder={t('searchRestaurant')}
+          accessibilityLabel={t('searchRestaurant')}
+          onClear={search ? () => setSearch('') : undefined}
+          clearLabel={t('clear')}
+        />
       </View>
 
       {search
         ? renderTagsOrSearches()
         : <ScrollView
-            style={styles(searchTheme).contentScroll}
+            style={ds.flex}
             showsVerticalScrollIndicator={false}
             keyboardShouldPersistTaps='handled'
           >
@@ -358,5 +318,14 @@ const SearchScreen = () => {
     </SafeAreaView>
   )
 }
+
+const ds = StyleSheet.create({
+  flex: { flex: 1 },
+  searchBar: { padding: space[4], paddingBottom: space[2] },
+  searchList: { flex: 1, paddingHorizontal: space[4], paddingTop: space[2] },
+  recent: { padding: space[4], gap: space[2] },
+  tags: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2], padding: space[4] },
+  emptyBox: { minHeight: 120, alignItems: 'center', justifyContent: 'center', padding: space[4], borderRadius: 16, borderWidth: 1 }
+})
 
 export default SearchScreen

@@ -1,25 +1,16 @@
 import { useLocationContext } from "@/lib/context/global/location.context";
-import { useApptheme } from "@/lib/context/global/theme.context";
 import { ILocationPermissionComponentProps } from "@/lib/utils/interfaces";
 import * as Location from "expo-location";
-import { useCallback, useEffect, useState } from "react";
+import { ReactNode, useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import {
-  Alert,
-  AppState,
-  Linking,
-  Text,
-  TouchableOpacity,
-  View,
-} from "react-native";
+import { Alert, AppState, Linking, View } from "react-native";
 import Modal from "react-native-modal";
-import SpinnerComponent from "../spinner";
+import { Button, DText, Icon, radius, space, useDastras } from "@/lib/ui/dastras";
 
 export default function LocationPermissionComponent({
   children,
 }: ILocationPermissionComponentProps) {
   // Hooks
-  const { appTheme } = useApptheme();
   const { t } = useTranslation();
   const {
     setLocationPermission,
@@ -48,11 +39,13 @@ export default function LocationPermissionComponent({
 
   const LocationAlert = async () => {
     Alert.alert(
-      "Location access",
-      "Location permissions are required to use this app. Kindly open settings to allow location access.",
+      t("Location access"),
+      t(
+        "Location permissions are required to use this app Kindly open settings to allow location access",
+      ),
       [
         {
-          text: "Open settings",
+          text: t("Open settings"),
           onPress: async () => {
             await Linking.openSettings();
           },
@@ -130,60 +123,24 @@ export default function LocationPermissionComponent({
   }, [setLocationPermission]);
 
   return (
-    <View className="flex-1">
+    <View style={{ flex: 1 }}>
       {children}
 
-      <Modal
-        isVisible={isModalVisible}
-        coverScreen={false}
-        backdropOpacity={0.5}
-      >
-        <View className="h-fit w-full bg-transparent justify-around items-center">
-          <View
-            className="h-fit w-[95%] p-4 items-center justify-around  rounded-[16px]"
-            style={{
-              backgroundColor: appTheme.themeBackground,
-              borderColor: appTheme.borderLineColor,
-              borderWidth: 1,
-            }}
-          >
-            <View className="gap-y-2">
-              <Text
-                className="font-[Inter] font-semibold text-[20px] leading-[28px] tracking-[0px] text-center"
-                style={{ color: appTheme.fontMainColor }}
-              >
-                {t("Location access for deliveries")}
-              </Text>
-              <Text
-                className="font-[Inter] font-[400] text-[14px] leading-[28px] tracking-[0px] text-center"
-                style={{ color: appTheme.fontSecondColor }}
-              >
-                {t(
-                  "Dastras Courier uses your precise location while you use the app to show your current position and support pickup and delivery navigation.",
-                )}
-              </Text>
-            </View>
-
-            <TouchableOpacity
-              className="h-10 rounded-3xl py-2 mt-4 w-[90%]"
-              style={{ backgroundColor: appTheme.primary }}
-              onPress={() => {
-                askLocationPermission();
-              }}
-            >
-              {isLoading ? (
-                <SpinnerComponent />
-              ) : (
-                <Text
-                  className="text-center text-[14px] font-medium"
-                  style={{ color: appTheme.black }}
-                >
-                  Continue
-                </Text>
-              )}
-            </TouchableOpacity>
-          </View>
-        </View>
+      <Modal isVisible={isModalVisible} coverScreen={false} backdropOpacity={0.5}>
+        <PermissionCard
+          title={t("Location access for deliveries")}
+          text={t(
+            "Dastras Courier uses your precise location while you use the app to show your current position and support pickup and delivery navigation.",
+          )}
+        >
+          <Button
+            label={t("Continue")}
+            variant="primary"
+            block
+            loading={isLoading}
+            onPress={askLocationPermission}
+          />
+        </PermissionCard>
       </Modal>
 
       <Modal
@@ -192,63 +149,76 @@ export default function LocationPermissionComponent({
         onBackdropPress={dismissBackgroundLocationDisclosure}
         onBackButtonPress={dismissBackgroundLocationDisclosure}
       >
-        <View className="w-full items-center">
-          <View
-            className="w-[95%] p-5 rounded-[16px]"
-            style={{
-              backgroundColor: appTheme.themeBackground,
-              borderColor: appTheme.borderLineColor,
-              borderWidth: 1,
-            }}
-          >
-            <Text
-              className="font-[Inter] font-semibold text-[20px] leading-[28px] text-center"
-              style={{ color: appTheme.fontMainColor }}
-            >
-              {t("Allow background location for live delivery tracking")}
-            </Text>
-            <Text
-              className="font-[Inter] font-[400] text-[14px] leading-[22px] text-center mt-3"
-              style={{ color: appTheme.fontSecondColor }}
-            >
-              {t(
-                "Dastras Courier collects and transmits your precise location to the delivery server to enable live delivery tracking for customers and dispatchers during an active delivery, even when the app is not in use. Location sharing starts only after you accept a delivery and stops when the delivery ends or you log out.",
-              )}
-            </Text>
-
-            <TouchableOpacity
-              className="h-11 rounded-3xl py-2.5 mt-5 w-full"
-              style={{ backgroundColor: appTheme.primary }}
-              disabled={isBackgroundPermissionLoading}
-              onPress={allowBackgroundLocation}
-            >
-              {isBackgroundPermissionLoading ? (
-                <SpinnerComponent />
-              ) : (
-                <Text
-                  className="text-center text-[14px] font-medium"
-                  style={{ color: appTheme.black }}
-                >
-                  {t("Allow delivery tracking")}
-                </Text>
-              )}
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              className="h-11 py-2.5 mt-2 w-full"
-              disabled={isBackgroundPermissionLoading}
-              onPress={dismissBackgroundLocationDisclosure}
-            >
-              <Text
-                className="text-center text-[14px] font-medium"
-                style={{ color: appTheme.fontMainColor }}
-              >
-                {t("Not now")}
-              </Text>
-            </TouchableOpacity>
-          </View>
-        </View>
+        <PermissionCard
+          title={t("Allow background location for live delivery tracking")}
+          text={t(
+            "Dastras Courier collects and transmits your precise location to the delivery server to enable live delivery tracking for customers and dispatchers during an active delivery, even when the app is not in use. Location sharing starts only after you accept a delivery and stops when the delivery ends or you log out.",
+          )}
+        >
+          <Button
+            label={t("Allow delivery tracking")}
+            variant="primary"
+            block
+            loading={isBackgroundPermissionLoading}
+            onPress={allowBackgroundLocation}
+          />
+          <Button
+            label={t("Not now")}
+            variant="ghost"
+            block
+            disabled={isBackgroundPermissionLoading}
+            onPress={dismissBackgroundLocationDisclosure}
+          />
+        </PermissionCard>
       </Modal>
+    </View>
+  );
+}
+
+function PermissionCard({
+  title,
+  text,
+  children,
+}: {
+  title: string;
+  text: string;
+  children: ReactNode;
+}) {
+  const { c, shadow } = useDastras();
+  return (
+    <View
+      style={[
+        {
+          backgroundColor: c.surfaceRaised,
+          borderRadius: radius.lg,
+          padding: space[6],
+          gap: space[3],
+          alignItems: "center",
+        },
+        shadow.float,
+      ]}
+    >
+      <View
+        style={{
+          width: 56,
+          height: 56,
+          borderRadius: radius.pill,
+          backgroundColor: c.saffronSoft,
+          alignItems: "center",
+          justifyContent: "center",
+        }}
+      >
+        <Icon name="pin" size={28} color={c.ink} />
+      </View>
+      <DText variant="h3" style={{ textAlign: "center" }}>
+        {title}
+      </DText>
+      <DText variant="body" style={{ textAlign: "center", color: c.inkMuted }}>
+        {text}
+      </DText>
+      <View style={{ alignSelf: "stretch", gap: space[2], marginTop: space[2] }}>
+        {children}
+      </View>
     </View>
   );
 }

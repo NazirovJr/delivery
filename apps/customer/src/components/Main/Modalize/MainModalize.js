@@ -1,80 +1,48 @@
-import React, { useCallback, useMemo } from 'react';
-import { View, TouchableOpacity } from 'react-native';
-import { Modalize } from 'react-native-modalize';
-import { MaterialIcons } from '@expo/vector-icons';
-import TextDefault from '../../Text/TextDefault/TextDefault';
-import { scale } from '../../../utils/scaling';
-import styles from './styles';
-import { useTranslation } from'react-i18next';
-
+import React, { useCallback, useMemo } from 'react'
+import { View, StyleSheet } from 'react-native'
+import { Modalize } from 'react-native-modalize'
+import { useTranslation } from 'react-i18next'
+import { DText, Icon, Press, radius, space, useDastras } from '../../../ui/dastras'
 
 const MainModalize = ({
   modalRef,
-  currentTheme,
   isLoggedIn,
   addressIcons,
   modalHeader,
   modalFooter,
   setAddressLocation,
   profile,
-  location,
+  location
 }) => {
   const { t } = useTranslation()
-
-  // `styles(currentTheme)` builds a fresh StyleSheet on every call. Compute it
-  // once per render instead of ~15 times per row, which was a big chunk of the
-  // list's jank when scrolling / re-rendering the address sheet.
-  const themedStyles = useMemo(() => styles(currentTheme), [currentTheme])
+  const { c } = useDastras()
 
   const renderItem = useCallback(
     ({ item: address }) => {
-      const IconComponent = addressIcons[address.label] || addressIcons['Other']
+      const IconComponent = addressIcons[address.label] || addressIcons.Other
       const isSelected =
         address?._id === location?._id &&
         ![t('currentLocation'), t('selectedLocation')].includes(location?.label)
 
       return (
-        <View style={themedStyles.addressbtn}>
-          <TouchableOpacity
-            style={themedStyles.addressContainer}
-            activeOpacity={0.7}
-            onPress={() => setAddressLocation(address)}
-          >
-            <View style={themedStyles.addressSubContainer}>
-              <View style={themedStyles.homeIcon}>
-                {React.createElement(IconComponent, {
-                  fill: currentTheme.darkBgFont,
-                })}
-              </View>
-              <View style={themedStyles.titleAddress}>
-                <TextDefault
-                  textColor={currentTheme.darkBgFont}
-                  style={themedStyles.labelStyle}
-                >
-                  {t(address.label)}
-                </TextDefault>
-              </View>
-            </View>
-
-            <View style={themedStyles.addressTextContainer}>
-              <TextDefault textColor={currentTheme.fontSecondColor} small>
-                {address?.deliveryAddress}
-              </TextDefault>
-            </View>
-          </TouchableOpacity>
-          <View style={themedStyles.addressTick}>
-            {isSelected && (
-              <MaterialIcons
-                name='check'
-                size={scale(25)}
-                color={currentTheme.iconColorPink}
-              />
-            )}
+        <Press
+          accessibilityRole='radio'
+          accessibilityState={{ checked: isSelected }}
+          onPress={() => setAddressLocation(address)}
+          style={[ds.row, { backgroundColor: c.surfaceRaised, borderColor: isSelected ? c.blue : c.line, borderWidth: isSelected ? 2 : 1 }]}
+        >
+          <View style={[ds.icon, { backgroundColor: c.blueSoft }]}>
+            {React.createElement(IconComponent, { fill: c.blue })}
           </View>
-        </View>
+          <View style={ds.text}>
+            <DText variant='bodyStrong'>{t(address.label)}</DText>
+            <DText variant='caption' color='inkMuted' numberOfLines={2}>{address?.deliveryAddress}</DText>
+          </View>
+          {isSelected && <Icon name='check' size={20} strokeWidth={2.4} color={c.blue} />}
+        </Press>
       )
     },
-    [themedStyles, addressIcons, currentTheme, location, setAddressLocation, t]
+    [addressIcons, c, location, setAddressLocation, t]
   )
 
   const flatListProps = useMemo(
@@ -87,7 +55,7 @@ const MainModalize = ({
       removeClippedSubviews: true,
       initialNumToRender: 6,
       maxToRenderPerBatch: 8,
-      windowSize: 7,
+      windowSize: 7
     }),
     [isLoggedIn, profile, modalHeader, modalFooter, renderItem]
   )
@@ -95,24 +63,30 @@ const MainModalize = ({
   return (
     <Modalize
       ref={modalRef}
+      // Above the floating cart bar, whose Android elevation would otherwise draw over the sheet.
+      rootStyle={ds.root}
       adjustToContentHeight
       disableScrollIfPossible={false}
-      modalStyle={themedStyles.modal}
-      overlayStyle={themedStyles.overlay}
-      handleStyle={themedStyles.handle}
+      modalStyle={[ds.modal, { backgroundColor: c.surface, borderColor: c.line }]}
+      overlayStyle={ds.overlay}
+      handleStyle={[ds.handle, { backgroundColor: c.line }]}
       handlePosition='inside'
       modalPosition='top'
-      openAnimationConfig={{
-        timing: { duration: 400 },
-        spring: { speed: 20, bounciness: 10 },
-      }}
-      closeAnimationConfig={{
-        timing: { duration: 400 },
-        spring: { speed: 20, bounciness: 10 },
-      }}
+      openAnimationConfig={{ timing: { duration: 400 }, spring: { speed: 20, bounciness: 10 } }}
+      closeAnimationConfig={{ timing: { duration: 400 }, spring: { speed: 20, bounciness: 10 } }}
       flatListProps={flatListProps}
-    ></Modalize>
-  );
-};
+    />
+  )
+}
 
-export default React.memo(MainModalize);
+const ds = StyleSheet.create({
+  root: { zIndex: 1000, elevation: 24 },
+  modal: { borderTopEndRadius: radius.lg, borderTopStartRadius: radius.lg, borderTopWidth: 1, zIndex: 9999999, shadowOpacity: 0, paddingTop: space[4] },
+  overlay: { backgroundColor: 'rgba(14, 22, 51, 0.5)' },
+  handle: { width: 36, height: 4, borderRadius: 2 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: space[3], marginHorizontal: space[4], marginBottom: space[2], padding: space[3], borderRadius: radius.md },
+  icon: { width: 40, height: 40, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center' },
+  text: { flex: 1 }
+})
+
+export default React.memo(MainModalize)

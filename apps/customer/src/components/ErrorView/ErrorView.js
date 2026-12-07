@@ -1,46 +1,42 @@
-import React, { useContext, useState } from 'react';
-import { ScrollView, RefreshControl } from 'react-native';
-import TextDefault from '../Text/TextDefault/TextDefault';
-import ThemeContext from '../../ui/ThemeContext/ThemeContext';
-import { theme } from '../../utils/themeColors';
-import { useTranslation } from 'react-i18next';
-import ErrorSvg from '../../assets/SVG/error';
-import useNetworkStatus from '../../utils/useNetworkStatus';
+import React, { useState } from 'react'
+import { ScrollView, RefreshControl, View, StyleSheet } from 'react-native'
+import { useTranslation } from 'react-i18next'
+import { DText, Icon, radius, space, useDastras } from '../../ui/dastras'
 
 const ErrorView = ({ refetchFunctions = [], errorMessage }) => {
-  const themeContext = useContext(ThemeContext);
-  const currentTheme = theme[themeContext.ThemeValue];
-  const { t } = useTranslation();
-  
-  const { isConnected } = useNetworkStatus();
-  const [refreshing, setRefreshing] = useState(false);
+  const { t } = useTranslation()
+  const { c } = useDastras()
+  const [refreshing, setRefreshing] = useState(false)
 
-const onRefresh = async () => {
-  setRefreshing(true);
-  try {
-    await Promise.all(refetchFunctions.map((f) => f()));
-  } catch (e) {
-    console.error("One or more queries failed:", e);
-  } finally {
-    setRefreshing(false);
+  const onRefresh = async() => {
+    setRefreshing(true)
+    try {
+      await Promise.all(refetchFunctions.map((f) => f()))
+    } catch (e) {
+      console.error('One or more queries failed:', e)
+    } finally {
+      setRefreshing(false)
+    }
   }
-};
+
   return (
     <ScrollView
-      contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', alignItems: 'center' }}
-      refreshControl={
-        <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
-      }
+      style={{ backgroundColor: c.surface }}
+      contentContainerStyle={ds.content}
+      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[c.blue]} tintColor={c.blue} />}
     >
-      <ErrorSvg fill={currentTheme.newIconColor} />
-      <TextDefault center H3 bolder textColor={currentTheme.newFontcolor}>
-        {t('somethingWentWrong')}
-      </TextDefault>
-      <TextDefault center H4 textColor={currentTheme.newFontcolor}>
-       {errorMessage ? errorMessage : t('checkInternet')}
-      </TextDefault>
+      <View style={[ds.tile, { backgroundColor: c.dangerSoft }]}>
+        <Icon name='close' size={32} color={c.danger} />
+      </View>
+      <DText variant='h3' align='center'>{t('somethingWentWrong')}</DText>
+      <DText color='inkMuted' align='center'>{errorMessage || t('checkInternet')}</DText>
     </ScrollView>
-  );
-};
+  )
+}
 
-export default ErrorView;
+const ds = StyleSheet.create({
+  content: { flexGrow: 1, justifyContent: 'center', alignItems: 'center', gap: space[3], padding: space[6] },
+  tile: { width: 72, height: 72, borderRadius: radius.lg, alignItems: 'center', justifyContent: 'center' }
+})
+
+export default ErrorView

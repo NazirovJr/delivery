@@ -219,7 +219,7 @@ const styles = (currentTheme = null) =>
     },
     progressFill: {
       height: '100%',
-      backgroundColor: currentTheme ? currentTheme.singleVendorBrand : '#90E36D',
+      backgroundColor: currentTheme ? currentTheme.singleVendorBrand : '#FFC400',
       borderRadius: scale(2)
     }
   });

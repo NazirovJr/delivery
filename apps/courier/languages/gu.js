@@ -338,4 +338,5 @@ export const gu = {
   "has overlapping slots": "ઓવરલેપિંગ સ્લોટ ધરાવે છે",
   "Loading...": "લોડ કરી રહ્યું છે...",
   "Oops!": "અરે!",
+  "Close": "Close",
 };

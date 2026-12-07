@@ -1,22 +1,17 @@
 // Core
-import { SafeAreaView } from "react-native";
+import { View } from "react-native";
 
 // Components
-import { useApptheme } from "@/lib/context/theme.context";
+import { useDastras } from "@/lib/ui/dastras";
 import WalletMain from "../../screen-components/wallet/view/main";
 
 export default function WalletScreen() {
   // Hooks
-  const { appTheme } = useApptheme();
+  const { c } = useDastras();
 
   return (
-    <SafeAreaView
-      className="w-full h-full"
-      style={{
-        backgroundColor: appTheme.themeBackground,
-      }}
-    >
+    <View style={{ flex: 1, backgroundColor: c.surface }}>
       <WalletMain />
-    </SafeAreaView>
+    </View>
   );
 }

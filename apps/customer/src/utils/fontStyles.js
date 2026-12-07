@@ -1,5 +1,6 @@
+// Onest (design/kit/fonts). Keys keep their old names: textStyles and screens refer to them.
 export const fontStyles = {
-  MuseoSans300: 'MuseoSans300',
-  MuseoSans500: 'MuseoSans500',
-  MuseoSans700: 'MuseoSans700'
+  MuseoSans300: 'Onest-Regular',
+  MuseoSans500: 'Onest-Medium',
+  MuseoSans700: 'Onest-Bold'
 }

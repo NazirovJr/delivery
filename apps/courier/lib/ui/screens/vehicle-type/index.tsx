@@ -1,15 +1,12 @@
-import { useApptheme } from "@/lib/context/global/theme.context";
+import { useDastras } from "@/lib/ui/dastras";
 import { View } from "react-native";
 import VehicleTypeMainScreen from "../../screen-components/vehicle-type/main";
 
 export default function VehicleTypeScreen() {
   // Hooks
-  const { appTheme } = useApptheme();
+  const { c } = useDastras();
   return (
-    <View
-      className="flex-1"
-      style={{ backgroundColor: appTheme.screenBackground }}
-    >
+    <View style={{ flex: 1, backgroundColor: c.surface }}>
       <VehicleTypeMainScreen />
     </View>
   );

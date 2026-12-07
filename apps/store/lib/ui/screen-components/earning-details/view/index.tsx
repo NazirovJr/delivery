@@ -26,12 +26,10 @@ import EarningDetailsDateFilter from "../date-filter";
 
 // React Native Flash Message
 import { showMessage } from "react-native-flash-message";
-import { useEarningsTheme } from "../../earnings/theme";
+import { useDastras } from "@/lib/ui/dastras";
+import { parseDayKey } from "@/lib/utils/methods/date-time";
 
-const parseEarningDate = (value: string) => {
-  const [day, month, year] = value.split("-").map(Number);
-  return new Date(year, month - 1, day).getTime();
-};
+const parseEarningDate = (value: string) => parseDayKey(value)?.getTime() ?? 0;
 
 export default function EarningDetailsMain({
   dateFilter,
@@ -39,7 +37,7 @@ export default function EarningDetailsMain({
 }: IEarningDetailsMainProps) {
   // Hooks
   const { t } = useTranslation();
-  const earningsTheme = useEarningsTheme();
+  const { c } = useDastras();
 
   // States
   const [isFiltering, setIsFiltering] = useState(false);
@@ -134,7 +132,7 @@ export default function EarningDetailsMain({
   if (isStoreEarningsLoading || isFiltering)
     return <EarningsSummaryMainLoading />;
   return (
-    <View style={{ backgroundColor: earningsTheme.canvas, flex: 1 }}>
+    <View style={{ backgroundColor: c.surface, flex: 1 }}>
       <EarningDetailsDateFilter
         dateFilter={dateFilter}
         setDateFilter={setDateFilter}

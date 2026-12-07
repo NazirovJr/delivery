@@ -1,59 +1,46 @@
-import { useApptheme } from "@/lib/context/theme.context";
+import { Icon, useDastras } from "@/lib/ui/dastras";
 import { CustomSwitchProps } from "@/lib/utils/interfaces/custom-input-switch";
-import { MaterialIcons } from "@expo/vector-icons";
-import { Switch, TouchableOpacity, View } from "react-native";
+import { Pressable, View } from "react-native";
 
 const CustomSwitch = ({ value, onToggle, isDisabled }: CustomSwitchProps) => {
-  const { appTheme } = useApptheme();
+  const { c } = useDastras();
 
   return (
-    <TouchableOpacity
+    <Pressable
+      accessibilityRole="switch"
+      accessibilityState={{ checked: !!value, disabled: !!isDisabled }}
       disabled={isDisabled}
-      className={`flex-row items-center ${isDisabled && "opacity-35"}`}
+      hitSlop={8}
       onPress={() => onToggle(!value)}
-      activeOpacity={0.8}
+      style={{ minHeight: 44, justifyContent: "center", opacity: isDisabled ? 0.4 : 1 }}
     >
       <View
-        className="w-16 h-8 rounded-full flex-row items-center px-1"
         style={{
-          backgroundColor: value
-            ? appTheme.switchButtonColor
-            : appTheme.secondaryTextColor,
+          width: 56,
+          height: 32,
+          borderRadius: 16,
+          padding: 3,
+          justifyContent: "center",
+          backgroundColor: value ? c.blue : c.surfaceSunken,
+          borderWidth: value ? 0 : 1,
+          borderColor: c.line,
         }}
       >
-        {value ? (
-          <View
-            className="ml-auto mr-[1px] rounded-full h-[20px] w-[20px]"
-            style={{ backgroundColor: appTheme.white }}
-          >
-            <MaterialIcons
-              name="check"
-              size={20}
-              color={appTheme.switchButtonColor}
-            />
-          </View>
-        ) : (
-          <View
-            className="ml-[1px] rounded-full h-[20px] w-[20px]"
-            style={{ backgroundColor: appTheme.white }}
-          >
-            <MaterialIcons
-              name="close"
-              size={20}
-              color={appTheme.secondaryTextColor}
-            />
-          </View>
-        )}
-
-        <Switch
-          value={value}
-          onValueChange={onToggle}
-          trackColor={{ false: "transparent", true: "transparent" }}
-          thumbColor={appTheme.white}
-          className="absolute inset-0 w-full h-full opacity-0"
-        />
+        <View
+          style={{
+            width: 26,
+            height: 26,
+            borderRadius: 13,
+            alignItems: "center",
+            justifyContent: "center",
+            alignSelf: value ? "flex-end" : "flex-start",
+            backgroundColor: value ? c.onBlue : c.inkMuted,
+          }}
+        >
+          <Icon name={value ? "check" : "close"} size={14} strokeWidth={2.4} color={value ? c.blue : c.surfaceRaised} />
+        </View>
       </View>
-    </TouchableOpacity>
+    </Pressable>
   );
 };
 

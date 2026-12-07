@@ -1,19 +1,16 @@
-import React, { useState, useLayoutEffect, useEffect, useContext } from 'react'
-import { View, ActivityIndicator } from 'react-native'
-import ThemeContext from '../../ui/ThemeContext/ThemeContext'
+import React, { useState, useLayoutEffect, useEffect } from 'react'
+import { View, StyleSheet } from 'react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { WebView } from 'react-native-webview'
-import { theme } from '../../utils/themeColors'
-import { HeaderBackButton } from '@react-navigation/elements'
+import { useTranslation } from 'react-i18next'
 import Analytics from '../../utils/analytics'
-import { scale } from '../../utils/scaling'
-import { MaterialIcons } from '@expo/vector-icons'
-import navigationService from '../../routes/navigationService'
+import { AppBar, Spinner, useDastras } from '../../ui/dastras'
 
 function HelpBrowser(props) {
   const analytics = Analytics()
-
-  const themeContext = useContext(ThemeContext)
-  const currentTheme = theme[themeContext.ThemeValue]
+  const { t } = useTranslation()
+  const { c } = useDastras()
+  const insets = useSafeAreaInsets()
   const { title, url } = props?.route.params
   const [loading, loadingSetter] = useState(true)
   useEffect(() => {
@@ -23,62 +20,29 @@ function HelpBrowser(props) {
     Track()
   }, [])
   useLayoutEffect(() => {
-    props?.navigation.setOptions({
-      headerRight: null,
-      headerTitle: title,
-      headerTitleAlign: 'center',
-      headerTitleContainerStyle: {
-        marginTop: '1%',
-        paddingLeft: scale(25),
-        paddingRight: scale(25),
-        height: '75%',
-        borderRadius: scale(10),
-        backgroundColor: currentTheme.black,
-        borderWidth: 1,
-        borderColor: 'white'
-      },
-      headerStyle: {
-        backgroundColor: currentTheme.themeBackground
-      },
-
-      headerLeft: () => (
-        <HeaderBackButton
-          truncatedLabel=""
-          backImage={() => (
-            <View
-              style={{
-                backgroundColor: 'white',
-                borderRadius: 50,
-                marginLeft: 10,
-                width: 55,
-                alignItems: 'center'
-              }}>
-              <MaterialIcons name="arrow-back" size={30} color="black" />
-            </View>
-          )}
-          onPress={() => {
-            navigationService.goBack()
-          }}
-        />
-      )
-    })
+    props?.navigation.setOptions({ headerShown: false })
   }, [props?.navigation])
 
   return (
-    <View style={{ flex: 1 }}>
+    <View style={{ flex: 1, backgroundColor: c.surface, paddingTop: insets.top }}>
+      <AppBar title={title} onBack={() => props.navigation.goBack()} backLabel={t('dsBack')} />
       <WebView
         source={{ uri: url }}
         onLoad={() => {
           loadingSetter(false)
         }}
       />
-      {loading ? (
-        <ActivityIndicator
-          style={{ position: 'absolute', bottom: '50%', left: '50%' }}
-        />
-      ) : null}
+      {loading && (
+        <View style={ds.loader} pointerEvents='none'>
+          <Spinner />
+        </View>
+      )}
     </View>
   )
 }
+
+const ds = StyleSheet.create({
+  loader: { ...StyleSheet.absoluteFillObject, alignItems: 'center', justifyContent: 'center' }
+})
 
 export default HelpBrowser

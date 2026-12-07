@@ -22,11 +22,11 @@ export const discoverySpacing = Object.freeze({
 
 export const radii = Object.freeze({
   none: 0,
-  sm: scale(6),
-  md: scale(10),
+  sm: scale(8),
+  md: scale(16),
   tile: scale(12),
-  lg: scale(14),
-  xl: scale(18),
+  lg: scale(24),
+  xl: scale(32),
   round: scale(999)
 })
 
@@ -48,46 +48,47 @@ export const typeScale = Object.freeze({
   caption: { fontSize: scale(12), lineHeight: scale(16), fontWeight: '400' }
 })
 
+// Dastras tokens (design/tokens.json).
 const lightColors = Object.freeze({
-  canvas: '#FFFFFF',
+  canvas: '#F5F7FC',
   surface: '#FFFFFF',
-  surfaceSubtle: '#F7F7F8',
+  surfaceSubtle: '#EAEEF7',
   surfaceElevated: '#FFFFFF',
-  textPrimary: '#18181B',
-  textSecondary: '#52525B',
-  textMuted: '#71717A',
-  textOnAccent: '#10200A',
+  textPrimary: '#0E1633',
+  textSecondary: '#56607E',
+  textMuted: '#56607E',
+  textOnAccent: '#0E1633',
   textOnDanger: '#FFFFFF',
-  borderSubtle: 'rgba(24, 24, 27, 0.10)',
-  borderStandard: 'rgba(24, 24, 27, 0.18)',
-  overlay: 'rgba(0, 0, 0, 0.46)',
-  skeleton: '#E7E7EA',
-  skeletonHighlight: '#F4F4F5',
-  success: '#15803D',
-  warning: '#B45309',
-  danger: '#DC2626',
-  info: '#0369A1'
+  borderSubtle: '#DDE3F0',
+  borderStandard: '#DDE3F0',
+  overlay: 'rgba(12, 26, 79, 0.46)',
+  skeleton: '#EAEEF7',
+  skeletonHighlight: '#F5F7FC',
+  success: '#1C3FB7',
+  warning: '#B98A00',
+  danger: '#C62A1F',
+  info: '#1C3FB7'
 })
 
 const darkColors = Object.freeze({
-  canvas: '#000000',
-  surface: '#18181B',
-  surfaceSubtle: '#202024',
-  surfaceElevated: '#27272A',
-  textPrimary: '#FAFAFA',
-  textSecondary: '#D4D4D8',
-  textMuted: '#A1A1AA',
-  textOnAccent: '#10200A',
-  textOnDanger: '#2B0909',
-  borderSubtle: 'rgba(161, 161, 170, 0.22)',
-  borderStandard: 'rgba(161, 161, 170, 0.34)',
+  canvas: '#0A0F1F',
+  surface: '#131A30',
+  surfaceSubtle: '#060914',
+  surfaceElevated: '#131A30',
+  textPrimary: '#EEF2FB',
+  textSecondary: '#9BA5C4',
+  textMuted: '#9BA5C4',
+  textOnAccent: '#0E1633',
+  textOnDanger: '#0A0F1F',
+  borderSubtle: '#222B47',
+  borderStandard: '#222B47',
   overlay: 'rgba(0, 0, 0, 0.72)',
-  skeleton: '#202024',
-  skeletonHighlight: '#2B2B30',
-  success: '#4ADE80',
-  warning: '#FBBF24',
-  danger: '#F87171',
-  info: '#38BDF8'
+  skeleton: '#060914',
+  skeletonHighlight: '#131A30',
+  success: '#8FA9FF',
+  warning: '#FFC400',
+  danger: '#FF7A70',
+  info: '#8FA9FF'
 })
 
 export const resolveMultivendorTokens = (themeName, legacyTheme = {}) => {
@@ -98,10 +99,10 @@ export const resolveMultivendorTokens = (themeName, legacyTheme = {}) => {
     isDark,
     colors: {
       ...colors,
-      accent: legacyTheme.main || '#90E36D',
-      accentForeground: isDark ? '#B9F3A0' : '#397A20',
-      accentSubtle: isDark ? 'rgba(144, 227, 109, 0.14)' : 'rgba(144, 227, 109, 0.18)',
-      focus: legacyTheme.main || '#90E36D'
+      accent: '#FFC400',
+      accentForeground: isDark ? '#8FA9FF' : '#1C3FB7',
+      accentSubtle: isDark ? '#17234D' : '#E6ECFC',
+      focus: isDark ? '#8FA9FF' : '#1C3FB7'
     },
     spacing,
     radii,

@@ -3,10 +3,9 @@ import { useUserContext } from "@/lib/context/global/user.context";
 import { Stack, usePathname } from "expo-router";
 
 // Components
-import { useApptheme } from "@/lib/context/global/theme.context";
+import { fontFamily, useDastras } from "@/lib/ui/dastras";
 import EarningBottomBar from "@/lib/ui/screen-components/earnings/view/bottom-bar";
 import { useTranslation } from "react-i18next";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { View } from "react-native";
 
 export default function StackLayout() {
@@ -14,29 +13,24 @@ export default function StackLayout() {
   const { modalVisible, setModalVisible } = useUserContext();
   const pathname = usePathname();
   const { t } = useTranslation();
-  const { appTheme } = useApptheme();
-  const {top} = useSafeAreaInsets()
+  const { c } = useDastras();
+  const routeTitle = pathname.startsWith("/earnings/earnings-order-details")
+    ? t("Deliveries")
+    : t("Earnings Summary");
 
   return (
     <>
-      <View style={{paddingTop: top+10, flex: 1, backgroundColor: appTheme.themeBackground}}>
+      {/* The native header already pads for the status bar. */}
+      <View style={{ flex: 1, backgroundColor: c.surface }}>
         <Stack
           screenOptions={{
-            headerTitle:
-              pathname.startsWith("/earnings/earnings-detail") ?
-                t("Earnings Summary")
-              : pathname.startsWith("/earnings/earnings-order-details") ?
-                t("Deliveries")
-              : t("Earnings"),
 
             headerTitleAlign: "center",
             headerShadowVisible: false,
-            headerTintColor: appTheme.fontMainColor,
-            headerTitleStyle: { color: appTheme.fontMainColor },
-            headerStyle: { backgroundColor: appTheme.themeBackground },
-            contentStyle: {
-              backgroundColor: appTheme.themeBackground,
-            },
+            headerTintColor: c.ink,
+            headerTitleStyle: { color: c.ink, fontFamily: fontFamily.semibold },
+            headerStyle: { backgroundColor: c.surface },
+            contentStyle: { backgroundColor: c.surface },
           }}
         >
           <Stack.Screen
@@ -47,7 +41,7 @@ export default function StackLayout() {
             name="(routes)"
             options={{
               headerShown: true,
-              headerTitle: t("Earnings Order Details"),
+              headerTitle: routeTitle,
               headerBackTitle: t("Earnings"),
             }}
           />

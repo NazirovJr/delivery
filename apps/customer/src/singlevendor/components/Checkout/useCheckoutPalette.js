@@ -23,7 +23,7 @@ const lightPalette = {
   danger: '#DC2626',
   dangerSubtle: 'rgba(220, 38, 38, 0.08)',
   dangerBorder: 'rgba(220, 38, 38, 0.20)',
-  success: '#15803D',
+  success: '#1C3FB7',
   warning: '#B45309',
   warningSubtle: '#FFF7ED',
   overlay: 'rgba(9, 9, 11, 0.48)',
@@ -64,14 +64,14 @@ const useCheckoutPalette = () => {
   const palette = useMemo(() => {
     const legacy = theme[themeName] || {}
     const base = isDark ? darkPalette : lightPalette
-    const brand = legacy.singleVendorBrand || '#90E36D'
+    const brand = legacy.singleVendorBrand || '#FFC400'
     return {
       ...base,
       brand,
       onBrand: legacy.singleVendorOnBrand || '#10200A',
-      brandText: legacy.singleVendorBrandForeground || (isDark ? '#B9F3A0' : '#397A20'),
-      brandSubtle: isDark ? 'rgba(144, 227, 109, 0.12)' : '#F1FBEC',
-      brandBorder: isDark ? 'rgba(144, 227, 109, 0.55)' : brand
+      brandText: legacy.singleVendorBrandForeground || (isDark ? '#8FA9FF' : '#1C3FB7'),
+      brandSubtle: isDark ? 'rgba(28, 63, 183, 0.12)' : '#F1FBEC',
+      brandBorder: isDark ? 'rgba(28, 63, 183, 0.55)' : brand
     }
   }, [themeName, isDark])
 

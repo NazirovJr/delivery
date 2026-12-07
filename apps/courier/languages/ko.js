@@ -347,4 +347,5 @@ export const ko = {
   "has overlapping slots": "겹치는 슬롯이 있습니다",
   "Loading...": "로드 중...",
   "Oops!": "이런!",
+  "Close": "Close",
 };

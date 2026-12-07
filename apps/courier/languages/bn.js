@@ -351,4 +351,5 @@ export const bn = {
   "has overlapping slots": "ওভারল্যাপিং স্লট আছে",
   "Loading...": "লোড হচ্ছে...",
   "Oops!": "ওহো!",
+  "Close": "Close",
 };

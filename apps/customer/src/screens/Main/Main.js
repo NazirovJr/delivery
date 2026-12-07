@@ -1,25 +1,23 @@
 /* eslint-disable react/display-name */
-import React, { useRef, useContext, useLayoutEffect, useState, useEffect, useCallback, useMemo } from 'react'
-import { View, SafeAreaView, TouchableOpacity, StatusBar, Platform, FlatList, RefreshControl, InteractionManager } from 'react-native'
-import { AntDesign, SimpleLineIcons } from '@expo/vector-icons'
+import React, { useRef, useContext, useState, useEffect, useCallback, useMemo } from 'react'
+import { View, StyleSheet, StatusBar, Platform, FlatList, RefreshControl, InteractionManager } from 'react-native'
 import { useMutation, useQuery, gql } from '@apollo/client'
 import { useLocation } from '../../ui/hooks'
 import UserContext from '../../context/User'
 import { FetchAllShopTypes, getBanners, getCuisines, restaurantListPreview } from '../../apollo/queries'
 import { selectAddress } from '../../apollo/mutations'
-import { scale } from '../../utils/scaling'
 import styles from './styles'
 import { useNavigation, useFocusEffect } from '@react-navigation/native'
 import ThemeContext from '../../ui/ThemeContext/ThemeContext'
 import { theme } from '../../utils/themeColors'
-import navigationOptions from './navigationOptions'
-import TextDefault from '../../components/Text/TextDefault/TextDefault'
+import HomeHeader from '../../components/Main/HomeHeader/HomeHeader'
+import FloatingCartBar from '../../components/Main/FloatingCartBar/FloatingCartBar'
+import { Button, DText, Spinner, space, useDastras } from '../../ui/dastras'
 import { LocationContext } from '../../context/Location'
 import ConfigurationContext from '../../context/Configuration'
 import analytics from '../../utils/analytics'
 import { useTranslation } from 'react-i18next'
 import MainRestaurantCard from '../../components/Main/MainRestaurantCard/MainRestaurantCard'
-import { TopBrands } from '../../components/Main/TopBrands'
 import CustomHomeIcon from '../../assets/SVG/imageComponents/CustomHomeIcon'
 import CustomOtherIcon from '../../assets/SVG/imageComponents/CustomOtherIcon'
 import CustomWorkIcon from '../../assets/SVG/imageComponents/CustomWorkIcon'
@@ -27,9 +25,7 @@ import useHomeRestaurants from '../../ui/hooks/useRestaurantOrderInfo'
 import ErrorView from '../../components/ErrorView/ErrorView'
 import ActiveOrders from '../../components/Main/ActiveOrders/ActiveOrders'
 import MainLoadingUI from '../../components/Main/LoadingUI/MainLoadingUI'
-import TopBrandsLoadingUI from '../../components/Main/LoadingUI/TopBrandsLoadingUI'
 import Banner from '../../components/Main/Banner/Banner'
-import Spinner from '../../components/Spinner/Spinner'
 import CustomApartmentIcon from '../../assets/SVG/imageComponents/CustomApartmentIcon'
 import MainModalize from '../../components/Main/Modalize/MainModalize'
 import { getErrorMessage, sortRestaurantsByOpenStatus } from '../../utils/customFunctions'
@@ -40,7 +36,6 @@ import useNetworkStatus from '../../utils/useNetworkStatus'
 import ModalDropdown from '../../components/Picker/ModalDropdown'
 import { useRestaurantQueries } from '../../ui/hooks/useRestaurantQueries'
 import DiscoveryCategoryRail from '../../components/Main/DiscoveryCategoryRail/DiscoveryCategoryRail'
-import { PrimaryButton, StateView, useMultivendorTheme } from '../../ui/designSystem'
 
 const RESTAURANTS = gql`
   ${restaurantListPreview}
@@ -64,17 +59,22 @@ const MAX_AUTO_RETRIES = 3
 // a FlatList mounts only what is near the viewport, so below-the-fold rails
 // (grocery, brands) no longer block the first paint.
 const SECTION_KEYS = [
+  'header',
   'banner',
   'activeOrders',
-  'cuisines',
   'popular',
   'orderAgain',
-  'shopTypes',
-  'restaurants',
-  'groceryCuisines',
-  'groceryPicks',
-  'topBrands'
+  'cuisines'
 ]
+
+// Client-side quick filters over the loaded lists. The preview types carry no
+// discount field, so "deals" matches free delivery, vouchers or a discount flag.
+const HOME_FILTER_TESTS = {
+  fast: (r) => Number(r?.deliveryTime) > 0 && Number(r.deliveryTime) <= 30,
+  free: (r, freeByDefault) => !!r?.freeDelivery || freeByDefault,
+  rating: (r) => Number(r?.reviewAverage) >= 4.5,
+  deals: (r) => !!(r?.freeDelivery || r?.acceptVouchers || r?.discounted)
+}
 const sectionKeyExtractor = (item) => item
 
 function Main(props) {
@@ -96,7 +96,9 @@ function Main(props) {
     isRTL,
     ...theme[themeContext.ThemeValue]
   }), [isRTL, themeContext.ThemeValue])
-  const { tokens } = useMultivendorTheme()
+  const { c, scheme } = useDastras()
+  const [activeFilters, setActiveFilters] = useState({})
+  const toggleFilter = useCallback((key) => setActiveFilters((prev) => ({ ...prev, [key]: !prev[key] })), [])
   const themedStyles = useMemo(() => styles(currentTheme), [currentTheme])
   const { getCurrentLocation } = useLocation()
   const { getAddress } = useGeocoding()
@@ -180,11 +182,7 @@ function Main(props) {
   const recentOrderRestaurantsVar = orderData?.recentOrderRestaurants
   const mostOrderedRestaurantsVar = orderData?.mostOrderedRestaurants
 
-  // "Top grocery picks" is derived from the single most-ordered fetch above
-  // (grocery subset) instead of a second grocery-filtered network request.
   const mostOrderedGroceryStores = orderData?.mostOrderedGroceryStores
-  const mostOrderedGroceryLoading = orderLoading
-  const mostOrderedGroceryError = orderError
 
   const { restaurantData: restaurantorders, loading: restaurantordersLoading, error: restaurantordersError } = useRestaurantQueries('restaurant', location, 'restaurant')
 
@@ -197,10 +195,10 @@ function Main(props) {
   useFocusEffect(
     useCallback(() => {
       if (Platform.OS === 'android') {
-        StatusBar.setBackgroundColor(currentTheme.themeBackground)
+        StatusBar.setBackgroundColor(c.surface)
       }
-      StatusBar.setBarStyle(themeContext.ThemeValue === 'Dark' ? 'light-content' : 'dark-content')
-    }, [currentTheme, themeContext.ThemeValue])
+      StatusBar.setBarStyle(scheme === 'dark' ? 'light-content' : 'dark-content')
+    }, [c, scheme])
   )
   useEffect(() => {
     async function Track() {
@@ -208,18 +206,6 @@ function Main(props) {
     }
     Track()
   }, [])
-  useLayoutEffect(() => {
-    navigation.setOptions(
-      navigationOptions({
-        headerMenuBackground: currentTheme.themeBackground,
-        fontMainColor: currentTheme.darkBgFont,
-        iconColorPink: currentTheme.iconColor,
-        open: onOpen,
-        navigation
-      })
-    )
-  }, [navigation, currentTheme])
-
   const onOpen = () => {
     const modal = modalRef.current
     if (modal) {
@@ -318,58 +304,33 @@ function Main(props) {
   }
 
   const modalHeader = () => (
-    <View style={[styles().addNewAddressbtn]}>
-      <View style={styles(currentTheme).addressContainer}>
-        <TouchableOpacity style={[styles(currentTheme).addButton]} activeOpacity={0.7} onPress={setCurrentLocation} disabled={busy}>
-          <View style={styles(currentTheme).addressSubContainer}>
-            {busy ? (
-              <Spinner size='small' />
-            ) : (
-              <>
-                <SimpleLineIcons name='target' size={scale(18)} color={currentTheme.black} />
-                <View style={styles().mL5p} />
-                <TextDefault bold textColor={currentTheme.black}>
-                  {t('currentLocation')}
-                </TextDefault>
-              </>
-            )}
-          </View>
-        </TouchableOpacity>
-      </View>
+    <View style={ds.modalAction}>
+      <Button variant='quiet' icon='pin' label={t('currentLocation')} loading={busy} disabled={busy} block onPress={setCurrentLocation} />
     </View>
   )
 
   const modalFooter = () => (
-    <View style={[styles().addNewAddressbtn]}>
-      <View style={[styles(currentTheme).addressContainer]}>
-        <TouchableOpacity
-          activeOpacity={0.5}
-          style={styles(currentTheme).addButton}
-          onPress={() => {
-            if (isLoggedIn) {
-              navigation.navigate('AddNewAddress', {
-                prevScreen: 'Main',
-                ...locationData
-              })
-            } else {
-              const modal = modalRef.current
-              modal?.close()
-              props?.navigation.navigate({
-                name: 'CreateAccount'
-              })
-            }
-          }}
-        >
-          <View style={styles(currentTheme).addressSubContainer}>
-            <AntDesign name='pluscircleo' size={scale(20)} color={currentTheme.black} />
-            <View style={styles().mL5p} textColor={currentTheme.black} />
-            <TextDefault bold textColor={currentTheme.black}>
-              {t('addAddress')}
-            </TextDefault>
-          </View>
-        </TouchableOpacity>
-      </View>
-      <View style={styles().addressTick}></View>
+    <View style={ds.modalAction}>
+      <Button
+        variant='quiet'
+        icon='plus'
+        label={t('addAddress')}
+        block
+        onPress={() => {
+          if (isLoggedIn) {
+            navigation.navigate('AddNewAddress', {
+              prevScreen: 'Main',
+              ...locationData
+            })
+          } else {
+            const modal = modalRef.current
+            modal?.close()
+            props?.navigation.navigate({
+              name: 'CreateAccount'
+            })
+          }
+        }}
+      />
     </View>
   )
 
@@ -420,94 +381,87 @@ function Main(props) {
   ])
   const isCustomerDemoMode = !!configuration?.enableCustomerDemoMode
 
-  const shopTypes = allShopTypes?.fetchAllShopTypes?.data
-
-  const openShopType = useCallback((item) => {
-    navigation.navigate('Store', {
-      collection: item.slug,
-      selectedType: item.slug,
-      isShopType: true
-    })
-  }, [navigation])
   const openRestaurantCuisine = useCallback((item) => {
-    navigation.navigate('Restaurants', { collection: item.name })
+    navigation.navigate('Menu', { collection: item.name, selectedType: 'restaurant', queryType: 'restaurant', shopType: 'restaurant', menuTitle: 'dsCatFood' })
   }, [navigation])
-  const openGroceryCuisine = useCallback((item) => {
-    navigation.navigate('Store', { collection: item.name })
+  const seeAllRestaurants = useCallback(() => {
+    navigation.navigate('Menu', { selectedType: 'restaurant', queryType: 'restaurant', shopType: 'restaurant', menuTitle: 'dsCatFood' })
   }, [navigation])
-  const seeAllRestaurants = useCallback(() => navigation.navigate('Restaurants'), [navigation])
-  const seeAllStores = useCallback(() => navigation.navigate('Store'), [navigation])
 
   const showOrderAgain = isLoggedIn && sortedRecentOrderRestaurants.length > 0
 
+  // "Popular nearby": most ordered, or all nearby when nothing has been ordered yet.
+  const popularSource = sortedMostOrderedRestaurants.length > 0 ? sortedMostOrderedRestaurants : sortedRestaurantOrders
+  const freeByDefault = Number(configuration?.deliveryRate) === 0
+  const popularList = useMemo(() => {
+    const tests = Object.keys(activeFilters).filter((key) => activeFilters[key]).map((key) => HOME_FILTER_TESTS[key])
+    if (!tests.length) return popularSource
+    return popularSource.filter((r) => tests.every((test) => test(r, freeByDefault)))
+  }, [popularSource, activeFilters, freeByDefault])
+  const filtersActive = Object.values(activeFilters).some(Boolean)
+  const popularLoading = orderLoading || isRefreshing || (restaurantordersLoading && popularSource.length === 0)
+
   const renderSection = useCallback(({ item }) => {
     switch (item) {
+      case 'header':
+        return <HomeHeader onOpenAddress={onOpen} activeFilters={activeFilters} onToggleFilter={toggleFilter} />
       case 'banner':
-        return <Banner banners={banners?.banners} />
+        return <View style={themedStyles.promoGap}><Banner banners={banners?.banners} /></View>
       case 'activeOrders':
         return <ActiveOrders />
-      case 'cuisines':
-        return <DiscoveryCategoryRail title='I feel like eating...' data={restaurantCuisines} onItemPress={openRestaurantCuisine} onSeeAll={seeAllRestaurants} />
       case 'popular':
+        if (filtersActive && !popularLoading && popularList.length === 0) {
+          return (
+            <View style={themedStyles.emptyFilter}>
+              <DText variant='h3'>{t('dsNothingFound')}</DText>
+              <DText variant='body' color='inkMuted'>{t('dsNothingFoundText')}</DText>
+            </View>
+          )
+        }
         return (
           <MainRestaurantCard
-            orders={sortedMostOrderedRestaurants}
-            loading={orderLoading || isRefreshing}
-            error={orderError}
-            title='Popular right now'
+            layout='grid'
+            orders={popularList}
+            loading={popularLoading}
+            error={orderError && restaurantordersError}
+            title='dsPopularNearby'
             queryType='topPicks'
-            icon='trending'
           />
         )
       case 'orderAgain':
         if (!showOrderAgain) return null
         return orderLoading || isRefreshing
           ? <MainLoadingUI />
-          : <MainRestaurantCard orders={sortedRecentOrderRestaurants} loading={orderLoading} error={orderError} title='Order it again' queryType='orderAgain' icon='history' />
-      case 'shopTypes':
-        return <DiscoveryCategoryRail title='ShopTypes' data={shopTypes} onItemPress={openShopType} />
-      case 'restaurants':
-        return loading || isRefreshing
-          ? <MainLoadingUI />
-          : <MainRestaurantCard shopType='restaurant' orders={sortedRestaurantOrders} loading={orderLoading} error={orderError} title='Restaurants near you' queryType='restaurant' icon='restaurant' />
-      case 'groceryCuisines':
-        return <DiscoveryCategoryRail title='Fresh finds await...' data={groceryCuisines} onItemPress={openGroceryCuisine} onSeeAll={seeAllStores} />
-      case 'groceryPicks':
-        return orderLoading
-          ? <MainLoadingUI />
-          : <MainRestaurantCard shopType='grocery' orders={sortedMostOrderedGrocery} loading={mostOrderedGroceryLoading} error={mostOrderedGroceryError} title='Top grocery picks' queryType='topPicks' icon='store' selectedType='grocery' />
-      case 'topBrands':
-        return <View style={themedStyles.topBrandsMargin}>{orderLoading ? <TopBrandsLoadingUI /> : <TopBrands />}</View>
+          : <MainRestaurantCard orders={sortedRecentOrderRestaurants} loading={orderLoading} error={orderError} title='Order it again' queryType='orderAgain' />
+      case 'cuisines':
+        return <DiscoveryCategoryRail title={t('BrowseCuisines')} data={restaurantCuisines} onItemPress={openRestaurantCuisine} onSeeAll={seeAllRestaurants} />
       default:
         return null
     }
   }, [
     banners?.banners,
     restaurantCuisines,
-    groceryCuisines,
-    shopTypes,
-    sortedMostOrderedRestaurants,
     sortedRecentOrderRestaurants,
-    sortedRestaurantOrders,
-    sortedMostOrderedGrocery,
     showOrderAgain,
     orderLoading,
     orderError,
-    mostOrderedGroceryLoading,
-    mostOrderedGroceryError,
-    loading,
+    restaurantordersError,
     isRefreshing,
     themedStyles,
     openRestaurantCuisine,
-    openShopType,
-    openGroceryCuisine,
     seeAllRestaurants,
-    seeAllStores
+    activeFilters,
+    toggleFilter,
+    filtersActive,
+    popularList,
+    popularLoading,
+    t
   ])
 
+
   const refreshControl = useMemo(
-    () => <RefreshControl refreshing={isRefreshing} onRefresh={handleRefresh} tintColor={tokens.colors.accentForeground} colors={[tokens.colors.accentForeground]} />,
-    [isRefreshing, handleRefresh, tokens]
+    () => <RefreshControl refreshing={isRefreshing} onRefresh={handleRefresh} tintColor={c.saffron} colors={[c.saffron]} />,
+    [isRefreshing, handleRefresh, c.saffron]
   )
 
   const userFriendlyErrorMessage = getErrorMessage(error)
@@ -521,11 +475,11 @@ function Main(props) {
       {!connect ? (
         <ErrorView refetchFunctions={[refetchRestaurants, refetchBanners]} />
       ) : (
-        <SafeAreaView edges={['bottom', 'left', 'right']} style={styles().flex}>
-          <View style={[styles().flex, themedStyles.screenBackground]}>
-            <View style={styles().flex}>
+        <View style={[themedStyles.root, { backgroundColor: c.surface }]}>
+          <View style={themedStyles.root}>
+            <View style={themedStyles.root}>
               <View style={styles().mainContentContainer}>
-                <View style={[styles().flex, styles().subContainer]}>
+                <View style={themedStyles.root}>
                   {loading || isAutoRetrying || restaurantordersLoading || orderLoading || hasDiscoveryContent ? (
                     <FlatList
                       data={SECTION_KEYS}
@@ -540,31 +494,44 @@ function Main(props) {
                       refreshControl={refreshControl}
                     />
                   ) : !location ? (
-                    <View style={{ width: '100%', height: '100%', justifyContent: 'center', alignItems: 'center', paddingHorizontal: 20 }}>
-                      <Spinner backColor='transparent' />
+                    <View style={ds.center}>
+                      <Spinner />
                     </View>
                   ) : (
-                    <StateView
-                      title={isCustomerDemoMode
-                        ? t('No restaurants are available for the selected demo zone right now.')
-                        : t('We are currently not available in your location.')}
-                      description={isCustomerDemoMode
-                        ? t('Please verify the configured demo zone contains active restaurants.')
-                        : t('Please check back later or try a different location.')}
-                      action={<PrimaryButton label={t('Select different location')} onPress={() => setCitiesModalVisible(true)} />}
-                    />
+                    <>
+                    <HomeHeader onOpenAddress={onOpen} activeFilters={activeFilters} onToggleFilter={toggleFilter} />
+                    <View style={ds.center}>
+                      <DText variant='h3' align='center'>
+                        {isCustomerDemoMode
+                          ? t('No restaurants are available for the selected demo zone right now.')
+                          : t('We are currently not available in your location.')}
+                      </DText>
+                      <DText variant='body' color='inkMuted' align='center'>
+                        {isCustomerDemoMode
+                          ? t('Please verify the configured demo zone contains active restaurants.')
+                          : t('Please check back later or try a different location.')}
+                      </DText>
+                      <Button variant='primary' label={t('Select different location')} onPress={() => setCitiesModalVisible(true)} />
+                    </View>
+                    </>
                   )}
                 </View>
                 <ForceUpdate />
               </View>
             </View>
-            <MainModalize modalRef={modalRef} currentTheme={currentTheme} isLoggedIn={isLoggedIn} addressIcons={addressIcons} modalHeader={modalHeader} modalFooter={modalFooter} setAddressLocation={setAddressLocation} profile={profile} location={location} />
+            <FloatingCartBar />
+            <MainModalize modalRef={modalRef} isLoggedIn={isLoggedIn} addressIcons={addressIcons} modalHeader={modalHeader} modalFooter={modalFooter} setAddressLocation={setAddressLocation} profile={profile} location={location} />
             <ModalDropdown theme={currentTheme} visible={citiesModalVisible} onItemPress={handleMarkerPress} onClose={() => setCitiesModalVisible(false)} />
           </View>
-        </SafeAreaView>
+        </View>
       )}
     </>
   )
 }
+
+const ds = StyleSheet.create({
+  modalAction: { paddingHorizontal: space[4], paddingVertical: space[2] },
+  center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: space[3], paddingHorizontal: space[5] }
+})
 
 export default Main

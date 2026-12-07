@@ -1,31 +1,14 @@
 // Interfaces
 import { IEarningStackProps } from "@/lib/utils/interfaces/earning.interface";
-// SVG
-import { RightArrowIcon } from "@/lib/ui/useable-components/svg";
-
-import { useTranslation } from "react-i18next";
 
 // Core
-import { useApptheme } from "@/lib/context/theme.context";
-import { ConfigurationContext } from "@/lib/context/global/configuration.context";
-import { formatAmount } from "@/lib/utils/methods";
-import { Ionicons } from "@expo/vector-icons";
-import { useContext } from "react";
-import { Text, TouchableOpacity, View } from "react-native";
-import { useEarningsTheme } from "../../theme";
+import { View } from "react-native";
+import { useTranslation } from "react-i18next";
 
-const formatEarningDate = (value: string) => {
-  const [day, month, year] = value.split("-").map(Number);
-  const date = new Date(year, month - 1, day);
+import { formatDayKey } from "@/lib/utils/methods/date-time";
 
-  return Number.isFinite(date.getTime())
-    ? date.toLocaleDateString(undefined, {
-        day: "2-digit",
-        month: "short",
-        year: "numeric",
-      })
-    : value;
-};
+// Kit
+import { DText, Icon, Press, formatPrice, useDastras } from "@/lib/ui/dastras";
 
 export default function EarningStack({
   date,
@@ -39,10 +22,8 @@ export default function EarningStack({
   isLast = false,
 }: IEarningStackProps) {
   // Hooks
-  const { appTheme } = useApptheme();
+  const { c } = useDastras();
   const { t } = useTranslation();
-  const configuration = useContext(ConfigurationContext);
-  const earningsTheme = useEarningsTheme();
 
   // Handlers
   function handleForwardPress() {
@@ -57,80 +38,48 @@ export default function EarningStack({
     });
   }
 
+  // Rows join into one grouped card: only the outer corners are rounded.
   return (
-    <TouchableOpacity
-      activeOpacity={0.75}
-      className="flex-row justify-between items-center"
+    <Press
       onPress={handleForwardPress}
       style={{
-        backgroundColor: earningsTheme.surface,
-        borderBottomColor: earningsTheme.divider,
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 12,
+        backgroundColor: c.surfaceRaised,
+        borderBottomColor: c.line,
         borderBottomWidth: isLast ? 0 : 1,
-        borderTopLeftRadius: isFirst ? 14 : 0,
-        borderTopRightRadius: isFirst ? 14 : 0,
-        borderBottomLeftRadius: isLast ? 14 : 0,
-        borderBottomRightRadius: isLast ? 14 : 0,
+        borderTopLeftRadius: isFirst ? 16 : 0,
+        borderTopRightRadius: isFirst ? 16 : 0,
+        borderBottomLeftRadius: isLast ? 16 : 0,
+        borderBottomRightRadius: isLast ? 16 : 0,
         minHeight: 76,
         paddingHorizontal: 16,
         paddingVertical: 13,
       }}
     >
-      <View className="flex-row items-center flex-1">
-        <View
-          style={{
-            alignItems: "center",
-            backgroundColor: earningsTheme.accentSoft,
-            borderRadius: 10,
-            height: 42,
-            justifyContent: "center",
-            marginEnd: 10,
-            width: 42,
-          }}
-        >
-          <Ionicons
-            name="calendar-outline"
-            color={appTheme.primary}
-            size={21}
-          />
-        </View>
-        <View style={{ flex: 1 }}>
-          <Text
-            style={{
-              color: appTheme.fontMainColor,
-              fontSize: 15,
-              fontWeight: "700",
-            }}
-          >
-            {formatEarningDate(date)}
-          </Text>
-          <Text
-            style={{
-              color: appTheme.fontSecondColor,
-              fontSize: 13,
-              marginTop: 2,
-            }}
-          >
-            {t("Total Earnings")}
-          </Text>
-        </View>
+      <View
+        style={{
+          width: 42,
+          height: 42,
+          borderRadius: 12,
+          alignItems: "center",
+          justifyContent: "center",
+          backgroundColor: c.blueSoft,
+        }}
+      >
+        <Icon name="clock" size={21} color={c.blue} />
       </View>
-      <View className="flex-row items-center gap-3">
-        <Text
-          adjustsFontSizeToFit
-          numberOfLines={1}
-          style={{
-            color: appTheme.fontMainColor,
-            fontSize: 15,
-            fontWeight: "700",
-            fontVariant: ["tabular-nums"],
-            maxWidth: 120,
-          }}
-        >
-          {configuration?.currencySymbol || "$"}
-          {formatAmount(earning)}
-        </Text>
-        <RightArrowIcon color={earningsTheme.mutedText} />
+      <View style={{ flex: 1 }}>
+        <DText variant="bodyStrong">{formatDayKey(String(date))}</DText>
+        <DText variant="caption" color="inkMuted">
+          {t("Total Earnings")}
+        </DText>
       </View>
-    </TouchableOpacity>
+      <DText variant="price" numberOfLines={1} style={{ maxWidth: 140 }}>
+        {formatPrice(earning)}
+      </DText>
+      <Icon name="chevron-right" size={20} color={c.inkMuted} />
+    </Press>
   );
 }
