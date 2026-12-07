@@ -1,8 +1,8 @@
+import { useDastras } from "@/lib/ui/dastras";
 // Providers
 import RestaurantProvider from "@/lib/context/global/restaurant";
 import { AuthContext } from "@/lib/context/global/auth.context";
 import { SoundProvider } from "@/lib/context/global/sound.context";
-import { useApptheme } from "@/lib/context/theme.context";
 
 // Expo
 import { Redirect, Stack } from "expo-router";
@@ -13,7 +13,7 @@ import { useContext } from "react";
 import FlashMessage from "react-native-flash-message";
 
 export default function ProtectedLayout() {
-  const { appTheme, currentTheme } = useApptheme();
+  const { c, scheme } = useDastras();
   const { isInitialized, token } = useContext(AuthContext);
 
   if (!isInitialized) {
@@ -32,14 +32,15 @@ export default function ProtectedLayout() {
             screenOptions={{
               headerShown: false,
               headerStyle: {
-                backgroundColor: appTheme.screenBackground,
+                backgroundColor: c.surface,
               },
               headerTitleAlign: "center",
+              contentStyle: { backgroundColor: c.surface },
             }}
           >
             <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
           </Stack>
-          <StatusBar style={currentTheme === "dark" ? "light" : "dark"} />
+          <StatusBar style={scheme === "dark" ? "light" : "dark"} />
           <FlashMessage position="bottom" />
         </>
       </SoundProvider>

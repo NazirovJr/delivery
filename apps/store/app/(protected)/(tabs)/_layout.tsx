@@ -1,5 +1,4 @@
-import { useApptheme } from "@/lib/context/theme.context";
-import { BottomNav, IconName } from "@/lib/ui/dastras";
+import { BottomNav, IconName, useDastras } from "@/lib/ui/dastras";
 import { BottomTabBarProps } from "@react-navigation/bottom-tabs";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Tabs, usePathname } from "expo-router";
@@ -41,7 +40,7 @@ const RootLayout = () => {
   const [tabKey, setTabKey] = useState(0);
   const pathName = usePathname();
   const { t } = useTranslation();
-  const { appTheme } = useApptheme();
+  const { c } = useDastras();
   const hideBar = pathName.startsWith("/wallet/success");
 
   useEffect(() => {
@@ -79,8 +78,8 @@ const RootLayout = () => {
           headerShown: true,
           headerTitle: t("Profile"),
           headerTitleAlign: "center",
-          headerStyle: { backgroundColor: appTheme.themeBackground },
-          headerTitleStyle: { color: appTheme.fontMainColor, fontFamily: "Onest-Bold" },
+          headerStyle: { backgroundColor: c.surface },
+          headerTitleStyle: { color: c.ink, fontFamily: "Onest-Bold" },
           title: t("Profile"),
         }}
       />

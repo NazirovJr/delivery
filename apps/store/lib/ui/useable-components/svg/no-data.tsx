@@ -1,10 +1,10 @@
-import { useApptheme } from "@/lib/context/theme.context";
+import { useDastras } from "@/lib/ui/dastras";
 import { IconProps } from "@/lib/utils/interfaces/icon.interface";
 import { FC } from "react";
 import Svg, { Path } from "react-native-svg";
 
 const NoDataIcon: FC<IconProps> = ({ width = 16, height = 16 }) => {
-  const { appTheme } = useApptheme();
+  const { c } = useDastras();
 
   return (
     <Svg
@@ -12,7 +12,7 @@ const NoDataIcon: FC<IconProps> = ({ width = 16, height = 16 }) => {
       width={width}
       height={height}
       fill="none"
-      stroke={appTheme.fontMainColor}
+      stroke={c.ink}
       viewBox="0 0 24 24"
     >
       <Path

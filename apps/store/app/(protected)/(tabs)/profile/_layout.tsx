@@ -1,21 +1,19 @@
-// Hooks
-import { useApptheme } from "@/lib/context/theme.context";
-
+import { fontFamily, useDastras } from "@/lib/ui/dastras";
 // Expo
 import { Stack } from "expo-router";
 
 export default function ProfileLayout() {
   // Hooks
-  const { appTheme } = useApptheme();
+  const { c } = useDastras();
   return (
     <Stack
       screenOptions={{
         headerStyle: {
-          backgroundColor: appTheme.screenBackground,
+          backgroundColor: c.surface,
         },
-        headerTitleStyle: {
-          color: appTheme.fontMainColor,
-        },
+        headerTitleStyle: { color: c.ink, fontFamily: fontFamily.semibold, fontSize: 17 },
+        headerShadowVisible: false,
+        contentStyle: { backgroundColor: c.surface },
         headerShown: false,
         headerBackButtonMenuEnabled: true,
       }}

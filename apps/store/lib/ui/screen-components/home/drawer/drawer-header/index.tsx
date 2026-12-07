@@ -88,7 +88,7 @@ const CustomDrawerHeader = () => {
           {/* <Text
         className="font-medium"
         style={{
-          color: appTheme.secondaryTextColor,
+          color: c.inkMuted,
         }}
           >
         {dataProfile?._id?.substring(0, 9)?.toUpperCase() ?? t("store id")}

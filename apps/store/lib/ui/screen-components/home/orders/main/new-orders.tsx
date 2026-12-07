@@ -13,7 +13,6 @@ import { IOrder } from "@/lib/utils/interfaces/order.interface";
 import { useBottomTabBarHeight } from "@react-navigation/bottom-tabs";
 
 // Hook
-import { useApptheme } from "@/lib/context/theme.context";
 import useOrders from "@/lib/hooks/useOrders";
 import Order from "@/lib/ui/useable-components/order";
 import SetTimeScreenAndAcceptOrder from "@/lib/ui/useable-components/set-order-accept-time";
@@ -36,7 +35,6 @@ function HomeNewOrdersMain(props: IOrderTabsComponentProps) {
 
   // Hooks
   const { t } = useTranslation();
-  const { appTheme } = useApptheme();
   const { c } = useDastras();
   const router = useRouter();
   const tabBarHeight = useBottomTabBarHeight();
@@ -122,7 +120,7 @@ function HomeNewOrdersMain(props: IOrderTabsComponentProps) {
           className="pt-14 flex-1 items-center"
           style={[
             style.container,
-            { backgroundColor: appTheme.themeBackground },
+            { backgroundColor: c.surface },
           ]}
         >
           <CustomTab

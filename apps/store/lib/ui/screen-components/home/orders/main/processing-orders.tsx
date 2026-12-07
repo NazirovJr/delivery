@@ -1,4 +1,4 @@
-import { DText } from "@/lib/ui/dastras";
+import { DText, useDastras } from "@/lib/ui/dastras";
 import NoRecordFound from "@/lib/ui/useable-components/no-record-found";
 import { useCallback, useMemo, useState } from "react";
 import { FlatList, StyleSheet, View } from "react-native";
@@ -14,7 +14,6 @@ import { IOrder } from "@/lib/utils/interfaces/order.interface";
 import { useBottomTabBarHeight } from "@react-navigation/bottom-tabs";
 
 // Hook
-import { useApptheme } from "@/lib/context/theme.context";
 import useOrders from "@/lib/hooks/useOrders";
 import Order from "@/lib/ui/useable-components/order";
 import { ORDER_TYPE } from "@/lib/utils/types";
@@ -27,7 +26,7 @@ function HomeProcessingOrdersMain(props: IOrderTabsComponentProps) {
 
   // Hooks
   const { t } = useTranslation();
-  const { appTheme } = useApptheme();
+  const { c } = useDastras();
   const tabBarHeight = useBottomTabBarHeight();
   const { loading, processingOrders, refetch, currentTab, setCurrentTab } =
     useOrders();
@@ -87,7 +86,7 @@ function HomeProcessingOrdersMain(props: IOrderTabsComponentProps) {
   return (
     <View
       className="pt-14 flex-1 items-center"
-      style={[style.container, { backgroundColor: appTheme.themeBackground }]}
+      style={[style.container, { backgroundColor: c.surface }]}
     >
       <CustomTab
         options={ORDER_DISPATCH_TYPE}

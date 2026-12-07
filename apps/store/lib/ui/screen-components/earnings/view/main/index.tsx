@@ -34,8 +34,7 @@ import { router } from "expo-router";
 import { EarningScreenMainLoading } from "@/lib/ui/skeletons";
 
 // Components
-import { useApptheme } from "@/lib/context/theme.context";
-import { formatPrice } from "@/lib/ui/dastras";
+import { Card, formatPrice, useDastras } from "@/lib/ui/dastras";
 import { formatDayKey, parseDayKey } from "@/lib/utils/methods/date-time";
 import { useBottomTabBarHeight } from "@react-navigation/bottom-tabs";
 import { Ionicons } from "@expo/vector-icons";
@@ -44,8 +43,6 @@ import { showMessage } from "react-native-flash-message";
 import { FlatList, GestureHandlerRootView } from "react-native-gesture-handler";
 import EarningsBarChart from "../../bar-chart";
 import EarningStack from "../earnings-stack";
-import { LinearGradient } from "expo-linear-gradient";
-import { useEarningsTheme } from "../../theme";
 
 const RANGE_OPTIONS = [7, 30, 90] as const;
 
@@ -65,8 +62,7 @@ const parseEarningDate = (value: string) => parseDayKey(value)?.getTime() ?? 0;
 
 export default function EarningsMain() {
   // Hooks
-  const { appTheme } = useApptheme();
-  const earningsTheme = useEarningsTheme();
+  const { c } = useDastras();
   const { t } = useTranslation();
   const { userId, setModalVisible } = useUserContext();
   const tabBarHeight = useBottomTabBarHeight();
@@ -130,7 +126,7 @@ export default function EarningsMain() {
   const barData = useMemo<barDataItem[]>(
     () =>
       earnings.map((earning, i) => ({
-        frontColor: i === earnings.length - 1 ? earningsTheme.highlight : earningsTheme.accent,
+        frontColor: i === earnings.length - 1 ? c.saffron : c.blue,
         value: earning.totalEarningsSum.toString().startsWith("-")
           ? Number(-earning.totalEarningsSum)
           : earning.totalEarningsSum,
@@ -139,7 +135,7 @@ export default function EarningsMain() {
           <Text
             numberOfLines={1}
             style={{
-              color: earningsTheme.primaryText,
+              color: c.ink,
               fontSize: 10,
               fontFamily: "Onest-Bold",
               fontVariant: ["tabular-nums"],
@@ -152,7 +148,7 @@ export default function EarningsMain() {
           </Text>
         ),
       })),
-    [earnings, earningsTheme.primaryText, earningsTheme.accent, earningsTheme.highlight],
+    [earnings, c.ink, c.blue, c.saffron],
   );
   const recentTransaction = useMemo(
     () =>
@@ -165,7 +161,7 @@ export default function EarningsMain() {
   const renderEmptyState = (
     <Text
       className="block mx-auto text-center w-full my-12 "
-      style={{ color: appTheme.fontSecondColor, fontFamily: "Onest-SemiBold" }}
+      style={{ color: c.inkMuted, fontFamily: "Onest-SemiBold" }}
     >
       {t("No record found")}
     </Text>
@@ -196,7 +192,7 @@ export default function EarningsMain() {
   if (isStoreEarningsLoading) return <EarningScreenMainLoading />;
   return (
     <GestureHandlerRootView
-      style={{ backgroundColor: earningsTheme.canvas, flex: 1 }}
+      style={{ backgroundColor: c.surface, flex: 1 }}
     >
       <FlatList
         data={recentTransaction}
@@ -208,10 +204,8 @@ export default function EarningsMain() {
         ListEmptyComponent={renderEmptyState}
         ListHeaderComponent={
           <>
-            <LinearGradient
-              colors={[earningsTheme.surfaceRaised, earningsTheme.surfaceEnd]}
-              end={{ x: 1, y: 1 }}
-              start={{ x: 0, y: 0 }}
+            <Card
+              padded={false}
               style={{
                 alignItems: "center",
                 borderRadius: 16,
@@ -225,14 +219,14 @@ export default function EarningsMain() {
               }}
             >
               <View style={{ flex: 1, paddingEnd: 16 }}>
-                <Text style={{ color: earningsTheme.mutedText, fontSize: 15 }}>
+                <Text style={{ color: c.inkMuted, fontSize: 15 }}>
                   {t("Total Earnings")}
                 </Text>
                 <Text
                   adjustsFontSizeToFit
                   numberOfLines={1}
                   style={{
-                    color: earningsTheme.primaryText,
+                    color: c.ink,
                     fontSize: 32,
                     fontFamily: "Onest-Bold",
                     fontVariant: ["tabular-nums"],
@@ -245,7 +239,7 @@ export default function EarningsMain() {
               <View
                 style={{
                   alignItems: "center",
-                  backgroundColor: earningsTheme.accentSoft,
+                  backgroundColor: c.blueSoft,
                   borderRadius: 12,
                   height: 54,
                   justifyContent: "center",
@@ -254,16 +248,14 @@ export default function EarningsMain() {
               >
                 <Ionicons
                   name="wallet-outline"
-                  color={earningsTheme.accent}
+                  color={c.blue}
                   size={26}
                 />
               </View>
-            </LinearGradient>
+            </Card>
 
-            <LinearGradient
-              colors={[earningsTheme.surface, earningsTheme.surfaceEnd]}
-              end={{ x: 1, y: 1 }}
-              start={{ x: 0, y: 0 }}
+            <Card
+              padded={false}
               style={{
                 borderRadius: 16,
                 marginBottom: 24,
@@ -276,7 +268,7 @@ export default function EarningsMain() {
                 <Text
                   numberOfLines={1}
                   style={{
-                    color: earningsTheme.primaryText,
+                    color: c.ink,
                     flex: 1,
                     fontSize: 18,
                     fontFamily: "Onest-Bold",
@@ -290,7 +282,7 @@ export default function EarningsMain() {
                   onPress={() => setIsRangeMenuVisible(true)}
                   style={{
                     alignItems: "center",
-                    backgroundColor: earningsTheme.surfaceRaised,
+                    backgroundColor: c.surfaceRaised,
                     borderRadius: 10,
                     flexDirection: "row",
                     paddingHorizontal: 11,
@@ -299,7 +291,7 @@ export default function EarningsMain() {
                 >
                   <Text
                     style={{
-                      color: earningsTheme.primaryText,
+                      color: c.ink,
                       fontSize: 13,
                       fontFamily: "Onest-SemiBold",
                     }}
@@ -307,7 +299,7 @@ export default function EarningsMain() {
                     {t("Last {{count}} days", { count: rangeDays })}
                   </Text>
                   <Ionicons
-                    color={earningsTheme.mutedText}
+                    color={c.inkMuted}
                     name="chevron-down"
                     size={15}
                     style={{ marginStart: 5 }}
@@ -318,29 +310,29 @@ export default function EarningsMain() {
                 data={barData}
                 width={Math.max(windowWidth - 104, 220)}
                 height={180}
-                frontColor={earningsTheme.accent}
+                frontColor={c.blue}
                 barStyle={{ marginTop: 15 }}
-                rulesColor={earningsTheme.rule}
+                rulesColor={c.line}
                 disableScroll={barData.length <= 4}
                 barWidth={barData.length > 4 ? 28 : 36}
                 spacing={barData.length > 4 ? 20 : 24}
                 xAxisLabelTextStyle={{
                   fontSize: 9,
-                  color: earningsTheme.mutedText,
+                  color: c.inkMuted,
                 }}
                 yAxisTextStyle={{
                   fontSize: 9,
-                  color: earningsTheme.mutedText,
+                  color: c.inkMuted,
                 }}
               />
-            </LinearGradient>
+            </Card>
 
             <View className="flex-row justify-between items-center mb-3">
               <Text
                 style={{
                   fontSize: 20,
                   fontFamily: "Onest-Bold",
-                  color: earningsTheme.primaryText,
+                  color: c.ink,
                 }}
               >
                 {t("Recent Activity")}
@@ -365,7 +357,7 @@ export default function EarningsMain() {
                   style={{
                     fontSize: 14,
                     fontFamily: "Onest-Bold",
-                    color: earningsTheme.accent,
+                    color: c.blue,
                   }}
                 >
                   {t("See More")}
@@ -388,7 +380,7 @@ export default function EarningsMain() {
           onPress={() => setIsRangeMenuVisible(false)}
           style={{
             alignItems: "center",
-            backgroundColor: earningsTheme.overlay,
+            backgroundColor: "rgba(12, 26, 79, 0.5)",
             flex: 1,
             justifyContent: "center",
             padding: 24,
@@ -396,7 +388,7 @@ export default function EarningsMain() {
         >
           <View
             style={{
-              backgroundColor: earningsTheme.surfaceRaised,
+              backgroundColor: c.surfaceRaised,
               borderRadius: 16,
               padding: 8,
               width: "100%",
@@ -412,7 +404,7 @@ export default function EarningsMain() {
                 style={{
                   backgroundColor:
                     days === rangeDays
-                      ? earningsTheme.accentSoft
+                      ? c.blueSoft
                       : "transparent",
                   borderRadius: 8,
                   paddingHorizontal: 14,
@@ -421,7 +413,7 @@ export default function EarningsMain() {
               >
                 <Text
                   style={{
-                    color: earningsTheme.primaryText,
+                    color: c.ink,
                     fontSize: 16,
                     fontFamily: days === rangeDays ? "Onest-SemiBold" : "Onest-Regular",
                     textAlign: "center",
