@@ -11,14 +11,12 @@ import { useQuery } from '@apollo/client'
 import LottieView from 'lottie-react-native'
 import { useTranslation } from 'react-i18next'
 import { GET_SUB_CATEGORIES } from '../../apollo/queries'
-import ConfigurationContext from '../../context/Configuration'
 import UserContext from '../../context/User'
 import { useRestaurant } from '../../ui/hooks'
 import { SkeletonBlock } from '../../ui/designSystem'
 import { CartBar, Chip, DText, radius, space, useDastras } from '../../ui/dastras'
 import { populateCart } from '../../utils/populateCart'
 import { scale } from '../../utils/scaling'
-import { searchOverlayTheme } from '../../utils/searchOverlayTheme'
 import SearchOverlay from '../SearchOverlay/searchOverlay'
 import CategoryPageHeader from './CategoryHeader/CategoryHeader'
 import FoodItem from './FoodItem/FoodItem'
@@ -86,7 +84,6 @@ const CategoryPage = ({ route, navigation }) => {
   const { t, i18n } = useTranslation()
 
   // Context
-  const configuration = useContext(ConfigurationContext)
   const { c, scheme } = useDastras()
   const { cartCount, cart, checkItemCart } = useContext(UserContext)
 
@@ -835,8 +832,6 @@ const CategoryPage = ({ route, navigation }) => {
       <SearchOverlay
         isVisible={isSearchVisible}
         onClose={handleCloseSearch}
-        currentTheme={searchOverlayTheme(c, currentTheme.isRTL)}
-        configuration={configuration}
         restaurant={restaurantData?.restaurant}
         navigation={navigation}
       />

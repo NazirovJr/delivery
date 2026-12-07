@@ -775,6 +775,7 @@ export const en = {
   dsAddToCart: 'Add to cart',
   dsPortion: 'Portion',
   dsClear: 'Clear',
+  dsSearchIn: 'Search in {{name}}',
   dsClearCartAsk: 'Remove all items from the cart?',
   dsWhere: 'Deliver to',
   dsChange: 'change',

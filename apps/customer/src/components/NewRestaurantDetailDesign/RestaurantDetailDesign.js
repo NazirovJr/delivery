@@ -14,13 +14,12 @@ import SearchOverlay from '../SearchOverlay/searchOverlay'
 import { CartBar, space, useDastras } from '../../ui/dastras'
 import { populateCart } from '../../utils/populateCart'
 import { scale } from '../../utils/scaling'
-import { searchOverlayTheme } from '../../utils/searchOverlayTheme'
 
 const HEADER_FALLBACK_HEIGHT = scale(440)
 const COMPACT_BAR_HEIGHT = 56
 
 function NewRestaurantDetailDesign(props) {
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
   const { c, scheme } = useDastras()
   const insets = useSafeAreaInsets()
   const { cartCount, cart } = useContext(UserContext)
@@ -37,8 +36,6 @@ function NewRestaurantDetailDesign(props) {
   const [headerHeight, setHeaderHeight] = useState(HEADER_FALLBACK_HEIGHT)
   const compactHeight = insets.top + COMPACT_BAR_HEIGHT
   const headerScrollDistance = Math.max(1, headerHeight - compactHeight)
-
-  const overlayTheme = useMemo(() => searchOverlayTheme(c, i18n.dir() === 'rtl'), [c, i18n])
 
   const [isSearchVisible, setIsSearchVisible] = useState(false)
   const { data: restaurantData, loading } = useRestaurant(restaurantId)
@@ -169,8 +166,6 @@ function NewRestaurantDetailDesign(props) {
       <SearchOverlay
         isVisible={isSearchVisible}
         onClose={() => setIsSearchVisible(false)}
-        currentTheme={overlayTheme}
-        configuration={configuration}
         restaurant={mergedRestaurant}
         navigation={props.navigation}
       />
