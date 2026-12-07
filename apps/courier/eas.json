@@ -17,6 +17,7 @@
     "staging": {
       "developmentClient": false,
       "channel": "staging",
+      "environment": "preview",
       "distribution": "internal",
       "android": {
         "buildType": "apk",
@@ -28,6 +29,7 @@
     },
     "production": {
       "channel": "production",
+      "environment": "production",
       "env": {
         "EXPO_PUBLIC_VENDOR_MODE": "MULTI"
       },

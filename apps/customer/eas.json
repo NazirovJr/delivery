@@ -18,6 +18,7 @@
     "staging": {
       "developmentClient": false,
       "channel": "staging",
+      "environment": "preview",
       "distribution": "internal",
       "env": {
         "APP_ENV": "staging",
@@ -29,6 +30,7 @@
     },
     "production": {
       "channel": "production",
+      "environment": "production",
       "env": {
         "APP_ENV": "production",
         "EXPO_PUBLIC_VENDOR_MODE": "MULTI"

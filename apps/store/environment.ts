@@ -8,6 +8,9 @@ export interface StoreEnvironment {
 
 // Dastras: set EXPO_PUBLIC_API_URL (for example https://api.dastras.tj) in .env
 // or eas.json. Without it, a development build uses a backend on this computer.
+if (!__DEV__ && !/^https:\/\//.test(process.env.EXPO_PUBLIC_API_URL ?? "")) {
+  throw new Error("EXPO_PUBLIC_API_URL must be set to an https:// URL in release builds.");
+}
 const API_URL = (process.env.EXPO_PUBLIC_API_URL || "http://localhost:8000").replace(/\/+$/, "");
 
 const MULTI_VENDOR_ENVIRONMENT: StoreEnvironment = {
@@ -16,26 +19,12 @@ const MULTI_VENDOR_ENVIRONMENT: StoreEnvironment = {
   PUBLIC_ACCESS_REQUIRED: true,
 };
 
-const requireReleaseEndpoint = (name: string, value: string | undefined, scheme: string) => {
-  if (!__DEV__ && (!value || !value.startsWith(scheme))) {
-    throw new Error(`${name} must be configured with ${scheme} for release builds.`);
-  }
-  return value;
-};
-
+// Single-vendor endpoints fall back to our own API, never a third-party host.
 const getSingleVendorEnvironment = (): StoreEnvironment => ({
   GRAPHQL_URL:
-    requireReleaseEndpoint(
-      "EXPO_PUBLIC_SINGLE_VENDOR_GRAPHQL_URL",
-      process.env.EXPO_PUBLIC_SINGLE_VENDOR_GRAPHQL_URL,
-      "https://",
-    ) ?? "https://enatega-multivendor-api-production-9b09.up.railway.app/graphql",
+    process.env.EXPO_PUBLIC_SINGLE_VENDOR_GRAPHQL_URL ?? MULTI_VENDOR_ENVIRONMENT.GRAPHQL_URL,
   WS_GRAPHQL_URL:
-    requireReleaseEndpoint(
-      "EXPO_PUBLIC_SINGLE_VENDOR_WS_GRAPHQL_URL",
-      process.env.EXPO_PUBLIC_SINGLE_VENDOR_WS_GRAPHQL_URL,
-      "wss://",
-    ) ?? "wss://enatega-multivendor-api-production-9b09.up.railway.app/graphql",
+    process.env.EXPO_PUBLIC_SINGLE_VENDOR_WS_GRAPHQL_URL ?? MULTI_VENDOR_ENVIRONMENT.WS_GRAPHQL_URL,
   PUBLIC_ACCESS_REQUIRED: true,
 });
 

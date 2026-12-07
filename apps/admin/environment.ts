@@ -1,5 +1,8 @@
 // Set EXPO_PUBLIC_API_URL (for example https://api.dastras.tj) in .env or eas.json.
 // Without it a development build talks to a backend on this computer.
+if (!__DEV__ && !/^https:\/\//.test(process.env.EXPO_PUBLIC_API_URL ?? "")) {
+  throw new Error("EXPO_PUBLIC_API_URL must be set to an https:// URL in release builds.");
+}
 const API_URL = (process.env.EXPO_PUBLIC_API_URL || "http://localhost:8000").replace(/\/+$/, "");
 
 export const UPLOAD_URL = `${API_URL}/office/upload`;
