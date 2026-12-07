@@ -1,9 +1,8 @@
 import { Ionicons } from "@expo/vector-icons";
-import { Image, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { Image, StyleSheet, TouchableOpacity, View } from "react-native";
 import { useTranslation } from "react-i18next";
 
-import { formatPrice, useDastras } from "@/lib/ui/dastras";
-import { useApptheme } from "@/lib/context/theme.context";
+import { DText, formatPrice, space, useDastras } from "@/lib/ui/dastras";
 import { Item } from "@/lib/utils/interfaces/order.interface";
 import { InstructionCard, styles } from "./order-card-presentation";
 
@@ -20,7 +19,6 @@ const OrderItem = ({
   onToggleDetails,
   showDetails,
 }: OrderItemProps) => {
-  const { appTheme } = useApptheme();
   const { c } = useDastras();
   const { t } = useTranslation();
   const variation = item.variation || {};
@@ -32,7 +30,7 @@ const OrderItem = ({
       style={[
         styles.itemRow,
         hasDivider && {
-          borderBottomColor: `${appTheme.fontMainColor}14`,
+          borderBottomColor: `${c.ink}14`,
           borderBottomWidth: StyleSheet.hairlineWidth,
         },
       ]}
@@ -58,47 +56,27 @@ const OrderItem = ({
 
       <View style={styles.itemContent}>
         <View style={styles.itemHeadingRow}>
-          <Text
-            style={{
-              color: appTheme.fontMainColor,
-              flex: 1,
-              fontSize: 15,
-              fontWeight: "600",
-              lineHeight: 20,
-            }}
-          >
-            <Text style={{ color: c.blue, fontWeight: "700" }}>
-              {`${item.quantity}× `}
-            </Text>
-            {item.title}
-          </Text>
-          <Text
+          <DText variant="bodyStrong" style={{ flex: 1 }}>
+              <DText variant="bodyStrong" color="blue">
+                {`${item.quantity}× `}
+              </DText>
+              {item.title}
+            </DText>
+          <DText
             adjustsFontSizeToFit
             minimumFontScale={0.8}
             numberOfLines={1}
-            style={{
-              color: appTheme.fontMainColor,
-              fontSize: 15,
-              fontVariant: ["tabular-nums"],
-              fontWeight: "700",
-              marginStart: 12,
-            }}
+            variant="bodyStrong"
+            style={{ fontVariant: ["tabular-nums"], marginStart: space[3] }}
           >
             {formatPrice(itemTotal ?? 0)}
-          </Text>
+          </DText>
         </View>
 
         {!!item.description && (
-          <Text
-            style={{
-              color: appTheme.fontSecondColor,
-              fontSize: 13,
-              lineHeight: 18,
-              marginTop: 3,
-            }}
-          >
+          <DText variant="caption" color="inkMuted" style={{ marginTop: 3 }}>
             {item.description}
-          </Text>
+          </DText>
         )}
         <InstructionCard instructions={item.specialInstructions} compact />
 
@@ -109,15 +87,9 @@ const OrderItem = ({
             onPress={() => onToggleDetails(item._id)}
             style={styles.detailsButton}
           >
-            <Text
-              style={{
-                color: c.blue,
-                fontSize: 13,
-                fontWeight: "600",
-              }}
-            >
+            <DText variant="label" color="blue">
               {showDetails ? t("Hide Details") : t("Show Details")}
-            </Text>
+            </DText>
             <Ionicons
               color={c.blue}
               name={showDetails ? "chevron-up" : "chevron-down"}
@@ -130,42 +102,24 @@ const OrderItem = ({
           <View style={styles.detailsContent}>
             {variation.title && (
               <View style={styles.detailLine}>
-                <Text
-                  style={{
-                    color: appTheme.fontSecondColor,
-                    flex: 1,
-                    fontSize: 12,
-                  }}
-                >
+                <DText variant="caption" color="inkMuted" style={{ flex: 1 }}>
                   {variation.title}
-                </Text>
-                <Text
-                  style={{
-                    color: appTheme.fontMainColor,
-                    fontSize: 12,
-                    fontWeight: "600",
-                  }}
-                >
+                </DText>
+                <DText variant="label">
                   {formatPrice(variation.price ?? 0)}
-                </Text>
+                </DText>
               </View>
             )}
 
             {item.addons?.flatMap((addon) =>
               addon.options?.map((option) => (
                 <View key={option._id} style={styles.detailLine}>
-                  <Text
-                    style={{
-                      color: appTheme.fontSecondColor,
-                      flex: 1,
-                      fontSize: 12,
-                    }}
-                  >
+                  <DText variant="caption" color="inkMuted" style={{ flex: 1 }}>
                     {option.title}
-                  </Text>
-                  <Text style={{ color: appTheme.fontMainColor, fontSize: 12 }}>
+                  </DText>
+                  <DText variant="caption">
                     {`+${formatPrice(option.price ?? 0)}`}
-                  </Text>
+                  </DText>
                 </View>
               )),
             )}

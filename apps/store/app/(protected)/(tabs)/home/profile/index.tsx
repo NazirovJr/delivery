@@ -1,15 +1,15 @@
-import { useApptheme } from "@/lib/context/theme.context";
+import { useDastras } from "@/lib/ui/dastras";
 import { ProfileScreen } from "@/lib/ui/screens";
 import { SafeAreaView } from "react-native";
 
 export default function Profile() {
-  const { appTheme } = useApptheme();
+  const { c } = useDastras();
 
   return (
     <SafeAreaView
       className="w-full h-full"
       style={{
-        backgroundColor: appTheme.themeBackground,
+        backgroundColor: c.surface,
       }}
     >
       <ProfileScreen />

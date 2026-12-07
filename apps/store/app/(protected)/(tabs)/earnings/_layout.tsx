@@ -1,15 +1,13 @@
+import { fontFamily, useDastras } from "@/lib/ui/dastras";
 import { useUserContext } from "@/lib/context/global/user.context";
-import { useApptheme } from "@/lib/context/theme.context";
 import EarningBottomBar from "@/lib/ui/screen-components/earnings/view/bottom-bar";
 import { Stack, usePathname } from "expo-router";
 import { useTranslation } from "react-i18next";
-import { useEarningsTheme } from "@/lib/ui/screen-components/earnings/theme";
 
 export default function StackLayout() {
   // Hooks
   const { t } = useTranslation();
-  const { appTheme } = useApptheme();
-  const earningsTheme = useEarningsTheme();
+  const { c } = useDastras();
   const { modalVisible, setModalVisible } = useUserContext();
   const pathname = usePathname();
   return (
@@ -23,15 +21,15 @@ export default function StackLayout() {
               : t("Earnings"),
           headerBackTitle: t("Earnings"),
           headerTitleAlign: "center",
-          headerTintColor: appTheme.fontMainColor,
+          headerTintColor: c.ink,
           headerTitleStyle: {
-            color: earningsTheme.primaryText,
-            fontSize: 20,
-            fontWeight: "700",
+            color: c.ink,
+            fontFamily: fontFamily.semibold,
+            fontSize: 17,
           },
           headerShadowVisible: false,
-          headerStyle: { backgroundColor: earningsTheme.canvas },
-          contentStyle: { backgroundColor: earningsTheme.canvas },
+          headerStyle: { backgroundColor: c.surface },
+          contentStyle: { backgroundColor: c.surface },
         }}
       >
         <Stack.Screen

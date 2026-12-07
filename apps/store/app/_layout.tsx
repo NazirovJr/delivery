@@ -16,17 +16,17 @@ import {
   useStoreMode,
 } from "@/lib/context/global/store-mode.context";
 import { UserProvider } from "@/lib/context/global/user.context";
-import AppThemeProvidor, { useApptheme } from "@/lib/context/theme.context";
+import AppThemeProvidor from "@/lib/context/theme.context";
 import PublicAccessTokenService from "@/lib/services/public-access-token.service";
 import AnimatedSplashScreen from "@/lib/ui/useable-components/splash/AnimatedSplashScreen";
 import UnavailableStatus from "@/lib/ui/useable-components/unavailable-status";
 import { useFonts } from "expo-font";
-import { dastrasFonts } from "@/lib/ui/dastras";
+import { dastrasFonts, useDastras } from "@/lib/ui/dastras";
 
 import "../global.css";
 
 function ModeAwareRootLayout() {
-  const { currentTheme, appTheme } = useApptheme();
+  const { c, scheme } = useDastras();
   const { environment, isModeReady, mode, storeIdKey, tokenKey } =
     useStoreMode();
   const [loaded] = useFonts({
@@ -88,8 +88,8 @@ function ModeAwareRootLayout() {
             <AuthProvider client={client}>
               <ConfigurationProvider>
                 <StatusBar
-                  style={currentTheme === "dark" ? "light" : "dark"}
-                  backgroundColor={appTheme.themeBackground ?? ""}
+                  style={scheme === "dark" ? "light" : "dark"}
+                  backgroundColor={c.surface ?? ""}
                 />
                 <UserProvider>
                   <UnavailableStatus />

@@ -1,5 +1,5 @@
+import { useDastras } from "@/lib/ui/dastras";
 import { useUserContext } from "@/lib/context/global/user.context";
-import { useApptheme } from "@/lib/context/theme.context";
 import { usePathname } from "expo-router";
 import { isBoolean } from "lodash";
 import { useEffect, useState } from "react";
@@ -9,7 +9,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 export default function UnavailableStatus() {
   // Hooks
   const { t } = useTranslation();
-  const { appTheme } = useApptheme();
+  const { c } = useDastras();
   const pathName = usePathname();
   const { dataProfile } = useUserContext();
   const insets = useSafeAreaInsets();
@@ -30,7 +30,7 @@ export default function UnavailableStatus() {
   return (
     <View
       style={{
-        backgroundColor: appTheme.black,
+        backgroundColor: c.navy,
         paddingTop: insets.top - 9, // Ensures it stays below the notch
         paddingHorizontal: 16,
         paddingBottom: 2,
