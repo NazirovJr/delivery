@@ -419,11 +419,13 @@ def tracking(o):
 
 
 def chat_message(m):
+    # The courier app knows itself by its Rider id, everyone else by the user id.
+    rider = getattr(m.sender, "rider", None)
     return {
         "id": str(m.pk),
         "message": m.message,
         "image": m.image,
-        "user": {"id": str(m.sender_id), "name": m.sender.name or m.sender.username},
+        "user": {"id": str(rider.pk if rider else m.sender_id), "name": m.sender.name or m.sender.username},
         "createdAt": iso(m.created_at),
     }
 

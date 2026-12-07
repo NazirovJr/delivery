@@ -146,3 +146,30 @@ def test_customer_app_phone_sign_in(api, zone, config):
     api(op("sendOtpToPhoneNumber", "customer"), {"phone": "+992900000032"})
     again = api(op("verifyOtp", "customer"), {"otp": sms_code(), "phone": "+992900000032"})["verifyOtp"]
     assert again["userId"] == first["userId"] and not again["isNewUser"] and again["name"] == "Firuz"
+
+
+def test_chat_marks_each_side_by_its_own_profile_id(api, restaurant, menu, rider, customer):
+    """Each app puts its own messages on the right by comparing user.id with its profile _id."""
+    from apps.orders import services
+
+    from .conftest import token_for
+
+    order = services.place_order(
+        customer, restaurant_id=restaurant.pk, payment_method="COD", is_picked_up=False,
+        order_input=[{"food": menu["food"].pk, "variation": menu["variation"].pk, "quantity": 1}],
+        address={"latitude": PANJAKENT[1], "longitude": PANJAKENT[0], "deliveryAddress": "x"},
+    )
+    services.merchant_accept(order.pk, restaurant, None, 10)
+    courier, buyer = token_for(rider.user), token_for(customer)
+    api(op("assignOrder", "courier"), {"id": str(order.pk)}, token=courier)
+
+    def send(app, token, text):
+        res = api(op("sendChatMessage", app), {"orderId": str(order.pk), "messageInput": {"message": text}},
+                  token=token)["sendChatMessage"]
+        assert res["success"]
+        return res["data"]["user"]["id"]
+
+    assert send("customer", buyer, "Salom") == api(op("profile", "customer"), token=buyer)["profile"]["_id"]
+    assert send("courier", courier, "Edu") == str(rider.pk)
+    history = api(op("chat", "courier"), {"order": str(order.pk)}, token=courier)["chat"]
+    assert [(m["message"], m["user"]["id"]) for m in history] == [("Salom", str(customer.pk)), ("Edu", str(rider.pk))]

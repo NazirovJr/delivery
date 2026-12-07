@@ -427,7 +427,7 @@ def _chat_order(info, order_id):
 @guarded
 def resolve_chat(obj, info, order):
     o, _user = _chat_order(info, order)
-    return [S.chat_message(m) for m in o.chat.select_related("sender")]
+    return [S.chat_message(m) for m in o.chat.select_related("sender__rider")]
 
 
 @mutation.field("sendChatMessage")

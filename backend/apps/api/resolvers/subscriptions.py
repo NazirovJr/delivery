@@ -185,7 +185,7 @@ async def chat_source(_, info, order):
 
 @sync_to_async
 def _chat(pk):
-    m = ChatMessage.objects.select_related("sender").filter(pk=pk).first()
+    m = ChatMessage.objects.select_related("sender__rider").filter(pk=pk).first()
     return S.chat_message(m) if m else None
 
 
