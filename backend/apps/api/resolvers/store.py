@@ -113,7 +113,7 @@ def clean_opening_times(opening_times):
                 st = [f"{int(t['startTime'][0]):02d}", f"{int(t['startTime'][1]):02d}"]
                 et = [f"{int(t['endTime'][0]):02d}", f"{int(t['endTime'][1]):02d}"]
             except (KeyError, IndexError, TypeError, ValueError):
-                raise UserError(_("Invalid time"))
+                raise UserError(_("Invalid time")) from None
             times.append({"startTime": st, "endTime": et})
         clean.append({"day": day, "times": times})
     return clean

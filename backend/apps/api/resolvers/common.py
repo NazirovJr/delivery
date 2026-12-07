@@ -31,9 +31,9 @@ def guarded(fn):
         try:
             return fn(obj, info, *args, **kwargs)
         except (OrderError, OtpError, UserError) as e:
-            raise GraphQLError(str(e), extensions={"code": "BAD_USER_INPUT"})
+            raise GraphQLError(str(e), extensions={"code": "BAD_USER_INPUT"}) from e
         except ValidationError as e:
-            raise GraphQLError("; ".join(e.messages), extensions={"code": "BAD_USER_INPUT"})
+            raise GraphQLError("; ".join(e.messages), extensions={"code": "BAD_USER_INPUT"}) from e
 
     return wrapper
 

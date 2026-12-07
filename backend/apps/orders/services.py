@@ -166,7 +166,7 @@ def place_order(user, *, restaurant_id, order_input, payment_method, address, is
     try:
         tip = max(q(tipping or 0), Decimal(0))
     except (InvalidOperation, ValueError):
-        raise OrderError(_("Invalid tip amount"))
+        raise OrderError(_("Invalid tip amount")) from None
     if tip > MAX_TIP:
         raise OrderError(_("The tip cannot be more than %(max)s") % {"max": MAX_TIP})
     config = Configuration.get()
@@ -182,7 +182,7 @@ def place_order(user, *, restaurant_id, order_input, payment_method, address, is
     try:
         lat, lng = float(address.get("latitude")), float(address.get("longitude"))
     except (TypeError, ValueError):
-        raise OrderError(_("Choose a delivery address on the map"))
+        raise OrderError(_("Choose a delivery address on the map")) from None
     dest = Point(lng, lat, srid=4326)
     if is_picked_up:
         zone = restaurant.zone
@@ -264,7 +264,7 @@ def _guard(callable_, *args):
     try:
         callable_(*args)
     except TransitionNotAllowed:
-        raise OrderError(_("This order can no longer be changed this way"))
+        raise OrderError(_("This order can no longer be changed this way")) from None
 
 
 def _deliver(order):

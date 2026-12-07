@@ -200,9 +200,9 @@ class Command(BaseCommand):
 
     def history(self, merchants, riders, customers, days=14, seed=5):
         """Two weeks of orders: mostly delivered, some cancelled, some reviewed, part of the cash handed in."""
-        rnd = random.Random(seed)
+        rnd = random.Random(seed)  # noqa: S311 - deterministic demo data, not security
         now = timezone.now()
-        for n in range(days * 4):
+        for _ in range(days * 4):
             m = rnd.choice(merchants)
             user, address = rnd.choice(customers)
             foods = list(Food.objects.filter(category__restaurant=m).prefetch_related("variations"))
