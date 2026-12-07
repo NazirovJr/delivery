@@ -677,6 +677,7 @@ function Menu({ route, props }) {
 
   const menuHeader = (
     <View style={ds.menuHeader}>
+      {collectionData?.length > 0 && (<>
       <SectionHead
         title={cuisinesHeaderTitle}
         action={t('dsAll')}
@@ -700,6 +701,7 @@ function Menu({ route, props }) {
               image={item?.image}
               name={item?.name}
               selected={activeCollection === item.name}
+              icon={selectedType === 'grocery' ? 'basket' : 'bowl'}
             />
           )}
           initialScrollIndex={0}
@@ -721,6 +723,7 @@ function Menu({ route, props }) {
           }}
         />
       </View>
+      </>)}
 
       {restaurantData?.length === 0
         ? null

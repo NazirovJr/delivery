@@ -22,7 +22,7 @@ function NewRestaurantDetailDesign(props) {
   const { t } = useTranslation()
   const { c, scheme } = useDastras()
   const insets = useSafeAreaInsets()
-  const { cartCount, cart } = useContext(UserContext)
+  const { cartCount, cart, restaurant: cartRestaurant } = useContext(UserContext)
   const navigation = useNavigation()
   const configuration = useContext(ConfigurationContext)
 
@@ -170,7 +170,7 @@ function NewRestaurantDetailDesign(props) {
         navigation={props.navigation}
       />
 
-      {cartCount > 0 && (
+      {cartCount > 0 && cartRestaurant === restaurantId && (
         <View pointerEvents='box-none' style={styles.cartBar}>
           <CartBar
             count={cartCount}

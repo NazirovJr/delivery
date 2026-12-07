@@ -121,7 +121,7 @@ function NewRestaurantCard(props) {
       <Pressable accessibilityRole='button' accessibilityLabel={props?.name} onPressIn={prefetchRestaurant} onPress={handleRestaurantClick}>
         <Card padded={false} style={isRestaurantClosed ? { opacity: 0.7 } : null}>
           <View style={{ padding: space[2] }}>
-            <PhotoSlot uri={imageUri} ratio={4 / 3} icon='bowl' />
+            <PhotoSlot uri={imageUri} ratio={4 / 3} icon={props?.shopType === 'grocery' ? 'basket' : 'bowl'} />
             {rating > 0 ? (
               <View style={{ position: 'absolute', left: space[3], bottom: space[3] }}>
                 <StatusPill tone='glass' icon='star' label={formatRating(rating)} />

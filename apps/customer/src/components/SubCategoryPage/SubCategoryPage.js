@@ -85,7 +85,7 @@ const CategoryPage = ({ route, navigation }) => {
 
   // Context
   const { c, scheme } = useDastras()
-  const { cartCount, cart, checkItemCart } = useContext(UserContext)
+  const { cartCount, cart, checkItemCart, restaurant: cartRestaurant } = useContext(UserContext)
 
   // Constants
   const currentTheme = { isRTL: i18n.dir() === 'rtl' }
@@ -836,7 +836,7 @@ const CategoryPage = ({ route, navigation }) => {
         navigation={navigation}
       />
 
-      {cartCount > 0 && (
+      {cartCount > 0 && cartRestaurant === restaurantId && (
         <View pointerEvents='box-none' style={styles.cartBar}>
           <CartBar
             count={cartCount}

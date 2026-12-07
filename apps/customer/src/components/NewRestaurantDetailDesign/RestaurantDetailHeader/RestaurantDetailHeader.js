@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import ShimmerImage from '../../ShimmerImage/ShimmerImage'
 import FavoriteButton from '../../FavButton/FavouriteButton'
-import { Button, DText, IconButton, StatusPill, formatPrice, radius, space, useDastras } from '../../../ui/dastras'
+import { Button, DText, IconButton, StatusPill, formatPrice, formatRating, radius, space, useDastras } from '../../../ui/dastras'
 import { resolveRestaurantImage } from '../../../utils/resolveImageUrl'
 import { scale } from '../../../utils/scaling'
 
@@ -66,7 +66,7 @@ function RestaurantDetailHeader({ restaurant, configuration, t, navigation, onOp
           <Pressable accessibilityRole='button' disabled={!hasReviews} onPress={openReviews} hitSlop={8}>
             <StatusPill
               icon='star'
-              label={hasReviews ? `${restaurant.reviewData.ratings} · ${restaurant.reviewData.total}` : t('dsNoReviews')}
+              label={hasReviews ? `${formatRating(restaurant.reviewData.ratings)} · ${restaurant.reviewData.total}` : t('dsNoReviews')}
             />
           </Pressable>
           <StatusPill icon='clock' label={`${restaurant?.deliveryTime ?? '...'} ${t('dsMin')}`} />
