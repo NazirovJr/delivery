@@ -213,6 +213,7 @@ export const tg = {
   "Start time must be earlier than end time": "Вақти оғоз бояд пеш аз вақти анҷом бошад",
   "End time must be greater than start time": "Вақти анҷом бояд баъд аз вақти оғоз бошад",
   "Update Schedule": "Навсозии ҷадвал",
+  "Remove slot": "Нест кардани фосила",
   "Select Time Slot": "Фосилаи вақтро интихоб кунед",
   "Orders": "Фармоишҳо",
   "MON": "ДШ",
