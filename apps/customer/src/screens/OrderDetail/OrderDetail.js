@@ -86,23 +86,26 @@ const formatClockTime = (value) => {
   return date.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
 }
 
-const getStatusMessage = (order, eta, riderLocation, now) => {
+const getStatusMessage = (t, order, eta, riderLocation, now) => {
+  const late = eta?.readyAt && now > new Date(eta.readyAt).getTime()
   switch (order?.orderStatus) {
     case ORDER_STATUS_ENUM.PENDING:
-      return 'Waiting for the store to confirm your order.'
+      return t('dsTrkPending')
     case ORDER_STATUS_ENUM.ACCEPTED:
-      return eta?.readyAt && now > new Date(eta.readyAt).getTime() ? 'Preparation is taking a little longer.' : `Your order is being prepared${eta?.readyAt ? ` — expected ready by ${formatClockTime(eta.readyAt)}` : '.'}`
+      if (late) return t('dsTrkSlow')
+      return eta?.readyAt ? t('dsTrkPreparingBy', { time: formatClockTime(eta.readyAt) }) : t('dsTrkPreparing')
     case ORDER_STATUS_ENUM.ASSIGNED:
-      return eta?.readyAt && now > new Date(eta.readyAt).getTime() ? 'Your rider is collecting the order. Preparation is taking a little longer.' : 'Your order is being prepared and a rider has been assigned.'
+      return late ? t('dsTrkRiderCollecting') : t('dsTrkRiderAssigned')
     case ORDER_STATUS_ENUM.PICKED: {
       const locationAge = riderLocation?.recordedAt ? now - new Date(riderLocation.recordedAt).getTime() : Infinity
-      return locationAge > 90 * 1000 ? `Rider location temporarily unavailable${riderLocation?.recordedAt ? ` — last updated ${formatClockTime(riderLocation.recordedAt)}` : '.'}` : 'Your order is on the way.'
+      if (locationAge <= 90 * 1000) return t('dsTrkOnWay')
+      return riderLocation?.recordedAt ? t('dsTrkLocStaleAt', { time: formatClockTime(riderLocation.recordedAt) }) : t('dsTrkLocStale')
     }
     case ORDER_STATUS_ENUM.DELIVERED:
     case ORDER_STATUS_ENUM.COMPLETED:
-      return 'Your order has been delivered.'
+      return t('dsTrkDelivered')
     default:
-      return 'This order is no longer active.'
+      return t('dsTrkInactive')
   }
 }
 
@@ -397,7 +400,7 @@ function OrderDetail(props) {
           <SheetRibbon />
           <View style={ds.forecast}>
             <View style={{ flex: 1 }}>
-              <DText variant='caption' color='inkMuted'>{isCancelled ? t('dsRCancelled') : getStatusMessage(order, eta, riderLocation, now)}</DText>
+              <DText variant='caption' color='inkMuted'>{isCancelled ? t('dsRCancelled') : getStatusMessage(t, order, eta, riderLocation, now)}</DText>
               {hasEta ? <DText variant='h1'>{etaText}</DText> : null}
             </View>
             {isCancelled ? <StatusPill tone='danger' label={t('dsRCancelled')} /> : hasEta ? <StatusPill tone='saffron' icon='scooter' label={t('estimatedDeliveryTime')} /> : null}

@@ -30,7 +30,7 @@ const CreateAccount = (props) => {
 
   return (
     <View style={{ flex: 1, backgroundColor: c.surface }}>
-      <StatusBar backgroundColor={c.navy} translucent={false} barStyle='light-content' />
+      <StatusBar backgroundColor='transparent' translucent barStyle='dark-content' />
       <View style={[ds.hero, { backgroundColor: c.navy, paddingTop: embedded ? 0 : insets.top }]}>
         <Atlas kind='abr' scale={1.3} height={height * 0.6} style={StyleSheet.absoluteFill} />
         <View style={[ds.plaque, shadow.float, { backgroundColor: c.navy }]}>

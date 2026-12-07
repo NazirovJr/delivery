@@ -310,7 +310,8 @@ export function BottomNav({ items, active, onChange, bottomInset = 0 }: { items:
 
 // A thin khan ribbon for the top edge of a sheet.
 export function SheetRibbon() {
-  return <Atlas kind="khan" height={6} feather={2} style={{ position: "absolute", left: 0, right: 0, top: 0 }} />;
+  // width "auto": an absolute child's 100% resolves against the padded content box.
+  return <Atlas kind="khan" width="auto" height={6} feather={2} style={{ position: "absolute", left: 0, right: 0, top: 0 }} />;
 }
 
 const styles = StyleSheet.create({

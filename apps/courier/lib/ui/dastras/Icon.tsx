@@ -33,6 +33,7 @@ const ICONS = {
   chat: '<path d="M4 5h16v11H9.5L4 20z"/><path d="M8.5 10.5h7"/>',
   card: '<rect x="3" y="5.5" width="18" height="13" rx="2.5"/><path d="M3 10h18M7 15h4"/>',
   tag: '<path d="M3.5 12.2V4h8.2l8.8 8.8-8.2 8.2z"/><circle cx="8" cy="8.5" r="1.4"/>',
+  edit: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>',
 } as const;
 
 export type IconName = keyof typeof ICONS;

@@ -7,7 +7,7 @@ import { scale } from '../../utils/scaling'
 import FavoriteButton from '../FavButton/FavouriteButton'
 import ShimmerImage from '../ShimmerImage/ShimmerImage'
 import { resolveRestaurantImage } from '../../utils/resolveImageUrl'
-import { Button, DText, StatusPill, radius, space, useDastras } from '../../ui/dastras'
+import { Button, DText, PhotoSlot, StatusPill, radius, space, useDastras } from '../../ui/dastras'
 
 const HERO_TRANSLATE_DISTANCE = scale(18)
 
@@ -42,17 +42,14 @@ function RestaurantHero({ aboutObject, displayedDeliveryMinutes, scrollY, fadeDi
 
   return (
     <Animated.View style={[{ backgroundColor: c.surface }, heroAnimatedStyle]}>
-      <ShimmerImage
-        imageUrl={heroImageUrl}
-        style={styles.heroImage}
-        resizeMode='cover'
-        defaultSource={require('../../assets/images/food_placeholder.png')}
-      />
+      {heroImageUrl
+        ? <ShimmerImage imageUrl={heroImageUrl} style={styles.heroImage} resizeMode='cover' />
+        : <PhotoSlot rounded={false} icon='bowl' iconSize={48} style={styles.heroImage} />}
 
       <View style={[styles.sheet, { backgroundColor: c.surface }]}>
         <View style={styles.titleRow}>
           <DText variant='h1' style={styles.title} numberOfLines={2}>{aboutObject?.restaurantName}</DText>
-          <FavoriteButton iconSize={scale(24)} restaurantId={aboutObject?.restaurantId} />
+          <FavoriteButton restaurantId={aboutObject?.restaurantId} />
         </View>
 
         {!!aboutObject?.restaurantCuisines?.length && (

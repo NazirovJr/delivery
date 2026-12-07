@@ -12,7 +12,7 @@ const RELATED_ITEMS = gql`${relatedItemsQuery}`
 const RESTAURANT = gql`${restaurantQuery}`
 const FOOD = gql`${food}`
 
-const Section = ({ itemId, restaurantId }) => {
+const Section = ({ itemId, restaurantId, title }) => {
   const { t } = useTranslation()
   const navigation = useNavigation()
   const client = useApolloClient()
@@ -55,7 +55,7 @@ const Section = ({ itemId, restaurantId }) => {
 
   return (
     <View style={{ gap: space[3] }}>
-      <DText variant='h3'>{t('addMore')}</DText>
+      <DText variant='h3'>{title ?? t('addMore')}</DText>
       <FlatList
         data={slicedItems}
         renderItem={renderItem}

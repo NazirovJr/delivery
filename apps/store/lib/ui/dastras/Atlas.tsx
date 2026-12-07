@@ -62,7 +62,7 @@ const KHAN: [keyof typeof AT, number][] = [
 export type AtlasProps = {
   kind?: "abr" | "khan";
   ground?: "light" | "dark";
-  width?: number | `${number}%`;
+  width?: number | `${number}%` | "auto";
   height?: number | `${number}%`;
   scale?: number;
   feather?: number;

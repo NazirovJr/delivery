@@ -1,5 +1,5 @@
 import { View, Alert, StatusBar, Platform, KeyboardAvoidingView, TextInput, StyleSheet } from 'react-native'
-import FrequentlyBoughtTogether from '../../components/ItemDetail/Section'
+import FrequentlyBoughtTogether from '../Cart/Section'
 import { theme } from '../../utils/themeColors'
 import analytics from '../../utils/analytics'
 import ThemeContext from '../../ui/ThemeContext/ThemeContext'
@@ -316,7 +316,7 @@ function ItemDetail(props) {
         keyboardShouldPersistTaps='handled'
       >
         <View>
-          <PhotoSlot uri={food?.image} rounded={false} ratio={undefined} style={{ height: PHOTO_HEIGHT, aspectRatio: undefined }} iconSize={48} />
+          <PhotoSlot uri={food?.image} rounded={false} ratio={undefined} style={{ height: PHOTO_HEIGHT, aspectRatio: undefined }} icon='bowl' iconSize={48} />
           <View style={[ds.photoActions, { top: inset.top + space[2] }]}>
             <IconButton icon='chevron-left' label={t('dsBack')} variant='glass' onPress={() => navigation.goBack()} />
             <IconButton icon='heart' label={t('dsFavourite')} variant={isFavorite ? 'blue' : 'glass'} disabled={favLoading} onPress={toggleFavorite} />
@@ -372,7 +372,7 @@ function ItemDetail(props) {
             </View>
           </View>
 
-          <FrequentlyBoughtTogether itemId={food?._id} restaurantId={restaurant} />
+          <FrequentlyBoughtTogether itemId={food?._id} restaurantId={restaurant} title={t('frequentlyBoughtTogether')} />
         </View>
       </Animated.ScrollView>
 
