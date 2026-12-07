@@ -331,4 +331,10 @@ export const tg = {
   "Delivered it": "Расонидам",
   "Back": "Бозгашт",
   "Close": "Пӯшидан",
+  "Location access for deliveries": "Дастрасӣ ба ҷойгиршавӣ барои расонидан",
+  "Dastras Courier uses your precise location while you use the app to show your current position and support pickup and delivery navigation.": "Dastras Courier ҳангоми истифодаи барнома ҷойгиршавии дақиқи шуморо истифода мебарад, то мавқеи ҳозираатонро нишон диҳад ва ба нуқтаҳои гирифтан ва расонидан роҳ нишон диҳад.",
+  "Allow background location for live delivery tracking": "Ҷойгиршавии заминавиро барои пайгирии расонидан иҷозат диҳед",
+  "Dastras Courier collects and transmits your precise location to the delivery server to enable live delivery tracking for customers and dispatchers during an active delivery, even when the app is not in use. Location sharing starts only after you accept a delivery and stops when the delivery ends or you log out.": "Dastras Courier ҷойгиршавии дақиқи шуморо ҷамъ карда, ба сервери расонидан мефиристад, то мизоҷон ва диспетчерҳо фармоишро дар роҳ бубинанд, ҳатто вақте ки барнома кушода нест. Фиристодан танҳо пас аз қабули фармоиш оғоз мешавад ва бо анҷоми расонидан ё баромадан аз ҳисоб қатъ мегардад.",
+  "Allow delivery tracking": "Иҷозати пайгирӣ",
+  "Not now": "Ҳоло не",
 };
