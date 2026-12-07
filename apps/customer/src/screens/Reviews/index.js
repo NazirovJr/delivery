@@ -1,20 +1,11 @@
-import React, { useContext, useLayoutEffect, useState } from 'react'
-import { ScrollView, View } from 'react-native'
-import { styles } from './styles'
-import ThemeContext from '../../ui/ThemeContext/ThemeContext'
-import { theme } from '../../utils/themeColors'
+import React, { useLayoutEffect, useState } from 'react'
+import { ScrollView, StatusBar, StyleSheet, View } from 'react-native'
+import { SafeAreaView } from 'react-native-safe-area-context'
 import { useTranslation } from 'react-i18next'
-import { scale } from '../../utils/scaling'
-import { alignment } from '../../utils/alignment'
-import { HeaderBackButton } from '@react-navigation/elements'
-import { MaterialIcons } from '@expo/vector-icons'
-import TextDefault from '../../components/Text/TextDefault/TextDefault'
-import StarRating from '../../assets/SVG/small-star-icon'
-import Button from '../../components/Button/Button'
 import ReviewCard from '../../components/Review/ReviewCard'
-import Spinner from '../../components/Spinner/Spinner'
 import { GET_REVIEWS_BY_RESTAURANT } from '../../apollo/queries'
 import { useQuery, gql } from '@apollo/client'
+import { AppBar, Card, Chip, ChipRow, DText, Icon, SectionHead, Spinner, StatusPill, radius, space, useDastras } from '../../ui/dastras'
 
 import useNetworkStatus from '../../utils/useNetworkStatus'
 import ErrorView from '../../components/ErrorView/ErrorView'
@@ -29,12 +20,14 @@ const Review = gql`
   ${GET_REVIEWS_BY_RESTAURANT}
 `
 
+const formatRating = (value) => String(Number(value || 0).toFixed(1)).replace('.', ',')
+
 const Reviews = ({ navigation, route }) => {
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
+  const { c, scheme } = useDastras()
 
   const restaurant = route.params.restaurantObject
   const { restaurantId } = restaurant
-  // console.log("restaurant in review page",restaurantId);
   const {
     loading,
     error,
@@ -50,64 +43,16 @@ const Reviews = ({ navigation, route }) => {
     reviewsdata?.reviewsByRestaurant.reviews,
     'rating'
   )
-  // console.log("reviewGroups",reviewGroups)
   const [sortBy, setSortBy] = useState('newest')
-  const sortingParams = {
-    newest: t('Newest'),
-    highest: t('HighestRating'),
-    lowest: t('LowestRating')
-  }
   const filterOptions = [
-    { key: 'newest', label: sortingParams.newest },
-    { key: 'highest', label: sortingParams.highest },
-    { key: 'lowest', label: sortingParams.lowest }
+    { key: 'newest', label: t('Newest') },
+    { key: 'highest', label: t('HighestRating') },
+    { key: 'lowest', label: t('LowestRating') }
   ]
-  const themeContext = useContext(ThemeContext)
-  const currentTheme = {
-    isRTL: i18n.dir() === 'rtl',
-    ...theme[themeContext.ThemeValue]
-  }
   useLayoutEffect(() => {
-    navigation.setOptions({
-      headerTitle: () => (
-        <View style={styles.headerContainer}>
-          <TextDefault H4 bold textColor={currentTheme.newFontcolor}>
-            {t('ratingAndreviews')}
-          </TextDefault>
-          <TextDefault
-            H5
-            style={{ ...alignment.MTxSmall }}
-            textColor={currentTheme.newFontcolor}
-          >
-            {restaurant.restaurantName}
-          </TextDefault>
-        </View>
-      ),
-      headerRight: null,
-      headerStyle: {
-        backgroundColor: currentTheme.newheaderBG
-      },
-      headerLeft: () => (
-        <HeaderBackButton
-          truncatedLabel=''
-          backImage={() => (
-            <View style={styles.backImageContainer}>
-              <MaterialIcons
-                name='arrow-back'
-                size={30}
-                color={currentTheme.newIconColor}
-              />
-            </View>
-          )}
-          onPress={() => {
-            navigation.goBack()
-          }}
-        />
-      )
-    })
-  }, [navigation, currentTheme, t, restaurant.restaurantName])
+    navigation.setOptions({ headerShown: false })
+  }, [navigation])
   const sorted = reviews && reviews?.length ? sortReviews([...reviews], sortBy) : []
-
 
   const calculatePercentages = (groups, total) => {
     if (!total || total <= 0) {
@@ -156,235 +101,80 @@ const Reviews = ({ navigation, route }) => {
     return finalPercentages
   }
 
-  // Calculate percentages once before rendering
   const percentages = calculatePercentages(reviewGroups, total)
 
   const { isConnected: connect } = useNetworkStatus()
   if (!connect) return <ErrorView refetchFunctions={[refetch]} />
-  if (loading) {
-    return (
-      <Spinner
-        backColor={currentTheme.themeBackground}
-        spinnerColor={currentTheme.primary}
-      />
-    )
-  }
   if (error) return <ErrorView refetchFunctions={[refetch]} />
   return (
-    <View style={{ flex: 1, backgroundColor: currentTheme.themeBackground }}>
-      <ScrollView
-        style={{ flex: 1 }}
-        contentContainerStyle={[
-          styles.container,
-          { backgroundColor: currentTheme.themeBackground }
-        ]}
-        showsVerticalScrollIndicator={false}
-      >
-        <View style={styles.sectionSpacing}>
-          <View
-            style={[
-              styles.summaryRow,
-              {
-                flexDirection: currentTheme?.isRTL ? 'row-reverse' : 'row'
-              }
-            ]}
-          >
-            <TextDefault bold H3 textColor={currentTheme.newFontcolor}>
-              {t('allRatings')} ({total ?? '0 Reviews'})
-            </TextDefault>
-            <View style={styles.ratingValueRow}>
-              <StarRating />
-              <TextDefault
-                bold
-                H3
-                textColor={currentTheme.newFontcolor}
-                style={styles.ratingValueText}
-              >
-                {rating}
-              </TextDefault>
+    <SafeAreaView edges={['top', 'bottom', 'left', 'right']} style={{ flex: 1, backgroundColor: c.surface }}>
+      <StatusBar backgroundColor={c.surface} barStyle={scheme === 'dark' ? 'light-content' : 'dark-content'} />
+      <AppBar title={t('ratingAndreviews')} subtitle={restaurant.restaurantName} onBack={() => navigation.goBack()} backLabel={t('dsBack')} />
+      {loading && <View style={ds.center}><Spinner /></View>}
+      {!loading && (
+        <ScrollView contentContainerStyle={ds.body} showsVerticalScrollIndicator={false}>
+          <Card style={{ gap: space[3] }}>
+            <View style={ds.summary}>
+              <DText variant='h3'>{t('allRatings')} ({total ?? 0})</DText>
+              <StatusPill icon='star' label={formatRating(rating)} />
             </View>
-          </View>
-          <View style={styles.ratingBreakdownSection}>
             {Object.keys(reviewGroups)
               .sort((a, b) => b - a)
-              .map((i, index) => {
-                const filled = percentages[i]
-                const unfilled = 100 - filled
+              .map((i) => {
+                const filled = percentages[i] || 0
                 return (
-                  <View
-                    key={`${index}-rate`}
-                    style={[
-                      styles.ratingBreakdownRow,
-                      {
-                        flexDirection: currentTheme?.isRTL
-                          ? 'row-reverse'
-                          : 'row'
-                      }
-                    ]}
-                  >
-                    <View
-                      style={[
-                        styles.ratingLabelContainer,
-                        {
-                          flexDirection: currentTheme?.isRTL
-                            ? 'row-reverse'
-                            : 'row'
-                        }
-                      ]}
-                    >
-                      <TextDefault style={styles.ratingLabel}>{i}</TextDefault>
-                      <StarRating isFilled={true} />
+                  <View key={`${i}-rate`} style={ds.barRow}>
+                    <DText variant='bodyStrong' style={ds.barLabel}>{i}</DText>
+                    <Icon name='star' size={14} color={c.saffron} />
+                    <View style={[ds.track, { backgroundColor: c.surfaceSunken }]}>
+                      <View style={[ds.fill, { width: `${filled}%`, backgroundColor: c.saffron }]} />
                     </View>
-                    <View style={styles.ratingBarTrack}>
-                      <View
-                        style={{
-                          height: scale(5),
-                          width: filled ? `${filled}%` : '0%',
-                          backgroundColor: currentTheme.orange
-                        }}
-                      />
-                      <View
-                        style={{
-                          height: scale(5),
-                          width: `${unfilled}%`,
-                          backgroundColor: currentTheme.borderLight
-                        }}
-                      />
-                    </View>
-                    <View
-                      style={{
-                        minWidth: scale(34),
-                        alignItems: currentTheme?.isRTL
-                          ? 'flex-start'
-                          : 'flex-end'
-                      }}
-                    >
-                      <TextDefault bolder textColor={currentTheme.gray700}>
-                        {filled ? parseInt(filled) : 0}%
-                      </TextDefault>
-                    </View>
+                    <DText variant='caption' color='inkMuted' style={ds.percent}>{parseInt(filled)}%</DText>
                   </View>
                 )
               })}
-          </View>
-        </View>
-        <View style={styles.reviewsSection}>
-          <TextDefault textColor={currentTheme.gray900} H3 bold isRTL>
-            {t('titleReviews')}
-          </TextDefault>
-          <View
-            style={[
-              styles.filtersRow,
-              {
-                flexDirection: currentTheme?.isRTL ? 'row-reverse' : 'row'
-              }
-            ]}
-          >
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              nestedScrollEnabled
-              contentContainerStyle={[
-                styles.filtersContent,
-                {
-                  flexDirection: currentTheme?.isRTL ? 'row-reverse' : 'row'
-                }
-              ]}
-            >
-              {filterOptions.map((item, index) => (
-                <Button
-                  key={item.key}
-                  textProps={{
-                    textColor: currentTheme.color4,
-                    numberOfLines: 1,
-                    adjustsFontSizeToFit: true,
-                    minimumFontScale: 0.82
-                  }}
-                  buttonProps={{ onPress: () => setSortBy(item.key) }}
-                  text={item.label}
-                  textStyles={styles.filterText}
-                  buttonStyles={[
-                    styles.filterButton,
-                    {
-                      backgroundColor:
-                        sortBy === item.key
-                          ? currentTheme.primary
-                          : currentTheme.gray200,
-                      marginRight:
-                        index === filterOptions.length - 1
-                          ? 0
-                          : scale(10)
-                    }
-                  ]}
-                />
-              ))}
-            </ScrollView>
-          </View>
-          <View style={styles.reviewsList}>
-            {sorted.map((review) => (
-              <ReviewCard
-                key={review._id}
-                name={review.order?.user?.name}
-                description={review.description}
-                rating={review.rating}
-                date={calculateDaysAgo(review.createdAt)}
-                theme={currentTheme}
-              />
+          </Card>
+
+          <SectionHead title={t('titleReviews')} />
+          <ChipRow style={{ paddingHorizontal: 0 }}>
+            {filterOptions.map((item) => (
+              <Chip key={item.key} label={item.label} selected={sortBy === item.key} onPress={() => setSortBy(item.key)} />
             ))}
-          </View>
-          <View style={styles.emptyStateContainer}>
-            {sorted.length === 0 ? (
-              <View
-                style={[
-                  styles.emptyStateCard,
-                  {
-                    backgroundColor: currentTheme.cardBackground,
-                    borderColor: currentTheme.borderLight
-                  }
-                ]}
-              >
-                <View
-                  style={[
-                    styles.emptyStateIllustration,
-                    { backgroundColor: currentTheme.gray200 }
-                  ]}
-                >
-                  <MaterialIcons
-                    name='rate-review'
-                    size={scale(42)}
-                    color={currentTheme.primary}
-                  />
-                  <View style={styles.emptyStateBadge}>
-                    <StarRating isFilled />
-                  </View>
-                </View>
-                <TextDefault
-                  center
-                  H3
-                  bold
-                  textColor={currentTheme.gray900}
-                  style={styles.emptyStateTitle}
-                >
-                  {t('noReviewsYet', 'No Reviews Yet')}
-                </TextDefault>
-                <TextDefault
-                  center
-                  H5
-                  textColor={currentTheme.gray500}
-                  style={styles.emptyStateDescription}
-                >
-                  {t(
-                    'noReviewsYetDescription',
-                    'Once reviews are shared, they will appear here.'
-                  )}
-                </TextDefault>
-              </View>
-            ) : null}
-          </View>
-        </View>
-      </ScrollView>
-    </View>
+          </ChipRow>
+          {sorted.map((review) => (
+            <ReviewCard
+              key={review._id}
+              name={review.order?.user?.name}
+              description={review.description}
+              rating={review.rating}
+              date={calculateDaysAgo(review.createdAt)}
+            />
+          ))}
+          {sorted.length === 0 && (
+            <Card style={ds.empty}>
+              <Icon name='star' size={36} color={c.inkMuted} />
+              <DText variant='h3' align='center'>{t('noReviewsYet', 'No Reviews Yet')}</DText>
+              <DText variant='body' color='inkMuted' align='center'>
+                {t('noReviewsYetDescription', 'Once reviews are shared, they will appear here.')}
+              </DText>
+            </Card>
+          )}
+        </ScrollView>
+      )}
+    </SafeAreaView>
   )
 }
+
+const ds = StyleSheet.create({
+  center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  body: { padding: space[4], paddingTop: space[2], gap: space[4], paddingBottom: space[8] },
+  summary: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space[3] },
+  barRow: { flexDirection: 'row', alignItems: 'center', gap: space[2] },
+  barLabel: { width: 14, textAlign: 'right' },
+  track: { flex: 1, height: 6, borderRadius: radius.pill, overflow: 'hidden' },
+  fill: { height: '100%', borderRadius: radius.pill },
+  percent: { minWidth: 36, textAlign: 'right' },
+  empty: { alignItems: 'center', gap: space[2] }
+})
 
 export default Reviews
