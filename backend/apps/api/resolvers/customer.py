@@ -21,7 +21,7 @@ from apps.orders import services
 from apps.orders.models import ACTIVE_STATUSES, ChatMessage, Order, OrderStatus
 from apps.support.models import SupportTicket, TicketMessage
 
-from .common import UserError, as_dict, ctx, guarded, page
+from .common import EXIST_LIMIT_PER_IP, OTP_VERIFY_LIMITS, UserError, as_dict, ctx, guarded, page, rate_limit
 from .config import mutation, query
 
 User = get_user_model()
@@ -65,6 +65,8 @@ def resolve_verify_otp(obj, info, otp: str, phone=None, email=None):
 
     if not phone:
         raise UserError(_("Email codes are not used. Sign in with your phone number."))
+    rate_limit("otp-ip", ctx(info).ip, OTP_VERIFY_LIMITS["ip"])
+    rate_limit("otp-phone", otp_service.normalize_phone(phone), OTP_VERIFY_LIMITS["phone"])
     current = ctx(info).user
     e164 = otp_service.verify_code(phone, otp, user=current)
     with transaction.atomic():
@@ -107,11 +109,14 @@ def resolve_verify_otp(obj, info, otp: str, phone=None, email=None):
 @mutation.field("phoneExist")
 @guarded
 def resolve_phone_exist(obj, info, phone):
+    rate_limit("exist-ip", ctx(info).ip, EXIST_LIMIT_PER_IP)
     return User.objects.filter(phone=otp.normalize_phone(phone)).exists()
 
 
 @mutation.field("emailExist")
+@guarded
 def resolve_email_exist(obj, info, email):
+    rate_limit("exist-ip", ctx(info).ip, EXIST_LIMIT_PER_IP)
     return bool(email) and User.objects.filter(email__iexact=email).exists()
 
 
