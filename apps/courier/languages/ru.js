@@ -394,4 +394,6 @@ export const ru = {
   "Dastras Courier collects and transmits your precise location to the delivery server to enable live delivery tracking for customers and dispatchers during an active delivery, even when the app is not in use. Location sharing starts only after you accept a delivery and stops when the delivery ends or you log out.": "Dastras Courier собирает и передаёт вашу точную геопозицию на сервер доставки, чтобы клиент и диспетчер видели заказ в пути, даже когда приложение свёрнуто. Передача начинается только после того, как вы примете заказ, и прекращается, когда доставка завершена или вы вышли из аккаунта.",
   "Allow delivery tracking": "Разрешить отслеживание",
   "Not now": "Не сейчас",
+  "Dastras delivery tracking": "Отслеживание доставки Dastras",
+  "Sharing your location for active deliveries": "Передача геопозиции для активных заказов",
 };

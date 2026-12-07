@@ -1,7 +1,7 @@
 import { ApolloClient, gql, NormalizedCacheObject } from "@apollo/client";
 import * as Device from "expo-device";
 import { Platform } from "react-native";
-import AsyncStorage from "@react-native-async-storage/async-storage";
+import { getAppLocale } from "@/lib/utils/methods/app-locale";
 
 import {
   getSecureItem,
@@ -23,7 +23,7 @@ const METRICS_GENERAL = gql`
   }
 `;
 
-export const RIDER_PUBLIC_ACCESS_USER_AGENT = `Enatega-Rider-App/${Platform.OS}`;
+export const RIDER_PUBLIC_ACCESS_USER_AGENT = `Dastras-Courier/${Platform.OS}`;
 
 class PublicAccessTokenService {
   private static instance: PublicAccessTokenService;
@@ -163,7 +163,7 @@ class PublicAccessTokenService {
       this.nonce = nonce;
 
       try {
-        const locale = (await AsyncStorage.getItem("lang")) || "en";
+        const locale = await getAppLocale("en");
         const { data } = await apolloClient.mutate({
           mutation: METRICS_GENERAL,
           context: {

@@ -18,7 +18,6 @@ const GET_SINGLE_VENDOR_CONFIGURATION = gql`
       currencySymbol
       deliveryRate
       twilioEnabled
-      appAmplitudeApiKey
       customerAppSentryUrl
       termsAndConditions
       privacyPolicy

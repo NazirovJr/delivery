@@ -1,12 +1,4 @@
-import { useEffect } from 'react'
-import useEnvVars from '../../environment'
-import * as amplitude from '@amplitude/analytics-react-native'
-
 const Analytics = () => {
-  const { AMPLITUDE_API_KEY } = useEnvVars()
-  let isInitialized = false
-  const apiKey = AMPLITUDE_API_KEY
-
   const events = {
     USER_LOGGED_IN: 'USER_LOGGED_IN',
     USER_CREATED_ACCOUNT: 'USER_CREATED_ACCOUNT',
@@ -45,74 +37,10 @@ const Analytics = () => {
     NAVIGATE_TO_FAQS: 'NAVIGATE_TO_FAQS'
   }
 
-  const initialize = async() => {
-    try {
-      if (isInitialized || !apiKey) {
-        return
-      }
-      amplitude.init(apiKey, undefined, {
-        migrateLegacyData: false,
-        trackingOptions: {
-          adid: false,
-          appSetId: false,
-          carrier: false,
-          deviceManufacturer: false,
-          deviceModel: false,
-          idfv: false,
-          ipAddress: false,
-          language: false,
-          osName: false,
-          osVersion: false,
-          platform: false
-        }
-      })
-      isInitialized = true
-    } catch (error) {
-      console.log('Amplitude init error', error)
-    }
-  }
-
-  const identify = async(options, userId) => {
-    try {
-      await initialize()
-      if (!isInitialized) return
-
-      const properties = options
-
-      if (!apiKey) return
-      if (userId) {
-        amplitude.setUserId(userId)
-      }
-      if (properties) {
-        amplitude.Identify(properties)
-      } else {
-        const identifyObj = new amplitude.Identify()
-        identifyObj.remove(properties)
-        amplitude.Identify(identifyObj)
-      }
-    } catch (err) {}
-  }
-
-  const track = async(event, options) => {
-    try {
-      await initialize()
-      if (!isInitialized) return
-
-      const properties = options
-
-      if (!apiKey) return
-
-      if (properties) {
-        await amplitude.track(event, properties)
-      } else {
-        await amplitude.track(event)
-      }
-    } catch (err) {}
-  }
-
-  useEffect(() => {
-    initialize()
-  }, [])
+  // No third-party analytics: calls are kept as no-ops so call sites stay unchanged.
+  const initialize = async () => {}
+  const identify = async () => {}
+  const track = async () => {}
 
   return {
     events,

@@ -186,7 +186,7 @@ const setupApollo = ({
           authorization: token && !hasExpiredUserToken ? `Bearer ${token}` : '',
           'x-platform': Platform.OS,
           'accept-language': i18n.language || 'ru',
-          'user-agent': `EnategaApp/${Platform.OS}`
+          'user-agent': `Dastras-Customer/${Platform.OS}`
         }
       }
     }
@@ -213,7 +213,7 @@ const setupApollo = ({
           ? { 'bop-auth': publicToken ? `Bearer ${publicToken}` : '' }
           : {}),
         ...(publicAccessRequired ? { nonce } : {}),
-        'user-agent': `EnategaApp/${Platform.OS}`,
+        'user-agent': `Dastras-Customer/${Platform.OS}`,
         'accept-language': i18n.language || 'ru',
         'x-platform': Platform.OS
       }
