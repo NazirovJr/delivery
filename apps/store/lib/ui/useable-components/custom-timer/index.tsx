@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 
 // Hooks
-import { useApptheme } from "@/lib/context/theme.context";
+import { useDastras } from "@/lib/ui/dastras";
 
 interface TimerProps {
   duration: number; // Duration in seconds
@@ -10,7 +10,7 @@ interface TimerProps {
 
 const CountdownTimer: React.FC<TimerProps> = ({ duration }) => {
   // Hooks
-  const { appTheme } = useApptheme();
+  const { c } = useDastras();
   const normalizedDuration = Math.max(0, Math.floor(duration));
 
   // States
@@ -52,33 +52,33 @@ const CountdownTimer: React.FC<TimerProps> = ({ duration }) => {
           <Text
             style={[
               styles.timerText,
-              { color: isOverdue ? appTheme.error : appTheme.fontMainColor },
+              { color: isOverdue ? c.danger : c.ink },
             ]}
           >
             {hours}
           </Text>
         </View>
-        <Text style={[styles.colon, { color: appTheme.fontSecondColor }]}>
+        <Text style={[styles.colon, { color: c.inkMuted }]}>
           :
         </Text>
         <View style={styles.box}>
           <Text
             style={[
               styles.timerText,
-              { color: isOverdue ? appTheme.error : appTheme.fontMainColor },
+              { color: isOverdue ? c.danger : c.ink },
             ]}
           >
             {minutes}
           </Text>
         </View>
-        <Text style={[styles.colon, { color: appTheme.fontSecondColor }]}>
+        <Text style={[styles.colon, { color: c.inkMuted }]}>
           :
         </Text>
         <View style={styles.box}>
           <Text
             style={[
               styles.timerText,
-              { color: isOverdue ? appTheme.error : appTheme.fontMainColor },
+              { color: isOverdue ? c.danger : c.ink },
             ]}
           >
             {seconds}
@@ -99,20 +99,20 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   box: {
-    width: 30,
-    height: 30,
+    width: 32,
+    height: 36,
     backgroundColor: "transparent",
-    borderRadius: 4,
+    borderRadius: 8,
     justifyContent: "center",
     alignItems: "center",
   },
   timerText: {
-    fontSize: 20,
+    fontSize: 22,
     fontVariant: ["tabular-nums"],
-    fontWeight: "700",
+    fontFamily: "Onest-Bold",
   },
   colon: {
-    fontWeight: "700",
+    fontFamily: "Onest-Bold",
     marginHorizontal: 2,
   },
   labelRow: {

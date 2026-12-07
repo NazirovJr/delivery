@@ -1,13 +1,7 @@
 /* eslint-disable @typescript-eslint/no-unused-vars */
 import { useState } from "react";
 
-import {
-  Platform,
-  Pressable,
-  Text,
-  TouchableOpacity,
-  View,
-} from "react-native";
+import { Platform, View } from "react-native";
 
 // Hooks
 import useAcceptOrder from "@/lib/hooks/useAcceptOrder";
@@ -22,11 +16,10 @@ import { ISetOrderTimeComponentProps } from "@/lib/utils/interfaces";
 // UI
 
 // Icons
-import { useApptheme } from "@/lib/context/theme.context";
+import { Button, Chip, DText, IconButton } from "@/lib/ui/dastras";
 import { useSoundContext } from "@/lib/context/global/sound.context";
 import { useTranslation } from "react-i18next";
 import CustomContinueButton from "../custom-continue-button";
-import { CircleCrossIcon } from "../svg";
 import usePrintOrder from "@/lib/hooks/usePrintOrder";
 import FlashMessageComponent from "../flash-message";
 
@@ -37,7 +30,6 @@ const SetTimeScreenAndAcceptOrder = ({
   onOrderAccepted,
 }: ISetOrderTimeComponentProps) => {
   // Hooks
-  const { appTheme } = useApptheme();
   const { silenceRing } = useSoundContext();
   const { t } = useTranslation();
 
@@ -95,64 +87,42 @@ const SetTimeScreenAndAcceptOrder = ({
   };
 
   return (
-    <View className="flex-1 items-center justify-center px-4 pb-20">
-      <View className="mt-4 mb-4 text-center flex-row justify-between items-center">
-        <Text
-          className="flex-1 text-center text-[16px] font-[600]"
-          style={{ color: appTheme.fontMainColor }}
-        >
+    <View style={{ flex: 1, alignSelf: "stretch", paddingHorizontal: 16, paddingBottom: 80 }}>
+      <View style={{ flexDirection: "row", alignItems: "center", marginVertical: 16 }}>
+        <DText variant="h3" align="center" style={{ flex: 1 }}>
           {t("Set Preparation Time")}
-        </Text>
-        <TouchableOpacity onPress={handleDismissModal}>
-          <CircleCrossIcon width={24} height={24} />
-        </TouchableOpacity>
+        </DText>
+        <IconButton icon="close" label={t("Cancel")} variant="ghost" onPress={handleDismissModal} />
       </View>
 
-      <View className="mb-6">
-        <View className="flex-row flex-wrap gap-2 justify-between">
-          {TIMES.map((time, index) => (
-            <Pressable
-              key={index}
-              onPress={() => setSelectedTime(time)}
-              className={`h-fit justify-center items-center  p-4 rounded-[8px] `}
-              style={{
-                backgroundColor:
-                  selectedTime === time ? appTheme.primary : appTheme.white,
-              }}
-            >
-              <Text
-                className={`text-[Inter] text-center items-center text-[14px] font-medium`}
-                style={{
-                  color:
-                    selectedTime === time ? appTheme.white : appTheme.black,
-                }}
-              >
-                {`${time} mins`}
-              </Text>
-            </Pressable>
-          ))}
-        </View>
-      </View>
-
-      <View>
-        <CustomContinueButton
-          disabled={isSubmitting}
-          isLoading={isSubmitting}
-          style={{ backgroundColor: appTheme.primary }}
-          onPress={onAcceptOrderHandler}
-          title={t("Done")}
-        />
-      </View>
-      {Platform.OS === "android" && (
-        <View>
-          <CustomContinueButton
-            disabled={isSubmitting}
-            isLoading={isSubmitting}
-            style={{ backgroundColor: appTheme.primary }}
-            onPress={onAcceptAndPrintOrderHandler}
-            title={t("AcceptAndPrint")}
+      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, marginBottom: 24 }}>
+        {TIMES.map((time) => (
+          <Chip
+            key={time}
+            label={`${time} ${t("mins")}`}
+            selected={selectedTime === time}
+            onPress={() => setSelectedTime(time)}
           />
-        </View>
+        ))}
+      </View>
+
+      <CustomContinueButton
+        disabled={isSubmitting}
+        isLoading={isSubmitting}
+        onPress={onAcceptOrderHandler}
+        title={t("Done")}
+      />
+      {Platform.OS === "android" && (
+        <Button
+          label={t("AcceptAndPrint")}
+          variant="quiet"
+          size="lg"
+          block
+          disabled={isSubmitting}
+          loading={isSubmitting}
+          onPress={onAcceptAndPrintOrderHandler}
+          style={{ marginTop: 12 }}
+        />
       )}
     </View>
   );

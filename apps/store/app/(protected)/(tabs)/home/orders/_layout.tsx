@@ -1,18 +1,20 @@
 import { useApptheme } from "@/lib/context/theme.context";
 import { Tabs } from "expo-router";
 import { useTranslation } from "react-i18next";
-import { Platform, Pressable, Text, View } from "react-native";
+import { DText, useDastras } from "@/lib/ui/dastras";
+import { Platform, Pressable, View } from "react-native";
 
 export default function Layout() {
   // Hooks
   const { t } = useTranslation();
   const { appTheme } = useApptheme();
+  const { c } = useDastras();
 
   return (
     <Tabs
       screenOptions={{
         tabBarIcon: () => null,
-        tabBarActiveTintColor: appTheme.primary,
+        tabBarActiveTintColor: c.blue,
         headerShown: false,
         tabBarIconStyle: {
           display: "none",
@@ -23,22 +25,17 @@ export default function Layout() {
             style={{
               alignItems: "center",
               borderBottomWidth: focused ? 2 : 0,
-              borderBottomColor: focused ? appTheme.primary : "transparent",
+              borderBottomColor: focused ? c.blue : "transparent",
               paddingBottom: 8,
             }}
           >
-            <Text
-              style={{
-                color: focused
-                  ? appTheme.fontMainColor
-                  : appTheme.fontSecondColor,
-                fontWeight: 500,
-                fontSize: 14,
-                fontFamily: "Inter",
-              }}
+            <DText
+              variant="bodyStrong"
+              color={focused ? "ink" : "inkMuted"}
+              style={{ fontSize: 14 }}
             >
               {children}
-            </Text>
+            </DText>
           </View>
         ),
 

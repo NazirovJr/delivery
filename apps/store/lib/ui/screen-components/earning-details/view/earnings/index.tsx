@@ -77,7 +77,7 @@ export default function EarningsDetailStacks({
               style={{
                 color: earningsTheme.primaryText,
                 fontSize: 20,
-                fontWeight: "800",
+                fontFamily: "Onest-Bold",
               }}
             >
               {t("Recent Activity")}

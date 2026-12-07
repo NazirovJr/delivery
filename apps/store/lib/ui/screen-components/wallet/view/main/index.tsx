@@ -9,10 +9,8 @@ import {
 } from "@/lib/utils/interfaces/rider.interface";
 
 // Components
-import {
-  CustomContinueButton,
-  NoRecordFound,
-} from "@/lib/ui/useable-components";
+import { NoRecordFound } from "@/lib/ui/useable-components";
+import { Button, Card, DText, SectionHead, formatPrice, useDastras } from "@/lib/ui/dastras";
 import WithdrawModal from "../form";
 import RecentTransaction from "../recent-transactions";
 
@@ -37,17 +35,16 @@ import {
 import { router } from "expo-router";
 
 // Core
-import { Alert, FlatList, Text, View } from "react-native";
+import { Alert, FlatList, View } from "react-native";
 
 // Skeletons
-import { useApptheme } from "@/lib/context/theme.context";
 import { WalletScreenMainLoading } from "@/lib/ui/skeletons";
 import { useTranslation } from "react-i18next";
 import { showMessage } from "react-native-flash-message";
 
 export default function WalletMain() {
   // Hooks
-  const { appTheme } = useApptheme();
+  const { c } = useDastras();
   const { t } = useTranslation();
   const { userId } = useUserContext();
   const tabBarHeight = useBottomTabBarHeight();
@@ -209,18 +206,6 @@ export default function WalletMain() {
     }
   }, [userId]);
 
-  const renderTransactionsHeader = () => (
-    <Text
-      className="font-bold text-lg p-5"
-      style={{
-        color: appTheme.fontMainColor,
-        backgroundColor: appTheme.themeBackground,
-      }}
-    >
-      {t("Recent Transactions")}
-    </Text>
-  );
-
   const renderTransactionItem = ({
     item,
     index,
@@ -236,100 +221,75 @@ export default function WalletMain() {
     );
   };
 
-  if (isLoading) return <WalletScreenMainLoading />;
-  else
-    return (
-      <View
-        className="flex flex-col justify-between items-center -top-8  w-full h-[110%] "
-        // style={{ backgroundColor: appTheme.themeBackground }}
-      >
-        {storeProfileData?.restaurant ? (
-          <View
-            className="flex-1 w-full flex flex-column gap-2 items-center top-0"
-            // style={{ backgroundColor: appTheme.themeBackground }}
-          >
-            <Text
-              className="text-[18px] font-[600] mt-12"
-              style={{
-                color: appTheme.fontSecondColor,
-              }}
-            >
-              {t("Current Balance")}
-            </Text>
-            <Text
-              className="font-semibold text-[32px]"
-              style={{ color: appTheme.fontMainColor }}
-            >
-              $
-              {String(
-                storeProfileData?.restaurant?.currentWalletAmount?.toFixed(2) ??
-                  "0.00"
-              )}
-            </Text>
+  const pendingRequest =
+    storeCurrentWithdrawRequestData?.storeCurrentWithdrawRequest;
 
-            <CustomContinueButton
-              title={t("Withdraw Now")}
-              onPress={() => setIsBottomModalOpen((prev) => !prev)}
-            />
-          </View>
-        ) : (
-          <NoRecordFound msg={t("Your wallet is currently empty")} />
-        )}
-        {storeCurrentWithdrawRequestData?.storeCurrentWithdrawRequest && (
-          <View className="w-full h-40 -top-8">
-            <Text
-              className="font-bold text-lg p-5 mt-2"
-              style={{
-                backgroundColor: appTheme.themeBackground,
-                color: appTheme.fontMainColor,
-              }}
-            >
-              {t("Pending Request")}
-            </Text>
-            <RecentTransaction
-              transaction={{
-                amountTransferred:
-                  storeCurrentWithdrawRequestData?.storeCurrentWithdrawRequest
-                    ?.requestAmount || 0,
-                status:
-                  storeCurrentWithdrawRequestData?.storeCurrentWithdrawRequest
-                    ?.status,
-                createdAt:
-                  storeCurrentWithdrawRequestData?.storeCurrentWithdrawRequest
-                    ?.createdAt,
-              }}
-              key={
-                storeCurrentWithdrawRequestData?.storeCurrentWithdrawRequest
-                  ?.createdAt
-              }
-              isLast={false}
-            />
-          </View>
-        )}
-
-        {storeTransactionData && (
-          <FlatList
-            className="w-full h-full flex-1 basis-32 -mt-12"
-            ListHeaderComponent={renderTransactionsHeader}
-            data={storeTransactionData?.transactionHistory?.data}
-            contentContainerStyle={{ paddingBottom: tabBarHeight + 24 }}
-            ListEmptyComponent={<NoRecordFound />}
-            keyExtractor={(item, index) =>
-              `${item.createdAt}-${item.status}-${index}`
-            }
-            renderItem={({ item, index }) => renderTransactionItem({ item, index })}
+  const renderListHeader = () => (
+    <View style={{ gap: 12 }}>
+      {storeProfileData?.restaurant ? (
+        <Card style={{ gap: 4 }}>
+          <DText variant="caption" color="inkMuted">
+            {t("Current Balance")}
+          </DText>
+          <DText variant="h1">
+            {formatPrice(storeProfileData.restaurant.currentWalletAmount ?? 0)}
+          </DText>
+          <Button
+            label={t("Withdraw Now")}
+            variant="primary"
+            size="lg"
+            block
+            onPress={() => setIsBottomModalOpen((prev) => !prev)}
+            style={{ marginTop: 12 }}
           />
-        )}
+        </Card>
+      ) : (
+        <NoRecordFound msg={t("Your wallet is currently empty")} />
+      )}
 
-        <WithdrawModal
-          isBottomModalOpen={isBottomModalOpen}
-          setIsBottomModalOpen={setIsBottomModalOpen}
-          amountErrMsg={amountErrMsg}
-          setAmountErrMsg={setAmountErrMsg}
-          currentTotal={storeProfileData?.restaurant?.currentWalletAmount ?? 0}
-          handleFormSubmission={handleFormSubmission}
-          withdrawRequestLoading={createWithDrawRequestLoading}
-        />
-      </View>
-    );
+      {pendingRequest && (
+        <View>
+          <SectionHead title={t("Pending Request")} />
+          <RecentTransaction
+            transaction={{
+              amountTransferred: pendingRequest?.requestAmount || 0,
+              status: pendingRequest?.status,
+              createdAt: pendingRequest?.createdAt,
+            }}
+            key={pendingRequest?.createdAt}
+            isLast={false}
+          />
+        </View>
+      )}
+
+      <SectionHead title={t("Recent Transactions")} />
+    </View>
+  );
+
+  if (isLoading) return <WalletScreenMainLoading />;
+  return (
+    <View style={{ flex: 1, width: "100%", backgroundColor: c.surface }}>
+      <FlatList
+        style={{ flex: 1 }}
+        ListHeaderComponent={renderListHeader}
+        data={storeTransactionData?.transactionHistory?.data}
+        contentContainerStyle={{ padding: 16, paddingBottom: tabBarHeight + 24 }}
+        ListEmptyComponent={<NoRecordFound />}
+        keyExtractor={(item, index) =>
+          `${item.createdAt}-${item.status}-${index}`
+        }
+        renderItem={({ item, index }) => renderTransactionItem({ item, index })}
+      />
+
+      <WithdrawModal
+        isBottomModalOpen={isBottomModalOpen}
+        setIsBottomModalOpen={setIsBottomModalOpen}
+        amountErrMsg={amountErrMsg}
+        setAmountErrMsg={setAmountErrMsg}
+        currentTotal={storeProfileData?.restaurant?.currentWalletAmount ?? 0}
+        handleFormSubmission={handleFormSubmission}
+        withdrawRequestLoading={createWithDrawRequestLoading}
+      />
+    </View>
+  );
 }

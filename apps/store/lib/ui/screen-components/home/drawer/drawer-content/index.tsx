@@ -4,7 +4,7 @@ import {
   DrawerContentScrollView,
 } from "@react-navigation/drawer";
 import { useContext } from "react";
-import { Alert, Linking, Text, TouchableOpacity, View } from "react-native";
+import { Alert, Linking, TouchableOpacity, View } from "react-native";
 
 // Context
 import { AuthContext } from "@/lib/context/global/auth.context";
@@ -13,6 +13,7 @@ import { AuthContext } from "@/lib/context/global/auth.context";
 import CustomDrawerHeader from "@/lib/ui/screen-components/home/drawer/drawer-header";
 
 // UI-Componetns
+import { DText, useDastras } from "@/lib/ui/dastras";
 import { useApptheme } from "@/lib/context/theme.context";
 import {
   AboutIcon,
@@ -30,7 +31,8 @@ export default function CustomDrawerContent(
   props: DrawerContentComponentProps,
 ) {
   // Hooks
-  const { appTheme, currentTheme } = useApptheme();
+  const { currentTheme } = useApptheme();
+  const { c } = useDastras();
   const { t } = useTranslation();
   const { logout } = useContext(AuthContext);
 
@@ -62,9 +64,9 @@ export default function CustomDrawerContent(
       key={currentTheme?.concat("Drawer_Content")}
       {...props}
       // scrollEnabled={false}
-      style={{ backgroundColor: appTheme.themeBackground }}
+      style={{ backgroundColor: c.surface }}
       contentContainerStyle={{
-        backgroundColor: appTheme.themeBackground,
+        backgroundColor: c.surface,
         paddingBottom: 20,
         paddingStart: 0,
         paddingEnd: 0,
@@ -76,7 +78,7 @@ export default function CustomDrawerContent(
       <ScrollView
         key={currentTheme?.concat("Drawer_Content").concat("Scroll_View")}
         style={{
-          backgroundColor: appTheme.themeBackground,
+          backgroundColor: c.surface,
           height: "auto",
           paddingBottom: 20,
         }}
@@ -92,30 +94,25 @@ export default function CustomDrawerContent(
                 onPress={() => {
                   router.replace("/(protected)/(tabs)/profile");
                 }}
-                className={`flex-row justify-between items-center px-4 py-4 border-b-[0.5px]`}
-                style={{ borderColor: appTheme.borderLineColor }}
+                className={`flex-row justify-between items-center px-4 py-3 border-b-[0.5px] min-h-[56px]`}
+                style={{ borderColor: c.line }}
               >
                 <View className="flex-row items-center gap-3">
                   <View
                     className="h-[30px] w-[40px] rounded-full items-center justify-center"
                     style={{
-                      backgroundColor: appTheme.sidebarIconBackground,
+                      backgroundColor: c.blueSoft,
                     }}
                   >
                     <UserIcon
                       width={16}
                       height={16}
-                      color={appTheme.iconColor}
+                      color={c.blue}
                     />
                   </View>
-                  <Text
-                    className="text-sm font-semibold"
-                    style={{
-                      color: appTheme.buttonText,
-                    }}
-                  >
+                  <DText variant="bodyStrong">
                     {t("Profile")}
-                  </Text>
+                  </DText>
                 </View>
               </TouchableOpacity>
             );
@@ -126,10 +123,8 @@ export default function CustomDrawerContent(
                 onPress={() => props.navigation.navigate(route.name)}
                 className={`flex-row justify-between items-center px-4 py-3 border-b-[0.5px]`}
                 style={{
-                  backgroundColor: isFocused
-                    ? appTheme.lowOpacityPrimaryColor
-                    : appTheme.themeBackground,
-                  borderColor: appTheme.borderLineColor,
+                  backgroundColor: isFocused ? c.blueSoft : c.surface,
+                  borderColor: c.line,
                 }}
               >
                 {/* Left Icon and Label */}
@@ -137,35 +132,25 @@ export default function CustomDrawerContent(
                   <View
                     className="h-[40px] w-[40px] rounded-full items-center justify-center"
                     style={{
-                      backgroundColor: isFocused
-                        ? appTheme.primary
-                        : appTheme.sidebarIconBackground,
+                      backgroundColor: isFocused ? c.blue : c.blueSoft,
                     }}
                   >
                     {options.drawerIcon
                       ? options.drawerIcon({
-                          color: isFocused
-                            ? appTheme.iconColor
-                            : appTheme.iconColor,
+                          color: isFocused ? c.onBlue : c.blue,
                           size: 16,
                           focused: true,
                         })
                       : null}
                   </View>
-                  <Text
-                    className="text-sm font-semibold"
-                    style={{
-                      color: isFocused ? appTheme.primary : appTheme.buttonText,
-                      fontWeight: isFocused ? "bold" : "normal",
-                    }}
-                  >
+                  <DText variant="bodyStrong" color={isFocused ? "blue" : "ink"}>
                     {(options.drawerLabel as string) ?? route.name}
-                  </Text>
+                  </DText>
                 </View>
 
                 {/* Right Arrow Icon */}
                 <RightArrowIcon
-                  color={isFocused ? appTheme.primary : appTheme.fontMainColor}
+                  color={isFocused ? c.blue : c.inkMuted}
                   height={20}
                   width={20}
                 />
@@ -178,96 +163,76 @@ export default function CustomDrawerContent(
           onPress={() => {
             Linking.openURL(`${(process.env.EXPO_PUBLIC_WEBSITE_URL || process.env.EXPO_PUBLIC_API_URL || "")}/`);
           }}
-          className="flex-row justify-between items-center px-4 py-4 border-b-[0.5px]"
-          style={{ borderColor: appTheme.borderLineColor }}
+          className="flex-row justify-between items-center px-4 py-3 border-b-[0.5px] min-h-[56px]"
+          style={{ borderColor: c.line }}
         >
           <View className="flex-row items-center gap-3">
             <View
               className="h-[30px] w-[40px] rounded-full items-center justify-center"
-              style={{ backgroundColor: appTheme.sidebarIconBackground }}
+              style={{ backgroundColor: c.blueSoft }}
             >
-              <AboutIcon width={16} height={16} color={appTheme.iconColor} />
+              <AboutIcon width={16} height={16} color={c.blue} />
             </View>
-            <Text
-              className="text-sm font-semibold"
-              style={{
-                color: appTheme.buttonText,
-              }}
-            >
+            <DText variant="bodyStrong">
               {t("About Us")}
-            </Text>
+            </DText>
           </View>
         </TouchableOpacity>
         <TouchableOpacity
           onPress={() => {
             Linking.openURL(`${(process.env.EXPO_PUBLIC_WEBSITE_URL || process.env.EXPO_PUBLIC_API_URL || "")}/privacy`);
           }}
-          className="flex-row justify-between items-center px-4 py-4 border-b-[0.5px]"
-          style={{ borderColor: appTheme.borderLineColor }}
+          className="flex-row justify-between items-center px-4 py-3 border-b-[0.5px] min-h-[56px]"
+          style={{ borderColor: c.line }}
         >
           <View className="flex-row items-center gap-3">
             <View
               className="h-[30px] w-[40px] rounded-full items-center justify-center"
-              style={{ backgroundColor: appTheme.sidebarIconBackground }}
+              style={{ backgroundColor: c.blueSoft }}
             >
-              <PrivacyIcon width={16} height={16} color={appTheme.iconColor} />
+              <PrivacyIcon width={16} height={16} color={c.blue} />
             </View>
-            <Text
-              className="text-sm font-semibold"
-              style={{
-                color: appTheme.buttonText,
-              }}
-            >
+            <DText variant="bodyStrong">
               {t("Privacy Policy")}
-            </Text>
+            </DText>
           </View>
         </TouchableOpacity>
         <TouchableOpacity
           onPress={() => {
             Linking.openURL(`${(process.env.EXPO_PUBLIC_WEBSITE_URL || process.env.EXPO_PUBLIC_API_URL || "")}/`);
           }}
-          className="flex-row justify-between items-center px-4 py-4 border-b-[0.5px]"
-          style={{ borderColor: appTheme.borderLineColor }}
+          className="flex-row justify-between items-center px-4 py-3 border-b-[0.5px] min-h-[56px]"
+          style={{ borderColor: c.line }}
         >
           <View className="flex-row items-center gap-3">
             <View
               className="h-[30px] w-[40px] rounded-full items-center justify-center"
-              style={{ backgroundColor: appTheme.sidebarIconBackground }}
+              style={{ backgroundColor: c.blueSoft }}
             >
-              <PageIcon width={16} height={16} color={appTheme.iconColor} />
+              <PageIcon width={16} height={16} color={c.blue} />
             </View>
-            <Text
-              className="text-sm font-semibold"
-              style={{
-                color: appTheme.buttonText,
-              }}
-            >
+            <DText variant="bodyStrong">
               {t("Product Page")}
-            </Text>
+            </DText>
           </View>
         </TouchableOpacity>
         {/* Logout Button */}
 
         <TouchableOpacity
           onPress={handleLogoutConfirmation}
-          className="flex-row justify-between items-center px-4 py-4 border-b-[0.5px]"
-          style={{ borderColor: appTheme.borderLineColor }}
+          className="flex-row justify-between items-center px-4 py-3 border-b-[0.5px] min-h-[56px]"
+          style={{ borderColor: c.line }}
         >
           <View className="flex-row items-center gap-3">
             <View
               className="h-[30px] w-[40px] rounded-full items-center justify-center"
-              style={{ backgroundColor: appTheme.sidebarIconBackground }}
+              style={{ backgroundColor: c.blueSoft }}
             >
-              <LogoutIcon width={16} height={16} color={appTheme.iconColor} />
+              <LogoutIcon width={16} height={16} color={c.blue} />
             </View>
-            <Text
-              className="text-sm font-semibold"
-              style={{
-                color: appTheme.buttonText,
-              }}
-            >
+            <DText variant="bodyStrong">
               {t("Logout")}
-            </Text>
+            </DText>
           </View>
         </TouchableOpacity>
       </ScrollView>

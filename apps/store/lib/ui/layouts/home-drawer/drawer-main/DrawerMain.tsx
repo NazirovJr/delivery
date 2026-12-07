@@ -1,4 +1,4 @@
-import { useApptheme } from "@/lib/context/theme.context";
+import { useDastras } from "@/lib/ui/dastras";
 import CustomDrawerContent from "@/lib/ui/screen-components/home/drawer/drawer-content";
 import {
   CardIcon,
@@ -7,7 +7,6 @@ import {
   LanguageIcon,
 } from "@/lib/ui/useable-components/svg";
 import ScheduleIcon from "@/lib/ui/useable-components/svg/schedule";
-import { Colors } from "@/lib/utils/constants";
 import { Ionicons } from "@expo/vector-icons";
 import { DrawerActions } from "@react-navigation/native";
 import { Drawer } from "expo-router/drawer";
@@ -16,7 +15,7 @@ import { TouchableOpacity } from "react-native";
 
 export default function DrawerMain() {
   // Hooks
-  const { appTheme } = useApptheme();
+  const { c } = useDastras();
   const { t } = useTranslation();
   return (
     <Drawer
@@ -25,26 +24,29 @@ export default function DrawerMain() {
       screenOptions={({ navigation }) => ({
         swipeEnabled: false,
         lazy: true,
-        headerTintColor: appTheme.fontMainColor,
+        headerTintColor: c.ink,
+        headerTitleStyle: { fontFamily: "Onest-Bold", fontSize: 17, color: c.ink },
         headerLeft: () => {
           return (
             <TouchableOpacity
               onPress={() => {
                 navigation.dispatch(DrawerActions.toggleDrawer());
               }}
-              style={{ marginLeft: 16 }}
+              accessibilityRole="button"
+              accessibilityLabel={t("Menu")}
+              style={{ marginLeft: 8, width: 44, height: 44, alignItems: "center", justifyContent: "center" }}
             >
-              <Ionicons name="menu" size={24} color={appTheme.primary} />
+              <Ionicons name="menu" size={24} color={c.ink} />
             </TouchableOpacity>
           );
         },
         drawerHideStatusBarOnOpen: true,
-        drawerActiveBackgroundColor: Colors.light.lowOpacityPrimaryColor,
-        drawerActiveTintColor: Colors.light.mainTextColor,
+        drawerActiveBackgroundColor: c.blueSoft,
+        drawerActiveTintColor: c.blue,
         headerShadowVisible: false,
         headerTitleAlign: "center",
         headerStyle: {
-          backgroundColor: appTheme.screenBackground,
+          backgroundColor: c.surface,
         },
         drawerStatusBarAnimation: "slide",
         drawerItemStyle: {

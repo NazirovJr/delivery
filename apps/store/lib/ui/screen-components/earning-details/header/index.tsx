@@ -63,7 +63,7 @@ export default function EarningDetailsHeader() {
         style={{
           color: earningsTheme.primaryText,
           fontSize: 20,
-          fontWeight: "800",
+          fontFamily: "Onest-Bold",
           marginBottom: 12,
         }}
       >
@@ -99,7 +99,7 @@ export default function EarningDetailsHeader() {
                 width: 34,
               }}
             >
-              <Ionicons color={appTheme.primary} name={item.icon} size={18} />
+              <Ionicons color={earningsTheme.accent} name={item.icon} size={18} />
             </View>
             <Text
               numberOfLines={1}
@@ -116,7 +116,7 @@ export default function EarningDetailsHeader() {
               style={{
                 color: earningsTheme.primaryText,
                 fontSize: 22,
-                fontWeight: "800",
+                fontFamily: "Onest-Bold",
                 fontVariant: ["tabular-nums"],
                 marginTop: 6,
               }}
