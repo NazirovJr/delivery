@@ -3,6 +3,7 @@ import logging
 from datetime import datetime, timedelta
 from datetime import timezone as dt_timezone
 
+from django.db import connection, transaction
 from django.db.models import Count, Max, Q
 from django.utils import timezone
 
@@ -15,6 +16,7 @@ from .services import OrderError, haversine_km, staff_assign
 log = logging.getLogger(__name__)
 
 LOCATION_FRESH = timedelta(minutes=10)
+ZONE_LOCK_NS = 7301  # advisory-lock namespace: one auto-assignment at a time per zone
 LOAD_STATUSES = [OrderStatus.ASSIGNED, OrderStatus.PICKED]
 NEVER = datetime.min.replace(tzinfo=dt_timezone.utc)
 
@@ -46,15 +48,17 @@ def rider_suggestions(order):
 def auto_assign(order):
     """Give the order to the best courier who is not overloaded. False when nobody fits."""
     limit = Configuration.get().max_rider_load
-    for s in rider_suggestions(order):
-        if s["active_orders"] >= limit:
-            break  # sorted by load: everyone after is busier
-        try:
-            staff_assign(order.pk, s["rider"], None, note="auto")
-        except OrderError as e:
-            log.info("auto-assign of %s skipped: %s", order.order_id, e)
-            return False
-        return True
+    try:
+        with transaction.atomic():
+            with connection.cursor() as cur:  # load is read and the order assigned under the zone lock
+                cur.execute("SELECT pg_advisory_xact_lock(%s, %s)", [ZONE_LOCK_NS, order.zone_id or 0])
+            for s in rider_suggestions(order):
+                if s["active_orders"] >= limit:
+                    break  # sorted by load: everyone after is busier
+                staff_assign(order.pk, s["rider"], None, note="auto")
+                return True
+    except OrderError as e:
+        log.info("auto-assign of %s skipped: %s", order.order_id, e)
     return False
 
 

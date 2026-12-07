@@ -1647,3 +1647,11 @@ msgstr "Возвраты за счёт заведения вычитаются �
 
 msgid "Too many attempts. Try again in 15 minutes."
 msgstr "Слишком много попыток. Повторите через 15 минут."
+
+#: apps/orders/services.py
+msgid "This courier is not active"
+msgstr "Этот курьер не активен"
+
+#: apps/orders/services.py
+msgid "Go online to take orders"
+msgstr "Выйдите на линию, чтобы брать заказы"

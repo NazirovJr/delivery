@@ -1649,3 +1649,11 @@ msgstr ""
 
 msgid "Too many attempts. Try again in 15 minutes."
 msgstr "Кӯшишҳо хеле зиёд шуданд. Баъд аз 15 дақиқа дубора кӯшиш кунед."
+
+#: apps/orders/services.py
+msgid "This courier is not active"
+msgstr "Ин курер фаъол нест"
+
+#: apps/orders/services.py
+msgid "Go online to take orders"
+msgstr "Барои қабули фармоишҳо онлайн шавед"
