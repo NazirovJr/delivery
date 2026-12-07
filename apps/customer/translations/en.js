@@ -736,6 +736,7 @@ export const en = {
   dsCart: 'Cart',
   dsBack: 'Back',
   dsVerified: 'Verified',
+  dsRate: 'Rate',
   dsUnverified: 'Not verified',
   dsNameTitle: "What's your name?",
   dsNameText: 'The courier and the restaurant will see it with your order.',
