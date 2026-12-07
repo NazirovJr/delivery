@@ -329,4 +329,5 @@ export const tg = {
   "Order picked up": "Фармоиш гирифта шуд",
   "Delivered it": "Расонидам",
   "Back": "Бозгашт",
+  "Close": "Пӯшидан",
 };

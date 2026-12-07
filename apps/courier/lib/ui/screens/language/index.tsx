@@ -1,14 +1,13 @@
-import { useApptheme } from "@/lib/context/global/theme.context";
+import { useDastras } from "@/lib/ui/dastras";
 import { SafeAreaView } from "react-native-safe-area-context";
 import LanguageMain from "../../screen-components/home/language/view/main";
 
-const index = () => {
+const LanguageScreen = () => {
   // Hooks
-  const { appTheme } = useApptheme();
+  const { c } = useDastras();
   return (
     <SafeAreaView
-      // style={{ backgroundColor: appTheme.screenBackground, height: "100%" }}
-      style={{ backgroundColor: appTheme.screenBackground, height: "100%" }}
+      style={{ backgroundColor: c.surface, height: "100%" }}
       className="h-full w-full"
     >
       <LanguageMain />
@@ -16,4 +15,4 @@ const index = () => {
   );
 };
 
-export default index;
+export default LanguageScreen;

@@ -2,14 +2,8 @@ import { Button, DText, useDastras } from "@/lib/ui/dastras";
 import { FAQs } from "@/lib/utils/constants";
 import { useBottomTabBarHeight } from "@react-navigation/bottom-tabs";
 import * as Linking from "expo-linking";
-import { useFocusEffect } from "expo-router";
 import { useTranslation } from "react-i18next";
-import {
-  FlatList,
-  Platform,
-  StatusBar,
-  View,
-} from "react-native";
+import { FlatList, Platform, View } from "react-native";
 import HelpAccordian from "../../accordian";
 
 const ItemSeparator = () => <View className="h-4" />;
@@ -62,12 +56,6 @@ export default function HelpMain() {
       openWhatsAppStore();
     }
   };
-
-  useFocusEffect(() => {
-    if (Platform.OS === "android") {
-      StatusBar.setBackgroundColor(c.surface);
-    }
-  });
 
   const renderFaqItem = ({ item }: { item: (typeof FAQs)[number] }) => (
     <HelpAccordian heading={t(item.heading)}>

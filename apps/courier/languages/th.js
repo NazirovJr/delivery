@@ -346,4 +346,5 @@ export const th = {
   "has overlapping slots": "มีช่องที่ทับซ้อนกัน",
   "Loading...": "กำลังโหลด...",
   "Oops!": "อ๊ะ!",
+  "Close": "Close",
 };

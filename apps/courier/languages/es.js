@@ -366,4 +366,5 @@ export const es = {
   "has overlapping slots": "tiene ranuras superpuestas",
   "Loading...": "Cargando...",
   "Oops!": "¡Ups!",
+  "Close": "Close",
 };

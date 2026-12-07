@@ -1,8 +1,8 @@
 // Components
 import { UPDATE_BUSINESS_DETAILS } from "@/lib/apollo/mutations/rider.mutation";
 import { RIDER_PROFILE } from "@/lib/apollo/queries";
-import { useApptheme } from "@/lib/context/global/theme.context";
 import { useUserContext } from "@/lib/context/global/user.context";
+import { DText, radius, type, useDastras } from "@/lib/ui/dastras";
 import { CustomContinueButton } from "@/lib/ui/useable-components";
 
 // Hooks
@@ -14,16 +14,15 @@ import { Alert } from "react-native";
 // Core
 import {
   Keyboard,
-  Text,
+  ScrollView,
   TextInput,
-  TouchableWithoutFeedback,
   View,
 } from "react-native";
 import { showMessage } from "react-native-flash-message";
 
 export default function BankManagementMain() {
   // Hooks
-  const { appTheme } = useApptheme();
+  const { c } = useDastras();
   const { t } = useTranslation();
   const { userId, dataProfile } = useUserContext();
 
@@ -146,94 +145,76 @@ export default function BankManagementMain() {
       });
     }
   }, [dataProfile?.bussinessDetails, areBankDetailsLoading]);
+  const fields = [
+    {
+      key: "bankName",
+      label: t("Bank Name"),
+      placeholder: t("Swiss Bank"),
+    },
+    {
+      key: "accountName",
+      label: t("Account holder name"),
+      placeholder: "Micheal Kim",
+    },
+    {
+      key: "accountCode",
+      label: "IBAN / Swift / BSB",
+      placeholder: "PK33",
+    },
+    {
+      key: "accountNumber",
+      label: t("Account Number"),
+      placeholder: "7838246824682346",
+    },
+  ] as const;
+
   return (
-    <View>
-      <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
-        <View className="flex flex-col justify-between items-center w-full h-[75%] my-6 px-4">
-          <View className="flex flex-col w-full items-start justify-start gap-2">
-            <Text
-              className="text-sm font-semibold"
-              style={{ color: appTheme.fontMainColor }}
-            >
-              {t("Bank Name")}
-            </Text>
+    <ScrollView
+      style={{ flex: 1, backgroundColor: c.surface }}
+      contentContainerStyle={{ padding: 16, paddingBottom: 32 }}
+      keyboardShouldPersistTaps="handled"
+      showsVerticalScrollIndicator={false}
+      onScrollBeginDrag={Keyboard.dismiss}
+    >
+      {fields.map((field) => {
+        const hasError = isError.field === field.key;
+        return (
+          <View key={field.key} style={{ gap: 8, marginBottom: 16 }}>
+            <DText variant="bodyStrong">{field.label}</DText>
             <TextInput
-              className={`min-w-[100%] rounded-md h-[52px] px-4 my-1 ${isError.field === "bankName" ? "border-danger border-2" : "border border-line"}`}
-              style={{ color: appTheme.fontMainColor, backgroundColor: appTheme.cartContainer }}
-              value={formData.bankName}
-              placeholder={t("Swiss Bank")}
-              placeholderTextColor={appTheme.fontSecondColor}
+              value={formData[field.key]}
+              placeholder={field.placeholder}
+              placeholderTextColor={c.inkMuted}
+              style={[
+                type.body,
+                {
+                  height: 52,
+                  paddingHorizontal: 16,
+                  borderRadius: radius.md,
+                  borderWidth: hasError ? 2 : 1,
+                  borderColor: hasError ? c.danger : c.line,
+                  backgroundColor: c.surfaceRaised,
+                  color: c.ink,
+                },
+              ]}
               onChangeText={(val) => {
                 setIsError({ field: "", message: "" });
-                handleChange("bankName", val);
+                handleChange(field.key, val);
               }}
             />
+            {hasError ? (
+              <DText variant="caption" color="danger">
+                {isError.message}
+              </DText>
+            ) : null}
           </View>
-          <View className="flex flex-col w-full items-start justify-start gap-2">
-            <Text
-              className="text-sm font-semibold"
-              style={{ color: appTheme.fontMainColor }}
-            >
-              {t("Account holder name")}
-            </Text>
-            <TextInput
-              className={`min-w-[100%] rounded-md h-[52px] px-4 my-1 ${isError.field === "accountName" ? "border-danger border-2" : "border border-line"}`}
-              style={{ color: appTheme.fontMainColor, backgroundColor: appTheme.cartContainer }}
-              value={formData.accountName}
-              placeholderTextColor={appTheme.fontSecondColor}
-              placeholder="Micheal Kim"
-              onChangeText={(val) => {
-                setIsError({ field: "", message: "" });
-                handleChange("accountName", val);
-              }}
-            />
-          </View>
-          <View className="flex flex-col w-full items-start justify-start gap-2">
-            <Text
-              className="text-sm font-semibold"
-              style={{ color: appTheme.fontMainColor }}
-            >
-              IBAN / Swift / BSB
-            </Text>
-            <TextInput
-              className={`min-w-[100%] rounded-md h-[52px] px-4 my-1 ${isError.field === "accountCode" ? "border-danger border-2" : "border border-line"}`}
-              style={{ color: appTheme.fontMainColor, backgroundColor: appTheme.cartContainer }}
-              value={formData.accountCode}
-              placeholderTextColor={appTheme.fontSecondColor}
-              placeholder="PK33"
-              onChangeText={(val) => {
-                setIsError({ field: "", message: "" });
-                handleChange("accountCode", val);
-              }}
-            />
-          </View>
-          <View className="flex flex-col w-full items-start justify-start gap-2">
-            <Text
-              className="text-sm font-semibold"
-              style={{ color: appTheme.fontMainColor }}
-            >
-              {t("Account Number")}
-            </Text>
-            <TextInput
-              className={`min-w-[100%] rounded-md h-[52px] px-4 my-1 ${isError.field === "accountNumber" ? "border-danger border-2" : "border border-line"}`}
-              style={{ color: appTheme.fontMainColor, backgroundColor: appTheme.cartContainer }}
-              value={formData.accountNumber}
-              placeholderTextColor={appTheme.fontSecondColor}
-              placeholder="7838246824682346"
-              onChangeText={(val) => {
-                setIsError({ field: "", message: "" });
-                handleChange("accountNumber", val);
-              }}
-            />
-          </View>
-          <View>
-            <CustomContinueButton
-              title={areBankDetailsLoading ? t("Please wait") : t("Confirm")}
-              onPress={handleSubmit}
-            />
-          </View>
-        </View>
-      </TouchableWithoutFeedback>
-    </View>
+        );
+      })}
+      <CustomContinueButton
+        title={areBankDetailsLoading ? t("Please wait") : t("Confirm")}
+        disabled={areBankDetailsLoading}
+        onPress={handleSubmit}
+      />
+    </ScrollView>
   );
 }

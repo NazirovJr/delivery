@@ -1,13 +1,12 @@
 // Interfaces
 import { IEarningStackProps } from "@/lib/utils/interfaces/earning.interface";
-// SVG
-import { RightChevron } from "@/lib/ui/useable-components/svg";
-
-import { useTranslation } from "react-i18next";
 
 // Core
-import { useApptheme } from "@/lib/context/global/theme.context";
-import { Text, TouchableOpacity, View } from "react-native";
+import { View } from "react-native";
+import { useTranslation } from "react-i18next";
+
+// Kit
+import { Card, DText, Icon, formatPrice, useDastras } from "@/lib/ui/dastras";
 
 export default function EarningStack({
   date,
@@ -19,7 +18,7 @@ export default function EarningStack({
   totalDeliveries,
 }: IEarningStackProps) {
   // Hooks
-  const { appTheme } = useApptheme();
+  const { c } = useDastras();
   const { t } = useTranslation();
 
   // Handlers
@@ -35,26 +34,31 @@ export default function EarningStack({
     });
   }
   return (
-    <View
-      className="flex flex-row justify-between items-center p-4 w-[95%] mx-auto my-3  border-b-2"
-      style={{
-        borderBottomColor: appTheme.borderLineColor,
-        backgroundColor: appTheme.themeBackground,
-      }}
-    >
-      <View className="flex flex-row gap-2 items-center flex-2">
-        <Text style={{ color: appTheme.fontSecondColor }}>{date}</Text>
-        <Text className="font-bold" style={{ color: appTheme.fontMainColor }}>
-          {t("Total Earnings")}
-        </Text>
+    <Card onPress={handleForwardPress}>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+        <View
+          style={{
+            width: 44,
+            height: 44,
+            borderRadius: 12,
+            alignItems: "center",
+            justifyContent: "center",
+            backgroundColor: c.blueSoft,
+          }}
+        >
+          <Icon name="cash" size={22} color={c.blue} />
+        </View>
+        <View style={{ flex: 1 }}>
+          <DText variant="bodyStrong">{date}</DText>
+          <DText variant="caption" color="inkMuted">
+            {t("Total Earnings")}
+          </DText>
+        </View>
+        <DText variant="price" numberOfLines={1}>
+          {formatPrice(earning)}
+        </DText>
+        <Icon name="chevron-right" size={20} color={c.inkMuted} />
       </View>
-      <TouchableOpacity
-        className="flex flex-row gap-2 items-center flex-2"
-        onPress={handleForwardPress}
-      >
-        <Text className="font-bold text-[#1C3FB7]">${earning}</Text>
-        <RightChevron color="#1C3FB7" />
-      </TouchableOpacity>
-    </View>
+    </Card>
   );
 }

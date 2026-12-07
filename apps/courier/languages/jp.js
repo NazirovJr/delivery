@@ -338,4 +338,5 @@ export const jp = {
   "has overlapping slots": "重複するスロットがある",
   "Loading...": "読み込み中...",
   "Oops!": "おっと！",
+  "Close": "Close",
 };

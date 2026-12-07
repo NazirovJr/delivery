@@ -353,4 +353,5 @@ export const pl = {
   "has overlapping slots": "ma nakładające się szczeliny",
   "Loading...": "Ładowanie...",
   "Oops!": "Ups!",
+  "Close": "Close",
 };

@@ -1,5 +1,5 @@
 // Core
-import { FlatList, Text, TouchableOpacity, View } from "react-native";
+import { FlatList, useWindowDimensions, View } from "react-native";
 import { useCallback, useMemo } from "react";
 
 // Interfaces
@@ -15,7 +15,6 @@ import { barDataItem } from "react-native-gifted-charts";
 import { RIDER_EARNINGS_GRAPH } from "@/lib/apollo/queries/earnings.query";
 
 // Hooks
-import { useApptheme } from "@/lib/context/global/theme.context";
 import { useUserContext } from "@/lib/context/global/user.context";
 import { QueryResult, useQuery } from "@apollo/client";
 import { useTranslation } from "react-i18next";
@@ -30,13 +29,20 @@ import { EarningScreenMainLoading } from "@/lib/ui/skeletons";
 import EarningsBarChart from "../../bar-chart";
 import EarningStack from "../earnings-stack";
 
-// Helpers
-import formatNumber from "@/lib/utils/methods/num-formatter";
+// Kit
+import {
+  Card,
+  DText,
+  SectionHead,
+  formatPrice,
+  useDastras,
+} from "@/lib/ui/dastras";
 
 export default function EarningsMain() {
   // Hooks
-  const { appTheme } = useApptheme();
+  const { c } = useDastras();
   const { t } = useTranslation();
+  const { width: windowWidth } = useWindowDimensions();
 
   // Contexts
   const { userId, setModalVisible } = useUserContext();
@@ -51,35 +57,29 @@ export default function EarningsMain() {
     },
   ) as QueryResult<IRiderEarningsResponse | undefined, { riderId: string }>;
 
-  const barData: barDataItem[] = useMemo(
-    () =>
-      riderEarningsData?.riderEarningsGraph.earnings
-        .slice(0, 5)
-        .sort(
-          (a, b) =>
-            new Date(String(a.date)).setHours(0, 0, 0, 0) -
-            new Date(String(b.date)).setHours(23, 59, 59, 999),
-        )
-        .map((earning: IRiderEarnings) => ({
-          value: Math.abs(earning.totalEarningsSum),
-          label: earning._id,
-          topLabelComponent: () => {
-            return (
-              <Text
-                style={{
-                  color: appTheme.fontMainColor,
-                  fontSize: 10,
-                  fontWeight: "600",
-                  marginBottom: 0,
-                }}
-              >
-                ${formatNumber(earning.totalEarningsSum)}
-              </Text>
-            );
-          },
-        })) ?? ([] as barDataItem[]),
-    [riderEarningsData, appTheme.fontMainColor],
-  );
+  const barData: barDataItem[] = useMemo(() => {
+    const earnings = (riderEarningsData?.riderEarningsGraph.earnings ?? [])
+      .slice(0, 5)
+      .sort(
+        (a, b) =>
+          new Date(String(a.date)).setHours(0, 0, 0, 0) -
+          new Date(String(b.date)).setHours(23, 59, 59, 999),
+      );
+    return earnings.map((earning: IRiderEarnings, i) => ({
+      value: Math.abs(earning.totalEarningsSum),
+      label: earning._id,
+      frontColor: i === earnings.length - 1 ? c.saffron : c.blue,
+      topLabelComponent: () => (
+        <DText
+          variant="label"
+          numberOfLines={1}
+          style={{ fontSize: 10, marginBottom: 4, textAlign: "center", width: 72 }}
+        >
+          {formatPrice(Math.abs(earning.totalEarningsSum), "").trim()}
+        </DText>
+      ),
+    }));
+  }, [riderEarningsData, c.blue, c.saffron]);
 
   const renderEarning = useCallback(
     ({ item }: { item: IRiderEarnings }) => (
@@ -99,68 +99,63 @@ export default function EarningsMain() {
   // If loading
   if (isRiderEarningsLoading) return <EarningScreenMainLoading />;
 
+  const earnings = riderEarningsData?.riderEarningsGraph?.earnings?.slice(0, 5);
+
   return (
-    <View style={{ backgroundColor: appTheme.screenBackground }}>
-      <EarningsBarChart
-        data={barData}
-        width={700}
-        height={200}
-        frontColor={appTheme.primary}
-        barStyle={{ marginTop: 15 }}
-        rulesColor={appTheme.secondaryTextColor}
-        topLabelTextStyle={{ color: appTheme.iconPink }}
-        xAxisLabelTextStyle={{
-          display: "flex",
-          fontSize: 9,
-          color: appTheme.fontMainColor,
-        }}
-        yAxisTextStyle={{ fontSize: 8, color: appTheme.fontSecondColor }}
-      />
-      <View className="flex flex-row justify-between w-full px-4 py-4">
-        <Text
-          className="text-xl font-bold"
-          style={{ color: appTheme.fontMainColor }}
+    <FlatList
+      data={earnings}
+      style={{ backgroundColor: c.surface }}
+      contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 24 }}
+      showsVerticalScrollIndicator={false}
+      keyExtractor={(item: IRiderEarnings, index) =>
+        item?._id ?? String(item?.date ?? index)
+      }
+      ListHeaderComponent={
+        <>
+          <Card style={{ marginTop: 8, marginBottom: 24, overflow: "hidden" }}>
+            <EarningsBarChart
+              data={barData}
+              width={Math.max(windowWidth - 104, 220)}
+              height={180}
+              frontColor={c.blue}
+              barWidth={barData.length > 4 ? 36 : 40}
+              spacing={24}
+              rulesColor={c.line}
+              xAxisLabelTextStyle={{ fontSize: 9, color: c.inkMuted }}
+              yAxisTextStyle={{ fontSize: 9, color: c.inkMuted }}
+            />
+          </Card>
+          <SectionHead
+            title={t("Recent Activity")}
+            action={t("See More")}
+            style={{ marginBottom: 12 }}
+            onAction={() => {
+              setModalVisible({
+                bool: false,
+                _id: "",
+                date: "",
+                earningsArray: [],
+                totalEarningsSum: 0,
+                totalTipsSum: 0,
+                totalDeliveries: 0,
+              });
+              router.push("/(tabs)/earnings/(routes)/earnings-detail");
+            }}
+          />
+        </>
+      }
+      ItemSeparatorComponent={() => <View style={{ height: 8 }} />}
+      ListEmptyComponent={
+        <DText
+          variant="bodyStrong"
+          color="inkMuted"
+          align="center"
+          style={{ marginVertical: 48 }}
         >
-          {t("Recent Activity")}
-        </Text>
-        <TouchableOpacity
-          onPress={() => {
-            setModalVisible({
-              bool: false,
-              _id: "",
-              date: "",
-              earningsArray: [],
-              totalEarningsSum: 0,
-              totalTipsSum: 0,
-              totalDeliveries: 0,
-            });
-            router.push("/(tabs)/earnings/(routes)/earnings-detail");
-          }}
-        >
-          <Text className="text-sm text-[#1C3FB7] font-bold">
-            {t("See More")}
-          </Text>
-        </TouchableOpacity>
-      </View>
-      <View>
-        <FlatList
-          data={riderEarningsData?.riderEarningsGraph?.earnings?.slice(0, 5)}
-          contentContainerClassName="scroll-smooth"
-          keyExtractor={(item: IRiderEarnings, index) =>
-            item?._id ?? String(item?.date ?? index)
-          }
-          style={{ height: "55%" }}
-          ListEmptyComponent={
-            <Text
-              className="block mx-auto font-bold text-center w-full my-12 "
-              style={{ color: appTheme.fontSecondColor }}
-            >
-              {t("No record found")}
-            </Text>
-          }
-          renderItem={renderEarning}
-        />
-      </View>
-    </View>
+          {t("No record found")}
+        </DText>
+      }
+      renderItem={renderEarning}
+    />
   );
 }
