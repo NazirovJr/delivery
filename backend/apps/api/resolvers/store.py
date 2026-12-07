@@ -64,10 +64,8 @@ def resolve_restaurant_orders(obj, info, offset=None, limit=None):
     """Active orders plus the last two days of finished ones (the app sorts them into tabs)."""
     r = _mine(info)
     since = timezone.now() - timedelta(days=2)
-    qs = (
-        Order.objects.filter(restaurant=r)
-        .filter(Q(order_status__in=ACTIVE_STATUSES) | Q(updated_at__gte=since))
-        .select_related("restaurant", "user", "rider__user")
+    qs = S.orders_qs(
+        Order.objects.filter(restaurant=r).filter(Q(order_status__in=ACTIVE_STATUSES) | Q(updated_at__gte=since))
     )
     off = int(offset or 0)
     return [S.order(o) for o in qs[off: off + int(limit or 200)]]

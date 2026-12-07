@@ -4,6 +4,8 @@ Field names match apps/api/schema.graphql. Expensive nested parts are given as
 callables; graphql-core only calls them when the query selects that field.
 """
 from django.conf import settings
+from django.db.models import Avg, Count, OuterRef, Prefetch, Subquery
+from django.db.models.functions import Coalesce
 from django.utils import timezone
 
 from apps.orders.models import ACTIVE_STATUSES
@@ -94,11 +96,17 @@ def food(f):
     }
 
 
+def _active_foods(c):
+    """Active foods: from restaurant_qs(menu=True) when prefetched, else one query."""
+    foods = getattr(c, "active_foods", None)
+    return foods if foods is not None else c.foods.filter(is_active=True)
+
+
 def category(c):
     return {
         "_id": str(c.pk),
         "title": c.title,
-        "foods": lambda *_a, **_k: [food(f) for f in c.foods.filter(is_active=True)],
+        "foods": lambda *_a, **_k: [food(f) for f in _active_foods(c)],
     }
 
 
@@ -123,10 +131,29 @@ def review(r, with_order=True):
 def review_data(restaurant):
     def build(*_a, **_k):
         reviews = list(restaurant.reviews.filter(is_active=True).select_related("order__user")[:50])
-        avg, n = restaurant.review_stats()
+        avg, n = _stats(restaurant)
         return {"total": n, "ratings": round(avg, 1), "reviews": [review(r) for r in reviews]}
 
     return build
+
+
+def _stats(r):
+    """(average, count) of active reviews: annotations from restaurant_qs, else a query."""
+    if hasattr(r, "review_n"):
+        return float(r.review_avg or 0), r.review_n
+    return r.review_stats()
+
+
+def _commission(r):
+    """Own rate, else the default (annotated by restaurant_qs; a query otherwise)."""
+    if r.commission_rate is not None:
+        return r.commission_rate
+    default = getattr(r, "default_commission", None)
+    return default if default is not None else r.effective_commission
+
+
+def _prefetched(obj, name):
+    return name in getattr(obj, "_prefetched_objects_cache", {})
 
 
 def opening_times(r):
@@ -148,7 +175,7 @@ def _sees_restaurant(r):
         u = _viewer(info)
         if u is None:
             return False
-        return (u.is_staff and u.has_perm("catalog.change_restaurant")) or r.staff.filter(pk=u.pk).exists()
+        return (u.is_staff and u.has_perm("catalog.change_restaurant")) or any(s.pk == u.pk for s in r.staff.all())
 
     return allowed
 
@@ -169,7 +196,7 @@ def restaurant(r, here=None):
 
     def stats(key):
         def get(*_a, **_k):
-            avg, n = r.review_stats()
+            avg, n = _stats(r)
             return {"avg": round(avg, 1), "n": n}[key]
 
         return get
@@ -203,7 +230,7 @@ def restaurant(r, here=None):
         "deliveryTime": r.delivery_time,
         "minimumOrder": money(r.minimum_order),
         "tax": money(r.tax),
-        "commissionRate": money(r.effective_commission),
+        "commissionRate": money(_commission(r)),
         "shopType": r.shop_type.slug if r.shop_type_id else None,
         "cuisines": [c.name for c in r.cuisines.all()],
         "tags": r.tags or [],
@@ -215,7 +242,7 @@ def restaurant(r, here=None):
         "reviewData": review_data(r),
         "categories": lambda *_a, **_k: [category(c) for c in r.categories.all()],
         "options": lambda *_a, **_k: [option(o) for o in r.options.all()],
-        "addons": lambda *_a, **_k: [addon(a) for a in r.addons.prefetch_related("options")],
+        "addons": lambda *_a, **_k: [addon(a) for a in (r.addons.all() if _prefetched(r, "addons") else r.addons.prefetch_related("options"))],
         "zone": lambda *_a, **_k: zone(r.zone),
         "openingTimes": opening_times(r),
         "distanceWithCurrentLocation": distance,
@@ -235,6 +262,34 @@ def restaurant(r, here=None):
         "withdrawnWalletAmount": wallet("withdrawn"),
         "currentWalletAmount": wallet("current"),
     }
+
+
+def restaurant_qs(qs=None, menu=False):
+    """Restaurants with everything restaurant() reads: related rows, staff, cuisines, review stats.
+    menu=True also prefetches categories with active foods, options and addons (one restaurant)."""
+    from apps.catalog.models import Category, Food, Restaurant, Review
+    from apps.core.models import Configuration
+
+    reviews = Review.objects.filter(restaurant=OuterRef("pk"), is_active=True).order_by().values("restaurant")
+    qs = (Restaurant.objects.all() if qs is None else qs).select_related("shop_type", "zone", "created_by")
+    qs = qs.prefetch_related("staff", "cuisines").annotate(
+        review_avg=Subquery(reviews.annotate(a=Avg("rating")).values("a")),
+        review_n=Coalesce(Subquery(reviews.annotate(c=Count("pk")).values("c")), 0),
+        default_commission=Subquery(Configuration.objects.filter(pk=1).values("default_commission_rate")),
+    )
+    if menu:
+        foods = Food.objects.filter(is_active=True).prefetch_related("variations__addons")
+        qs = qs.prefetch_related(
+            "options", "addons__options",
+            Prefetch("categories", queryset=Category.objects.prefetch_related(Prefetch("foods", foods, to_attr="active_foods"))),
+        )
+    return qs
+
+
+def orders_qs(qs):
+    """Orders with everything order() reads, so a list costs a constant number of queries."""
+    return qs.select_related("user", "zone", "rider__user", "rider__zone", "review__restaurant").prefetch_related(
+        "items", Prefetch("restaurant", queryset=restaurant_qs()))
 
 
 def _haversine_km(a, b):
