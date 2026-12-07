@@ -1,16 +1,14 @@
 // Hooks
-import { DText, Icon, useDastras } from "@/lib/ui/dastras";
-import { useContext, useMemo } from "react";
+import { DText, Icon, formatPrice, useDastras } from "@/lib/ui/dastras";
+import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 
 // Contexts
-import { ConfigurationContext } from "@/lib/context/global/configuration.context";
 
 // Core
 import { View } from "react-native";
 
 import { IOrder, Item } from "@/lib/utils/interfaces/order.interface";
-import { formatAmount } from "@/lib/utils/methods";
 
 interface ItemDetailsProps {
   orderData: IOrder;
@@ -20,7 +18,6 @@ const ItemDetails = ({ orderData: order }: ItemDetailsProps) => {
   // Hooks
   const { c } = useDastras();
   const { t } = useTranslation();
-  const configuration = useContext(ConfigurationContext);
 
   const itemAmount = useMemo(() => {
     return order?.items?.reduce((sum: number, item: Item) => {
@@ -68,8 +65,7 @@ const ItemDetails = ({ orderData: order }: ItemDetailsProps) => {
               </DText>
             </View>
             <DText variant="price" style={{ fontSize: 15 }}>
-              {configuration?.currencySymbol}
-              {formatAmount(item.variation?.price)}
+              {formatPrice(item.variation?.price ?? 0)}
             </DText>
           </View>
         ))}
@@ -82,8 +78,7 @@ const ItemDetails = ({ orderData: order }: ItemDetailsProps) => {
           {t("Total")}
         </DText>
         <DText variant="price">
-          {configuration?.currencySymbol}
-          {formatAmount(itemAmount)}
+          {formatPrice(itemAmount ?? 0)}
         </DText>
       </View>
     </View>

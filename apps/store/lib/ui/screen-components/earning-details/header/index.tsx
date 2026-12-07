@@ -1,13 +1,12 @@
 import { STORE_EARNINGS_GRAPH } from "@/lib/apollo/queries/earnings.query";
-import { ConfigurationContext } from "@/lib/context/global/configuration.context";
 import { useUserContext } from "@/lib/context/global/user.context";
 import { useApptheme } from "@/lib/context/theme.context";
 import SpinnerComponent from "@/lib/ui/useable-components/spinner";
 import { IStoreEarningsResponse } from "@/lib/utils/interfaces/rider-earnings.interface";
-import { formatAmount } from "@/lib/utils/methods";
+import { formatPrice } from "@/lib/ui/dastras";
 import { QueryResult, useQuery } from "@apollo/client";
 import { Ionicons } from "@expo/vector-icons";
-import { useContext, useMemo } from "react";
+import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { Text, View } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
@@ -17,7 +16,6 @@ export default function EarningDetailsHeader() {
   const { appTheme } = useApptheme();
   const { t } = useTranslation();
   const { userId } = useUserContext();
-  const configuration = useContext(ConfigurationContext);
   const earningsTheme = useEarningsTheme();
 
   const { loading: isStoreEarningsLoading, data: storeEarningsData } = useQuery(
@@ -46,9 +44,7 @@ export default function EarningDetailsHeader() {
     {
       icon: "wallet-outline" as const,
       label: t("Total Earnings"),
-      value: `${configuration?.currencySymbol || "$"}${formatAmount(
-        totals.earnings,
-      )}`,
+      value: formatPrice(totals.earnings),
     },
     {
       icon: "bag-check-outline" as const,

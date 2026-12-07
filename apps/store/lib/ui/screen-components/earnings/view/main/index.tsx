@@ -10,7 +10,6 @@ import {
 
 // Contexts
 import { useUserContext } from "@/lib/context/global/user.context";
-import { ConfigurationContext } from "@/lib/context/global/configuration.context";
 
 // Interfaces
 import {
@@ -37,9 +36,11 @@ import { EarningScreenMainLoading } from "@/lib/ui/skeletons";
 // Components
 import { useApptheme } from "@/lib/context/theme.context";
 import { formatAmount } from "@/lib/utils/methods";
+import { formatPrice } from "@/lib/ui/dastras";
+import { parseDayKey } from "@/lib/utils/methods/date-time";
 import { useBottomTabBarHeight } from "@react-navigation/bottom-tabs";
 import { Ionicons } from "@expo/vector-icons";
-import { useContext, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { showMessage } from "react-native-flash-message";
 import { FlatList, GestureHandlerRootView } from "react-native-gesture-handler";
 import EarningsBarChart from "../../bar-chart";
@@ -60,14 +61,11 @@ const getQueryDates = (days: number) => {
 };
 
 const formatChartDate = (value: string) => {
-  const [day, month] = value.split("-");
-  return day && month ? `${day}/${month}` : value;
+  const date = parseDayKey(value);
+  return date ? `${String(date.getDate()).padStart(2, "0")}/${String(date.getMonth() + 1).padStart(2, "0")}` : value;
 };
 
-const parseEarningDate = (value: string) => {
-  const [day, month, year] = value.split("-").map(Number);
-  return new Date(year, month - 1, day).getTime();
-};
+const parseEarningDate = (value: string) => parseDayKey(value)?.getTime() ?? 0;
 
 export default function EarningsMain() {
   // Hooks
@@ -75,12 +73,10 @@ export default function EarningsMain() {
   const earningsTheme = useEarningsTheme();
   const { t } = useTranslation();
   const { userId, setModalVisible } = useUserContext();
-  const configuration = useContext(ConfigurationContext);
   const tabBarHeight = useBottomTabBarHeight();
   const { width: windowWidth } = useWindowDimensions();
   const [rangeDays, setRangeDays] = useState<(typeof RANGE_OPTIONS)[number]>(7);
   const [isRangeMenuVisible, setIsRangeMenuVisible] = useState(false);
-  const currencySymbol = configuration?.currencySymbol || "$";
 
   // Queries
   const [
@@ -156,12 +152,11 @@ export default function EarningsMain() {
               width: 72,
             }}
           >
-            {currencySymbol}
             {formatAmount(Math.abs(Number(earning.totalEarningsSum)))}
           </Text>
         ),
       })),
-    [currencySymbol, earnings, earningsTheme.primaryText, earningsTheme.accent, earningsTheme.highlight],
+    [earnings, earningsTheme.primaryText, earningsTheme.accent, earningsTheme.highlight],
   );
   const recentTransaction = useMemo(
     () =>
@@ -248,8 +243,7 @@ export default function EarningsMain() {
                     marginTop: 8,
                   }}
                 >
-                  {currencySymbol}
-                  {formatAmount(totalEarnings)}
+                  {formatPrice(totalEarnings)}
                 </Text>
               </View>
               <View

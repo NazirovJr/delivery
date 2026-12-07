@@ -7,25 +7,18 @@ import { useTranslation } from "react-i18next";
 
 // Core
 import { useApptheme } from "@/lib/context/theme.context";
-import { ConfigurationContext } from "@/lib/context/global/configuration.context";
-import { formatAmount } from "@/lib/utils/methods";
+import { formatPrice } from "@/lib/ui/dastras";
+import { parseDayKey } from "@/lib/utils/methods/date-time";
 import { Ionicons } from "@expo/vector-icons";
-import { useContext } from "react";
 import { Text, TouchableOpacity, View } from "react-native";
 import { useEarningsTheme } from "../../theme";
 
-const formatEarningDate = (value: string) => {
-  const [day, month, year] = value.split("-").map(Number);
-  const date = new Date(year, month - 1, day);
-
-  return Number.isFinite(date.getTime())
-    ? date.toLocaleDateString(undefined, {
-        day: "2-digit",
-        month: "short",
-        year: "numeric",
-      })
-    : value;
-};
+const formatEarningDate = (value: string) =>
+  parseDayKey(value)?.toLocaleDateString(undefined, {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+  }) ?? value;
 
 export default function EarningStack({
   date,
@@ -41,7 +34,6 @@ export default function EarningStack({
   // Hooks
   const { appTheme } = useApptheme();
   const { t } = useTranslation();
-  const configuration = useContext(ConfigurationContext);
   const earningsTheme = useEarningsTheme();
 
   // Handlers
@@ -126,8 +118,7 @@ export default function EarningStack({
             maxWidth: 120,
           }}
         >
-          {configuration?.currencySymbol || "$"}
-          {formatAmount(earning)}
+          {formatPrice(earning)}
         </Text>
         <RightArrowIcon color={earningsTheme.mutedText} />
       </View>

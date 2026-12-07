@@ -1,5 +1,5 @@
 import { useSubscription } from "@apollo/client";
-import { Button, Card, DText, Icon, StatusPill, useDastras } from "@/lib/ui/dastras";
+import { Button, Card, DText, Icon, StatusPill, formatPrice, useDastras } from "@/lib/ui/dastras";
 import { ConfigurationContext } from "@/lib/context/global/configuration.context";
 import {
   SUBSCRIPTION_ORDER,
@@ -8,7 +8,7 @@ import {
 import { useStoreMode } from "@/lib/context/global/store-mode.context";
 import { MAX_TIME } from "@/lib/utils/constants";
 import { IOrder } from "@/lib/utils/interfaces/order.interface";
-import { formatAmount, orderSubTotal } from "@/lib/utils/methods";
+import { orderSubTotal } from "@/lib/utils/methods";
 import {
   formatTimestampTime,
   parseTimestamp,
@@ -197,7 +197,6 @@ const Order = ({
             .map((item, index, items) => (
               <OrderItem
                 key={item._id}
-                currencySymbol={configuration?.currencySymbol}
                 hasDivider={index < items.length - 1}
                 item={item}
                 onToggleDetails={onToggleDetails}
@@ -237,32 +236,32 @@ const Order = ({
         <View style={styles.amountSection}>
           <AmountRow
             label={t("Sub Total")}
-            value={`${configuration?.currencySymbol}${formatAmount(orderSubTotal(order))}`}
+            value={formatPrice(orderSubTotal(order) ?? 0)}
           />
           <AmountRow
             label={t("Tip")}
-            value={`${configuration?.currencySymbol}${formatAmount(order?.tipping)}`}
+            value={formatPrice(order?.tipping ?? 0)}
           />
           <AmountRow
             label={t("Tax")}
-            value={`${configuration?.currencySymbol}${formatAmount(order?.taxationAmount)}`}
+            value={formatPrice(order?.taxationAmount ?? 0)}
           />
           {order?.discountAmount > 0 && (
             <AmountRow
               label={t("discountAmount")}
-              value={`${configuration?.currencySymbol}${formatAmount(order?.discountAmount)}`}
+              value={formatPrice(order?.discountAmount ?? 0)}
             />
           )}
           {!order?.isPickedUp && (
             <AmountRow
               label={t("Delivery Charges")}
-              value={`${configuration?.currencySymbol}${formatAmount(order?.deliveryCharges)}`}
+              value={formatPrice(order?.deliveryCharges ?? 0)}
             />
           )}
           <AmountRow
             emphasized
             label={t("Total")}
-            value={`${configuration?.currencySymbol}${formatAmount(order?.orderAmount)}`}
+            value={formatPrice(order?.orderAmount ?? 0)}
           />
         </View>
 

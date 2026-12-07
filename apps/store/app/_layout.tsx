@@ -88,7 +88,7 @@ function ModeAwareRootLayout() {
             <AuthProvider client={client}>
               <ConfigurationProvider>
                 <StatusBar
-                  style={currentTheme ?? "dark"}
+                  style={currentTheme === "dark" ? "light" : "dark"}
                   backgroundColor={appTheme.themeBackground ?? ""}
                 />
                 <UserProvider>

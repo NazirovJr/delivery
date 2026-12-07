@@ -33,3 +33,12 @@ export const formatTimestampTime = (value: unknown): string | null =>
     hour: "numeric",
     minute: "2-digit",
   }) ?? null;
+
+// Earnings are grouped by a day key: YYYY-MM-DD from our backend, DD-MM-YYYY from upstream Enatega.
+export const parseDayKey = (value: string): Date | null => {
+  const parts = value.split("-").map(Number);
+  if (parts.length !== 3 || parts.some((n) => !Number.isFinite(n))) return null;
+  const [year, month, day] = parts[0] > 31 ? parts : [parts[2], parts[1], parts[0]];
+  const date = new Date(year, month - 1, day);
+  return Number.isFinite(date.getTime()) ? date : null;
+};

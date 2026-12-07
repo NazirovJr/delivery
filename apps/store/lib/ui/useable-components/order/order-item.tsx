@@ -2,14 +2,12 @@ import { Ionicons } from "@expo/vector-icons";
 import { Image, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { useTranslation } from "react-i18next";
 
-import { useDastras } from "@/lib/ui/dastras";
+import { formatPrice, useDastras } from "@/lib/ui/dastras";
 import { useApptheme } from "@/lib/context/theme.context";
 import { Item } from "@/lib/utils/interfaces/order.interface";
-import { formatAmount } from "@/lib/utils/methods";
 import { InstructionCard, styles } from "./order-card-presentation";
 
 interface OrderItemProps {
-  currencySymbol?: string;
   hasDivider: boolean;
   item: Item;
   onToggleDetails: (itemId: string) => void;
@@ -17,7 +15,6 @@ interface OrderItemProps {
 }
 
 const OrderItem = ({
-  currencySymbol,
   hasDivider,
   item,
   onToggleDetails,
@@ -87,7 +84,7 @@ const OrderItem = ({
               marginStart: 12,
             }}
           >
-            {`${currencySymbol}${formatAmount(itemTotal)}`}
+            {formatPrice(itemTotal ?? 0)}
           </Text>
         </View>
 
@@ -149,7 +146,7 @@ const OrderItem = ({
                     fontWeight: "600",
                   }}
                 >
-                  {`${currencySymbol}${formatAmount(variation.price)}`}
+                  {formatPrice(variation.price ?? 0)}
                 </Text>
               </View>
             )}
@@ -167,7 +164,7 @@ const OrderItem = ({
                     {option.title}
                   </Text>
                   <Text style={{ color: appTheme.fontMainColor, fontSize: 12 }}>
-                    {`+${currencySymbol}${formatAmount(option.price)}`}
+                    {`+${formatPrice(option.price ?? 0)}`}
                   </Text>
                 </View>
               )),
