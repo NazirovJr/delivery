@@ -25,7 +25,7 @@ const keyExtractor = (item) => item._id
 function PopularSectionSkeleton({ title, t }) {
   return (
     <View style={styles().orderAgainSec}>
-      <SectionHead title={t(title)} />
+      <SectionHead title={t(title)} style={{ paddingHorizontal: space[4] }} />
       <View style={{ flexDirection: 'row', gap: space[3], paddingHorizontal: space[4] }}>
         {[0, 1].map((item) => (
           <View key={`popular-skeleton-${item}`} style={{ flex: 1, gap: scale(9) }}>
@@ -69,6 +69,7 @@ function MainRestaurantCard(props) {
     <View style={styles().orderAgainSec}>
       <SectionHead
         title={t(props?.title)}
+        style={{ paddingHorizontal: space[4] }}
         action={t('dsAll')}
         onAction={() => {
           navigation.navigate('Menu', {

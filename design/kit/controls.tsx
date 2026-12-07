@@ -285,9 +285,9 @@ export function StatusPill({ label, tone = "neutral", icon }: { label: string; t
   );
 }
 
-export function SectionHead({ title, action, onAction }: { title: string; action?: string; onAction?: () => void }) {
+export function SectionHead({ title, action, onAction, style }: { title: string; action?: string; onAction?: () => void; style?: StyleProp<ViewStyle> }) {
   return (
-    <View style={styles.sectionHead}>
+    <View style={[styles.sectionHead, style]}>
       <DText variant="h2" accessibilityRole="header" style={{ flexShrink: 1 }}>{title}</DText>
       {action ? (
         <Pressable accessibilityRole="link" onPress={onAction} hitSlop={12}>
