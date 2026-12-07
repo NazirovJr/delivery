@@ -8,7 +8,6 @@ import { useMutation } from '@apollo/client'
 import { useRoute } from '@react-navigation/native'
 import navigationService from '../../../routes/navigationService.js'
 import { FlashMessage } from '../../../ui/FlashMessage/FlashMessage.js'
-import { useAppMode } from '../../../mode/AppModeContext.js'
 import { getModeHomeRoute } from '../../../mode/navigation.js'
 import { AppBar, Button, DText, radius, space, useDastras } from '../../../ui/dastras'
 
@@ -19,7 +18,6 @@ const UPDATEUSER = gql`
 const EditName = (props) => {
   const { t } = useTranslation()
   const { c, scheme } = useDastras()
-  const { mode } = useAppMode()
   const route = useRoute()
   const { name: initialName = '', onboarding = false, needsPhone = false } = route?.params || {}
   const [name, setName] = useState(initialName)
@@ -43,7 +41,7 @@ const EditName = (props) => {
     if (onboarding && needsPhone) {
       props.navigation.replace('PhoneNumber', { name: name.trim() })
     } else if (onboarding) {
-      const homeRoute = getModeHomeRoute(mode)
+      const homeRoute = getModeHomeRoute()
       props.navigation.navigate(homeRoute.name, homeRoute.params)
     } else {
       navigationService.goBack()

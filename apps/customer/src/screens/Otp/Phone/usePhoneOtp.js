@@ -13,7 +13,6 @@ import useEnvVars from '../../../../environment'
 
 import { useTranslation } from 'react-i18next'
 import ConfigurationContext from '../../../context/Configuration'
-import { useAppMode } from '../../../mode/AppModeContext'
 import {
   getModeHomeRoute,
   getModeProfileRoute,
@@ -33,7 +32,6 @@ const usePhoneOtp = () => {
   const demoOtp = TEST_OTP || '111111'
   const { t } = useTranslation()
   const navigation = useNavigation()
-  const { mode } = useAppMode()
   const configuration = useContext(ConfigurationContext)
   const route = useRoute()
   const { setTokenAsync, token: currentToken } = useContext(AuthContext)
@@ -119,22 +117,22 @@ const usePhoneOtp = () => {
       navigation.reset({
         index: 0,
         routes: [
-          getModeHomeRoute(mode)
+          getModeHomeRoute()
         ]
       })
     } else if (!profile?.name) {
-      const profileRoute = getModeProfileRoute(mode, { editName: true })
+      const profileRoute = getModeProfileRoute({ editName: true })
       navigation.navigate(profileRoute.name, profileRoute.params)
     } else if (screen === 'Checkout') {
       navigation.navigate('Checkout')
     } else if (prevScreen === 'Account') {
-      const profileTabRoute = getModeProfileTabRoute(mode)
+      const profileTabRoute = getModeProfileTabRoute()
       navigation.navigate(profileTabRoute.name, profileTabRoute.params)
     } else if (prevScreen) {
       navigation.navigate(prevScreen)
     } else {
       navigation.navigate({
-        ...getModeHomeRoute(mode),
+        ...getModeHomeRoute(),
         merge: true
       })
     }
@@ -163,9 +161,9 @@ const usePhoneOtp = () => {
     } else if (screen === 'Checkout') {
       navigation.navigate('Checkout')
     } else {
-      navigation.reset({ index: 0, routes: [getModeHomeRoute(mode)] })
+      navigation.reset({ index: 0, routes: [getModeHomeRoute()] })
     }
-  }, [mode, navigation, screen, setTokenAsync, t])
+  }, [navigation, screen, setTokenAsync, t])
 
   const onCodeFilled = useCallback(async (otp_code) => {
     if (isPhoneSignIn) {

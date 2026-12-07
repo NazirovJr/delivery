@@ -6,7 +6,7 @@ import * as Font from 'expo-font'
 import * as Notifications from 'expo-notifications'
 import * as Updates from 'expo-updates'
 import React, { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react'
-import { ActivityIndicator, Alert, AppState, BackHandler, InteractionManager, Platform, StatusBar, StyleSheet, View, useColorScheme } from 'react-native'
+import { ActivityIndicator, AppState, BackHandler, Platform, StatusBar, StyleSheet, View, useColorScheme } from 'react-native'
 import * as NavigationBar from 'expo-navigation-bar'
 import { GestureHandlerRootView } from 'react-native-gesture-handler'
 import FlashMessage from 'react-native-flash-message'
@@ -44,21 +44,9 @@ import {
 } from './src/services/publicAcccessService'
 import LiveActivityService from './src/utils/liveActivityService'
 import { registerLiveActivityForegroundHandler } from './src/utils/liveActivityMessaging'
-import {
-  AppModeProvider,
-  useAppMode
-} from './src/mode/AppModeContext'
-import { APP_MODES } from './src/mode/constants'
-import SingleVendorAppContainer from './src/singlevendor/routes/SingleVendorAppContainer'
-import { prewarmSingleVendor } from './src/singlevendor/utils/prewarmSingleVendor'
 import ModeNotificationRegistration from './src/mode/ModeNotificationRegistration'
-import {
-  inferNotificationMode,
-  savePendingOrderNavigation
-} from './src/mode/orderOrigin'
 import { getGoogleAuthConfigurationErrors } from './src/utils/googleAuthConfig'
 import { DastrasThemeProvider, dastrasFonts } from './src/ui/dastras'
-const { getEnvironmentConfig } = require('./environment.config')
 
 Notifications.setNotificationHandler({
   handleNotification: async (notification) => {
@@ -70,11 +58,8 @@ Notifications.setNotificationHandler({
   }
 })
 
-function ModeAwareApp() {
+export default function App() {
   const reviewModalRef = useRef()
-  // Keep one Apollo cache per delivery mode. Recreating the client on every
-  // toggle discarded the just-loaded discovery/products cache and forced the
-  // destination mode to fetch everything again.
   const clientsRef = useRef(new Map())
   const [appIsReady, setAppIsReady] = useState(false)
   const [isThemeReady, setIsThemeReady] = useState(false)
@@ -82,7 +67,6 @@ function ModeAwareApp() {
   const [reviewAppState, setReviewAppState] = useState(AppState.currentState)
   const [isUpdating, setIsUpdating] = useState(false)
   const [sessionExpiredVisible, setSessionExpiredVisible] = useState(false)
-  const { mode, isModeReady, switchMode, singleVendorAvailable, isModeToggleEnabled } = useAppMode()
   const {
     GRAPHQL_URL,
     WS_GRAPHQL_URL,
@@ -102,48 +86,19 @@ function ModeAwareApp() {
       console.warn('[GoogleAuth] Invalid or missing client ID fields:', invalidFields.join(', '))
     }
   }, [EXPO_CLIENT_ID, ANDROID_CLIENT_ID_GOOGLE, IOS_CLIENT_ID_GOOGLE])
-  const getClientForMode = useCallback((clientMode, config) => {
-    const clientKey = `${clientMode}:${config.GRAPHQL_URL}:${config.WS_GRAPHQL_URL}:${config.PUBLIC_ACCESS_REQUIRED}`
+  const client = useMemo(() => {
+    const clientKey = `${GRAPHQL_URL}:${WS_GRAPHQL_URL}:${PUBLIC_ACCESS_REQUIRED}`
     const cachedClient = clientsRef.current.get(clientKey)
     if (cachedClient) return cachedClient
 
     const nextClient = setupApolloClient({
-      GRAPHQL_URL: config.GRAPHQL_URL,
-      WS_GRAPHQL_URL: config.WS_GRAPHQL_URL,
-      mode: clientMode,
-      publicAccessRequired: config.PUBLIC_ACCESS_REQUIRED
+      GRAPHQL_URL,
+      WS_GRAPHQL_URL,
+      publicAccessRequired: PUBLIC_ACCESS_REQUIRED
     })
     clientsRef.current.set(clientKey, nextClient)
     return nextClient
-  }, [])
-
-  const client = useMemo(
-    () => getClientForMode(mode, { GRAPHQL_URL, WS_GRAPHQL_URL, PUBLIC_ACCESS_REQUIRED }),
-    [getClientForMode, GRAPHQL_URL, mode, PUBLIC_ACCESS_REQUIRED, WS_GRAPHQL_URL]
-  )
-
-  // While in multi-vendor, quietly warm the single-vendor client (public token +
-  // Home data) after startup work settles, so the first switch renders from cache.
-  // The client is kept in clientsRef and reused when the mode actually switches.
-  useEffect(() => {
-    if (!appIsReady || mode !== APP_MODES.MULTI || !singleVendorAvailable || !isModeToggleEnabled) return undefined
-
-    let cancelled = false
-    let timer
-    const interaction = InteractionManager.runAfterInteractions(() => {
-      timer = setTimeout(() => {
-        if (cancelled) return
-        const singleConfig = getEnvironmentConfig(Updates.channel, APP_MODES.SINGLE)
-        prewarmSingleVendor(getClientForMode(APP_MODES.SINGLE, singleConfig))
-      }, 2000)
-    })
-
-    return () => {
-      cancelled = true
-      interaction.cancel()
-      if (timer) clearTimeout(timer)
-    }
-  }, [appIsReady, getClientForMode, isModeToggleEnabled, mode, singleVendorAvailable])
+  }, [GRAPHQL_URL, PUBLIC_ACCESS_REQUIRED, WS_GRAPHQL_URL])
 
   useEffect(() => () => {
     clientsRef.current.forEach(cachedClient => cachedClient.dispose?.())
@@ -151,11 +106,11 @@ function ModeAwareApp() {
   }, [])
 
   useEffect(() => {
-    LiveActivityService.configure(client, mode)
+    LiveActivityService.configure(client, 'MULTI')
     const unsubscribe = registerLiveActivityForegroundHandler()
     LiveActivityService.cleanAppGroupImages(24).catch(() => {})
     return unsubscribe
-  }, [client, mode])
+  }, [client])
 
   // Fetch/refresh the public (MetricsGeneral) token up front and keep it fresh
   // via a background timer, instead of refreshing only when a request finds it
@@ -292,51 +247,17 @@ function ModeAwareApp() {
       }
     })
 
-    const responseSub = Notifications.addNotificationResponseReceivedListener(async (response) => {
+    const responseSub = Notifications.addNotificationResponseReceivedListener((response) => {
       const data = response?.notification?.request?.content?.data
-      if (data?.type === NOTIFICATION_TYPES.REVIEW_ORDER) {
-        const id = data?._id
-        if (id) {
-          setOrderId(id)
-        }
-        return
-      }
-
-      if (data?.type === 'order') {
-        const targetMode = await inferNotificationMode(data)
-        const notificationOrderId = data?._id || data?.orderId
-        if (targetMode && targetMode !== mode && notificationOrderId) {
-          Alert.alert(
-            'Switch delivery mode?',
-            'This order belongs to your other delivery service.',
-            [
-              { text: 'Cancel', style: 'cancel' },
-              {
-                text: 'Switch and track',
-                onPress: async () => {
-                  await savePendingOrderNavigation(
-                    notificationOrderId,
-                    targetMode
-                  )
-                  const switched = await switchMode(targetMode)
-                  if (!switched) {
-                    Alert.alert(
-                      'Unable to switch',
-                      'Finish the payment or order request in progress, then try again.'
-                    )
-                  }
-                }
-              }
-            ]
-          )
-        }
+      if (data?.type === NOTIFICATION_TYPES.REVIEW_ORDER && data?._id) {
+        setOrderId(data._id)
       }
     })
     return () => {
       notifSub.remove()
       responseSub.remove()
     }
-  }, [mode, switchMode])
+  }, [])
 
   // set modal close
   const onOverlayPress = () => {
@@ -352,7 +273,7 @@ function ModeAwareApp() {
     navigationService.navigate('CreateAccount')
   }
 
-  if (!isModeReady || isUpdating) {
+  if (isUpdating) {
     return (
       <View style={[styles.flex, styles.mainContainer, { backgroundColor: Theme[theme].startColor }]}>
         <TextDefault textColor={Theme[theme].white} bold>
@@ -367,26 +288,24 @@ function ModeAwareApp() {
     <ErrorBoundary>
       <GestureHandlerRootView style={styles.flex}>
         <AnimatedSplashScreen
-          ready={appIsReady && isModeReady}
+          ready={appIsReady}
           themeReady={isThemeReady}
           themeMode={theme}
         >
-          <ApolloProvider client={client} key={mode}>
+          <ApolloProvider client={client}>
             <ThemeContext.Provider
               value={{ ThemeValue: theme, dispatch: themeSetter }}
             >
               <DastrasThemeProvider scheme={theme === 'Dark' ? 'dark' : 'light'}>
               <StatusBar backgroundColor={Theme[theme].menuBar} barStyle={theme === 'Dark' ? 'light-content' : 'dark-content'} />
-              <AuthProvider key={`auth-${mode}`}>
-                <ConfigurationProvider key={`configuration-${mode}`}>
+              <AuthProvider>
+                <ConfigurationProvider>
                   <LocationProvider>
                     <SentryInit />
                     <UserProvider>
                       <ModeNotificationRegistration />
                       <OrdersProvider onOrderDelivered={handleOrderDelivered}>
-                        {mode === APP_MODES.SINGLE
-                          ? <SingleVendorAppContainer />
-                          : <AppContainer />}
+                        <AppContainer />
                         <ReviewModal ref={reviewModalRef} onOverlayPress={onOverlayPress} onClosed={() => setOrderId(undefined)} theme={Theme[theme]} orderId={orderId} />
                         <SessionExpiredModal
                           visible={sessionExpiredVisible}
@@ -404,14 +323,6 @@ function ModeAwareApp() {
         </AnimatedSplashScreen>
       </GestureHandlerRootView>
     </ErrorBoundary>
-  )
-}
-
-export default function App() {
-  return (
-    <AppModeProvider>
-      <ModeAwareApp />
-    </AppModeProvider>
   )
 }
 
