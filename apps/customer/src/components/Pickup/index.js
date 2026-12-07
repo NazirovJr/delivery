@@ -1,16 +1,9 @@
-
-import React, { useContext, useEffect, useState } from 'react'
-import { TouchableOpacity, View, Platform } from 'react-native'
-import styles from './styles'
-import { theme } from '../../utils/themeColors'
+import React, { useEffect, useState } from 'react'
+import { View, Platform, StyleSheet } from 'react-native'
 import DatePicker, {
   DateTimePickerAndroid
 } from '@react-native-community/datetimepicker'
-import ThemeContext from '../../ui/ThemeContext/ThemeContext'
-import { FontAwesome } from '@expo/vector-icons'
-import { scale } from '../../utils/scaling'
-import { useTranslation } from 'react-i18next'
-import TextDefault from '../Text/TextDefault/TextDefault'
+import { DText, Icon, Press, space, useDastras } from '../../ui/dastras'
 
 const formatPickupDate = (value) => {
   const date = value ? new Date(value) : null
@@ -30,11 +23,10 @@ const formatPickupDate = (value) => {
 }
 
 function PickUp(props) {
-  const themeContext = useContext(ThemeContext)
-  const currentTheme = theme[themeContext.ThemeValue]
-  const [isPickUp, setIsPickup] = useState(props?.isPickedUp)
+  const { c } = useDastras()
+  const [isPickUp] = useState(props?.isPickedUp)
   const currentDate = new Date().getTime() + (props?.minimumTime * 60000 || 0)
-  const { t } = useTranslation()
+  const textColor = props?.pickupTextColor || c.ink
 
   const datePickerOptions = {
     // Note that on Android, minimumDate only works for date mode because TimePicker does not support this.
@@ -47,56 +39,35 @@ function PickUp(props) {
         props?.setOrderDate(date)
       }
     },
-    textColor: props?.pickupTextColor || currentTheme.newFontcolor,
+    textColor
   }
 
   useEffect(() => {
     props?.setIsPickedUp(isPickUp)
   }, [isPickUp])
 
-
   const onEditPress = () => {
     if (Platform.OS === 'android') DateTimePickerAndroid.open(datePickerOptions)
   }
 
   return (
-    <View style={{ paddingTop: 30 }}>
-      <View
-        style={{
-          flexDirection: 'row',
-          justifyContent: 'center',
-          alignContent: 'center',
-          paddingTop: scale(4)
-        }}
-      >
-        <TouchableOpacity
-          disabled={Platform.OS === 'ios'}
-          onPress={onEditPress}
-        >
-          <TextDefault
-            textColor={props?.pickupTextColor}
-            style={
-              Platform.OS === 'android'
-                ? styles().androidDateFormat
-                : styles().iosDateFormat
-            }
-          >
-            {formatPickupDate(props?.orderDate)}{' '}
-            {Platform.OS === 'android' && (
-              <FontAwesome
-                name='edit'
-                size={25}
-                color={props?.pickupTextColor}
-              />
-            )}
-          </TextDefault>
-        </TouchableOpacity>
-      </View>
+    <View style={ds.root}>
+      <Press disabled={Platform.OS === 'ios'} onPress={onEditPress} style={ds.dateRow}>
+        <DText variant={Platform.OS === 'android' ? 'h2' : 'bodyStrong'} style={{ color: textColor }}>
+          {formatPickupDate(props?.orderDate)}
+        </DText>
+        {Platform.OS === 'android' && <Icon name='edit' size={22} color={textColor} />}
+      </Press>
       <View>
         {Platform.OS === 'ios' && <DatePicker {...datePickerOptions} />}
       </View>
     </View>
   )
 }
+
+const ds = StyleSheet.create({
+  root: { paddingTop: space[5] },
+  dateRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space[2], paddingVertical: space[4] }
+})
 
 export default PickUp
