@@ -17,6 +17,7 @@ from django.utils.translation import gettext as _
 
 from apps.api import serializers as S
 from apps.api.auth import issue_token
+from apps.api.upload import UPLOAD_PREFIX
 from apps.catalog.models import Addon, Category, Food, Option, Restaurant, Variation
 from apps.core.models import Configuration, ShopType, Zone
 from apps.delivery import office_chat
@@ -308,7 +309,7 @@ def _image(obj, attr, data, key):
     path = urlparse(url).path
     prefix = settings.MEDIA_URL
     name = path[len(prefix):] if path.startswith(prefix) else ""
-    if not name or ".." in name or not default_storage.exists(name):
+    if not name.startswith(UPLOAD_PREFIX) or ".." in name or not default_storage.exists(name):
         raise UserError(_("Upload the image first"))
     setattr(obj, attr, name)
 
