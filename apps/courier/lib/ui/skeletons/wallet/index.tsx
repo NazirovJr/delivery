@@ -7,15 +7,15 @@ import WalletRecentTransactionSkeleton from "./wallet-recent-transactions";
 import WalletTopInfoSkeleton from "./wallet-top-info";
 
 // Hooks
-import { useApptheme } from "@/lib/context/global/theme.context";
+import { useDastras } from "@/lib/ui/dastras";
 
 export default function WalletScreenMainLoading() {
   // Hooks
-  const { appTheme } = useApptheme();
+  const { c } = useDastras();
   return (
     <MotiView
       className="flex flex-co justify-evenly h-full w-full"
-      style={{ backgroundColor: appTheme.themeBackground }}
+      style={{ backgroundColor: c.surface }}
     >
       <WalletTopInfoSkeleton />
       <WalletHeadingSkeleton />
