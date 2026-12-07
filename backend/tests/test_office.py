@@ -627,7 +627,8 @@ def test_office_orders_expose_office_run_without_n_plus_one(api, zone, office_sh
     base = len(ctx.captured_queries)
     for _ in range(3):
         extra = Restaurant.objects.create(name="Extra", slug=f"extra{_}", address="x", location=office_shop.location,
-                                          zone=zone, is_active=True, created_by=dispatcher, phone="+992900000060")
+                                          zone=zone, is_active=True, created_by=dispatcher, phone="+992900000060",
+                                          opening_times=office_shop.opening_times)
         f = Food.objects.create(category=Category.objects.create(restaurant=extra, title="c"), title="f")
         Variation.objects.create(food=f, title="v", price=5)
         place(customer, extra)
