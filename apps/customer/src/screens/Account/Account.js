@@ -17,7 +17,6 @@ import * as Notifications from 'expo-notifications'
 import * as Device from 'expo-device'
 import LanguageModal, { languageTypes } from '../../components/LanguageModalize/LanguageModal'
 import AsyncStorage from '@react-native-async-storage/async-storage'
-import * as Localization from 'expo-localization'
 import Constants from 'expo-constants'
 
 import useNetworkStatus from '../../utils/useNetworkStatus'
@@ -158,15 +157,13 @@ function Account(props) {
 
   const fetchSelectedLanguage = async() => {
     const lang = await AsyncStorage.getItem('enatega-language-name')
-    const systemLangCode = Localization?.locale?.split('-')[0]
-
     if (lang) {
       setselectedLanguage(lang)
     } else {
-      // Find the language value based on the system language code
-      const matchedLanguage = languageTypes.find((langType) => langType.code === systemLangCode)
-      // Set to the language value if found, otherwise default to 'English'
-      setselectedLanguage(matchedLanguage ? matchedLanguage.value : 'English')
+      // No saved choice: show what i18next is actually using, not the device locale.
+      const code = (i18n.language || 'ru').split('-')[0]
+      const matchedLanguage = languageTypes.find((langType) => langType.code === code)
+      setselectedLanguage(matchedLanguage ? matchedLanguage.value : 'Русский')
     }
   }
 
