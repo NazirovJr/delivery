@@ -57,6 +57,7 @@ export const SoundProvider = ({ children }: ISoundContextProviderProps) => {
 
   // Audio player event listeners
   useEffect(() => {
+    // @ts-expect-error expo-audio typings lack 'playingChange' (see report)
     const playingSubscription = player.addListener('playingChange', (isPlaying) => {
       isPlayingRef.current = isPlaying;
     });

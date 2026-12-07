@@ -43,7 +43,7 @@ export const AuthProvider: React.FC<IAuthProviderProps> = ({
           isMounted &&
           hasCompleteRiderSession(storedToken, storedRiderId)
         ) {
-          setToken(storedToken);
+          setToken(storedToken!);
         } else if (storedToken || storedRiderId) {
           // The token and rider id form one session. A partial pair can happen
           // if the app is terminated during login or legacy migration, and it

@@ -21,7 +21,9 @@ export const subscribeToSessionInvalidation = (
   listener: SessionInvalidationListener,
 ) => {
   listeners.add(listener);
-  return () => listeners.delete(listener);
+  return () => {
+    listeners.delete(listener);
+  };
 };
 
 export const publishSessionInvalidation = (

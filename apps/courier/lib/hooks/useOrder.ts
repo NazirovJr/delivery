@@ -17,7 +17,7 @@ const useOrder = (order: IOrder) => {
   const router = useRouter();
   const secondsRef = useRef(0);
   const minutesRef = useRef(2);
-  const timerRef = useRef<NodeJS.Timeout>();
+  const timerRef = useRef<NodeJS.Timeout | undefined>(undefined);
   const [time, setTime] = useState("00:00");
 
   useEffect(() => {
@@ -73,7 +73,7 @@ const useOrder = (order: IOrder) => {
     }
   );
 
-  async function onCompleted(result) {
+  async function onCompleted(result: { assignOrder?: unknown }) {
     if (result.assignOrder) {
       FlashMessageComponent({ message: "Order has been assigned to you." });
       router.replace("/(tabs)/home/orders/processing");

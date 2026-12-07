@@ -119,7 +119,7 @@ export default function usePrintOrder() {
         });
         return true;
       }
-    } catch (err) {
+    } catch (err: any) {
       FlashMessageComponent({
         message:
           err?.message || "Something went wrong while printing the receipt.",

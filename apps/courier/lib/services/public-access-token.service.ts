@@ -201,6 +201,7 @@ class PublicAccessTokenService {
           this.scheduleRefresh(apolloClient);
         }
       } finally {
+        // @ts-expect-error assigned synchronously before the finally block can run
         if (this.refreshPromise === refreshPromise) {
           this.refreshPromise = null;
         }
