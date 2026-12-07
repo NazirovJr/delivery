@@ -28,8 +28,10 @@ export const parseTimestamp = (value: unknown): Date | null => {
   return Number.isFinite(date.getTime()) ? date : null;
 };
 
-export const formatTimestampTime = (value: unknown): string | null =>
-  parseTimestamp(value)?.toLocaleTimeString(undefined, {
-    hour: "2-digit",
-    minute: "2-digit",
-  }) ?? null;
+// Always 24-hour «14:05»: the device locale may default to AM/PM.
+export const formatTimestampTime = (value: unknown): string | null => {
+  const date = parseTimestamp(value);
+  if (!date) return null;
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${pad(date.getHours())}:${pad(date.getMinutes())}`;
+};

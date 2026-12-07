@@ -14,6 +14,7 @@ import {
   DText,
   Icon,
   StatusPill,
+  formatDistance,
   formatPrice,
   useDastras,
 } from "@/lib/ui/dastras";
@@ -147,7 +148,7 @@ const Order = ({
   }
 
   const distanceLabel =
-    distanceKm !== null ? `${distanceKm.toFixed(2)} km` : "—";
+    distanceKm !== null ? formatDistance(distanceKm) : "—";
   const etaMinutes =
     distanceKm !== null
       ? Math.max(1, Math.round((distanceKm / AVERAGE_SPEED_KMH) * 60))

@@ -114,3 +114,10 @@ export function formatPrice(somoni: number, currency = "сомонӣ"): string {
   const grouped = int.replace(/\B(?=(\d{3})+(?!\d))/g, " ");
   return `${grouped}${frac ? "," + frac : ""} ${currency}`;
 }
+
+// «850 м» under a kilometre, «2,4 км» above; decimal comma as in prices.
+export function formatDistance(km: number, units = { m: "м", km: "км" }): string {
+  const value = Math.max(0, Number(km) || 0);
+  if (value < 1) return `${Math.round(value * 1000)} ${units.m}`;
+  return `${(Math.round(value * 10) / 10).toString().replace(".", ",")} ${units.km}`;
+}
