@@ -218,9 +218,9 @@ export default function CurrentLocation() {
 
   useFocusEffect(() => {
     if (Platform.OS === 'android') {
-      StatusBar.setBackgroundColor(c.navy)
+      StatusBar.setBackgroundColor('transparent')
     }
-    StatusBar.setBarStyle('light-content')
+    StatusBar.setBarStyle('dark-content')
   })
 
   useEffect(() => {
