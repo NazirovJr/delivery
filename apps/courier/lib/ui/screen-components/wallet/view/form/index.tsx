@@ -3,7 +3,7 @@ import { IWithdrawModalProps } from "@/lib/utils/interfaces/withdraw.interface";
 
 // Core
 import { KeyboardAvoidingView, Platform, TextInput, View } from "react-native";
-import { ReactNativeModal } from "react-native-modal";
+import BottomSheetModal from "../../../../useable-components/bottom-sheet-modal";
 
 // Components
 import {
@@ -42,15 +42,9 @@ export default function WithdrawModal({
     setAmountErrMsg("");
   }
   return (
-    <ReactNativeModal
+    <BottomSheetModal
       isVisible={isBottomModalOpen}
-      animationIn="slideInUp"
-      animationOut="slideOutDown"
-      onBackdropPress={() => {
-        setIsBottomModalOpen(false);
-      }}
-      useNativeDriver={true}
-      style={{ margin: 0, justifyContent: "flex-end" }}
+      onClose={() => setIsBottomModalOpen(false)}
     >
       <KeyboardAvoidingView
         behavior={Platform.OS === "ios" ? "padding" : undefined}
@@ -116,6 +110,6 @@ export default function WithdrawModal({
           />
         </View>
       </KeyboardAvoidingView>
-    </ReactNativeModal>
+    </BottomSheetModal>
   );
 }
