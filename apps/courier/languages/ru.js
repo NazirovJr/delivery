@@ -340,6 +340,7 @@ export const ru = {
   "Uploading image...": "Загрузка изображения...",
   "Chats Here": "Напишите сообщение",
   "Send": "Отправить",
+  "Menu": "Меню",
   "Please Wait": "Пожалуйста, подождите",
   "Are you sure you want to logout?": "Вы уверены, что хотите выйти?",
   "User ID is missing": "Идентификатор пользователя отсутствует",

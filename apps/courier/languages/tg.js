@@ -275,6 +275,7 @@ export const tg = {
   "Contact Customer": "Тамос бо мизоҷ",
   "Type a message": "Паём нависед",
   "Send": "Фиристодан",
+  "Menu": "Меню",
   "Message sent": "Паём фиристода шуд",
   "Message failed": "Паём фиристода нашуд",
   "Please select a date range": "Лутфан давраи санаро интихоб кунед",

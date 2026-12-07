@@ -317,6 +317,7 @@ export const en = {
   "Contact Customer": "Contact Customer",
   "Type a message": "Type a message",
   "Send": "Send",
+  "Menu": "Menu",
   "Message sent": "Message sent",
   "Message failed": "Message failed",
   "Chat with Customer": "Chat with Customer",
