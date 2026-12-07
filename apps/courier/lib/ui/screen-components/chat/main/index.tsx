@@ -223,6 +223,9 @@ export default function ChatMain() {
         scrollToBottomComponent={scrollToBottomComponent}
         renderAvatar={null}
         renderUsernameOnMessage
+        timeFormat="HH:mm"
+        dateFormat="DD.MM.YYYY"
+        dateFormatCalendar={{ sameDay: `[${t("Today")}]` }}
         inverted={true}
         isKeyboardInternallyHandled={!isIOS}
         timeTextStyle={{
