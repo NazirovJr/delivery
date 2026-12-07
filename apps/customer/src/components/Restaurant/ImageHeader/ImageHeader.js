@@ -1,19 +1,16 @@
 import React, { memo, useContext, useEffect, useMemo, useRef, useState } from 'react'
-import { ScrollView, Text, TouchableOpacity, View } from 'react-native'
-import { Entypo, Ionicons, SimpleLineIcons } from '@expo/vector-icons'
+import { ScrollView, Text, View } from 'react-native'
 import Animated, { Extrapolation, interpolate, interpolateColor, useAnimatedStyle } from 'react-native-reanimated'
 import { useNavigation } from '@react-navigation/native'
-import { RectButton } from 'react-native-gesture-handler'
 import { useTranslation } from 'react-i18next'
 import Search from '../../../components/Main/Search/Search'
-import TextDefault from '../../Text/TextDefault/TextDefault'
 import ThemeContext from '../../../ui/ThemeContext/ThemeContext'
 import { theme } from '../../../utils/themeColors'
 import { scale } from '../../../utils/scaling'
-import { textStyles } from '../../../utils/textStyles'
 import styles from './styles'
 import { resolveLogoImage } from '../../../utils/resolveImageUrl'
 import { useMultivendorTheme } from '../../../ui/designSystem'
+import { Chip, IconButton, space, useDastras } from '../../../ui/dastras'
 
 const AnimatedText = Animated.createAnimatedComponent(Text)
 
@@ -31,6 +28,7 @@ function normalizeCategories({ categories = [], topBarData = [], updatedDeals = 
 }
 
 function CategoryTabsBase({ categories, activeCategoryIndex, onPressCategory, currentTheme, t }) {
+  const { c } = useDastras()
   const categoryListRef = useRef(null)
   const categoryLayoutsRef = useRef(new Map())
   const categoryContentWidthRef = useRef(0)
@@ -57,7 +55,7 @@ function CategoryTabsBase({ categories, activeCategoryIndex, onPressCategory, cu
 
   return (
     <View
-      style={styles(currentTheme).categoriesContainer}
+      style={[styles(currentTheme).categoriesContainer, { backgroundColor: c.surface, borderTopColor: c.line }]}
       onLayout={(event) => {
         setCategoryListWidth(event.nativeEvent.layout.width)
       }}
@@ -67,7 +65,7 @@ function CategoryTabsBase({ categories, activeCategoryIndex, onPressCategory, cu
         horizontal
         inverted={currentTheme.isRTL}
         showsHorizontalScrollIndicator={false}
-        contentContainerStyle={styles(currentTheme).categoriesContent}
+        contentContainerStyle={{ paddingHorizontal: space[4], gap: space[2], alignItems: 'center' }}
         keyboardShouldPersistTaps='handled'
         onContentSizeChange={(width) => {
           categoryContentWidthRef.current = width
@@ -84,22 +82,8 @@ function CategoryTabsBase({ categories, activeCategoryIndex, onPressCategory, cu
                 categoryLayoutsRef.current.set(item.categoryIndex, event.nativeEvent.layout)
                 setLayoutVersion((value) => value + 1)
               }}
-              style={isActive ? styles(currentTheme).activeHeader : styles(currentTheme).inactiveHeader}
             >
-              <RectButton
-                rippleColor={currentTheme.rippleColor}
-                onPress={() => onPressCategory(item.categoryIndex)}
-                style={styles(currentTheme).headerContainer}
-              >
-                <TextDefault
-                  style={isActive ? textStyles.Bolder : textStyles.H5}
-                  textColor={isActive ? currentTheme.colors.accent : currentTheme.colors.textSecondary}
-                  center
-                  H5
-                >
-                  {t(item.title)}
-                </TextDefault>
-              </RectButton>
+              <Chip label={t(item.title)} selected={isActive} onPress={() => onPressCategory(item.categoryIndex)} />
             </View>
           )
         })}
@@ -154,6 +138,7 @@ function HeaderContent({
   showCategories = true
 }) {
   const navigation = useNavigation()
+  const { c } = useDastras()
   const { t, i18n } = useTranslation()
   const themeContext = useContext(ThemeContext)
   const { tokens } = useMultivendorTheme()
@@ -166,21 +151,21 @@ function HeaderContent({
     [i18n, themeContext.ThemeValue, tokens]
   )
 
-  const topBarHeight = insetTop + scale(52)
+  const topBarHeight = insetTop + scale(56)
   const headerHeight = topBarHeight + (showCategories && !searchOpen && categories.length > 0 ? CATEGORY_RAIL_HEIGHT : 0)
 
   const containerAnimatedStyle = useAnimatedStyle(() => ({
     borderBottomColor: searchOpen
-      ? currentTheme.colors.borderSubtle
+      ? c.line
       : interpolateColor(
         scrollY.value,
         [0, collapseDistance * 0.3],
-        ['rgba(0,0,0,0)', currentTheme.colors.borderSubtle]
+        ['rgba(0,0,0,0)', c.line]
       )
   }))
 
   const backgroundAnimatedStyle = useAnimatedStyle(() => ({
-    backgroundColor: currentTheme.themeBackground,
+    backgroundColor: c.surface,
     opacity: searchOpen ? 1 : interpolate(scrollY.value, [0, collapseDistance * 0.14, collapseDistance * 0.28], [0, 0.82, 1], Extrapolation.CLAMP)
   }))
 
@@ -205,16 +190,8 @@ function HeaderContent({
           ]}
         >
           {searchOpen
-            ? (
-            <TouchableOpacity activeOpacity={0.7} style={styles(currentTheme).touchArea} onPress={searchPopupHandler}>
-              <Entypo name='cross' color={currentTheme.newIconColor} size={scale(22)} />
-            </TouchableOpacity>
-              )
-            : (
-            <TouchableOpacity activeOpacity={0.7} style={styles(currentTheme).touchArea} onPress={() => navigation.goBack()}>
-              <Ionicons name='arrow-back' color={currentTheme.newIconColor} size={scale(22)} />
-            </TouchableOpacity>
-              )}
+            ? <IconButton icon='close' label={t('close')} variant='glass' onPress={searchPopupHandler} />
+            : <IconButton icon='chevron-left' label={t('dsBack')} variant='glass' onPress={() => navigation.goBack()} />}
         </View>
 
         <View
@@ -228,8 +205,8 @@ function HeaderContent({
             <Search setSearch={setSearch} search={search} newheaderColor={currentTheme.backgroundColor} cartContainer={currentTheme.gray500} placeHolder={t('searchItems')} />
               )
             : (
-            <AnimatedText numberOfLines={1} style={[styles(currentTheme).headerTitle, titleAnimatedStyle]}>
-              {t('delivery')} {displayedDeliveryMinutes} {t('Min')}
+            <AnimatedText numberOfLines={1} style={[styles(currentTheme).headerTitle, { color: c.ink, fontFamily: 'Onest-SemiBold' }, titleAnimatedStyle]}>
+              {aboutObject?.restaurantName}
             </AnimatedText>
               )}
         </View>
@@ -241,21 +218,7 @@ function HeaderContent({
           ]}
           pointerEvents={searchOpen ? 'none' : 'auto'}
         >
-          <TouchableOpacity
-            activeOpacity={0.7}
-            style={styles(currentTheme).touchArea}
-            onPress={() => {
-              navigation.navigate('About', {
-                restaurantObject: { ...aboutObject },
-                tab: false
-              })
-            }}
-          >
-            <SimpleLineIcons name='info' size={scale(17)} color={currentTheme.newIconColor} />
-          </TouchableOpacity>
-          <TouchableOpacity activeOpacity={0.7} style={styles(currentTheme).touchArea} onPress={searchHandler}>
-            <Ionicons name='search-outline' style={{ fontSize: scale(20) }} color={currentTheme.newIconColor} />
-          </TouchableOpacity>
+          <IconButton icon='search' label={t('dsSearch')} variant='glass' onPress={searchHandler} />
         </View>
       </View>
 
