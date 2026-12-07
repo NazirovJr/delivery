@@ -368,4 +368,5 @@ export const ru = {
   "Delivered it": "Доставил",
   "Back": "Назад",
   "Close": "Закрыть",
+  "Deliveries": "Доставки",
 };

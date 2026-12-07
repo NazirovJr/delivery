@@ -14,6 +14,9 @@ export default function StackLayout() {
   const pathname = usePathname();
   const { t } = useTranslation();
   const { c } = useDastras();
+  const routeTitle = pathname.startsWith("/earnings/earnings-order-details")
+    ? t("Deliveries")
+    : t("Earnings Summary");
 
   return (
     <>
@@ -21,12 +24,6 @@ export default function StackLayout() {
       <View style={{ flex: 1, backgroundColor: c.surface }}>
         <Stack
           screenOptions={{
-            headerTitle:
-              pathname.startsWith("/earnings/earnings-detail") ?
-                t("Earnings Summary")
-              : pathname.startsWith("/earnings/earnings-order-details") ?
-                t("Deliveries")
-              : t("Earnings"),
 
             headerTitleAlign: "center",
             headerShadowVisible: false,
@@ -44,7 +41,7 @@ export default function StackLayout() {
             name="(routes)"
             options={{
               headerShown: true,
-              headerTitle: t("Earnings Order Details"),
+              headerTitle: routeTitle,
               headerBackTitle: t("Earnings"),
             }}
           />
