@@ -226,7 +226,7 @@ export const tg = {
   "Tip": "Чойпулӣ",
   "Delivery Charges": "Нархи расонидан",
   "Comment": "Шарҳ",
-  "Decline": "Тахфиф",
+  "Decline": "Рад кардан",
   "Accept": "Қабул кардан",
   "AcceptAndPrint": "Қабул ва чоп кардан",
   "Time Left": "Вақти боқимонда",
@@ -285,4 +285,9 @@ export const tg = {
   "Login": "Логин",
   "Password (at least 8 characters)": "Парол (на камтар аз 8 аломат)",
   "Create login": "Сохтани логин",
+  "For restaurants": "Барои ресторанҳо",
+  "Show": "Нишон додан",
+  "Hide": "Пинҳон кардан",
+  "mins": "дақ",
+  "Out of stock": "Дар анбор нест",
 };

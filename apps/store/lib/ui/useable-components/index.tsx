@@ -4,3 +4,4 @@ export { default as FlashMessageComponent } from "./flash-message";
 export { default as NoRecordFound } from "./no-record-found";
 export { default as SwitchButton } from "./switch-button";
 export { default as CustomRadioButton } from "./custom-radio-button";
+export { default as TextField } from "./text-field";

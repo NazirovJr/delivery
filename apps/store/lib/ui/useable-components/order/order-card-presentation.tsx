@@ -1,9 +1,7 @@
-import { Ionicons } from "@expo/vector-icons";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { useTranslation } from "react-i18next";
 
-import { useApptheme } from "@/lib/context/theme.context";
-import { ORDER_TYPE } from "@/lib/utils/types";
+import { DText, Icon, useDastras } from "@/lib/ui/dastras";
 
 export const InstructionCard = ({
   instructions,
@@ -12,7 +10,7 @@ export const InstructionCard = ({
   instructions?: string;
   compact?: boolean;
 }) => {
-  const { appTheme } = useApptheme();
+  const { c } = useDastras();
   const { t } = useTranslation();
   const content = instructions?.trim();
 
@@ -22,7 +20,7 @@ export const InstructionCard = ({
     <View
       style={{
         alignItems: "flex-start",
-        backgroundColor: appTheme.lowOpacityPrimaryColor,
+        backgroundColor: c.blueSoft,
         borderRadius: 12,
         flexDirection: "row",
         gap: compact ? 8 : 10,
@@ -30,31 +28,14 @@ export const InstructionCard = ({
         padding: compact ? 10 : 12,
       }}
     >
-      <Ionicons
-        color={appTheme.primary}
-        name="document-text-outline"
-        size={compact ? 16 : 18}
-      />
+      <Icon name="document" size={compact ? 16 : 18} color={c.blue} />
       <View style={{ flex: 1 }}>
-        <Text
-          style={{
-            color: appTheme.primary,
-            fontSize: compact ? 11 : 12,
-            fontWeight: "700",
-          }}
-        >
+        <DText variant="label" color="blue">
           {t("Special Instructions")}
-        </Text>
-        <Text
-          style={{
-            color: appTheme.fontMainColor,
-            fontSize: compact ? 13 : 14,
-            lineHeight: compact ? 18 : 20,
-            marginTop: 2,
-          }}
-        >
+        </DText>
+        <DText variant="body" style={{ marginTop: 2 }}>
           {content}
-        </Text>
+        </DText>
       </View>
     </View>
   );
@@ -69,69 +50,38 @@ export const AmountRow = ({
   label: string;
   value: string;
 }) => {
-  const { appTheme } = useApptheme();
+  const { c } = useDastras();
 
   return (
     <View
       style={[
         styles.amountRow,
         emphasized && {
-          borderColor: appTheme.borderLineColor,
+          borderColor: c.line,
           borderTopWidth: StyleSheet.hairlineWidth,
           marginTop: 6,
           paddingTop: 14,
         },
       ]}
     >
-      <Text
-        style={{
-          color: emphasized ? appTheme.fontMainColor : appTheme.fontSecondColor,
-          flex: 1,
-          fontSize: emphasized ? 17 : 14,
-          fontWeight: emphasized ? "700" : "500",
-        }}
+      <DText
+        variant={emphasized ? "h3" : "body"}
+        color={emphasized ? "ink" : "inkMuted"}
+        style={{ flex: 1 }}
       >
         {label}
-      </Text>
-      <Text
+      </DText>
+      <DText
+        variant={emphasized ? "price" : "bodyStrong"}
         adjustsFontSizeToFit
         minimumFontScale={0.75}
         numberOfLines={1}
-        style={{
-          color: emphasized ? appTheme.primary : appTheme.fontMainColor,
-          flexShrink: 1,
-          fontSize: emphasized ? 20 : 14,
-          fontVariant: ["tabular-nums"],
-          fontWeight: emphasized ? "700" : "600",
-          marginStart: 16,
-          textAlign: "right",
-        }}
+        style={{ flexShrink: 1, fontVariant: ["tabular-nums"], marginStart: 16, textAlign: "right" }}
       >
         {value}
-      </Text>
+      </DText>
     </View>
   );
-};
-
-export const getStatusPalette = (tab: ORDER_TYPE, isDark: boolean) => {
-  if (tab === "delivered") {
-    return {
-      backgroundColor: isDark ? "rgba(96, 165, 250, 0.16)" : "#DBEAFE",
-      color: isDark ? "#93C5FD" : "#1D4ED8",
-    };
-  }
-
-  if (tab === "processing") {
-    return {
-      backgroundColor: isDark ? "rgba(251, 191, 36, 0.14)" : "#FEF3C7",
-      color: isDark ? "#FCD34D" : "#92400E",
-    };
-  }
-
-  return {
-    backgroundColor: isDark ? "rgba(134, 239, 172, 0.14)" : "#E6ECFC",
-    color: isDark ? "#E6ECFC" : "#166534",
-  };
 };
 
 export const styles = StyleSheet.create({
@@ -157,11 +107,8 @@ export const styles = StyleSheet.create({
     marginTop: 14,
   },
   card: {
-    borderRadius: 16,
-    borderWidth: 1,
-    marginHorizontal: 12,
+    marginHorizontal: 16,
     marginVertical: 8,
-    padding: 18,
   },
   detailLine: {
     alignItems: "center",
@@ -228,20 +175,8 @@ export const styles = StyleSheet.create({
     gap: 12,
     paddingVertical: 14,
   },
-  primaryButton: {
-    alignItems: "center",
-    borderRadius: 14,
+  actionButton: {
     flex: 1,
-    height: 52,
-    justifyContent: "center",
-  },
-  secondaryButton: {
-    alignItems: "center",
-    borderRadius: 14,
-    borderWidth: 1,
-    flex: 1,
-    height: 52,
-    justifyContent: "center",
   },
   sectionHeader: {
     alignItems: "center",

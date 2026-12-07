@@ -1,5 +1,5 @@
 // Hooks
-import { useApptheme } from "@/lib/context/theme.context";
+import { DText, Icon, useDastras } from "@/lib/ui/dastras";
 import { useContext, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -7,7 +7,7 @@ import { useTranslation } from "react-i18next";
 import { ConfigurationContext } from "@/lib/context/global/configuration.context";
 
 // Core
-import { Text, View } from "react-native";
+import { View } from "react-native";
 
 import { IOrder, Item } from "@/lib/utils/interfaces/order.interface";
 import { formatAmount } from "@/lib/utils/methods";
@@ -18,7 +18,7 @@ interface ItemDetailsProps {
 
 const ItemDetails = ({ orderData: order }: ItemDetailsProps) => {
   // Hooks
-  const { appTheme } = useApptheme();
+  const { c } = useDastras();
   const { t } = useTranslation();
   const configuration = useContext(ConfigurationContext);
 
@@ -31,93 +31,60 @@ const ItemDetails = ({ orderData: order }: ItemDetailsProps) => {
   if (!order) return null;
 
   return (
-    <View className="pb-4">
-      <View className="flex-1 flex-row justify-between items-center">
-        <Text className="font-[Onest-Regular] text-[11px] text-base font-[500] text-gray-600">
+    <View style={{ paddingBottom: 16 }}>
+      <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
+        <DText variant="label" color="inkMuted">
           {t("ITEMS AND QUANTITY")}
-        </Text>
-        <Text className="font-[Onest-Regular] text-[11px] text-base font-[500] text-gray-600">
+        </DText>
+        <DText variant="label" color="inkMuted">
           {t("PRICE")}
-        </Text>
+        </DText>
       </View>
 
-      <View className="flex-1 mt-2">
-        {order?.items?.map((item: Item) => {
-          return (
+      <View style={{ marginTop: 8, gap: 12 }}>
+        {order?.items?.map((item: Item) => (
+          <View key={item._id} style={{ flexDirection: "row", alignItems: "flex-start", gap: 12 }}>
             <View
-              key={item._id}
-              className="flex-1 flex-row justify-between items-start gap-x-2"
+              style={{
+                width: 48,
+                height: 48,
+                borderRadius: 12,
+                alignItems: "center",
+                justifyContent: "center",
+                backgroundColor: c.blueSoft,
+              }}
             >
-              <View
-                className="h-[3.8rem] w-12 justify-center items-center"
-                style={{ backgroundColor: appTheme.lowOpacityPrimaryColor }}
-              >
-                <Text style={{ color: appTheme.fontMainColor }}>I</Text>
-              </View>
-              <View className="flex-1">
-                <View>
-                  <Text
-                    className="font-[Onest-Regular] text-[14px] font-semibold text-left"
-                    style={{ color: appTheme.fontMainColor }}
-                  >
-                    {item?.title ?? "-"}
-                  </Text>
-                </View>
-                <View>
-                  <Text
-                    className="font-[Onest-Regular] text-[12px] font-semibold text-left"
-                    style={{ color: appTheme.fontSecondColor }}
-                  >
-                    {item?.description ?? "-"}
-                  </Text>
-                </View>
-                <View>
-                  <Text
-                    className="font-[Onest-Regular] text-[12px] font-semibold text-left"
-                    style={{ color: appTheme.fontMainColor }}
-                  >
-                    x{item?.quantity ?? "0"}
-                  </Text>
-                </View>
-              </View>
-
-              <View>
-                <Text
-                  className="font-[Onest-Regular] text-[14px] font-semibold text-left"
-                  style={{ color: appTheme.fontMainColor }}
-                >
-                  {configuration?.currencySymbol}
-                  {formatAmount(item.variation?.price)}
-                </Text>
-              </View>
+              <Icon name="bowl" size={22} color={c.blue} />
             </View>
-          );
-        })}
+            <View style={{ flex: 1 }}>
+              <DText variant="bodyStrong">{item?.title ?? "-"}</DText>
+              {!!item?.description && (
+                <DText variant="caption" color="inkMuted">
+                  {item.description}
+                </DText>
+              )}
+              <DText variant="caption" color="blue">
+                x{item?.quantity ?? "0"}
+              </DText>
+            </View>
+            <DText variant="price" style={{ fontSize: 15 }}>
+              {configuration?.currencySymbol}
+              {formatAmount(item.variation?.price)}
+            </DText>
+          </View>
+        ))}
       </View>
 
-      {/* Divider */}
-      <View
-        className="flex-1 h-[1px] mb-4 mt-4"
-        style={{ backgroundColor: appTheme.borderLineColor }}
-      />
+      <View style={{ height: 1, marginVertical: 16, backgroundColor: c.line }} />
 
-      {/* Order Amount */}
-      <View className="flex-1 flex-row justify-between mb-4">
-        <Text
-          className="font-[Onest-Regular] text-[16px] text-base font-[500]"
-          style={{ color: appTheme.fontSecondColor }}
-        >
+      <View style={{ flexDirection: "row", justifyContent: "space-between", marginBottom: 16 }}>
+        <DText variant="h3" color="inkMuted">
           {t("Total")}
-        </Text>
-        <View className="flex-row gap-x-1">
-          <Text
-            className="font-[Onest-Regular] font-semibold text-left"
-            style={{ color: appTheme.fontMainColor }}
-          >
-            {configuration?.currencySymbol}
-            {formatAmount(itemAmount)}
-          </Text>
-        </View>
+        </DText>
+        <DText variant="price">
+          {configuration?.currencySymbol}
+          {formatAmount(itemAmount)}
+        </DText>
       </View>
     </View>
   );

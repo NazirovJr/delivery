@@ -1,8 +1,6 @@
 // Components
-import {
-  CustomContinueButton,
-  CustomRadioButton,
-} from "@/lib/ui/useable-components";
+import { CustomContinueButton } from "@/lib/ui/useable-components";
+import { OptionRow, useDastras } from "@/lib/ui/dastras";
 
 // Constants
 import { LANGUAGES } from "@/lib/utils/constants";
@@ -14,20 +12,19 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { setAppLanguage } from "@/i18next";
 
 // Hooks
-import { useApptheme } from "@/lib/context/theme.context";
 import { useContext, useState } from "react";
 import { useBottomTabBarHeight } from "@react-navigation/bottom-tabs";
 import { useTranslation } from "react-i18next";
 
 // Core
 import { AuthContext } from "@/lib/context/global/auth.context";
-import { ScrollView, Text, View } from "react-native";
+import { ScrollView, View } from "react-native";
 
 export default function LanguageMain() {
   const [isChangingLang, setIsChangingLang] = useState(false);
 
   // Hooks
-  const { appTheme } = useApptheme();
+  const { c } = useDastras();
   const { t } = useTranslation();
   const tabBarHeight = useBottomTabBarHeight();
   const { isSelected, setIsSelected } = useContext(AuthContext);
@@ -50,45 +47,26 @@ export default function LanguageMain() {
   };
 
   return (
-  <View
-      className="flex-1 w-full items-center"
-      style={{ backgroundColor: appTheme.screenBackground }}
-    >
-      {/* ---------- SCROLLABLE LIST ---------- */}
+    <View style={{ flex: 1, width: "100%", backgroundColor: c.surface }}>
       <ScrollView
-        className="w-[90%] flex-1 mt-4"
+        style={{ flex: 1 }}
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ paddingBottom: tabBarHeight + 24 }}
+        contentContainerStyle={{ padding: 16, gap: 8, paddingBottom: tabBarHeight + 24 }}
       >
-        {LANGUAGES.map((lng, index) => (
-          <View
-            key={`lng-${index}`}
-            className="w-full flex flex-row items-center justify-between border-b-2 border-b-gray-300 h-12"
-            style={{ backgroundColor: appTheme.themeBackground }}
-          >
-            <View className="flex flex-row gap-3 items-center justify-center px-3">
-              <View className="overflow-hidden items-center justify-start w-8 h-6">
-                <Text className="text-xl leading-6">{lng.flag}</Text>
-              </View>
-              <Text style={{ color: appTheme.fontMainColor }}>
-                {lng.value}
-              </Text>
-            </View>
-
-            <CustomRadioButton
-              label={lng.code}
-              isSelected={lng.code === isSelected}
-              showLabel={false}
-              onPress={() => handleLanguageSelection(lng.code)}
-            />
-          </View>
+        {LANGUAGES.map((lng) => (
+          <OptionRow
+            key={lng.code}
+            title={lng.value}
+            sub={lng.code.toUpperCase()}
+            checked={lng.code === isSelected}
+            onPress={() => handleLanguageSelection(lng.code)}
+          />
         ))}
       </ScrollView>
 
-      {/* ---------- FIXED BUTTON ---------- */}
-      <View className="w-[90%]" style={{ marginBottom: tabBarHeight + 16 }}>
+      <View style={{ paddingHorizontal: 16, marginBottom: tabBarHeight + 16 }}>
         <CustomContinueButton
-          title={isChangingLang ? t('Please wait') : t('Update Language')}
+          title={isChangingLang ? t("Please wait") : t("Update Language")}
           onPress={handleSubmission}
         />
       </View>

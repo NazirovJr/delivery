@@ -245,7 +245,7 @@ export const ru = {
   Tip: "Чаевые",
   "Delivery Charges": "Стоимость доставки",
   Comment: "Комментарий",
-  Decline: "Снижение",
+  "Decline": "Отклонить",
   Accept: "Принять",
   AcceptAndPrint: "Принять и распечатать",
   "Time Left": "Оставшееся время",
@@ -307,4 +307,9 @@ export const ru = {
   "Login": "Логин",
   "Password (at least 8 characters)": "Пароль (не короче 8 символов)",
   "Create login": "Создать логин",
+  "For restaurants": "Для ресторанов",
+  "Show": "Показать",
+  "Hide": "Скрыть",
+  "mins": "мин",
+  "Out of stock": "Нет в наличии",
 };

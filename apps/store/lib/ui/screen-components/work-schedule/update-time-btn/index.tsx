@@ -1,8 +1,8 @@
 // Hooks
-import { useApptheme } from "@/lib/context/theme.context";
+import { DText, useDastras } from "@/lib/ui/dastras";
 
 // Core
-import { Text, TouchableOpacity } from "react-native";
+import { TouchableOpacity } from "react-native";
 
 function UpdateTimeBtn({
   updateTime,
@@ -23,7 +23,7 @@ function UpdateTimeBtn({
   time: string;
 }) {
   // Hooks
-  const { appTheme } = useApptheme();
+  const { c } = useDastras();
   return (
     <TouchableOpacity
       key={time}
@@ -35,15 +35,11 @@ function UpdateTimeBtn({
           time,
         )
       }
-      className="p-2 border-b "
-      style={{ borderColor: appTheme.borderLineColor }}
+      style={{ minHeight: 44, justifyContent: "center", borderBottomWidth: 1, borderColor: c.line }}
     >
-      <Text
-        className="font-[Onest-Regular] text-center text-lg"
-        style={{ color: appTheme.fontMainColor }}
-      >
+      <DText variant="bodyLg" align="center">
         {time}
-      </Text>
+      </DText>
     </TouchableOpacity>
   );
 }

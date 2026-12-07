@@ -1,3 +1,4 @@
+import { useDastras } from "@/lib/ui/dastras";
 import { useApptheme } from "@/lib/context/theme.context";
 import { IOrder } from "@/lib/utils/interfaces/order.interface";
 import { linkToMapsApp } from "@/lib/utils/methods";
@@ -50,6 +51,7 @@ const formatDateTime = (value: unknown) =>
 
 const NewOrderOverview = ({ order }: { order: IOrder }) => {
   const { appTheme } = useApptheme();
+  const { c } = useDastras();
   const { i18n, t } = useTranslation();
   const isRTL = i18n.dir() === "rtl";
   const createdAt = parseTimestamp(order.createdAt);
@@ -181,7 +183,7 @@ const NewOrderOverview = ({ order }: { order: IOrder }) => {
               >
                 <Text
                   style={{
-                    color: appTheme.primary,
+                    color: c.blue,
                     fontSize: 13,
                     fontWeight: "600",
                   }}

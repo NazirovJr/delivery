@@ -66,10 +66,10 @@ export default function EarningStack({
         backgroundColor: earningsTheme.surface,
         borderBottomColor: earningsTheme.divider,
         borderBottomWidth: isLast ? 0 : 1,
-        borderTopLeftRadius: isFirst ? 14 : 0,
-        borderTopRightRadius: isFirst ? 14 : 0,
-        borderBottomLeftRadius: isLast ? 14 : 0,
-        borderBottomRightRadius: isLast ? 14 : 0,
+        borderTopLeftRadius: isFirst ? 16 : 0,
+        borderTopRightRadius: isFirst ? 16 : 0,
+        borderBottomLeftRadius: isLast ? 16 : 0,
+        borderBottomRightRadius: isLast ? 16 : 0,
         minHeight: 76,
         paddingHorizontal: 16,
         paddingVertical: 13,
@@ -89,7 +89,7 @@ export default function EarningStack({
         >
           <Ionicons
             name="calendar-outline"
-            color={appTheme.primary}
+            color={earningsTheme.accent}
             size={21}
           />
         </View>
@@ -98,7 +98,7 @@ export default function EarningStack({
             style={{
               color: appTheme.fontMainColor,
               fontSize: 15,
-              fontWeight: "700",
+              fontFamily: "Onest-Bold",
             }}
           >
             {formatEarningDate(date)}
@@ -121,7 +121,7 @@ export default function EarningStack({
           style={{
             color: appTheme.fontMainColor,
             fontSize: 15,
-            fontWeight: "700",
+            fontFamily: "Onest-Bold",
             fontVariant: ["tabular-nums"],
             maxWidth: 120,
           }}

@@ -132,7 +132,7 @@ export default function EarningDetailsDateFilter({
               style={{
                 color: earningsTheme.primaryText,
                 fontSize: 14,
-                fontWeight: "700",
+                fontFamily: "Onest-Bold",
                 marginStart: 8,
               }}
             >

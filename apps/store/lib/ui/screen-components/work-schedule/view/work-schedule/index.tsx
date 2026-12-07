@@ -1,13 +1,12 @@
 // Core
-import { StyleSheet, Text, View } from "react-native";
+import { Pressable, View } from "react-native";
 
 // Hooks
-import { useApptheme } from "@/lib/context/theme.context";
+import { Card, DText, IconButton, useDastras } from "@/lib/ui/dastras";
+import CustomSwitch from "@/lib/ui/useable-components/switch-button";
 import { WorkSchedule } from "@/lib/utils/interfaces";
 import { Dispatch, SetStateAction } from "react";
 import { useTranslation } from "react-i18next";
-import { TouchableOpacity } from "react-native";
-import { Switch } from "react-native-switch";
 
 export default function WorkScheduleStack({
   item,
@@ -38,43 +37,32 @@ export default function WorkScheduleStack({
   >;
   isTogglingDay: number;
 }) {
-  // Hooks
-  const { appTheme } = useApptheme();
+  const { c } = useDastras();
   const { t } = useTranslation();
+  const slotStyle = (tapped: boolean) => ({
+    flex: 1,
+    minHeight: 44,
+    alignItems: "center" as const,
+    justifyContent: "center" as const,
+    borderRadius: 12,
+    borderWidth: tapped ? 2 : 1,
+    borderColor: tapped ? c.blue : c.line,
+    backgroundColor: c.surfaceRaised,
+  });
+  const isOn = item.times.some((t) => !!t);
   return (
-    <TouchableOpacity
-      onPress={() => setDropdown(null)}
-      className=" border p-4 my-2 rounded-lg"
-      style={{
-        backgroundColor: appTheme.themeBackground,
-        borderColor: appTheme.borderLineColor,
-      }}
-    >
-      {/* Day Header with Toggle */}
-      <View className="flex-row justify-between items-center">
-        <Text
-          className="text-lg font-bold"
-          style={{ color: appTheme.fontMainColor }}
-        >
-          {t(item.day)}
-        </Text>
-        <Switch
-          value={item.times.some((t) => !!t)}
-          onValueChange={() => toggleDay(index)}
-          activeText={""}
-          inActiveText={""}
-          circleSize={25}
-          barHeight={25}
-          backgroundActive={appTheme.primary}
-          backgroundInactive={appTheme.gray}
-          circleBorderWidth={0}
-          disabled={isTogglingDay !== index && isTogglingDay !== -1}
+    <Card onPress={() => setDropdown(null)} style={{ marginVertical: 6 }}>
+      <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
+        <DText variant="h3">{t(item.day)}</DText>
+        <CustomSwitch
+          value={isOn}
+          onToggle={() => toggleDay(index)}
+          isDisabled={isTogglingDay !== index && isTogglingDay !== -1}
         />
       </View>
 
-      {/* Time Slots */}
-      {item.times.some((t) => !!t) && (
-        <View className="mt-2">
+      {isOn && (
+        <View style={{ marginTop: 8 }}>
           {item.times.map((slot, slotIndex) => {
             const isStartTapped =
               dropdown?.dayIndex === index &&
@@ -88,107 +76,38 @@ export default function WorkScheduleStack({
             return (
               <View
                 key={slotIndex}
-                className="flex-row items-center justify-between mt-2 gap-x-2"
+                style={{ flexDirection: "row", alignItems: "center", gap: 8, marginTop: 8 }}
               >
-                {/* Start Time Button */}
-                <TouchableOpacity
-                  hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-                  onPress={() =>
-                    setDropdown({
-                      dayIndex: index,
-                      slotIndex,
-                      type: "start",
-                    })
-                  }
-                  className={`w-[40%] p-2 rounded-md`}
-                  style={[
-                    isStartTapped ? style.tappedSlot : style.slot,
-                    { backgroundColor: appTheme.themeBackground },
-                  ]}
+                <Pressable
+                  accessibilityRole="button"
+                  hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
+                  onPress={() => setDropdown({ dayIndex: index, slotIndex, type: "start" })}
+                  style={slotStyle(isStartTapped)}
                 >
-                  <Text
-                    className="text-center"
-                    style={{ color: appTheme.fontMainColor }}
-                  >
-                    {slot.startTime.join(":")}
-                  </Text>
-                </TouchableOpacity>
+                  <DText variant="bodyStrong">{slot.startTime.join(":")}</DText>
+                </Pressable>
 
-                <Text className="mx-" style={{ color: appTheme.fontMainColor }}>
-                  -
-                </Text>
+                <DText color="inkMuted">–</DText>
 
-                {/* End Time Button */}
-                <TouchableOpacity
-                  onPress={() =>
-                    setDropdown({
-                      dayIndex: index,
-                      slotIndex,
-                      type: "end",
-                    })
-                  }
-                  className="w-[40%] p-2 rounded-md"
-                  style={[
-                    isEndTapped ? style.tappedSlot : style.slot,
-                    { backgroundColor: appTheme.themeBackground },
-                  ]}
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => setDropdown({ dayIndex: index, slotIndex, type: "end" })}
+                  style={slotStyle(isEndTapped)}
                 >
-                  <Text
-                    className="text-center"
-                    style={{ color: appTheme.fontMainColor }}
-                  >
-                    {slot.endTime.join(":")}
-                  </Text>
-                </TouchableOpacity>
+                  <DText variant="bodyStrong">{slot.endTime.join(":")}</DText>
+                </Pressable>
 
-                {/* Remove Slot Button */}
                 {item.times.length > 1 && slotIndex !== 0 && (
-                  <TouchableOpacity
-                    onPress={() => removeSlot(index, slotIndex)}
-                    className="w-8 h-8 justify-center items-center border rounded-full"
-                    style={{
-                      borderColor: "#dc2626",
-                    }}
-                  >
-                    <Text style={{ color: "#dc2626" }} className="font-bold">
-                      −
-                    </Text>
-                  </TouchableOpacity>
+                  <IconButton icon="minus" label={t("Remove")} variant="ghost" onPress={() => removeSlot(index, slotIndex)} />
                 )}
-
-                {/* Add Slot Button */}
                 {slotIndex === 0 && (
-                  <TouchableOpacity
-                    onPress={() => addSlot(index)}
-                    className="w-8 h-8 justify-center items-center border rounded-full"
-                    style={{
-                      backgroundColor: appTheme.themeBackground,
-                      borderColor: appTheme.primary,
-                    }}
-                  >
-                    <Text
-                      className=" font-bold text-center"
-                      style={{ color: appTheme.primary }}
-                    >
-                      +
-                    </Text>
-                  </TouchableOpacity>
+                  <IconButton icon="plus" label={t("Add")} variant="blue" onPress={() => addSlot(index)} />
                 )}
               </View>
             );
           })}
         </View>
       )}
-    </TouchableOpacity>
+    </Card>
   );
 }
-const style = StyleSheet.create({
-  slot: {
-    borderWidth: 1,
-    borderColor: "#d1d5db",
-  },
-  tappedSlot: {
-    borderWidth: 1,
-    borderColor: "#1C3FB7",
-  },
-});

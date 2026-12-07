@@ -1,5 +1,7 @@
+import { DText } from "@/lib/ui/dastras";
+import NoRecordFound from "@/lib/ui/useable-components/no-record-found";
 import { useCallback, useMemo, useState } from "react";
-import { FlatList, StyleSheet, Text, View } from "react-native";
+import { FlatList, StyleSheet, View } from "react-native";
 // UI
 import CustomTab from "@/lib/ui/useable-components/custom-tab";
 import Spinner from "@/lib/ui/useable-components/spinner";
@@ -15,7 +17,6 @@ import { useBottomTabBarHeight } from "@react-navigation/bottom-tabs";
 import { useApptheme } from "@/lib/context/theme.context";
 import useOrders from "@/lib/hooks/useOrders";
 import Order from "@/lib/ui/useable-components/order";
-import { WalletIcon } from "@/lib/ui/useable-components/svg";
 import { ORDER_TYPE } from "@/lib/utils/types";
 import { useKeepAwake } from "expo-keep-awake";
 import { useTranslation } from "react-i18next";
@@ -74,34 +75,14 @@ function HomeProcessingOrdersMain(props: IOrderTabsComponentProps) {
     [route.key, showDetails, toggleShowDetails],
   );
 
-  const renderEmptyState = () => (
-    <View
-      style={{
-        flex: 1,
-        width: "100%",
-        justifyContent: "center",
-        alignItems: "center",
-      }}
-    >
-      <WalletIcon height={100} width={100} color={appTheme.fontMainColor} />
-      {orders?.length === 0 ? (
-        <Text
-          style={{
-            color: appTheme.fontSecondColor,
-            fontSize: 18,
-            fontWeight: "500",
-            fontFamily: "Inter",
-          }}
-        >
-          {t(NO_ORDER_PROMPT[route.key])}
-        </Text>
-      ) : (
-        <Text style={{ color: appTheme.fontMainColor }}>
-          {t("Pull down to refresh")}
-        </Text>
-      )}
-    </View>
-  );
+  const renderEmptyState = () =>
+    orders?.length === 0 ? (
+      <NoRecordFound msg={NO_ORDER_PROMPT[route.key]} />
+    ) : (
+      <DText color="inkMuted" align="center">
+        {t("Pull down to refresh")}
+      </DText>
+    );
 
   return (
     <View
