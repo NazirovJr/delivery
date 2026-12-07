@@ -1,19 +1,3 @@
-# customer: customer/src/apollo/publicAccess.js
-mutation MetricsGeneral {
-  metricsGeneral {
-    excellence
-    topgun
-    experience
-    skydiver
-    rider
-    haha
-    hehe
-    huhu
-    yoyo
-    turu
-  }
-}
-
 # customer: customer/src/apollo/mutations.js
 mutation UploadImageToS3($image: String!) {
   uploadImageToS3(image: $image) {
@@ -530,181 +514,19 @@ mutation VerifyOtp($otp: String!, $email: String, $phone: String) {
   }
 }
 
-# customer: customer/src/apollo/subscriptions.js
-subscription SubscriptionOrder($id: String!) {
-  subscriptionOrder(id: $id) {
-    _id
-    orderStatus
-    rider {
-      _id
-    }
-    completionTime
-    preparationTime
-    eta {
-      phase
-      source
-      readyAt
-      baseArrivalAt
-      estimatedArrivalAt
-      windowStartAt
-      windowEndAt
-      durationSeconds
-      distanceMeters
-      encodedPolyline
-      calculatedAt
-      lastLocationAt
-      version
-    }
-  }
-}
-
-# customer: customer/src/apollo/subscriptions.js
-subscription SubscriptionOrderTracking($id: String!) {
-  subscriptionOrderTracking(id: $id) {
-    orderId
-    status
-    riderLocation {
-      latitude
-      longitude
-      accuracy
-      heading
-      speed
-      recordedAt
-    }
-    eta {
-      phase
-      source
-      readyAt
-      baseArrivalAt
-      estimatedArrivalAt
-      windowStartAt
-      windowEndAt
-      durationSeconds
-      distanceMeters
-      encodedPolyline
-      calculatedAt
-      lastLocationAt
-      version
-    }
-  }
-}
-
-# customer: customer/src/apollo/subscriptions.js
-subscription SubscriptionRiderLocation($riderId: String!) {
-  subscriptionRiderLocation(riderId: $riderId) {
-    _id
-    location {
-      coordinates
-    }
-  }
-}
-
-# customer: customer/src/apollo/subscriptions.js
-subscription OrderStatusChanged($userId: String!) {
-  orderStatusChanged(userId: $userId) {
-    userId
-    origin
-    order {
-      _id
-      orderId
-      id
-      restaurant {
-        _id
-        name
-        image
-        address
-        location {
-          coordinates
-        }
-      }
-      deliveryAddress {
-        location {
-          coordinates
-        }
-        deliveryAddress
-        id
-      }
-      items {
-        _id
-        id
-        title
-        food
-        description
-        image
-        quantity
-        variation {
-          _id
-          id
-          title
-          price
-          discounted
-        }
-        addons {
-          _id
-          id
-          options {
-            _id
-            id
-            title
-            description
-            price
-          }
-          title
-          description
-          quantityMinimum
-          quantityMaximum
-        }
-      }
-      user {
-        _id
-        name
-        phone
-      }
-      rider {
-        _id
-        name
-        phone
-      }
-      review {
-        _id
-        rating
-      }
-      paymentMethod
-      paidAmount
-      orderAmount
-      orderStatus
-      paymentStatus
-      tipping
-      taxationAmount
-      createdAt
-      completionTime
-      preparationTime
-      orderDate
-      expectedTime
-      isPickedUp
-      deliveryCharges
-      acceptedAt
-      pickedAt
-      deliveredAt
-      cancelledAt
-      assignedAt
-      instructions
-      discountAmount
-    }
-  }
-}
-
-# customer: customer/src/apollo/subscriptions.js
-subscription SubscriptionNewMessage($order: ID!) {
-  subscriptionNewMessage(order: $order) {
-    id
-    message
-    image
-    user {
-      id
-      name
-    }
-    createdAt
+# customer: customer/src/apollo/publicAccess.js
+mutation MetricsGeneral {
+  metricsGeneral {
+    excellence
+    topgun
+    experience
+    skydiver
+    rider
+    haha
+    hehe
+    huhu
+    yoyo
+    turu
   }
 }
 
@@ -1630,26 +1452,199 @@ query NearByRestaurantsCuisines($latitude: Float!, $longitude: Float!, $shopType
   }
 }
 
-# customer: customer/src/utils/liveActivityService.js
-mutation RegisterLiveActivitySession($orderId: ID!, $activityId: String!, $platform: String!, $pushToken: String!, $schemaVersion: Int, $language: String) {
-  registerLiveActivitySession(
-    orderId: $orderId
-    activityId: $activityId
-    platform: $platform
-    pushToken: $pushToken
-    schemaVersion: $schemaVersion
-    language: $language
-  ) {
-    success
-    message
+# customer: customer/src/apollo/subscriptions.js
+subscription SubscriptionOrder($id: String!) {
+  subscriptionOrder(id: $id) {
+    _id
+    orderStatus
+    rider {
+      _id
+    }
+    completionTime
+    preparationTime
+    eta {
+      phase
+      source
+      readyAt
+      baseArrivalAt
+      estimatedArrivalAt
+      windowStartAt
+      windowEndAt
+      durationSeconds
+      distanceMeters
+      encodedPolyline
+      calculatedAt
+      lastLocationAt
+      version
+    }
   }
 }
 
-# customer: customer/src/utils/liveActivityService.js
-mutation RemoveLiveActivitySession($orderId: ID!, $activityId: String!) {
-  removeLiveActivitySession(orderId: $orderId, activityId: $activityId) {
-    success
+# customer: customer/src/apollo/subscriptions.js
+subscription SubscriptionOrderTracking($id: String!) {
+  subscriptionOrderTracking(id: $id) {
+    orderId
+    status
+    riderLocation {
+      latitude
+      longitude
+      accuracy
+      heading
+      speed
+      recordedAt
+    }
+    eta {
+      phase
+      source
+      readyAt
+      baseArrivalAt
+      estimatedArrivalAt
+      windowStartAt
+      windowEndAt
+      durationSeconds
+      distanceMeters
+      encodedPolyline
+      calculatedAt
+      lastLocationAt
+      version
+    }
+  }
+}
+
+# customer: customer/src/apollo/subscriptions.js
+subscription SubscriptionRiderLocation($riderId: String!) {
+  subscriptionRiderLocation(riderId: $riderId) {
+    _id
+    location {
+      coordinates
+    }
+  }
+}
+
+# customer: customer/src/apollo/subscriptions.js
+subscription OrderStatusChanged($userId: String!) {
+  orderStatusChanged(userId: $userId) {
+    userId
+    origin
+    order {
+      _id
+      orderId
+      id
+      restaurant {
+        _id
+        name
+        image
+        address
+        location {
+          coordinates
+        }
+      }
+      deliveryAddress {
+        location {
+          coordinates
+        }
+        deliveryAddress
+        id
+      }
+      items {
+        _id
+        id
+        title
+        food
+        description
+        image
+        quantity
+        variation {
+          _id
+          id
+          title
+          price
+          discounted
+        }
+        addons {
+          _id
+          id
+          options {
+            _id
+            id
+            title
+            description
+            price
+          }
+          title
+          description
+          quantityMinimum
+          quantityMaximum
+        }
+      }
+      user {
+        _id
+        name
+        phone
+      }
+      rider {
+        _id
+        name
+        phone
+      }
+      review {
+        _id
+        rating
+      }
+      paymentMethod
+      paidAmount
+      orderAmount
+      orderStatus
+      paymentStatus
+      tipping
+      taxationAmount
+      createdAt
+      completionTime
+      preparationTime
+      orderDate
+      expectedTime
+      isPickedUp
+      deliveryCharges
+      acceptedAt
+      pickedAt
+      deliveredAt
+      cancelledAt
+      assignedAt
+      instructions
+      discountAmount
+    }
+  }
+}
+
+# customer: customer/src/apollo/subscriptions.js
+subscription SubscriptionNewMessage($order: ID!) {
+  subscriptionNewMessage(order: $order) {
+    id
     message
+    image
+    user {
+      id
+      name
+    }
+    createdAt
+  }
+}
+
+# customer: customer/src/context/Configuration.js
+query SingleVendorConfiguration {
+  configuration: publicConfiguration {
+    _id
+    currency
+    currencySymbol
+    deliveryRate
+    twilioEnabled
+    customerAppSentryUrl
+    termsAndConditions
+    privacyPolicy
+    skipMobileVerification
+    skipEmailVerification
+    costType
+    publishableKey
   }
 }
 
@@ -1682,27 +1677,643 @@ query SingleVendorProfile {
   }
 }
 
-# customer: customer/src/context/Configuration.js
-query SingleVendorConfiguration {
-  configuration: publicConfiguration {
-    _id
-    currency
-    currencySymbol
-    deliveryRate
-    twilioEnabled
-    customerAppSentryUrl
-    termsAndConditions
-    privacyPolicy
-    skipMobileVerification
-    skipEmailVerification
-    costType
-    publishableKey
+# customer: customer/src/utils/liveActivityService.js
+mutation RegisterLiveActivitySession($orderId: ID!, $activityId: String!, $platform: String!, $pushToken: String!, $schemaVersion: Int, $language: String) {
+  registerLiveActivitySession(
+    orderId: $orderId
+    activityId: $activityId
+    platform: $platform
+    pushToken: $pushToken
+    schemaVersion: $schemaVersion
+    language: $language
+  ) {
+    success
+    message
   }
 }
 
-# customer: customer/src/screens/CreateAccount/CreateAccount.js
-query AppleAuthNonce {
-  appleAuthNonce
+# customer: customer/src/utils/liveActivityService.js
+mutation RemoveLiveActivitySession($orderId: ID!, $activityId: String!) {
+  removeLiveActivitySession(orderId: $orderId, activityId: $activityId) {
+    success
+    message
+  }
+}
+
+# courier: courier/lib/api/graphql/mutation/login/index.ts
+mutation RiderLogin($username: String, $password: String, $notificationToken: String, $timeZone: String!) {
+  riderLogin(
+    username: $username
+    password: $password
+    notificationToken: $notificationToken
+    timeZone: $timeZone
+  ) {
+    userId
+    token
+  }
+}
+
+# courier: courier/lib/api/graphql/query/configuration/index.ts
+query Configuration {
+  configuration {
+    _id
+    currency
+    currencySymbol
+    riderAppSentryUrl
+    officePhone
+  }
+}
+
+# courier: courier/lib/apollo/mutations/chat.mutation.ts
+mutation SingleVendorSendChatMessage($orderId: ID!, $messageInput: ChatMessageInput!) {
+  sendChatMessage(message: $messageInput, orderId: $orderId) {
+    success
+    message
+    data {
+      id
+      message
+      user {
+        id
+        name
+      }
+      createdAt
+    }
+  }
+}
+
+# courier: courier/lib/apollo/mutations/chat.mutation.ts
+mutation RiderSendOfficeMessage($message: String!) {
+  riderSendOfficeMessage(message: $message) {
+    _id
+    riderId
+    message
+    fromOffice
+    senderName
+    isRead
+    createdAt
+  }
+}
+
+# courier: courier/lib/apollo/mutations/chat.mutation.ts
+mutation RiderMarkOfficeChatRead {
+  riderMarkOfficeChatRead
+}
+
+# courier: courier/lib/apollo/mutations/order.mutation.ts
+mutation AssignOrder($id: String!) {
+  assignOrder(id: $id) {
+    _id
+    orderStatus
+    rider {
+      _id
+      name
+      username
+    }
+  }
+}
+
+# courier: courier/lib/apollo/mutations/order.mutation.ts
+mutation UpdateOrderStatusRider($id: String!, $status: String!) {
+  updateOrderStatusRider(id: $id, status: $status) {
+    _id
+    orderStatus
+  }
+}
+
+# courier: courier/lib/apollo/mutations/order.mutation.ts
+mutation ReviewOrder($order: String!, $rating: Int!, $description: String) {
+  reviewOrder(
+    reviewInput: { order: $order, rating: $rating, description: $description }
+  ) {
+    _id
+    orderId
+    restaurant {
+      _id
+      name
+      image
+      address
+      location {
+        coordinates
+      }
+    }
+    deliveryAddress {
+      location {
+        coordinates
+      }
+      deliveryAddress
+      id
+    }
+    items {
+      _id
+      title
+      food
+      description
+      quantity
+      variation {
+        _id
+        title
+        price
+        discounted
+      }
+      addons {
+        _id
+        options {
+          _id
+          title
+          description
+          price
+        }
+        title
+        description
+        quantityMinimum
+        quantityMaximum
+      }
+    }
+    user {
+      _id
+      name
+      phone
+    }
+    rider {
+      _id
+      name
+    }
+    review {
+      _id
+    }
+    paymentMethod
+    paidAmount
+    orderAmount
+    orderStatus
+    tipping
+    taxationAmount
+    createdAt
+    completionTime
+    preparationTime
+    orderDate
+    expectedTime
+    isPickedUp
+    deliveryCharges
+    acceptedAt
+    pickedAt
+    deliveredAt
+    cancelledAt
+    assignedAt
+  }
+}
+
+# courier: courier/lib/apollo/mutations/rider.mutation.ts
+mutation EditRider($riderInput: RiderInput!) {
+  editRider(riderInput: $riderInput) {
+    _id
+    name
+    username
+    phone
+    vehicleType
+    zone {
+      _id
+    }
+  }
+}
+
+# courier: courier/lib/apollo/mutations/rider.mutation.ts
+mutation UpdateRiderLocation($latitude: String!, $longitude: String!, $accuracy: Float, $heading: Float, $speed: Float, $deviceTimestamp: String) {
+  updateRiderLocation(
+    latitude: $latitude
+    longitude: $longitude
+    accuracy: $accuracy
+    heading: $heading
+    speed: $speed
+    deviceTimestamp: $deviceTimestamp
+  ) {
+    _id
+  }
+}
+
+# courier: courier/lib/apollo/mutations/rider.mutation.ts
+mutation ToggleRider($id: String!) {
+  toggleAvailablity(id: $id) {
+    _id
+  }
+}
+
+# courier: courier/lib/apollo/mutations/rider.mutation.ts
+mutation UpdateRiderLicenseDetails($updateRiderLicenseDetailsId: String!, $licenseDetails: LicenseDetailsInput) {
+  updateRiderLicenseDetails(
+    id: $updateRiderLicenseDetailsId
+    licenseDetails: $licenseDetails
+  ) {
+    _id
+  }
+}
+
+# courier: courier/lib/apollo/mutations/rider.mutation.ts
+mutation UpdateRiderVehicleDetails($updateRiderVehicleDetailsId: String!, $vehicleDetails: VehicleDetailsInput) {
+  updateRiderVehicleDetails(
+    id: $updateRiderVehicleDetailsId
+    vehicleDetails: $vehicleDetails
+  ) {
+    _id
+  }
+}
+
+# courier: courier/lib/apollo/mutations/rider.mutation.ts
+mutation UpdateRiderBussinessDetails($bussinessDetails: BussinessDetailsInput, $updateRiderBussinessDetailsId: String!) {
+  updateRiderBussinessDetails(
+    bussinessDetails: $bussinessDetails
+    id: $updateRiderBussinessDetailsId
+  ) {
+    _id
+  }
+}
+
+# courier: courier/lib/apollo/mutations/rider.mutation.ts
+mutation UpdateWorkSchedule($riderId: String!, $workSchedule: [DayScheduleInput!]!, $timeZone: String!) {
+  updateWorkSchedule(
+    riderId: $riderId
+    workSchedule: $workSchedule
+    timeZone: $timeZone
+  ) {
+    _id
+    timeZone
+    workSchedule {
+      day
+      enabled
+      slots {
+        startTime
+        endTime
+      }
+    }
+  }
+}
+
+# courier: courier/lib/apollo/mutations/withdraw-request.mutation.ts
+mutation Mutation($requestAmount: Float!) {
+  createWithdrawRequest(requestAmount: $requestAmount) {
+    status
+  }
+}
+
+# courier: courier/lib/apollo/queries/chat.query.ts
+query SingleVendorChat($order: ID!) {
+  chat(order: $order) {
+    id
+    message
+    user {
+      id
+      name
+    }
+    createdAt
+  }
+}
+
+# courier: courier/lib/apollo/queries/chat.query.ts
+query RiderOfficeChat {
+  riderOfficeChat {
+    _id
+    riderId
+    message
+    fromOffice
+    senderName
+    isRead
+    createdAt
+  }
+}
+
+# courier: courier/lib/apollo/queries/earnings.query.ts
+query RiderEarningsGraph($riderId: ID!, $page: Int, $limit: Int, $startDate: String, $endDate: String) {
+  riderEarningsGraph(
+    riderId: $riderId
+    page: $page
+    limit: $limit
+    startDate: $startDate
+    endDate: $endDate
+  ) {
+    totalCount
+    earnings {
+      _id
+      earningsArray {
+        tip
+        orderDetails {
+          orderType
+          orderId
+          paymentMethod
+        }
+        totalEarnings
+        deliveryFee
+        date
+      }
+      totalDeliveries
+      totalEarningsSum
+      totalHours
+      totalTipsSum
+      date
+    }
+  }
+}
+
+# courier: courier/lib/apollo/queries/resturant/configuration.query.ts
+query Configuration {
+  configuration {
+    _id
+    currency
+    currencySymbol
+    riderAppSentryUrl
+  }
+}
+
+# courier: courier/lib/apollo/queries/rider.query.ts
+query Rider($id: String!) {
+  rider(id: $id) {
+    _id
+    location {
+      coordinates
+    }
+    zone {
+      _id
+    }
+    currentWalletAmount
+    totalWalletAmount
+    withdrawnWalletAmount
+  }
+}
+
+# courier: courier/lib/apollo/queries/rider.query.ts
+query TransactionHistory {
+  transactionHistory {
+    data {
+      status
+      amountTransferred
+      createdAt
+    }
+  }
+}
+
+# courier: courier/lib/apollo/queries/rider.query.ts
+query RiderCurrentWithdrawRequest($riderId: String) {
+  riderCurrentWithdrawRequest(riderId: $riderId) {
+    _id
+    requestAmount
+    status
+    createdAt
+  }
+}
+
+# courier: courier/lib/apollo/queries/rider.query.ts
+query rider($id: String!) {
+  rider(id: $id) {
+    accountNumber
+    assigned
+    available
+    _id
+    zone {
+      _id
+    }
+    bussinessDetails {
+      bankName
+      accountName
+      accountCode
+      accountNumber
+    }
+    createdAt
+    currentWalletAmount
+    email
+    image
+    isActive
+    vehicleType
+    location {
+      coordinates
+    }
+    name
+    phone
+    totalWalletAmount
+    updatedAt
+    username
+    withdrawnWalletAmount
+    location {
+      coordinates
+    }
+    isActive
+    licenseDetails {
+      expiryDate
+      image
+      number
+    }
+    vehicleDetails {
+      image
+      number
+    }
+    timeZone
+    workSchedule {
+      day
+      enabled
+      slots {
+        startTime
+        endTime
+      }
+    }
+  }
+}
+
+# courier: courier/lib/apollo/queries/rider.query.ts
+query Rider($id: String!) {
+  rider(id: $id) {
+    _id
+    location {
+      coordinates
+    }
+  }
+}
+
+# courier: courier/lib/apollo/queries/rider.query.ts
+query RiderOrders {
+  riderOrders {
+    _id
+    orderId
+    createdAt
+    acceptedAt
+    pickedAt
+    assignedAt
+    isPickedUp
+    deliveredAt
+    expectedTime
+    deliveryCharges
+    restaurant {
+      _id
+      name
+      image
+      address
+      location {
+        coordinates
+      }
+    }
+    deliveryAddress {
+      location {
+        coordinates
+      }
+      deliveryAddress
+      label
+      details
+    }
+    items {
+      _id
+      title
+      food
+      description
+      image
+      quantity
+      variation {
+        _id
+        title
+        price
+      }
+      addons {
+        _id
+        options {
+          _id
+          title
+          price
+        }
+        title
+        description
+        quantityMinimum
+        quantityMaximum
+      }
+      isActive
+      createdAt
+    }
+    user {
+      _id
+      name
+      phone
+    }
+    paymentMethod
+    paidAmount
+    orderAmount
+    paymentStatus
+    orderStatus
+    tipping
+    taxationAmount
+    reason
+    isRiderRinged
+    preparationTime
+    eta {
+      phase
+      source
+      readyAt
+      baseArrivalAt
+      estimatedArrivalAt
+      windowStartAt
+      windowEndAt
+      durationSeconds
+      distanceMeters
+      encodedPolyline
+      calculatedAt
+      lastLocationAt
+      version
+    }
+    rider {
+      _id
+      name
+      username
+    }
+  }
+}
+
+# courier: courier/lib/apollo/queries/rider.query.ts
+query SingleVendorRiderOrders($limit: Int, $offset: Int) {
+  riderOrders(limit: $limit, offset: $offset) {
+    _id
+    orderId
+    createdAt
+    acceptedAt
+    pickedAt
+    assignedAt
+    isPickedUp
+    deliveredAt
+    expectedTime
+    deliveryCharges
+    restaurant {
+      _id
+      name
+      image
+      address
+      location {
+        coordinates
+      }
+    }
+    deliveryAddress {
+      location {
+        coordinates
+      }
+      deliveryAddress
+      label
+      details
+    }
+    items {
+      _id
+      title
+      food
+      description
+      image
+      quantity
+      variation {
+        _id
+        title
+        price
+      }
+      addons {
+        _id
+        options {
+          _id
+          title
+          price
+        }
+        title
+        description
+        quantityMinimum
+        quantityMaximum
+      }
+      isActive
+      createdAt
+    }
+    user {
+      _id
+      name
+      phone
+    }
+    paymentMethod
+    paidAmount
+    orderAmount
+    paymentStatus
+    orderStatus
+    orderState
+    tipping
+    taxationAmount
+    reason
+    isRiderRinged
+    preparationTime
+    eta {
+      phase
+      source
+      readyAt
+      baseArrivalAt
+      estimatedArrivalAt
+      windowStartAt
+      windowEndAt
+      durationSeconds
+      distanceMeters
+      encodedPolyline
+      calculatedAt
+      lastLocationAt
+      version
+    }
+    rider {
+      _id
+      name
+      username
+    }
+  }
 }
 
 # courier: courier/lib/apollo/subscriptions.ts
@@ -2059,11 +2670,16 @@ subscription SubscriptionOrder($id: String!) {
   }
 }
 
-# courier: courier/lib/services/public-access-token.service.ts
-mutation MetricsGeneral {
-  metricsGeneral {
-    experience
-    hehe
+# courier: courier/lib/apollo/subscriptions.ts
+subscription SubscriptionOfficeChat($riderId: ID!) {
+  subscriptionOfficeChat(riderId: $riderId) {
+    _id
+    riderId
+    message
+    fromOffice
+    senderName
+    isRead
+    createdAt
   }
 }
 
@@ -2081,809 +2697,11 @@ mutation BackgroundRiderLocation($latitude: String!, $longitude: String!, $accur
   }
 }
 
-# courier: courier/lib/api/graphql/query/configuration/index.ts
-query Configuration {
-  configuration {
-    _id
-    currency
-    currencySymbol
-    riderAppSentryUrl
-    officePhone
-  }
-}
-
-# courier: courier/lib/api/graphql/mutation/login/index.ts
-mutation RiderLogin($username: String, $password: String, $notificationToken: String, $timeZone: String!) {
-  riderLogin(
-    username: $username
-    password: $password
-    notificationToken: $notificationToken
-    timeZone: $timeZone
-  ) {
-    userId
-    token
-  }
-}
-
-# courier: courier/lib/apollo/mutations/withdraw-request.mutation.ts
-mutation Mutation($requestAmount: Float!) {
-  createWithdrawRequest(requestAmount: $requestAmount) {
-    status
-  }
-}
-
-# courier: courier/lib/apollo/mutations/order.mutation.ts
-mutation AssignOrder($id: String!) {
-  assignOrder(id: $id) {
-    _id
-    orderStatus
-    rider {
-      _id
-      name
-      username
-    }
-  }
-}
-
-# courier: courier/lib/apollo/mutations/order.mutation.ts
-mutation UpdateOrderStatusRider($id: String!, $status: String!) {
-  updateOrderStatusRider(id: $id, status: $status) {
-    _id
-    orderStatus
-  }
-}
-
-# courier: courier/lib/apollo/mutations/order.mutation.ts
-mutation ReviewOrder($order: String!, $rating: Int!, $description: String) {
-  reviewOrder(
-    reviewInput: { order: $order, rating: $rating, description: $description }
-  ) {
-    _id
-    orderId
-    restaurant {
-      _id
-      name
-      image
-      address
-      location {
-        coordinates
-      }
-    }
-    deliveryAddress {
-      location {
-        coordinates
-      }
-      deliveryAddress
-      id
-    }
-    items {
-      _id
-      title
-      food
-      description
-      quantity
-      variation {
-        _id
-        title
-        price
-        discounted
-      }
-      addons {
-        _id
-        options {
-          _id
-          title
-          description
-          price
-        }
-        title
-        description
-        quantityMinimum
-        quantityMaximum
-      }
-    }
-    user {
-      _id
-      name
-      phone
-    }
-    rider {
-      _id
-      name
-    }
-    review {
-      _id
-    }
-    paymentMethod
-    paidAmount
-    orderAmount
-    orderStatus
-    tipping
-    taxationAmount
-    createdAt
-    completionTime
-    preparationTime
-    orderDate
-    expectedTime
-    isPickedUp
-    deliveryCharges
-    acceptedAt
-    pickedAt
-    deliveredAt
-    cancelledAt
-    assignedAt
-  }
-}
-
-# courier: courier/lib/apollo/mutations/chat.mutation.ts
-mutation SingleVendorSendChatMessage($orderId: ID!, $messageInput: ChatMessageInput!) {
-  sendChatMessage(message: $messageInput, orderId: $orderId) {
-    success
-    message
-    data {
-      id
-      message
-      user {
-        id
-        name
-      }
-      createdAt
-    }
-  }
-}
-
-# courier: courier/lib/apollo/mutations/rider.mutation.ts
-mutation EditRider($riderInput: RiderInput!) {
-  editRider(riderInput: $riderInput) {
-    _id
-    name
-    username
-    phone
-    vehicleType
-    zone {
-      _id
-    }
-  }
-}
-
-# courier: courier/lib/apollo/mutations/rider.mutation.ts
-mutation UpdateRiderLocation($latitude: String!, $longitude: String!, $accuracy: Float, $heading: Float, $speed: Float, $deviceTimestamp: String) {
-  updateRiderLocation(
-    latitude: $latitude
-    longitude: $longitude
-    accuracy: $accuracy
-    heading: $heading
-    speed: $speed
-    deviceTimestamp: $deviceTimestamp
-  ) {
-    _id
-  }
-}
-
-# courier: courier/lib/apollo/mutations/rider.mutation.ts
-mutation ToggleRider($id: String!) {
-  toggleAvailablity(id: $id) {
-    _id
-  }
-}
-
-# courier: courier/lib/apollo/mutations/rider.mutation.ts
-mutation UpdateRiderLicenseDetails($updateRiderLicenseDetailsId: String!, $licenseDetails: LicenseDetailsInput) {
-  updateRiderLicenseDetails(
-    id: $updateRiderLicenseDetailsId
-    licenseDetails: $licenseDetails
-  ) {
-    _id
-  }
-}
-
-# courier: courier/lib/apollo/mutations/rider.mutation.ts
-mutation UpdateRiderVehicleDetails($updateRiderVehicleDetailsId: String!, $vehicleDetails: VehicleDetailsInput) {
-  updateRiderVehicleDetails(
-    id: $updateRiderVehicleDetailsId
-    vehicleDetails: $vehicleDetails
-  ) {
-    _id
-  }
-}
-
-# courier: courier/lib/apollo/mutations/rider.mutation.ts
-mutation UpdateRiderBussinessDetails($bussinessDetails: BussinessDetailsInput, $updateRiderBussinessDetailsId: String!) {
-  updateRiderBussinessDetails(
-    bussinessDetails: $bussinessDetails
-    id: $updateRiderBussinessDetailsId
-  ) {
-    _id
-  }
-}
-
-# courier: courier/lib/apollo/mutations/rider.mutation.ts
-mutation UpdateWorkSchedule($riderId: String!, $workSchedule: [DayScheduleInput!]!, $timeZone: String!) {
-  updateWorkSchedule(
-    riderId: $riderId
-    workSchedule: $workSchedule
-    timeZone: $timeZone
-  ) {
-    _id
-    timeZone
-    workSchedule {
-      day
-      enabled
-      slots {
-        startTime
-        endTime
-      }
-    }
-  }
-}
-
-# courier: courier/lib/apollo/queries/chat.query.ts
-query SingleVendorChat($order: ID!) {
-  chat(order: $order) {
-    id
-    message
-    user {
-      id
-      name
-    }
-    createdAt
-  }
-}
-
-# courier: courier/lib/apollo/queries/earnings.query.ts
-query RiderEarningsGraph($riderId: ID!, $page: Int, $limit: Int, $startDate: String, $endDate: String) {
-  riderEarningsGraph(
-    riderId: $riderId
-    page: $page
-    limit: $limit
-    startDate: $startDate
-    endDate: $endDate
-  ) {
-    totalCount
-    earnings {
-      _id
-      earningsArray {
-        tip
-        orderDetails {
-          orderType
-          orderId
-          paymentMethod
-        }
-        totalEarnings
-        deliveryFee
-        date
-      }
-      totalDeliveries
-      totalEarningsSum
-      totalHours
-      totalTipsSum
-      date
-    }
-  }
-}
-
-# courier: courier/lib/apollo/queries/rider.query.ts
-query Rider($id: String!) {
-  rider(id: $id) {
-    _id
-    location {
-      coordinates
-    }
-    zone {
-      _id
-    }
-    currentWalletAmount
-    totalWalletAmount
-    withdrawnWalletAmount
-  }
-}
-
-# courier: courier/lib/apollo/queries/rider.query.ts
-query TransactionHistory {
-  transactionHistory {
-    data {
-      status
-      amountTransferred
-      createdAt
-    }
-  }
-}
-
-# courier: courier/lib/apollo/queries/rider.query.ts
-query RiderCurrentWithdrawRequest($riderId: String) {
-  riderCurrentWithdrawRequest(riderId: $riderId) {
-    _id
-    requestAmount
-    status
-    createdAt
-  }
-}
-
-# courier: courier/lib/apollo/queries/rider.query.ts
-query rider($id: String!) {
-  rider(id: $id) {
-    accountNumber
-    assigned
-    available
-    _id
-    zone {
-      _id
-    }
-    bussinessDetails {
-      bankName
-      accountName
-      accountCode
-      accountNumber
-    }
-    createdAt
-    currentWalletAmount
-    email
-    image
-    isActive
-    vehicleType
-    location {
-      coordinates
-    }
-    name
-    phone
-    totalWalletAmount
-    updatedAt
-    username
-    withdrawnWalletAmount
-    location {
-      coordinates
-    }
-    isActive
-    licenseDetails {
-      expiryDate
-      image
-      number
-    }
-    vehicleDetails {
-      image
-      number
-    }
-    timeZone
-    workSchedule {
-      day
-      enabled
-      slots {
-        startTime
-        endTime
-      }
-    }
-  }
-}
-
-# courier: courier/lib/apollo/queries/rider.query.ts
-query Rider($id: String!) {
-  rider(id: $id) {
-    _id
-    location {
-      coordinates
-    }
-  }
-}
-
-# courier: courier/lib/apollo/queries/rider.query.ts
-query RiderOrders {
-  riderOrders {
-    _id
-    orderId
-    createdAt
-    acceptedAt
-    pickedAt
-    assignedAt
-    isPickedUp
-    deliveredAt
-    expectedTime
-    deliveryCharges
-    restaurant {
-      _id
-      name
-      image
-      address
-      location {
-        coordinates
-      }
-    }
-    deliveryAddress {
-      location {
-        coordinates
-      }
-      deliveryAddress
-      label
-      details
-    }
-    items {
-      _id
-      title
-      food
-      description
-      image
-      quantity
-      variation {
-        _id
-        title
-        price
-      }
-      addons {
-        _id
-        options {
-          _id
-          title
-          price
-        }
-        title
-        description
-        quantityMinimum
-        quantityMaximum
-      }
-      isActive
-      createdAt
-    }
-    user {
-      _id
-      name
-      phone
-    }
-    paymentMethod
-    paidAmount
-    orderAmount
-    paymentStatus
-    orderStatus
-    tipping
-    taxationAmount
-    reason
-    isRiderRinged
-    preparationTime
-    eta {
-      phase
-      source
-      readyAt
-      baseArrivalAt
-      estimatedArrivalAt
-      windowStartAt
-      windowEndAt
-      durationSeconds
-      distanceMeters
-      encodedPolyline
-      calculatedAt
-      lastLocationAt
-      version
-    }
-    rider {
-      _id
-      name
-      username
-    }
-  }
-}
-
-# courier: courier/lib/apollo/queries/rider.query.ts
-query SingleVendorRiderOrders($limit: Int, $offset: Int) {
-  riderOrders(limit: $limit, offset: $offset) {
-    _id
-    orderId
-    createdAt
-    acceptedAt
-    pickedAt
-    assignedAt
-    isPickedUp
-    deliveredAt
-    expectedTime
-    deliveryCharges
-    restaurant {
-      _id
-      name
-      image
-      address
-      location {
-        coordinates
-      }
-    }
-    deliveryAddress {
-      location {
-        coordinates
-      }
-      deliveryAddress
-      label
-      details
-    }
-    items {
-      _id
-      title
-      food
-      description
-      image
-      quantity
-      variation {
-        _id
-        title
-        price
-      }
-      addons {
-        _id
-        options {
-          _id
-          title
-          price
-        }
-        title
-        description
-        quantityMinimum
-        quantityMaximum
-      }
-      isActive
-      createdAt
-    }
-    user {
-      _id
-      name
-      phone
-    }
-    paymentMethod
-    paidAmount
-    orderAmount
-    paymentStatus
-    orderStatus
-    orderState
-    tipping
-    taxationAmount
-    reason
-    isRiderRinged
-    preparationTime
-    eta {
-      phase
-      source
-      readyAt
-      baseArrivalAt
-      estimatedArrivalAt
-      windowStartAt
-      windowEndAt
-      durationSeconds
-      distanceMeters
-      encodedPolyline
-      calculatedAt
-      lastLocationAt
-      version
-    }
-    rider {
-      _id
-      name
-      username
-    }
-  }
-}
-
-# store: store/scripts/check-single-vendor-store-auth.js
-subscription StoreOrderHandshake($restaurant: String!) {
-  subscribePlaceOrder(restaurant: $restaurant) {
-    origin
-    order {
-      _id
-      orderId
-    }
-  }
-}
-
-# store: store/scripts/check-single-vendor-store-auth.js
-mutation StoreLoginSmokeTest($username: String!, $password: String!) {
-  restaurantLogin(username: $username, password: $password) {
-    token
-    restaurantId
-  }
-}
-
-# store: store/scripts/check-single-vendor-store-auth.js
-query StoreConfigurationSmokeTest {
-  configuration {
-    _id
-    currency
-    currencySymbol
-    restaurantAppSentryUrl
-  }
-}
-
-# store: store/scripts/check-single-vendor-store-auth.js
-query StoreProfileSmokeTest($restaurantId: String!) {
-  restaurant(id: $restaurantId) {
-    _id
-    name
-    isAvailable
-    enableNotification
-    bussinessDetails {
-      bankName
-      accountNumber
-    }
-    openingTimes {
-      day
-      times {
-        startTime
-        endTime
-      }
-    }
-  }
-}
-
-# store: store/scripts/check-single-vendor-store-auth.js
-query StoreOrdersSmokeTest {
-  restaurantOrders {
-    _id
-    orderId
-    orderStatus
-    status
-  }
-}
-
-# store: store/scripts/check-single-vendor-store-auth.js
-query StoreEarningsGraphSmokeTest($storeId: ID!, $startDate: String, $endDate: String) {
-  storeEarningsGraph(
-    storeId: $storeId
-    page: 1
-    limit: 5
-    startDate: $startDate
-    endDate: $endDate
-  ) {
-    totalCount
-    earnings {
-      _id
-      totalEarningsSum
-    }
-  }
-}
-
-# store: store/scripts/check-single-vendor-store-auth.js
-query StoreWalletSmokeTest($storeId: String) {
-  earnings {
-    data {
-      grandTotalEarnings {
-        storeTotal
-      }
-    }
-  }
-  transactionHistory {
-    data {
-      status
-      amountTransferred
-      createdAt
-    }
-  }
-  storeCurrentWithdrawRequest(storeId: $storeId) {
-    _id
-    requestAmount
-    status
-    createdAt
-  }
-}
-
-# store: store/lib/apollo/subscriptions.ts
-subscription SubscribePlaceOrder($restaurant: String!) {
-  subscribePlaceOrder(restaurant: $restaurant) {
-    userId
-    origin
-    order {
-      _id
-      id
-      orderId
-      restaurant {
-        _id
-        name
-        image
-        address
-        location {
-          coordinates
-        }
-      }
-      deliveryAddress {
-        location {
-          coordinates
-        }
-        deliveryAddress
-        details
-        label
-      }
-      items {
-        _id
-        id
-        title
-        description
-        image
-        quantity
-        variation {
-          _id
-          id
-          title
-          price
-          discounted
-        }
-        addons {
-          _id
-          id
-          options {
-            _id
-            id
-            title
-            description
-            price
-          }
-          description
-          title
-          quantityMinimum
-          quantityMaximum
-        }
-        specialInstructions
-        isActive
-        createdAt
-        updatedAt
-      }
-      user {
-        _id
-        name
-        phone
-        email
-      }
-      paymentMethod
-      paidAmount
-      orderAmount
-      orderStatus
-      tipping
-      taxationAmount
-      status
-      paymentStatus
-      reason
-      isActive
-      createdAt
-      orderDate
-      pickedAt
-      deliveryCharges
-      isPickedUp
-      preparationTime
-      acceptedAt
-      isRinged
-      instructions
-      eta {
-        phase
-        source
-        readyAt
-        estimatedArrivalAt
-        windowStartAt
-        windowEndAt
-        calculatedAt
-        lastLocationAt
-      }
-      rider {
-        _id
-        name
-        username
-        available
-      }
-      discountAmount
-    }
-  }
-}
-
-# store: store/lib/apollo/subscriptions.ts
-subscription SubscriptionOrder($id: String!) {
-  subscriptionOrder(id: $id) {
-    _id
-    orderStatus
-    isPickedUp
-    rider {
-      _id
-    }
-    completionTime
-    preparationTime
-    eta {
-      phase
-      source
-      readyAt
-      estimatedArrivalAt
-      windowStartAt
-      windowEndAt
-      calculatedAt
-      lastLocationAt
-    }
+# courier: courier/lib/services/public-access-token.service.ts
+mutation MetricsGeneral {
+  metricsGeneral {
+    experience
+    hehe
   }
 }
 
@@ -2899,10 +2717,12 @@ mutation RestaurantLogin($username: String!, $password: String!, $notificationTo
   }
 }
 
-# store: store/lib/apollo/mutations/withdraw-request.mutation.ts
-mutation Mutation($requestAmount: Float!, $userId: String!) {
-  createWithdrawRequest(requestAmount: $requestAmount, userId: $userId) {
-    status
+# store: store/lib/apollo/mutations/notification.mutation.ts
+mutation saveRestaurantToken($token: String, $isEnabled: Boolean) {
+  saveRestaurantToken(token: $token, isEnabled: $isEnabled) {
+    _id
+    notificationToken
+    enableNotification
   }
 }
 
@@ -2963,22 +2783,6 @@ mutation OrderPickedUp($_id: String!) {
       calculatedAt
       lastLocationAt
     }
-  }
-}
-
-# store: store/lib/apollo/mutations/work-schedule.ts
-mutation UpdateTimings($updateTimingsId: String!, $openingTimes: [TimingsInput]) {
-  updateTimings(id: $updateTimingsId, openingTimes: $openingTimes) {
-    _id
-  }
-}
-
-# store: store/lib/apollo/mutations/notification.mutation.ts
-mutation saveRestaurantToken($token: String, $isEnabled: Boolean) {
-  saveRestaurantToken(token: $token, isEnabled: $isEnabled) {
-    _id
-    notificationToken
-    enableNotification
   }
 }
 
@@ -3060,175 +2864,71 @@ mutation UpdateRestaurantBussinessDetails($updateRestaurantBussinessDetailsId: S
   }
 }
 
-# store: store/lib/apollo/queries/store-menu.query.ts
-query StoreMenu {
-  storeMenu {
+# store: store/lib/apollo/mutations/withdraw-request.mutation.ts
+mutation Mutation($requestAmount: Float!, $userId: String!) {
+  createWithdrawRequest(requestAmount: $requestAmount, userId: $userId) {
+    status
+  }
+}
+
+# store: store/lib/apollo/mutations/work-schedule.ts
+mutation UpdateTimings($updateTimingsId: String!, $openingTimes: [TimingsInput]) {
+  updateTimings(id: $updateTimingsId, openingTimes: $openingTimes) {
     _id
-    title
-    foods {
+  }
+}
+
+# store: store/lib/apollo/queries/configuration.query.ts
+query Configuration {
+  configuration {
+    _id
+    currency
+    currencySymbol
+    restaurantAppSentryUrl
+  }
+}
+
+# store: store/lib/apollo/queries/earnings.query.ts
+query StoreEarningsGraph($storeId: ID!, $page: Int, $limit: Int, $startDate: String, $endDate: String) {
+  storeEarningsGraph(
+    storeId: $storeId
+    page: $page
+    limit: $limit
+    startDate: $startDate
+    endDate: $endDate
+  ) {
+    totalCount
+    earnings {
       _id
-      title
-      isActive
-      isOutOfStock
-      variations {
-        _id
-        title
-        price
+      totalEarningsSum
+      earningsArray {
+        totalOrderAmount
+        totalEarnings
+        orderDetails {
+          orderId
+          orderType
+          paymentMethod
+        }
+        date
       }
     }
   }
 }
 
-# store: store/lib/apollo/queries/store-menu.query.ts
-query StoreStaff {
-  storeStaff {
-    _id
-    username
-    name
-    isMe
-  }
-}
-
-# store: store/lib/apollo/queries/store.query.ts
-query Restaurant($restaurantId: String) {
-  restaurant(id: $restaurantId) {
-    zone {
-      _id
-    }
-    location {
-      coordinates
-    }
-    totalWalletAmount
-    withdrawnWalletAmount
-    currentWalletAmount
-    bussinessDetails {
-      bankName
-      accountNumber
-      accountName
-      accountCode
-    }
-  }
-}
-
-# store: store/lib/apollo/queries/store.query.ts
-query StoreEarnings {
-  earnings {
+# store: store/lib/apollo/queries/earnings.query.ts
+query Earnings($userType: UserTypeEnum, $userId: String, $orderType: OrderTypeEnum, $paymentMethod: PaymentMethodEnum, $pagination: PaginationInput, $dateFilter: DateFilter) {
+  earnings(
+    userType: $userType
+    userId: $userId
+    orderType: $orderType
+    paymentMethod: $paymentMethod
+    pagination: $pagination
+    dateFilter: $dateFilter
+  ) {
+    message
     data {
       grandTotalEarnings {
         storeTotal
-      }
-      earnings {
-        storeEarnings {
-          totalEarnings
-        }
-      }
-    }
-  }
-}
-
-# store: store/lib/apollo/queries/store.query.ts
-query StoreCurrentWithdrawRequest($storeId: String) {
-  storeCurrentWithdrawRequest(storeId: $storeId) {
-    _id
-    requestAmount
-    status
-    createdAt
-  }
-}
-
-# store: store/lib/apollo/queries/store.query.ts
-query Restaurant($restaurantId: String!) {
-  restaurant(id: $restaurantId) {
-    _id
-    unique_restaurant_id
-    orderId
-    orderPrefix
-    name
-    image
-    logo
-    address
-    username
-    minimumOrder
-    isActive
-    isAvailable
-    slug
-    commissionRate
-    tax
-    notificationToken
-    enableNotification
-    shopType
-    phone
-    hasBusinessDetails
-    openingTimes {
-      day
-      times {
-        startTime
-        endTime
-      }
-    }
-  }
-}
-
-# store: store/lib/apollo/queries/store.query.ts
-query SingleVendorStoreProfile($restaurantId: String!) {
-  restaurant(id: $restaurantId) {
-    _id
-    unique_restaurant_id
-    orderId
-    orderPrefix
-    name
-    image
-    logo
-    address
-    username
-    minimumOrder
-    isActive
-    isAvailable
-    slug
-    commissionRate
-    tax
-    notificationToken
-    enableNotification
-    shopType
-    phone
-    bussinessDetails {
-      bankName
-      accountNumber
-      accountName
-      accountCode
-    }
-    openingTimes {
-      day
-      times {
-        startTime
-        endTime
-      }
-    }
-  }
-}
-
-# store: store/lib/apollo/queries/store.query.ts
-query Restaurant($id: String) {
-  restaurant(id: $id) {
-    _id
-    orderId
-    orderPrefix
-    name
-    image
-    address
-    location {
-      coordinates
-    }
-    deliveryTime
-    username
-    isAvailable
-    notificationToken
-    enableNotification
-    openingTimes {
-      day
-      times {
-        startTime
-        endTime
       }
     }
   }
@@ -3443,8 +3143,331 @@ query SingleVendorStoreOrders($offset: Int, $limit: Int) {
   }
 }
 
-# store: store/lib/apollo/queries/configuration.query.ts
-query Configuration {
+# store: store/lib/apollo/queries/store-menu.query.ts
+query StoreMenu {
+  storeMenu {
+    _id
+    title
+    foods {
+      _id
+      title
+      isActive
+      isOutOfStock
+      variations {
+        _id
+        title
+        price
+      }
+    }
+  }
+}
+
+# store: store/lib/apollo/queries/store-menu.query.ts
+query StoreStaff {
+  storeStaff {
+    _id
+    username
+    name
+    isMe
+  }
+}
+
+# store: store/lib/apollo/queries/store.query.ts
+query Restaurant($restaurantId: String) {
+  restaurant(id: $restaurantId) {
+    zone {
+      _id
+    }
+    location {
+      coordinates
+    }
+    totalWalletAmount
+    withdrawnWalletAmount
+    currentWalletAmount
+    bussinessDetails {
+      bankName
+      accountNumber
+      accountName
+      accountCode
+    }
+  }
+}
+
+# store: store/lib/apollo/queries/store.query.ts
+query StoreEarnings {
+  earnings {
+    data {
+      grandTotalEarnings {
+        storeTotal
+      }
+      earnings {
+        storeEarnings {
+          totalEarnings
+        }
+      }
+    }
+  }
+}
+
+# store: store/lib/apollo/queries/store.query.ts
+query StoreCurrentWithdrawRequest($storeId: String) {
+  storeCurrentWithdrawRequest(storeId: $storeId) {
+    _id
+    requestAmount
+    status
+    createdAt
+  }
+}
+
+# store: store/lib/apollo/queries/store.query.ts
+query Restaurant($restaurantId: String!) {
+  restaurant(id: $restaurantId) {
+    _id
+    unique_restaurant_id
+    orderId
+    orderPrefix
+    name
+    image
+    logo
+    address
+    username
+    minimumOrder
+    isActive
+    isAvailable
+    slug
+    commissionRate
+    tax
+    notificationToken
+    enableNotification
+    shopType
+    phone
+    hasBusinessDetails
+    openingTimes {
+      day
+      times {
+        startTime
+        endTime
+      }
+    }
+  }
+}
+
+# store: store/lib/apollo/queries/store.query.ts
+query SingleVendorStoreProfile($restaurantId: String!) {
+  restaurant(id: $restaurantId) {
+    _id
+    unique_restaurant_id
+    orderId
+    orderPrefix
+    name
+    image
+    logo
+    address
+    username
+    minimumOrder
+    isActive
+    isAvailable
+    slug
+    commissionRate
+    tax
+    notificationToken
+    enableNotification
+    shopType
+    phone
+    bussinessDetails {
+      bankName
+      accountNumber
+      accountName
+      accountCode
+    }
+    openingTimes {
+      day
+      times {
+        startTime
+        endTime
+      }
+    }
+  }
+}
+
+# store: store/lib/apollo/queries/store.query.ts
+query Restaurant($id: String) {
+  restaurant(id: $id) {
+    _id
+    orderId
+    orderPrefix
+    name
+    image
+    address
+    location {
+      coordinates
+    }
+    deliveryTime
+    username
+    isAvailable
+    notificationToken
+    enableNotification
+    openingTimes {
+      day
+      times {
+        startTime
+        endTime
+      }
+    }
+  }
+}
+
+# store: store/lib/apollo/subscriptions.ts
+subscription SubscribePlaceOrder($restaurant: String!) {
+  subscribePlaceOrder(restaurant: $restaurant) {
+    userId
+    origin
+    order {
+      _id
+      id
+      orderId
+      restaurant {
+        _id
+        name
+        image
+        address
+        location {
+          coordinates
+        }
+      }
+      deliveryAddress {
+        location {
+          coordinates
+        }
+        deliveryAddress
+        details
+        label
+      }
+      items {
+        _id
+        id
+        title
+        description
+        image
+        quantity
+        variation {
+          _id
+          id
+          title
+          price
+          discounted
+        }
+        addons {
+          _id
+          id
+          options {
+            _id
+            id
+            title
+            description
+            price
+          }
+          description
+          title
+          quantityMinimum
+          quantityMaximum
+        }
+        specialInstructions
+        isActive
+        createdAt
+        updatedAt
+      }
+      user {
+        _id
+        name
+        phone
+        email
+      }
+      paymentMethod
+      paidAmount
+      orderAmount
+      orderStatus
+      tipping
+      taxationAmount
+      status
+      paymentStatus
+      reason
+      isActive
+      createdAt
+      orderDate
+      pickedAt
+      deliveryCharges
+      isPickedUp
+      preparationTime
+      acceptedAt
+      isRinged
+      instructions
+      eta {
+        phase
+        source
+        readyAt
+        estimatedArrivalAt
+        windowStartAt
+        windowEndAt
+        calculatedAt
+        lastLocationAt
+      }
+      rider {
+        _id
+        name
+        username
+        available
+      }
+      discountAmount
+    }
+  }
+}
+
+# store: store/lib/apollo/subscriptions.ts
+subscription SubscriptionOrder($id: String!) {
+  subscriptionOrder(id: $id) {
+    _id
+    orderStatus
+    isPickedUp
+    rider {
+      _id
+    }
+    completionTime
+    preparationTime
+    eta {
+      phase
+      source
+      readyAt
+      estimatedArrivalAt
+      windowStartAt
+      windowEndAt
+      calculatedAt
+      lastLocationAt
+    }
+  }
+}
+
+# store: store/scripts/check-single-vendor-store-auth.js
+subscription StoreOrderHandshake($restaurant: String!) {
+  subscribePlaceOrder(restaurant: $restaurant) {
+    origin
+    order {
+      _id
+      orderId
+    }
+  }
+}
+
+# store: store/scripts/check-single-vendor-store-auth.js
+mutation StoreLoginSmokeTest($username: String!, $password: String!) {
+  restaurantLogin(username: $username, password: $password) {
+    token
+    restaurantId
+  }
+}
+
+# store: store/scripts/check-single-vendor-store-auth.js
+query StoreConfigurationSmokeTest {
   configuration {
     _id
     currency
@@ -3453,12 +3476,43 @@ query Configuration {
   }
 }
 
-# store: store/lib/apollo/queries/earnings.query.ts
-query StoreEarningsGraph($storeId: ID!, $page: Int, $limit: Int, $startDate: String, $endDate: String) {
+# store: store/scripts/check-single-vendor-store-auth.js
+query StoreProfileSmokeTest($restaurantId: String!) {
+  restaurant(id: $restaurantId) {
+    _id
+    name
+    isAvailable
+    enableNotification
+    bussinessDetails {
+      bankName
+      accountNumber
+    }
+    openingTimes {
+      day
+      times {
+        startTime
+        endTime
+      }
+    }
+  }
+}
+
+# store: store/scripts/check-single-vendor-store-auth.js
+query StoreOrdersSmokeTest {
+  restaurantOrders {
+    _id
+    orderId
+    orderStatus
+    status
+  }
+}
+
+# store: store/scripts/check-single-vendor-store-auth.js
+query StoreEarningsGraphSmokeTest($storeId: ID!, $startDate: String, $endDate: String) {
   storeEarningsGraph(
     storeId: $storeId
-    page: $page
-    limit: $limit
+    page: 1
+    limit: 5
     startDate: $startDate
     endDate: $endDate
   ) {
@@ -3466,36 +3520,31 @@ query StoreEarningsGraph($storeId: ID!, $page: Int, $limit: Int, $startDate: Str
     earnings {
       _id
       totalEarningsSum
-      earningsArray {
-        totalOrderAmount
-        totalEarnings
-        orderDetails {
-          orderId
-          orderType
-          paymentMethod
-        }
-        date
-      }
     }
   }
 }
 
-# store: store/lib/apollo/queries/earnings.query.ts
-query Earnings($userType: UserTypeEnum, $userId: String, $orderType: OrderTypeEnum, $paymentMethod: PaymentMethodEnum, $pagination: PaginationInput, $dateFilter: DateFilter) {
-  earnings(
-    userType: $userType
-    userId: $userId
-    orderType: $orderType
-    paymentMethod: $paymentMethod
-    pagination: $pagination
-    dateFilter: $dateFilter
-  ) {
-    message
+# store: store/scripts/check-single-vendor-store-auth.js
+query StoreWalletSmokeTest($storeId: String) {
+  earnings {
     data {
       grandTotalEarnings {
         storeTotal
       }
     }
+  }
+  transactionHistory {
+    data {
+      status
+      amountTransferred
+      createdAt
+    }
+  }
+  storeCurrentWithdrawRequest(storeId: $storeId) {
+    _id
+    requestAmount
+    status
+    createdAt
   }
 }
 
@@ -4141,51 +4190,6 @@ fragment FoodItem on Food {
     price
     discounted
     addons
-  }
-}
-
-
-# courier: courier/lib/apollo/queries/chat.query.ts
-query RiderOfficeChat {
-  riderOfficeChat {
-    _id
-    riderId
-    message
-    fromOffice
-    senderName
-    isRead
-    createdAt
-  }
-}
-
-# courier: courier/lib/apollo/mutations/chat.mutation.ts
-mutation RiderSendOfficeMessage($message: String!) {
-  riderSendOfficeMessage(message: $message) {
-    _id
-    riderId
-    message
-    fromOffice
-    senderName
-    isRead
-    createdAt
-  }
-}
-
-# courier: courier/lib/apollo/mutations/chat.mutation.ts
-mutation RiderMarkOfficeChatRead {
-  riderMarkOfficeChatRead
-}
-
-# courier: courier/lib/apollo/subscriptions.ts
-subscription SubscriptionOfficeChat($riderId: ID!) {
-  subscriptionOfficeChat(riderId: $riderId) {
-    _id
-    riderId
-    message
-    fromOffice
-    senderName
-    isRead
-    createdAt
   }
 }
 
