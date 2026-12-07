@@ -69,7 +69,7 @@ export const ru = {
     tax: "Налог",
     discount: "Скидка",
     total: "Итого",
-    cash: "Наличными курьеру",
+    cash: "Оплата при получении",
     createdAt: "Создан",
     noCourier: "Курьер не назначен",
     chat: "Чат с курьером",

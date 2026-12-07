@@ -71,7 +71,7 @@ export const tg: Translation = {
     tax: "Андоз",
     discount: "Тахфиф",
     total: "Ҷамъ",
-    cash: "Нақд ба курьер",
+    cash: "Пардохт ҳангоми гирифтан",
     createdAt: "Сохта шуд",
     noCourier: "Курьер таъин нашудааст",
     chat: "Чат бо курьер",

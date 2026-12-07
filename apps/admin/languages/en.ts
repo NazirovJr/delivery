@@ -71,7 +71,7 @@ export const en: Translation = {
     tax: "Tax",
     discount: "Discount",
     total: "Total",
-    cash: "Cash to the courier",
+    cash: "Pay on delivery",
     createdAt: "Created",
     noCourier: "No courier yet",
     chat: "Chat with the courier",

@@ -45,6 +45,8 @@ export const ConfigurationProvider: React.FC<IConfigurationProviderProps> = ({
     GET_CONFIGURATION,
     {
       skip: !isAuthReady || (requiresAuthentication && !token),
+      // The office can change its phone at any time; a cached copy must not win.
+      fetchPolicy: "cache-and-network",
     },
   );
 
