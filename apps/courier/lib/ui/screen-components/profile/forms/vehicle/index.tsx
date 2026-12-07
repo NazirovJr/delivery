@@ -230,9 +230,9 @@ export default function VehiclePlateForm({
               ) : (
                 <View className="flex flex-row justify-between border  rounded-md p-4 my-2">
                   <View className="flex flex-row gap-2">
-                    <Ionicons name="image" size={20} color="#3F51B5" />
+                    <Ionicons name="image" size={20} color="#1C3FB7" />
                     <Text
-                      className="text-[#3F51B5] border-b-2 border-b-[#3F51B5]"
+                      className="text-[#1C3FB7] border-b-2 border-b-[#1C3FB7]"
                       style={{ color: appTheme.fontSecondColor }}
                     >
                       vehicle_image.jpg
@@ -242,9 +242,9 @@ export default function VehiclePlateForm({
                     <Link
                       download={uploadedImageUrl ?? formData.image}
                       href={uploadedImageUrl ?? formData.image}
-                      className="text-[#9CA3AF] text-xs"
+                      className="text-[#56607E] text-xs"
                     >
-                      <Ionicons size={18} name="download" color="#6B7280" />
+                      <Ionicons size={18} name="download" color="#56607E" />
                     </Link>
                   </View>
                 </View>

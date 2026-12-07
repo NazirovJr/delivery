@@ -148,7 +148,7 @@ export default function CustomDrawerContent(
                     {options.drawerIcon
                       ? options.drawerIcon({
                           color: isFocused
-                            ? appTheme.primary
+                            ? appTheme.buttonText
                             : appTheme.iconColor,
                           size: 16,
                           focused: true,
@@ -158,7 +158,7 @@ export default function CustomDrawerContent(
                   <Text
                     className="text-sm font-semibold"
                     style={{
-                      color: isFocused ? appTheme.primary : appTheme.buttonText,
+                      color: isFocused ? appTheme.iconPink : appTheme.buttonText,
                       fontWeight: isFocused ? "bold" : "normal",
                     }}
                   >
@@ -168,7 +168,7 @@ export default function CustomDrawerContent(
 
                 {/* Right Arrow Icon */}
                 <RightArrowIcon
-                  color={isFocused ? appTheme.primary : appTheme.fontMainColor}
+                  color={isFocused ? appTheme.iconPink : appTheme.fontMainColor}
                   height={20}
                   width={20}
                 />

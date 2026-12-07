@@ -108,7 +108,7 @@ export default function EarningDetailsDateFilter({
           className="flex flex-row gap-2 items-center"
         >
           <View className="flex flex-row items-center gap-2">
-            <Ionicons name="filter" color={appTheme.primary} size={25} />
+            <Ionicons name="filter" color={appTheme.iconPink} size={25} />
             <Text style={{ color: appTheme.fontMainColor }}>
               {t("Date Filter")}
             </Text>
@@ -125,7 +125,7 @@ export default function EarningDetailsDateFilter({
             }}
           >
             <View className="flex flex-row items-center gap-2">
-              <Ionicons name="remove-sharp" color={"red"} size={25} />
+              <Ionicons name="remove-sharp" color={"#C62A1F"} size={25} />
               <Text style={{ color: appTheme.fontSecondColor }}>
                 {t("Clear Filters")}
               </Text>

@@ -38,7 +38,7 @@ export default function AccordionItem({
         <MaterialIcons
   name={expanded ? "expand-less" : "expand-more"}
   size={30}
-  color={appTheme.primary}
+  color={appTheme.iconPink}
 />
 
       </TouchableOpacity>

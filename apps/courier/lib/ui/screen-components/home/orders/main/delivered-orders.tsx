@@ -1,9 +1,8 @@
 /* eslint-disable @typescript-eslint/no-require-imports */
 
-import { useApptheme } from "@/lib/context/global/theme.context";
 import UserContext from "@/lib/context/global/user.context";
 import Order from "@/lib/ui/useable-components/order";
-import { WalletIcon } from "@/lib/ui/useable-components/svg";
+import { DText, Icon, useDastras } from "@/lib/ui/dastras";
 import { NO_ORDER_PROMPT } from "@/lib/utils/constants";
 import { IOrderTabsComponentProps } from "@/lib/utils/interfaces";
 import { IOrder } from "@/lib/utils/interfaces/order.interface";
@@ -13,7 +12,7 @@ import { FlashList } from "@shopify/flash-list";
 import { ListRenderItem } from "@shopify/flash-list";
 import { useCallback, useContext, useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { Dimensions, Platform, StyleSheet, Text, View } from "react-native";
+import { Dimensions, StyleSheet, View } from "react-native";
 
 const { height } = Dimensions.get("window");
 // Approximate rendered height (px) of an Order card, used by FlashList for layout estimation
@@ -24,7 +23,7 @@ function HomeDeliveredOrdersMain(props: IOrderTabsComponentProps) {
   const { route } = props;
 
   // Hooks
-  const { appTheme } = useApptheme();
+  const { c } = useDastras();
   const { t } = useTranslation();
   const {
     dataProfile,
@@ -80,26 +79,15 @@ function HomeDeliveredOrdersMain(props: IOrderTabsComponentProps) {
           alignItems: "center",
         }}
       >
-        <WalletIcon
-          height={100}
-          width={100}
-          color={appTheme.fontMainColor}
-        />
+        <Icon name="parcel" size={56} color={c.inkMuted} />
         {orders?.length === 0 ? (
-          <Text
-            className="font-[Onest-Regular] text-[18px] text-base font-[500]"
-            style={{ color: appTheme.fontSecondColor }}
-          >
-            {t(NO_ORDER_PROMPT[route.key])}
-          </Text>
+          <DText variant="bodyStrong" color="inkMuted" style={{ marginTop: 12 }}>{t(NO_ORDER_PROMPT[route.key])}</DText>
         ) : (
-          <Text style={{ color: appTheme.fontSecondColor }}>
-            {t("Pull down to refresh")}
-          </Text>
+          <DText color="inkMuted">{t("Pull down to refresh")}</DText>
         )}
       </View>
     ),
-    [appTheme.fontMainColor, appTheme.fontSecondColor, orders?.length, route.key, t],
+    [c.inkMuted, orders?.length, route.key, t],
   );
 
   // Calculate the marginBottom dynamically
@@ -107,8 +95,8 @@ function HomeDeliveredOrdersMain(props: IOrderTabsComponentProps) {
   // Render
   return (
     <View
-      className="pt-14 flex-1 pb-16"
-      style={[style.container, { backgroundColor: appTheme.screenBackground }]}
+      className="pt-14 flex-1"
+      style={[style.container, { backgroundColor: c.surface }]}
     >
       <FlashList
         data={orders}
@@ -132,6 +120,6 @@ export default HomeDeliveredOrdersMain;
 
 const style = StyleSheet.create({
   container: {
-    paddingBottom: Platform.OS === "android" ? 50 : 80,
+    paddingBottom: 8,
   },
 });

@@ -98,7 +98,7 @@ export default function ChatMain() {
         <Ionicons
           size={24}
           name="send"
-          color={appTheme.white}
+          color={appTheme.buttonText}
           style={styles.sendIcon}
         />
       </TouchableOpacity>
@@ -112,12 +112,12 @@ export default function ChatMain() {
         containerStyle={[
           styles.actionButton,
           {
-            backgroundColor: currentTheme === "dark" ? "#1F2937" : "#F3F4F6",
+            backgroundColor: currentTheme === "dark" ? "#131A30" : "#EAEEF7",
             borderColor: appTheme.borderLineColor,
           },
         ]}
         icon={() => (
-          <Ionicons name="image-outline" size={24} color={appTheme.primary} />
+          <Ionicons name="image-outline" size={24} color={appTheme.iconPink} />
         )}
         onPressActionButton={pickImage}
       />
@@ -145,7 +145,7 @@ export default function ChatMain() {
     if (!uploading) return null;
     return (
       <View style={styles.uploadingFooter}>
-        <ActivityIndicator size="small" color={appTheme.primary} />
+        <ActivityIndicator size="small" color={appTheme.iconPink} />
         <Text style={{ color: appTheme.fontMainColor }}>
           {t("Uploading image...")}
         </Text>
@@ -158,7 +158,7 @@ export default function ChatMain() {
       <InputToolbar
         {...props}
         containerStyle={{
-          backgroundColor: currentTheme === "dark" ? "#111111" : appTheme.white,
+          backgroundColor: currentTheme === "dark" ? "#131A30" : appTheme.white,
           borderTopColor: appTheme.borderLineColor,
           borderTopWidth: StyleSheet.hairlineWidth,
           paddingHorizontal: 10,
@@ -173,12 +173,12 @@ export default function ChatMain() {
           <Composer
             {...composerProps}
             placeholderTextColor={
-              currentTheme === "dark" ? appTheme.fontSecondColor : "#9CA3AF"
+              currentTheme === "dark" ? appTheme.fontSecondColor : "#56607E"
             }
             textInputStyle={{
               color: appTheme.fontMainColor,
               backgroundColor:
-                currentTheme === "dark" ? "#111111" : appTheme.white,
+                currentTheme === "dark" ? "#131A30" : appTheme.white,
               borderColor: appTheme.borderLineColor,
               borderWidth: StyleSheet.hairlineWidth,
               borderRadius: 24,
@@ -226,9 +226,9 @@ export default function ChatMain() {
         wrapperStyle={{
           right: {
             ...styles.bubbleRight,
-            backgroundColor: appTheme.themeBackground,
+            backgroundColor: appTheme.sidebarIconBackground,
           },
-          left: { ...styles.bubbleLeft, backgroundColor: appTheme.primary },
+          left: { ...styles.bubbleLeft, backgroundColor: appTheme.cartContainer },
         }}
         usernameStyle={{ color: appTheme.fontMainColor }}
       />
@@ -240,7 +240,7 @@ export default function ChatMain() {
       <FontAwesome
         name="angle-double-down"
         size={22}
-        color={appTheme.primary}
+        color={appTheme.iconPink}
       />
     );
   };
@@ -277,7 +277,7 @@ export default function ChatMain() {
         isKeyboardInternallyHandled={!isIOS}
         timeTextStyle={{
           left: { color: appTheme.fontMainColor },
-          right: { color: appTheme.primary },
+          right: { color: appTheme.iconPink },
         }}
         placeholder={t("Chats Here")}
         keyboardShouldPersistTaps="handled"
@@ -288,7 +288,7 @@ export default function ChatMain() {
         onInputTextChanged={(m) => setInputMessage(String(m ?? ""))}
         textInputProps={{
           placeholderTextColor:
-            currentTheme === "dark" ? appTheme.fontSecondColor : "#9CA3AF",
+            currentTheme === "dark" ? appTheme.fontSecondColor : "#56607E",
         }}
         messagesContainerStyle={{
           backgroundColor: appTheme.screenBackground,

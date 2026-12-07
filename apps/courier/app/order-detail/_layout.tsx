@@ -20,7 +20,7 @@ export default function OrderDetailLayour() {
       <Stack
         screenOptions={{
           headerBackButtonDisplayMode: "generic",
-          headerTitleStyle: { color: appTheme.mainTextColor },
+          headerTitleStyle: { color: appTheme.mainTextColor, fontFamily: "Onest-SemiBold" },
           headerTintColor: appTheme.fontMainColor,
           headerStyle: Platform.select({
             ios: {

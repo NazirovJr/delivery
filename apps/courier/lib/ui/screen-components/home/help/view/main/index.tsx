@@ -1,6 +1,6 @@
+import { Button, DText } from "@/lib/ui/dastras";
 import { useApptheme } from "@/lib/context/global/theme.context";
 import { FAQs } from "@/lib/utils/constants";
-import { FontAwesome } from "@expo/vector-icons";
 import * as Linking from "expo-linking";
 import { useFocusEffect } from "expo-router";
 import { useTranslation } from "react-i18next";
@@ -8,8 +8,6 @@ import {
   FlatList,
   Platform,
   StatusBar,
-  Text,
-  TouchableOpacity,
   View,
 } from "react-native";
 import HelpAccordian from "../../accordian";
@@ -73,7 +71,7 @@ export default function HelpMain() {
 
   return (
     <View
-      className="flex-1 w-full dark:bg-gray-900 pb-16"
+      className="flex-1 w-full dark:bg-gray-900 pb-4"
       style={{ backgroundColor: appTheme.screenBackground }}
     >
       <StatusBar barStyle="light-content" />
@@ -87,25 +85,21 @@ export default function HelpMain() {
           ItemSeparatorComponent={() => <View className="h-4" />}
           renderItem={({ item }) => (
             <HelpAccordian heading={t(item.heading)}>
-              <Text style={{ color: appTheme.fontSecondColor }}>
-                {t(item.description)}
-              </Text>
+              <DText color="inkMuted">{t(item.description)}</DText>
             </HelpAccordian>
           )}
         />
       </View>
 
-      <View className="w-full flex items-center mt-4">
-        <TouchableOpacity
-          activeOpacity={0.7}
-          className="w-[90%] h-12 rounded-full bg-green-500 flex flex-row items-center justify-center gap-2 shadow-lg"
+      <View className="w-full px-4 mt-4">
+        <Button
+          label={t("whatsAppText")}
+          variant="primary"
+          size="lg"
+          block
+          icon="chat"
           onPress={openWhatsAppChat}
-        >
-          <FontAwesome name="whatsapp" size={24} color="white" />
-          <Text className="text-white font-semibold text-lg">
-            {t("whatsAppText")}
-          </Text>
-        </TouchableOpacity>
+        />
       </View>
     </View>
   );

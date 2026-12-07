@@ -5,11 +5,11 @@ import { ListRenderItem } from "@shopify/flash-list";
 import { useCallback } from "react";
 
 import { NetworkStatus } from "@apollo/client";
-import { Dimensions, Platform, StyleSheet, Text, View } from "react-native";
+import { Dimensions, StyleSheet, View } from "react-native";
 
 // Components
 import Order from "@/lib/ui/useable-components/order";
-import { WalletIcon } from "@/lib/ui/useable-components/svg";
+import { DText, Icon, useDastras } from "@/lib/ui/dastras";
 // Context
 import UserContext from "@/lib/context/global/user.context";
 // Constants
@@ -18,7 +18,6 @@ import { NO_ORDER_PROMPT } from "@/lib/utils/constants";
 import { IOrderTabsComponentProps } from "@/lib/utils/interfaces";
 import { IOrder } from "@/lib/utils/interfaces/order.interface";
 // Types
-import { useApptheme } from "@/lib/context/global/theme.context";
 import { ORDER_TYPE } from "@/lib/utils/types";
 import { FlashList } from "@shopify/flash-list";
 import { useTranslation } from "react-i18next";
@@ -34,7 +33,7 @@ function HomeProcessingOrdersMain(props: IOrderTabsComponentProps) {
   const { route } = props;
 
   // Hooks
-  const { appTheme } = useApptheme();
+  const { c } = useDastras();
   const { t } = useTranslation();
   const { mode } = useRiderMode();
   const {
@@ -85,25 +84,17 @@ function HomeProcessingOrdersMain(props: IOrderTabsComponentProps) {
           alignItems: "center",
         }}
       >
-        <WalletIcon height={100} width={100} color={appTheme.fontMainColor} />
+        <Icon name="parcel" size={56} color={c.inkMuted} />
 
         {orders?.length === 0 ? (
-          <Text
-            className="font-[Onest-Regular] text-[18px] text-base font-[500]"
-            style={{ color: appTheme.fontSecondColor }}
-          >
-            {t(NO_ORDER_PROMPT[route.key])}
-          </Text>
+          <DText variant="bodyStrong" color="inkMuted" style={{ marginTop: 12 }}>{t(NO_ORDER_PROMPT[route.key])}</DText>
         ) : (
-          <Text style={{ color: appTheme.fontSecondColor }}>
-            {t("Pull down to refresh")}
-          </Text>
+          <DText color="inkMuted">{t("Pull down to refresh")}</DText>
         )}
       </View>
     ),
     [
-      appTheme.fontMainColor,
-      appTheme.fontSecondColor,
+      c.inkMuted,
       orders?.length,
       route.key,
       t,
@@ -117,8 +108,8 @@ function HomeProcessingOrdersMain(props: IOrderTabsComponentProps) {
 
   return (
     <View
-      className="pt-14 flex-1 pb-16"
-      style={[style.container, { backgroundColor: appTheme.screenBackground }]}
+      className="pt-14 flex-1"
+      style={[style.container, { backgroundColor: c.surface }]}
     >
       <FlashList
         data={orders}
@@ -139,6 +130,6 @@ export default HomeProcessingOrdersMain;
 
 const style = StyleSheet.create({
   container: {
-    paddingBottom: Platform.OS === "android" ? 50 : 80,
+    paddingBottom: 8,
   },
 });
