@@ -1,14 +1,9 @@
 // Core
 import { Dispatch, SetStateAction, useEffect, useState } from "react";
-import {
-  Keyboard,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  TouchableWithoutFeedback,
-  View,
-} from "react-native";
+import { Keyboard, TouchableWithoutFeedback, View } from "react-native";
 import FormHeader from "../form-header";
+import { DocumentSlot, FieldShell, FormInput, useFieldBox } from "../form-field";
+import { DText, Press, space } from "@/lib/ui/dastras";
 
 // React Native Calendars
 // import { Calendar, DateData } from 'react-native-calendars'
@@ -21,21 +16,12 @@ import DateTimePicker, {
 // Flash Message
 import { showMessage } from "react-native-flash-message";
 
-// Icons
-import { UploadIcon } from "@/lib/assets/svg";
-import { Ionicons } from "@expo/vector-icons";
-
 // Components
 import { CustomContinueButton } from "@/lib/ui/useable-components";
 
 // Expo
 import * as ImagePicker from "expo-image-picker";
 import * as FileSystem from "expo-file-system";
-import { Link } from "expo-router";
-
-// Skeleton
-import { MotiView } from "moti";
-import { Skeleton } from "moti/skeleton";
 
 // Hooks
 import { useUserContext } from "@/lib/context/global/user.context";
@@ -47,7 +33,6 @@ import { UPDATE_LICENSE, UPLOAD_IMAGE_TO_S3 } from "@/lib/apollo/mutations/rider
 import { RIDER_PROFILE } from "@/lib/apollo/queries";
 
 // Interfaces
-import { useApptheme } from "@/lib/context/global/theme.context";
 import { TRiderProfileBottomBarBit } from "@/lib/utils/types/rider";
 
 type IOSMode = "date" | "time" | "datetime" | "countdown";
@@ -60,7 +45,6 @@ export default function DrivingLicenseForm({
   // Hooks
   const { t } = useTranslation();
   const { userId, dataProfile } = useUserContext();
-  const { appTheme } = useApptheme();
 
   // States
   const [isLoading, setIsLoading] = useState({
@@ -84,6 +68,7 @@ export default function DrivingLicenseForm({
     field: null,
     message: null,
   });
+  const fieldBox = useFieldBox(error.field === "expiryDate" && !!error.message);
 
   // Mutations
   const [uploadImageToS3] = useMutation(UPLOAD_IMAGE_TO_S3);
@@ -255,120 +240,55 @@ export default function DrivingLicenseForm({
   }, [dataProfile]);
 
   return (
-    <View className="w-full items-center justify-center">
+    <View style={{ width: "100%", paddingBottom: space[4] }}>
       {!isLoading.isCalendarVisible && (
         <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
-          <View
-            className={`flex flex-col justify-between w-full p-3 h-[95%] my-auto mt-0 -z-1`}
-          >
+          <View>
             <FormHeader title={t("Driving License")} />
-            <View>
-              <View className="flex flex-col w-full mb-2">
-                <Text style={{ color: appTheme.fontMainColor }}>
-                  {t("License No")}
-                </Text>
-                <TextInput
-                  value={formData.number}
-                  onChangeText={(licenseNo) =>
-                    handleInputChange("number", licenseNo)
-                  }
-                  className={`w-full rounded-md border ${error.field === "number" && error.message ? "border-red-600" : "border-gray-300"} p-3 my-2`}
-                  style={{ color: appTheme.fontMainColor }}
-                />
-                {error.field === "number" && error.message && (
-                  <Text className="text-red-600">{error.message}</Text>
+            <FormInput
+              label={t("License No")}
+              value={formData.number}
+              onChangeText={(licenseNo) => handleInputChange("number", licenseNo)}
+              error={error.field === "number" ? error.message : null}
+            />
+            <FieldShell
+              label={t("License Expiry Date")}
+              error={error.field === "expiryDate" ? error.message : null}
+            >
+              <Press
+                accessibilityRole="button"
+                onPress={() => {
+                  showDatepicker();
+                  Keyboard.dismiss();
+                }}
+                pressedStyle={{ opacity: 0.85 }}
+                style={fieldBox}
+              >
+                {!show && (
+                  <DText variant="body">{formData.expiryDate.toDateString()}</DText>
                 )}
-              </View>
-              <View className="flex flex-col w-full my-2">
-                <Text style={{ color: appTheme.fontMainColor }}>
-                  {t("License Expiry Date")}
-                </Text>
-                <TouchableOpacity
-                  onPress={() => {
-                    // setIsLoading((prev) => ({
-                    //   ...prev,
-                    //   isCalendarVisible: true,
-                    // }))
-                    showDatepicker();
-                    Keyboard.dismiss();
-                  }}
-                  className={`w-full rounded-md border ${error.field === "expiryDate" && error.message ? "border-red-600" : "border-gray-300"} p-3 my-2`}
-                >
-                  {!show && (
-                    <Text
-                      className="text-gray-400"
-                      style={{ color: appTheme.fontMainColor }}
-                    >
-                      {formData.expiryDate.toDateString()}
-                    </Text>
-                  )}
-                  <View>
-                    {show && (
-                      <DateTimePicker
-                        testID="dateTimePicker"
-                        value={formData.expiryDate}
-                        style={{
-                          borderColor: appTheme.borderLineColor,
-                          backgroundColor: appTheme.themeBackground,
-                        }}
-                        mode={mode as IOSMode | AndroidMode | undefined}
-                        onChange={onDateChange}
-                      />
-                    )}
-                  </View>
-                </TouchableOpacity>
-                {error.field === "expiryDate" && error.message && (
-                  <Text className="text-red-600">{error.message}</Text>
+                {show && (
+                  <DateTimePicker
+                    testID="dateTimePicker"
+                    value={formData.expiryDate}
+                    mode={mode as IOSMode | AndroidMode | undefined}
+                    onChange={onDateChange}
+                  />
                 )}
-              </View>
-              <View className="flex flex-col w-full my-2">
-                <Text style={{ color: appTheme.fontMainColor }}>
-                  {t("Add License Document")}
-                </Text>
-                {!uploadedImageUrl || !formData.image ? (
-                  <TouchableOpacity
-                    className={`w-full rounded-md border border-dashed ${error.field === "image" && error.message ? "border-red-600" : "border-gray-300"} p-3 h-28 items-center justify-center`}
-                    onPress={pickImage}
-                  >
-                    {isLoading.isUploading ? (
-                      <MotiView>
-                        <Skeleton width={90} height={20} colorMode="light" />
-                      </MotiView>
-                    ) : (
-                      <UploadIcon />
-                    )}
-                    {error.field === "image" && error.message && (
-                      <Text className="text-red-600">{error.message}</Text>
-                    )}
-                  </TouchableOpacity>
-                ) : (
-                  <View className="flex flex-row justify-between border border-gray-300 rounded-md p-4 my-2">
-                    <View className="flex flex-row gap-2">
-                      <Ionicons name="image" size={20} color="#1C3FB7" />
-                      <Text className="text-[#1C3FB7] border-b-2 border-b-[#1C3FB7]">
-                        license_image.jpg
-                      </Text>
-                    </View>
-                    <View className="flex flex-row">
-                      <Link
-                        download={uploadedImageUrl ?? formData.image}
-                        href={uploadedImageUrl ?? formData.image}
-                        className="text-[#56607E] text-xs"
-                      >
-                        <Ionicons size={18} name="download" color="#56607E" />
-                      </Link>
-                    </View>
-                  </View>
-                )}
-              </View>
-              <View>
-                <CustomContinueButton
-                  style={{ marginTop: 20 }}
-                  title={isLoading.isSubmitting ? t("Please wait") : t("Add")}
-                  onPress={handleSubmit}
-                />
-              </View>
-            </View>
+              </Press>
+            </FieldShell>
+            <DocumentSlot
+              label={t("Add License Document")}
+              fileName="license_image.jpg"
+              url={uploadedImageUrl && formData.image ? uploadedImageUrl : null}
+              uploading={isLoading.isUploading}
+              error={error.field === "image" ? error.message : null}
+              onPick={pickImage}
+            />
+            <CustomContinueButton
+              title={isLoading.isSubmitting ? t("Please wait") : t("Add")}
+              onPress={handleSubmit}
+            />
           </View>
         </TouchableWithoutFeedback>
       )}

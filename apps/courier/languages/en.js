@@ -351,7 +351,7 @@ export const en = {
   "Unable to connect. Please try again.": "Unable to connect. Please try again.",
   "Work Schedule": "Work Schedule",
   "Uploading image...": "Uploading image...",
-  "Chats Here": "Chats Here",
+  "Chats Here": "Write a message",
   "Please Wait": "Please Wait",
   "Are you sure you want to logout?": "Are you sure you want to logout?",
   "User ID is missing": "User ID is missing",
