@@ -25,6 +25,7 @@ function MyOrders(props) {
   const { c, scheme } = useDastras()
   const [selectedTab, setSelectedTab] = useState('current')
   const inset = useSafeAreaInsets()
+  const embedded = !!props?.embeddedInModeProfileTab
   const closeReviewModal = () => {
     reviewModalRef.current?.close()
   }
@@ -69,8 +70,9 @@ function MyOrders(props) {
   if (!connect) return <ErrorView refetchFunctions={[reFetchOrders]} />
   return (
     <>
-      <View style={{ flex: 1, backgroundColor: c.surface, paddingTop: inset.top }}>
-        <AppBar title={t('titleOrders')} onBack={() => props?.navigation.goBack()} backLabel={t('dsBack')} />
+      {/* As a tab, the wrapper already pads the top inset and there is nowhere to go back to. */}
+      <View style={{ flex: 1, backgroundColor: c.surface, paddingTop: embedded ? 0 : inset.top }}>
+        <AppBar title={t('titleOrders')} onBack={embedded ? undefined : () => props?.navigation.goBack()} backLabel={t('dsBack')} />
         <ChipRow style={{ paddingHorizontal: space[4] }}>
           <Chip label={t('dsRActive')} selected={selectedTab === 'current'} onPress={() => setSelectedTab('current')} />
           <Chip label={t('dsRPast')} selected={selectedTab === 'past'} onPress={() => setSelectedTab('past')} />
