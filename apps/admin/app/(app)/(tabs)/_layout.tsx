@@ -12,6 +12,7 @@ const TABS: Record<string, { icon: IconName; needs: Capability | null }> = {
   orders: { icon: "bag", needs: "dispatch" },
   couriers: { icon: "scooter", needs: "couriers" },
   chats: { icon: "chat", needs: "couriers" },
+  merchants: { icon: "bowl", needs: "merchants" },
   settings: { icon: "sliders", needs: null },
 };
 

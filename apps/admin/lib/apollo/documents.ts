@@ -28,6 +28,8 @@ const ORDER_FIELDS = gql`
       name
       phone
       address
+      officeRun
+      createdByName
     }
     deliveryAddress {
       deliveryAddress
@@ -76,6 +78,78 @@ const MESSAGE_FIELDS = gql`
     senderName
     isRead
     createdAt
+  }
+`;
+
+const MERCHANT_FIELDS = gql`
+  fragment OfficeMerchantFields on OfficeMerchant {
+    _id
+    name
+    shopType {
+      _id
+      name
+    }
+    address
+    location {
+      latitude
+      longitude
+    }
+    phone
+    zone {
+      _id
+      title
+    }
+    image
+    logo
+    deliveryTime
+    minimumOrder
+    isActive
+    isAvailable
+    openingTimes {
+      day
+      times {
+        startTime
+        endTime
+      }
+    }
+    officeRun
+    createdByName
+    staffCount
+    createdAt
+  }
+`;
+
+const CATEGORY_FIELDS = gql`
+  fragment OfficeCategoryFields on Category {
+    _id
+    title
+    foods {
+      _id
+      title
+      description
+      image
+      isActive
+      isOutOfStock
+      variations {
+        _id
+        title
+        price
+        discounted
+        isOutOfStock
+        addons
+      }
+    }
+  }
+`;
+
+const ADDON_FIELDS = gql`
+  fragment OfficeAddonFields on Addon {
+    _id
+    title
+    description
+    quantityMinimum
+    quantityMaximum
+    options
   }
 `;
 
@@ -286,4 +360,131 @@ export const SUBSCRIPTION_OFFICE_INBOX = gql`
     }
   }
   ${MESSAGE_FIELDS}
+`;
+
+export const OFFICE_HANDED_OVER = gql`
+  mutation OfficeHandedOver($orderId: ID!) {
+    officeHandedOver(orderId: $orderId) {
+      ...OfficeOrderFields
+    }
+  }
+  ${ORDER_FIELDS}
+`;
+
+export const OFFICE_MERCHANTS = gql`
+  query OfficeMerchants($search: String) {
+    officeMerchants(search: $search) {
+      ...OfficeMerchantFields
+    }
+  }
+  ${MERCHANT_FIELDS}
+`;
+
+export const OFFICE_MERCHANT = gql`
+  query OfficeMerchant($id: ID!) {
+    officeMerchant(id: $id) {
+      ...OfficeMerchantFields
+    }
+  }
+  ${MERCHANT_FIELDS}
+`;
+
+export const OFFICE_ZONES = gql`
+  query OfficeZones {
+    officeZones {
+      _id
+      title
+    }
+  }
+`;
+
+export const OFFICE_SHOP_TYPES = gql`
+  query OfficeShopTypes {
+    officeShopTypes {
+      _id
+      name
+    }
+  }
+`;
+
+export const OFFICE_SAVE_MERCHANT = gql`
+  mutation OfficeSaveMerchant($input: OfficeMerchantInput!) {
+    officeSaveMerchant(input: $input) {
+      ...OfficeMerchantFields
+    }
+  }
+  ${MERCHANT_FIELDS}
+`;
+
+export const OFFICE_MENU = gql`
+  query OfficeMenu($restaurantId: ID!) {
+    officeMenu(restaurantId: $restaurantId) {
+      ...OfficeCategoryFields
+    }
+  }
+  ${CATEGORY_FIELDS}
+`;
+
+export const OFFICE_SAVE_CATEGORY = gql`
+  mutation OfficeSaveCategory($restaurantId: ID!, $id: ID, $title: String!) {
+    officeSaveCategory(restaurantId: $restaurantId, id: $id, title: $title) {
+      ...OfficeCategoryFields
+    }
+  }
+  ${CATEGORY_FIELDS}
+`;
+
+export const OFFICE_DELETE_CATEGORY = gql`
+  mutation OfficeDeleteCategory($id: ID!) {
+    officeDeleteCategory(id: $id)
+  }
+`;
+
+export const OFFICE_SAVE_FOOD = gql`
+  mutation OfficeSaveFood($input: OfficeFoodInput!) {
+    officeSaveFood(input: $input) {
+      _id
+    }
+  }
+`;
+
+export const OFFICE_DELETE_FOOD = gql`
+  mutation OfficeDeleteFood($id: ID!) {
+    officeDeleteFood(id: $id)
+  }
+`;
+
+export const OFFICE_ADDONS = gql`
+  query OfficeAddons($restaurantId: ID!) {
+    officeAddons(restaurantId: $restaurantId) {
+      ...OfficeAddonFields
+    }
+  }
+  ${ADDON_FIELDS}
+`;
+
+export const OFFICE_OPTIONS = gql`
+  query OfficeOptions($restaurantId: ID!) {
+    officeOptions(restaurantId: $restaurantId) {
+      _id
+      title
+      description
+      price
+    }
+  }
+`;
+
+export const OFFICE_SAVE_ADDON = gql`
+  mutation OfficeSaveAddon($input: OfficeAddonInput!) {
+    officeSaveAddon(input: $input) {
+      ...OfficeAddonFields
+    }
+  }
+  ${ADDON_FIELDS}
+`;
+
+export const OFFICE_DELETE_ADDON = gql`
+  mutation OfficeDeleteAddon($id: ID!) {
+    officeDeleteAddon(id: $id)
+  }
 `;

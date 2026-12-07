@@ -25,15 +25,19 @@ export type OfficeOrder = {
   instructions?: string | null;
   reason?: string | null;
   createdAt?: string | null;
-  restaurant?: { _id: string; name?: string | null; phone?: string | null; address?: string | null } | null;
+  restaurant?: { _id: string; name?: string | null; phone?: string | null; address?: string | null; officeRun?: boolean | null; createdByName?: string | null } | null;
   deliveryAddress?: { deliveryAddress?: string | null; details?: string | null } | null;
   items?: OrderItem[] | null;
   user?: { _id: string; name?: string | null; phone?: string | null } | null;
   rider?: { _id: string; name?: string | null; phone?: string | null } | null;
 };
 
-// The contract has no «office-run» flag on Order: remember which orders came through the officeQueue list.
-export const officeRunIds = new Set<string>();
+// «Нет аккаунта · создан офисом: Имя» for merchants without a staff account.
+export function OfficeRunPill({ restaurant }: { restaurant?: OfficeOrder["restaurant"] }) {
+  const { t } = useTranslation();
+  if (!restaurant?.officeRun) return null;
+  return <StatusPill label={restaurant.createdByName ? t("orders.officeRunBy", { name: restaurant.createdByName }) : t("orders.officeRun")} tone="saffron" />;
+}
 
 const TONES: Record<string, "blue" | "saffron" | "neutral" | "danger"> = {
   PENDING: "saffron",

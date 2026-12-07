@@ -9,6 +9,7 @@ import {
   OFFICE_ACCEPT_ORDER,
   OFFICE_ASSIGN_RIDER,
   OFFICE_CANCEL_ORDER,
+  OFFICE_HANDED_OVER,
   OFFICE_ORDER,
   OFFICE_REJECT_ORDER,
   RIDER_SUGGESTIONS,
@@ -17,9 +18,9 @@ import { useAuth } from "@/lib/context/auth";
 import { useOrderEvents } from "@/lib/hooks/useOffice";
 import { Empty, ErrorState, Loading, Screen, Sheet, TextField } from "@/lib/ui/common";
 import {
-  AppBar, Button, Card, Chip, ChipRow, DText, formatDistance, formatPrice, Icon, IconButton, OptionRow, space, StatusPill, useDastras,
+  AppBar, Button, Card, Chip, ChipRow, DText, formatDistance, formatPrice, Icon, IconButton, OptionRow, space, useDastras,
 } from "@/lib/ui/dastras";
-import { isClosed, OfficeOrder, officeRunIds, OrderStatusPill } from "@/lib/ui/order-parts";
+import { isClosed, OfficeOrder, OfficeRunPill, OrderStatusPill } from "@/lib/ui/order-parts";
 import { callNumber } from "@/lib/utils/call-number";
 import { fmtDateTime, itemTotal } from "@/lib/utils/format";
 
@@ -52,6 +53,7 @@ export default function OrderScreen() {
   const [accept, accepting] = useMutation(OFFICE_ACCEPT_ORDER, { onCompleted: done, onError: fail });
   const [reject, rejecting] = useMutation(OFFICE_REJECT_ORDER, { onCompleted: done, onError: fail });
   const [cancel, cancelling] = useMutation(OFFICE_CANCEL_ORDER, { onCompleted: done, onError: fail });
+  const [handOver, handingOver] = useMutation(OFFICE_HANDED_OVER, { onError: fail });
   const [assign, assigning] = useMutation(OFFICE_ASSIGN_RIDER, { onCompleted: done, onError: fail });
   const suggestions = useQuery<{ riderSuggestions: Suggestion[] }>(RIDER_SUGGESTIONS, {
     variables: { orderId: id },
@@ -71,9 +73,9 @@ export default function OrderScreen() {
 
   const status = order.orderStatus ?? "";
   const cur = t("common.currency");
-  const officeRun = officeRunIds.has(order._id);
   const canDispatch = can("dispatch");
   const canAssign = canDispatch && (status === "ACCEPTED" || status === "ASSIGNED") && !order.isPickedUp;
+  const canHandOver = canDispatch && !!order.isPickedUp && status === "ACCEPTED";
   const canCancel = canDispatch && !isClosed(status) && status !== "PENDING";
   const reasonOk = reason.trim().length > 0;
   const orderId = order._id;
@@ -113,7 +115,7 @@ export default function OrderScreen() {
       <ScrollView contentContainerStyle={{ padding: space[4], gap: space[3], paddingBottom: space[6] }}>
         <View style={{ flexDirection: "row", gap: space[2], flexWrap: "wrap" }}>
           <OrderStatusPill status={status} />
-          {officeRun ? <StatusPill label={t("orders.officeRun")} tone="saffron" /> : null}
+          <OfficeRunPill restaurant={order.restaurant} />
         </View>
         {order.reason ? <DText variant="caption" color="danger">{order.reason}</DText> : null}
 
@@ -179,6 +181,21 @@ export default function OrderScreen() {
               <Button label={t("order.accept")} variant="primary" size="lg" block onPress={() => setSheet("accept")} />
               <Button label={t("order.reject")} variant="danger" block onPress={() => setSheet("reject")} />
             </>
+          ) : null}
+          {canHandOver ? (
+            <Button
+              label={t("order.handedOver")}
+              variant="primary"
+              size="lg"
+              block
+              loading={handingOver.loading}
+              onPress={() =>
+                Alert.alert(t("order.handedOverConfirm"), undefined, [
+                  { text: t("common.cancel"), style: "cancel" },
+                  { text: t("order.handedOver"), onPress: () => void handOver({ variables: { orderId } }) },
+                ])
+              }
+            />
           ) : null}
           {canAssign ? <Button label={order.rider ? t("order.reassign") : t("order.assign")} variant="primary" size="lg" icon="scooter" block onPress={() => setSheet("assign")} /> : null}
           {canCancel ? <Button label={t("order.cancel")} variant="danger" block onPress={() => setSheet("cancel")} /> : null}

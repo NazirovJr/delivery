@@ -2,5 +2,6 @@
 // Without it a development build talks to a backend on this computer.
 const API_URL = (process.env.EXPO_PUBLIC_API_URL || "http://localhost:8000").replace(/\/+$/, "");
 
+export const UPLOAD_URL = `${API_URL}/office/upload`;
 export const GRAPHQL_URL = `${API_URL}/graphql`;
 export const WS_GRAPHQL_URL = `${API_URL.replace(/^http/, "ws")}/graphql`;

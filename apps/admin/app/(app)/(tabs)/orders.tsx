@@ -7,8 +7,8 @@ import { FlatList, RefreshControl, View } from "react-native";
 import { OFFICE_ORDERS } from "@/lib/apollo/documents";
 import { useOrderEvents } from "@/lib/hooks/useOffice";
 import { Empty, ErrorState, Loading, Screen } from "@/lib/ui/common";
-import { AppBar, Card, Chip, ChipRow, DText, formatPrice, Icon, space, StatusPill, useDastras } from "@/lib/ui/dastras";
-import { OfficeOrder, officeRunIds, OrderStatusPill } from "@/lib/ui/order-parts";
+import { AppBar, Card, Chip, ChipRow, DText, formatPrice, Icon, space, useDastras } from "@/lib/ui/dastras";
+import { OfficeOrder, OfficeRunPill, OrderStatusPill } from "@/lib/ui/order-parts";
 import { fmtWhen } from "@/lib/utils/format";
 
 const SEGMENTS = ["officeQueue", "unassigned", "active"] as const;
@@ -28,8 +28,6 @@ export default function Orders() {
     active: useQuery<{ officeOrders: OfficeOrder[] }>(OFFICE_ORDERS, { variables: { queue: "active" }, fetchPolicy: "cache-and-network" }),
   };
   useOrderEvents(() => SEGMENTS.forEach((s) => void lists[s].refetch()));
-
-  lists.officeQueue.data?.officeOrders.forEach((o) => officeRunIds.add(o._id));
 
   const current = lists[segment];
   const orders = current.data?.officeOrders ?? [];
@@ -64,7 +62,6 @@ export default function Orders() {
 function OrderCard({ order }: { order: OfficeOrder }) {
   const { t } = useTranslation();
   const { c } = useDastras();
-  const officeRun = officeRunIds.has(order._id);
   return (
     <Card onPress={() => router.push({ pathname: "/order/[id]", params: { id: order._id } })}>
       <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space[2] }}>
@@ -74,7 +71,7 @@ function OrderCard({ order }: { order: OfficeOrder }) {
       <DText variant="caption" color="inkMuted" style={{ marginTop: 2 }}>
         {`${t("orders.numberPrefix")} ${order.orderId ?? ""} · ${fmtWhen(order.createdAt)}`}
       </DText>
-      {officeRun ? <View style={{ marginTop: space[2], alignSelf: "flex-start" }}><StatusPill label={t("orders.officeRun")} tone="saffron" /></View> : null}
+      {order.restaurant?.officeRun ? <View style={{ marginTop: space[2], alignSelf: "flex-start" }}><OfficeRunPill restaurant={order.restaurant} /></View> : null}
       <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: space[3] }}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: space[2], flexShrink: 1 }}>
           <Icon name="scooter" size={18} color={c.inkMuted} />
