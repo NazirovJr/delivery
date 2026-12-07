@@ -236,6 +236,7 @@ export const ru = {
   "End time must be greater than start time":
     "Время окончания должно быть позже времени начала",
   "Update Schedule": "Обновить график",
+  "Remove slot": "Удалить интервал",
   "Select Time Slot": "Выберите временной интервал",
   Orders: "Заказы",
   MON: "ПН",
