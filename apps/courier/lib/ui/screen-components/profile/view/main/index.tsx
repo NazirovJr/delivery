@@ -1,4 +1,4 @@
-import { useDastras } from "@/lib/ui/dastras";
+import { space, useDastras } from "@/lib/ui/dastras";
 import { IRiderProfileMainProps } from "@/lib/utils/interfaces/rider-profile.interface";
 import { View } from "react-native";
 import DocumentsSection from "../docs/documents";
@@ -11,8 +11,7 @@ export default function ProfileMain({
   const { c } = useDastras();
   return (
     <View
-      className="flex flex-col items-center w-full"
-      style={{ backgroundColor: c.surface }}
+      style={{ width: "100%", alignItems: "center", paddingTop: space[4], backgroundColor: c.surface }}
     >
       <DocumentsSection setIsFormOpened={setIsFormOpened} />
       <OtherDetailsSection />

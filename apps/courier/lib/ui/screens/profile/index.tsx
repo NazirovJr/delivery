@@ -1,6 +1,6 @@
 // Core
 import { useState } from "react";
-import { FlatList, KeyboardAvoidingView, Platform, SafeAreaView } from "react-native";
+import { FlatList, KeyboardAvoidingView, Platform, View } from "react-native";
 
 // Components
 import ProfileHeader from "../../screen-components/profile/header";
@@ -21,7 +21,7 @@ export default function ComponentName() {
   // Hooks
   const { c, shadow } = useDastras();
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: c.surface }}>
+    <View style={{ flex: 1, backgroundColor: c.surface }}>
       <FlatList
         style={{ flex: 1, backgroundColor: c.surface }}
         contentContainerStyle={{ flexGrow: 1 }}
@@ -72,6 +72,6 @@ export default function ComponentName() {
           </KeyboardAvoidingView>
         </ReactNativeModal>
       )}
-    </SafeAreaView>
+    </View>
   );
 }
