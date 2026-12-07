@@ -2,7 +2,8 @@ from django.conf import settings
 from django.contrib.gis.db import models
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
-from django_fsm import FSMField, transition
+from django.core.validators import MaxValueValidator, MinValueValidator
+from django_fsm import FSMField, FSMModelMixin, transition
 
 
 class OrderStatus(models.TextChoices):
@@ -24,7 +25,12 @@ class PaymentMethod(models.TextChoices):
     COD = "COD", _("Cash on delivery")
 
 
-class Order(models.Model):
+class PaymentStatus(models.TextChoices):
+    PENDING = "PENDING", _("Pending")
+    PAID = "PAID", _("Paid")
+
+
+class Order(FSMModelMixin, models.Model):
     """One customer order from one merchant. Money in TJS with 2 decimals."""
 
     order_id = models.CharField(_("order number"), max_length=20, unique=True)
@@ -32,7 +38,7 @@ class Order(models.Model):
     restaurant = models.ForeignKey("catalog.Restaurant", on_delete=models.PROTECT, related_name="orders")
     zone = models.ForeignKey("core.Zone", on_delete=models.PROTECT, related_name="orders")
     rider = models.ForeignKey(
-        "delivery.Rider", null=True, blank=True, on_delete=models.SET_NULL, related_name="orders"
+        "delivery.Rider", null=True, blank=True, on_delete=models.PROTECT, related_name="orders"
     )
     # Address snapshot (the customer may edit or delete the saved address later)
     delivery_address = models.CharField(max_length=255)
@@ -41,7 +47,7 @@ class Order(models.Model):
     delivery_location = models.PointField(geography=True)
 
     payment_method = models.CharField(max_length=10, choices=PaymentMethod.choices, default=PaymentMethod.COD)
-    payment_status = models.CharField(max_length=10, default="PENDING")  # PENDING | PAID
+    payment_status = models.CharField(max_length=10, choices=PaymentStatus.choices, default=PaymentStatus.PENDING)
     items_total = models.DecimalField(max_digits=12, decimal_places=2)
     discount_amount = models.DecimalField(max_digits=12, decimal_places=2, default=0)
     delivery_charges = models.DecimalField(max_digits=12, decimal_places=2, default=0)
@@ -49,10 +55,12 @@ class Order(models.Model):
     taxation_amount = models.DecimalField(max_digits=12, decimal_places=2, default=0)
     order_amount = models.DecimalField(_("total to collect"), max_digits=12, decimal_places=2)
     paid_amount = models.DecimalField(max_digits=12, decimal_places=2, default=0)
-    commission_rate = models.DecimalField(max_digits=5, decimal_places=2, default=0)
+    commission_rate = models.DecimalField(
+        max_digits=5, decimal_places=2, default=0, validators=[MinValueValidator(0), MaxValueValidator(100)]
+    )
     coupon = models.ForeignKey("catalog.Coupon", null=True, blank=True, on_delete=models.SET_NULL)
 
-    order_status = FSMField(default=OrderStatus.PENDING, choices=OrderStatus.choices, protected=False)
+    order_status = FSMField(default=OrderStatus.PENDING, choices=OrderStatus.choices, protected=True)
     is_picked_up = models.BooleanField(_("customer collects"), default=False)
     instructions = models.TextField(blank=True)
     reason = models.CharField(_("cancel reason"), max_length=255, blank=True)
@@ -127,7 +135,7 @@ class Order(models.Model):
         self.delivered_at = timezone.now()
         self.completion_time = self.delivered_at
         self.paid_amount = self.order_amount
-        self.payment_status = "PAID"
+        self.payment_status = PaymentStatus.PAID
 
     @transition(order_status, source=OrderStatus.PENDING, target=OrderStatus.CANCELLEDBYREST)
     def reject(self, reason):
@@ -151,10 +159,11 @@ class OrderItem(models.Model):
     description = models.TextField(blank=True)
     image = models.CharField(max_length=255, blank=True)
     quantity = models.PositiveSmallIntegerField()
-    # Snapshots at order time: {"_id", "title", "price", "discounted"}
+    # Snapshots at order time: {"_id", "title", "price", "discounted"}; money as Decimal strings ("0.10"),
+    # rows from before may hold floats: readers accept both.
     variation = models.JSONField()
     # [{"_id", "title", "description", "quantityMinimum", "quantityMaximum",
-    #   "options": [{"_id", "title", "description", "price"}]}]
+    #   "options": [{"_id", "title", "description", "price"}]}]; price as above
     addons = models.JSONField(default=list)
     special_instructions = models.CharField(max_length=255, blank=True)
     unit_price = models.DecimalField(max_digits=12, decimal_places=2)

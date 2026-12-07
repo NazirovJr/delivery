@@ -390,14 +390,19 @@ def rider(rd):
 
 # ---------- orders ----------
 
+def _snap_money(d, *keys):
+    """Snapshot prices are Decimal strings (older rows: floats); the API returns Float."""
+    return {**d, **{k: float(d[k]) for k in keys if d.get(k) is not None}}
+
+
 def order_item(i):
-    v = dict(i.variation or {})
+    v = _snap_money(dict(i.variation or {}), "price", "discounted")
     v.setdefault("id", v.get("_id"))
     addons = []
     for a in i.addons or []:
         a = dict(a)
         a.setdefault("id", a.get("_id"))
-        a["options"] = [{**o, "id": o.get("_id")} for o in a.get("options", [])]
+        a["options"] = [{**_snap_money(o, "price"), "id": o.get("_id")} for o in a.get("options", [])]
         addons.append(a)
     return {
         "_id": str(i.pk),

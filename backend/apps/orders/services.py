@@ -5,10 +5,11 @@ are never trusted: everything is recalculated here with the same formulas the
 app uses (apps/orders/README in docs/), so the app's preview and our total agree.
 """
 from dataclasses import dataclass
-from decimal import ROUND_HALF_UP, Decimal
+from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 
 from django.contrib.gis.geos import Point
 from django.db import IntegrityError, transaction
+from django.db.models import F
 from django.utils import timezone
 from django.utils.translation import gettext as _
 
@@ -19,6 +20,8 @@ from . import events
 from .models import Order, OrderItem, OrderStatus
 
 TWO = Decimal("0.01")
+MAX_TIP = Decimal(1000)  # TJS
+DAYS = ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"]
 
 
 class OrderError(Exception):
@@ -47,22 +50,27 @@ def delivery_fee(restaurant: Restaurant, dest: Point, config: Configuration | No
     return rate
 
 
-def is_open(restaurant: Restaurant, at=None) -> bool:
-    at = timezone.localtime(at or timezone.now())
-    day = ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"][at.weekday()]
-    minutes = at.hour * 60 + at.minute
+def _windows(restaurant: Restaurant, day: str):
+    """(start, end) minutes of the day's opening windows; end < start means it runs past midnight."""
     for entry in restaurant.opening_times or []:
         if entry.get("day") != day:
             continue
         for t in entry.get("times", []):
             try:
-                start = int(t["startTime"][0]) * 60 + int(t["startTime"][1])
-                end = int(t["endTime"][0]) * 60 + int(t["endTime"][1])
+                yield (int(t["startTime"][0]) * 60 + int(t["startTime"][1]),
+                       int(t["endTime"][0]) * 60 + int(t["endTime"][1]))
             except (KeyError, IndexError, ValueError, TypeError):
                 continue
-            if start <= minutes <= end:
-                return True
-    return False
+
+
+def is_open(restaurant: Restaurant, at=None) -> bool:
+    at = timezone.localtime(at or timezone.now())
+    minutes = at.hour * 60 + at.minute
+    if any(start <= minutes <= end if start <= end else minutes >= start
+           for start, end in _windows(restaurant, DAYS[at.weekday()])):
+        return True
+    # yesterday's window that spills into today
+    return any(end < start and minutes <= end for start, end in _windows(restaurant, DAYS[at.weekday() - 1]))
 
 
 def zone_for(p: Point):
@@ -119,7 +127,7 @@ def price_lines(restaurant: Restaurant, order_input: list) -> list[PricedLine]:
                 "_id": str(addon.pk), "title": addon.title, "description": addon.description,
                 "quantityMinimum": addon.quantity_minimum, "quantityMaximum": addon.quantity_maximum,
                 "options": [{"_id": str(o.pk), "title": o.title, "description": o.description,
-                             "price": float(o.price)} for o in opts],
+                             "price": str(q(o.price))} for o in opts],
             })
         # Required add-on groups the customer skipped
         chosen = {int(a["_id"]) for a in snap_addons}
@@ -142,12 +150,10 @@ def find_coupon(code, restaurant):
 
 
 def next_order_id(restaurant: Restaurant) -> str:
-    n = Order.objects.filter(restaurant=restaurant).count() + 1
-    while True:
-        candidate = f"{restaurant.order_prefix}-{restaurant.pk}-{n:05d}"
-        if not Order.objects.filter(order_id=candidate).exists():
-            return candidate
-        n += 1
+    """Takes the next number from the merchant's counter; the caller holds the row lock (place_order)."""
+    Restaurant.objects.filter(pk=restaurant.pk).update(order_seq=F("order_seq") + 1)
+    n = Restaurant.objects.values_list("order_seq", flat=True).get(pk=restaurant.pk)
+    return f"{restaurant.order_prefix}-{restaurant.pk}-{n:05d}"
 
 
 @transaction.atomic
@@ -157,6 +163,12 @@ def place_order(user, *, restaurant_id, order_input, payment_method, address, is
         existing = Order.objects.filter(user=user, idempotency_key=idempotency_key).first()
         if existing is not None:
             return existing
+    try:
+        tip = max(q(tipping or 0), Decimal(0))
+    except (InvalidOperation, ValueError):
+        raise OrderError(_("Invalid tip amount"))
+    if tip > MAX_TIP:
+        raise OrderError(_("The tip cannot be more than %(max)s") % {"max": MAX_TIP})
     config = Configuration.get()
     restaurant = Restaurant.objects.select_for_update().filter(pk=restaurant_id, is_active=True).first()
     if restaurant is None:
@@ -187,7 +199,6 @@ def place_order(user, *, restaurant_id, order_input, payment_method, address, is
     coupon = find_coupon(coupon_code, restaurant)
     discount = q(items_total * coupon.discount / 100) if coupon else Decimal(0)
     fee = Decimal(0) if is_picked_up else delivery_fee(restaurant, dest, config)
-    tip = max(q(tipping or 0), Decimal(0))
     tax = q((items_total - discount + fee) * restaurant.tax / 100)
     total = items_total - discount + fee + tax + tip
 
@@ -228,8 +239,8 @@ def place_order(user, *, restaurant_id, order_input, payment_method, address, is
             order=order, food=ln.food, title=ln.food.title, description=ln.food.description,
             image=ln.food.image.url if ln.food.image else "", quantity=ln.quantity,
             variation={"_id": str(ln.variation.pk), "title": ln.variation.title,
-                       "price": float(ln.variation.price),
-                       "discounted": float(ln.variation.discounted or 0)},
+                       "price": str(q(ln.variation.price)),
+                       "discounted": str(q(ln.variation.discounted or 0))},
             addons=ln.addons, special_instructions=ln.special_instructions, unit_price=ln.unit_price,
         )
         for ln in lines

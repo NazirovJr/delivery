@@ -1,8 +1,11 @@
 from django.conf import settings
 from django.contrib.gis.db import models
+from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
+
+from apps.core.validators import validate_details, validate_work_schedule
 
 
 def default_work_schedule():
@@ -21,7 +24,7 @@ class Rider(models.Model):
         CAR = "CAR", _("Car")
         FOOT = "FOOT", _("On foot")
 
-    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="rider")
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="rider")
     zone = models.ForeignKey("core.Zone", on_delete=models.PROTECT, related_name="riders", verbose_name=_("zone"))
     image = models.ImageField(upload_to="riders/", blank=True)
     vehicle_type = models.CharField(_("vehicle"), max_length=12, choices=Vehicle.choices, default=Vehicle.MOTORBIKE)
@@ -46,6 +49,17 @@ class Rider(models.Model):
 
     def __str__(self):
         return self.user.name or self.user.username
+
+    def clean(self):
+        errors = {}
+        for field, check in (("work_schedule", validate_work_schedule), ("license_details", validate_details),
+                             ("vehicle_details", validate_details), ("business_details", validate_details)):
+            try:
+                check(getattr(self, field))
+            except ValidationError as e:
+                errors[field] = e
+        if errors:
+            raise ValidationError(errors)
 
 
 class WithdrawRequest(models.Model):
