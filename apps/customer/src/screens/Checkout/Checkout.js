@@ -321,7 +321,7 @@ function Checkout(props) {
           onPress: () => {
             props?.navigation.navigate({
               name: 'Main',
-              merge: true
+              merge: true, pop: true
             })
           },
           style: 'cancel'

@@ -11,7 +11,7 @@ const navigationOptions = props => {
         onPress={() =>
           props?.navigation.navigate({
             name: 'Main',
-            merge: true
+            merge: true, pop: true
           })
         }
         name="closecircleo"

@@ -114,7 +114,7 @@ function Cart(props) {
           onPress: () => {
             props?.navigation.navigate({
               name: 'Main',
-              merge: true
+              merge: true, pop: true
             })
           },
           style: 'cancel'
@@ -157,7 +157,7 @@ function Cart(props) {
           onPress={() =>
             props?.navigation.navigate({
               name: 'Main',
-              merge: true
+              merge: true, pop: true
             })
           }
         />

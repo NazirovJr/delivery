@@ -124,12 +124,12 @@ const usePhoneOtp = () => {
       const profileRoute = getModeProfileRoute({ editName: true })
       navigation.navigate(profileRoute.name, profileRoute.params)
     } else if (screen === 'Checkout') {
-      navigation.navigate('Checkout')
+      navigation.navigate({ name: 'Checkout', pop: true })
     } else if (prevScreen === 'Account') {
       const profileTabRoute = getModeProfileTabRoute()
       navigation.navigate(profileTabRoute.name, profileTabRoute.params)
     } else if (prevScreen) {
-      navigation.navigate(prevScreen)
+      navigation.navigate({ name: prevScreen, pop: true })
     } else {
       navigation.navigate({
         ...getModeHomeRoute(),
@@ -159,7 +159,7 @@ const usePhoneOtp = () => {
       // Same onboarding step the app uses after a first Apple sign-in.
       navigation.navigate('EditName', { name: '', onboarding: true, needsPhone: false })
     } else if (screen === 'Checkout') {
-      navigation.navigate('Checkout')
+      navigation.navigate({ name: 'Checkout', pop: true })
     } else {
       navigation.reset({ index: 0, routes: [getModeHomeRoute()] })
     }

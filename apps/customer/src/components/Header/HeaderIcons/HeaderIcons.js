@@ -17,7 +17,7 @@ function BackButton(props) {
         accessibilityRole='button'
         style={ds.leftPad}
         onPress={() => {
-          if (props?.prevScreen) navigation.navigate(props?.prevScreen)
+          if (props?.prevScreen) navigation.navigate({ name: props?.prevScreen, pop: true })
           else console.warn('No prevScreen prop provided')
         }}
       >
@@ -63,8 +63,8 @@ function LeftButton(props) {
     return (
       <HeaderBackButton
         truncatedLabel=''
-        pressColorAndroid={c.blue}
-        labelVisible={false}
+        pressColor={c.blue}
+        displayMode='minimal'
         backImage={() => BackButton({ icon: 'close' })}
         onPress={() => {
           navigation.dispatch((state) => {
@@ -78,7 +78,7 @@ function LeftButton(props) {
     return (
       <HeaderBackButton
         truncatedLabel=''
-        labelVisible={false}
+        displayMode='minimal'
         backImage={() => BackButton({ icon: props?.toggleValue ? 'leftArrow' : 'close' })}
         onPress={() => (props?.toggleValue ? navigation.goBack() : props?.toggleView((prev) => !prev))}
       />
@@ -87,8 +87,8 @@ function LeftButton(props) {
   return (
     <HeaderBackButton
       truncatedLabel=''
-      pressColorAndroid={c.blue}
-      labelVisible={false}
+      pressColor={c.blue}
+      displayMode='minimal'
       backImage={() => BackButton({ icon: 'menu' })}
       onPress={() => navigation.toggleDrawer()}
     />
@@ -144,7 +144,7 @@ function RightButton(props) {
           : (
           <HeaderBackButton
             truncatedLabel=''
-            labelVisible={false}
+            displayMode='minimal'
             backImage={() => <View style={ds.right}>{BackButton({ icon: 'dots' })}</View>}
             onPress={showPasswordButton}
           />
@@ -157,8 +157,8 @@ function RightButton(props) {
         {cartCount >= 0 && (
           <HeaderBackButton
             truncatedLabel=''
-            pressColorAndroid={route.name === 'Main' ? c.blue : undefined}
-            labelVisible={false}
+            pressColor={route.name === 'Main' ? c.blue : undefined}
+            displayMode='minimal'
             backImage={cartIcon}
             onPress={navigateCart}
           />
@@ -169,8 +169,8 @@ function RightButton(props) {
     return (
       <HeaderBackButton
         truncatedLabel=''
-        pressColorAndroid={c.blue}
-        labelVisible={false}
+        pressColor={c.blue}
+        displayMode='minimal'
         backImage={() => <View style={ds.right}>{BackButton({ icon: 'target' })}</View>}
         onPress={props?.onPressRight}
       />
