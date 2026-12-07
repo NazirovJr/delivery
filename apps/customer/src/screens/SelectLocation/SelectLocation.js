@@ -115,6 +115,8 @@ export default function SelectLocation(props) {
           style={{ flex: 1 }}
           provider={PROVIDER_GOOGLE}
           showsTraffic={false}
+          // The sheet overlaps the map by space[6]; keep the controls and logo above it.
+          mapPadding={{ top: 0, right: 0, bottom: space[6], left: 0 }}
           maxZoomLevel={15}
           customMapStyle={scheme === 'dark' ? darkMapStyle : customMapStyle}
           onRegionChangeComplete={onRegionChangeComplete}
@@ -138,6 +140,6 @@ export default function SelectLocation(props) {
 }
 
 const ds = StyleSheet.create({
-  pin: { ...StyleSheet.absoluteFillObject, alignItems: 'center', justifyContent: 'center', paddingBottom: 40 },
+  pin: { ...StyleSheet.absoluteFillObject, alignItems: 'center', justifyContent: 'center', paddingBottom: 40 + space[6] },
   sheet: { marginTop: -space[6], borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl, padding: space[5], paddingTop: space[6], gap: space[4] }
 })

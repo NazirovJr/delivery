@@ -240,6 +240,8 @@ export default function AddNewAddress(props) {
           zoomEnabled={true}
           scrollEnabled={true}
           zoomControlEnabled={true}
+          // The sheet overlaps the map by space[6]; keep the controls and logo above it.
+          mapPadding={{ top: 0, right: 0, bottom: space[6], left: 0 }}
           zoomTapEnabled={true}
           maxZoomLevel={22}
           minZoomLevel={1}
@@ -338,7 +340,7 @@ const CityModal = React.memo(
 )
 
 const ds = StyleSheet.create({
-  pin: { ...StyleSheet.absoluteFillObject, alignItems: 'center', justifyContent: 'center', paddingBottom: 40 },
+  pin: { ...StyleSheet.absoluteFillObject, alignItems: 'center', justifyContent: 'center', paddingBottom: 40 + space[6] },
   tilt: { position: 'absolute', top: space[3], left: space[3], gap: space[2] },
   sheet: { marginTop: -space[6], borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl, padding: space[5], paddingTop: space[6], gap: space[3] },
   field: { minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: space[2], borderWidth: 1, borderRadius: radius.md, paddingHorizontal: space[3], paddingVertical: space[2] }
