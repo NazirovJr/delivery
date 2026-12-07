@@ -15,7 +15,7 @@ export const CustomMapStyles = (appTheme: AppTheme) => {
       elementType: "geometry",
       stylers: [
         {
-          color: appTheme.primary,
+          color: appTheme.borderLineColor,
         },
       ],
     },

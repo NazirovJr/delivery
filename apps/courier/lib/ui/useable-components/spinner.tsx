@@ -12,7 +12,7 @@ function SpinnerComponent(props: ISpinnerComponentProps) {
   return (
     <ActivityIndicator
       size={props.size ?? "small"}
-      color={props.color ? props.color : appTheme.primary}
+      color={props.color ? props.color : appTheme.spinnerColor}
       style={{
         flex: 1,
         justifyContent: "center",

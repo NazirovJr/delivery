@@ -344,8 +344,8 @@ export default function DrivingLicenseForm({
                 ) : (
                   <View className="flex flex-row justify-between border border-gray-300 rounded-md p-4 my-2">
                     <View className="flex flex-row gap-2">
-                      <Ionicons name="image" size={20} color="#3F51B5" />
-                      <Text className="text-[#3F51B5] border-b-2 border-b-[#3F51B5]">
+                      <Ionicons name="image" size={20} color="#1C3FB7" />
+                      <Text className="text-[#1C3FB7] border-b-2 border-b-[#1C3FB7]">
                         license_image.jpg
                       </Text>
                     </View>
@@ -353,9 +353,9 @@ export default function DrivingLicenseForm({
                       <Link
                         download={uploadedImageUrl ?? formData.image}
                         href={uploadedImageUrl ?? formData.image}
-                        className="text-[#9CA3AF] text-xs"
+                        className="text-[#56607E] text-xs"
                       >
-                        <Ionicons size={18} name="download" color="#6B7280" />
+                        <Ionicons size={18} name="download" color="#56607E" />
                       </Link>
                     </View>
                   </View>

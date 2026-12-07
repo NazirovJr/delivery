@@ -1,53 +1,35 @@
-import { useApptheme } from "@/lib/context/global/theme.context";
 import { CustomSwitchProps } from "@/lib/utils/interfaces/custom-input-switch";
-import { MaterialIcons } from "@expo/vector-icons";
-import { Switch, TouchableOpacity, View } from "react-native";
+import { Pressable, View } from "react-native";
+import { Icon, useDastras } from "@/lib/ui/dastras";
 
 const CustomSwitch = ({ value, onToggle, isDisabled }: CustomSwitchProps) => {
-  // Hooks
-  const { appTheme } = useApptheme();
+  const { c } = useDastras();
   return (
-    <TouchableOpacity
+    <Pressable
+      accessibilityRole="switch"
+      accessibilityState={{ checked: !!value, disabled: !!isDisabled }}
       disabled={isDisabled}
-      className={`flex-row items-center ${isDisabled && "opacity-35"}`}
+      hitSlop={8}
       onPress={() => onToggle(!value)}
-      activeOpacity={0.8}
+      style={{ opacity: isDisabled ? 0.4 : 1 }}
     >
       <View
-        className="w-16 h-8 rounded-full flex-row items-center px-1"
-        style={{
-          backgroundColor: value
-            ? appTheme.switchButtonColor
-            : appTheme.secondaryTextColor,
-        }}
+        className="w-14 h-8 rounded-full justify-center px-1"
+        style={{ backgroundColor: value ? c.blue : c.surfaceSunken }}
       >
-        {value ? (
-          <View className="ml-auto mr-[1px] bg-white rounded-full h-[20px] w-[20px]">
-            <MaterialIcons
-              name="check"
-              size={20}
-              color={appTheme.switchButtonColor}
-            />
-          </View>
-        ) : (
-          <View className="ml-[1px] bg-white rounded-full h-[20px] w-[20px]">
-            <MaterialIcons
-              name="close"
-              size={20}
-              color={appTheme.secondaryTextColor}
-            />
-          </View>
-        )}
-
-        <Switch
-          value={value}
-          onValueChange={onToggle}
-          trackColor={{ false: "transparent", true: "transparent" }}
-          thumbColor={"white"}
-          className="absolute inset-0 w-full h-full opacity-0"
-        />
+        <View
+          className="rounded-full h-6 w-6 items-center justify-center"
+          style={{
+            backgroundColor: value ? c.onBlue : c.surfaceRaised,
+            alignSelf: value ? "flex-end" : "flex-start",
+            borderWidth: value ? 0 : 1,
+            borderColor: c.line,
+          }}
+        >
+          {value ? <Icon name="check" size={14} strokeWidth={2.6} color={c.blue} /> : null}
+        </View>
       </View>
-    </TouchableOpacity>
+    </Pressable>
   );
 };
 

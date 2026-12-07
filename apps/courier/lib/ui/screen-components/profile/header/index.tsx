@@ -18,19 +18,19 @@ export default function ProfileHeader() {
       className="justify-between flex-row h-[8rem] w-full items-center p-4"
       style={{
         backgroundColor: appTheme.screenBackground,
-        borderBottomColor: appTheme.white,
+        borderBottomColor: appTheme.borderLineColor,
         borderBottomWidth: 2,
       }}
     >
       <View className="flex flex-row gap-2 items-center">
         <View
           className="w-[54px] h-[54px] rounded-full items-center justify-center overflow-hidden"
-          style={{ backgroundColor: appTheme.white }}
+          style={{ backgroundColor: appTheme.cartContainer }}
         >
           <Text
             className="text-[16px] font-semibold"
             style={{
-              color: appTheme.primary,
+              color: appTheme.iconPink,
             }}
           >
             {dataProfile?.name

@@ -31,7 +31,7 @@ export default function OrderStack({
         <Text style={{ color: appTheme.fontSecondColor }}>{t("Payment")}</Text>
       </View>
       <View className="flex flex-col gap-3 p-1 justify-center  items-end">
-        <Text className="bg-[#D1FAE5] rounded-xl p-1 text-[#065F46]">
+        <Text className="bg-[#E6ECFC] rounded-xl p-1 text-[#1C3FB7]">
           {t("Completed")}
         </Text>
         <Text className="font-bold" style={{ color: appTheme.fontMainColor }}>

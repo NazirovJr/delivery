@@ -9,7 +9,6 @@ import {
 
 // Components
 import {
-  CustomContinueButton,
   FlashMessageComponent,
   NoRecordFound,
 } from "@/lib/ui/useable-components";
@@ -36,16 +35,23 @@ import { GraphQLError } from "graphql";
 import { router } from "expo-router";
 
 // Core
-import { Keyboard, ScrollView, Text, View } from "react-native";
+import { Keyboard, ScrollView, View } from "react-native";
 import ReactNativeModal from "react-native-modal";
 
 // Skeletons
-import { useApptheme } from "@/lib/context/global/theme.context";
+import {
+  Button,
+  Card,
+  DText,
+  SectionHead,
+  formatPrice,
+  useDastras,
+} from "@/lib/ui/dastras";
 import { WalletScreenMainLoading } from "@/lib/ui/skeletons";
 
 export default function WalletMain() {
   // Hooks
-  const { appTheme } = useApptheme();
+  const { c } = useDastras();
   const { t } = useTranslation();
 
   // States
@@ -197,91 +203,69 @@ export default function WalletMain() {
   }, [userId]);
   if (isLoading) return <WalletScreenMainLoading />;
   return (
-    <View
-      className="flex flex-col justify-between  w-[100%] h-full "
-      style={{ backgroundColor: appTheme.screenBackground }}
-    >
-      {!isLoading && (
-        <View
-          className="flex flex-column gap-4 items-center m-4 p-4 rounded-lg"
-          style={{ backgroundColor: appTheme.themeBackground }}
-        >
-          <Text
-            className="text-[18px] font-[600]"
-            style={{ color: appTheme.secondaryTextColor }}
-          >
-            {t("Current Balance")}
-          </Text>
-          <Text
-            className="font-semibold text-[32px]"
-            style={{ color: appTheme.fontMainColor }}
-          >
-            ${riderProfileData?.rider.currentWalletAmount ?? 0}
-          </Text>
-          <CustomContinueButton
-            title={t("Withdraw Now")}
-            onPress={() => setIsBottomModalOpen((prev) => !prev)}
-          />
-        </View>
-      )}
+    <View className="flex-1" style={{ backgroundColor: c.surface }}>
+      <Card style={{ margin: 16, alignItems: "center", gap: 8 }}>
+        <DText variant="caption" color="inkMuted">
+          {t("Current Balance")}
+        </DText>
+        <DText variant="h1">
+          {formatPrice(Number(riderProfileData?.rider.currentWalletAmount ?? 0))}
+        </DText>
+        <Button
+          label={t("Withdraw Now")}
+          variant="primary"
+          size="lg"
+          block
+          onPress={() => setIsBottomModalOpen((prev) => !prev)}
+          style={{ marginTop: 8 }}
+        />
+      </Card>
       {riderCurrentWithdrawRequestData?.riderCurrentWithdrawRequest
         ?.requestAmount !== 0 &&
         riderCurrentWithdrawRequestData?.riderCurrentWithdrawRequest && (
-          <View
-            style={{
-              backgroundColor: appTheme.themeBackground,
-              borderBottomColor: appTheme.borderLineColor,
-              borderTopColor: "transparen",
-              borderBottomWidth: 1,
-            }}
-          >
-            <Text
-              className="font-bold text-lg p-5 mt-4"
-              style={{ color: appTheme.fontMainColor }}
-            >
-              {t("Pending Request")}
-            </Text>
-            <RecentTransaction
-              transaction={{
-                amountTransferred:
+          <View style={{ paddingHorizontal: 16 }}>
+            <SectionHead title={t("Pending Request")} />
+            <Card padded={false}>
+              <RecentTransaction
+                transaction={{
+                  amountTransferred:
+                    riderCurrentWithdrawRequestData?.riderCurrentWithdrawRequest
+                      .requestAmount || 0,
+                  status:
+                    riderCurrentWithdrawRequestData?.riderCurrentWithdrawRequest
+                      .status,
+                  createdAt:
+                    riderCurrentWithdrawRequestData?.riderCurrentWithdrawRequest
+                      .createdAt,
+                }}
+                key={
                   riderCurrentWithdrawRequestData?.riderCurrentWithdrawRequest
-                    .requestAmount || 0,
-                status:
-                  riderCurrentWithdrawRequestData?.riderCurrentWithdrawRequest
-                    .status,
-                createdAt:
-                  riderCurrentWithdrawRequestData?.riderCurrentWithdrawRequest
-                    .createdAt,
-              }}
-              key={
-                riderCurrentWithdrawRequestData?.riderCurrentWithdrawRequest
-                  .createdAt
-              }
-              isLast={false}
-            />
+                    .createdAt
+                }
+                isLast={false}
+              />
+            </Card>
           </View>
         )}
-      <Text
-        className="font-bold text-lg  p-5 mt-4"
-        style={{
-          backgroundColor: appTheme.themeBackground,
-          borderBottomColor: appTheme.borderLineColor,
-          borderTopColor: "transparent",
-          borderBottomWidth: 1,
-          color: appTheme.fontMainColor,
-        }}
-      >
-        {t("Recent Transactions")}
-      </Text>
+      <View style={{ paddingHorizontal: 16 }}>
+        <SectionHead title={t("Recent Transactions")} />
+      </View>
 
-      <ScrollView style={{ backgroundColor: appTheme.themeBackground }}>
-        {transactions.map((transaction, index) => (
-          <RecentTransaction
-            transaction={transaction}
-            key={transaction._id ?? `${transaction.createdAt}-${index}`}
-            isLast={transactions.length - 1 === index}
-          />
-        ))}
+      <ScrollView
+        style={{ flex: 1 }}
+        contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 16 }}
+      >
+        {transactions.length > 0 && (
+          <Card padded={false}>
+            {transactions.map((transaction, index) => (
+              <RecentTransaction
+                transaction={transaction}
+                key={transaction._id ?? `${transaction.createdAt}-${index}`}
+                isLast={transactions.length - 1 === index}
+              />
+            ))}
+          </Card>
+        )}
         {!transactions.length && <NoRecordFound />}
       </ScrollView>
 
@@ -302,35 +286,19 @@ export default function WalletMain() {
         onBackdropPress={() => setWarningMessage("")}
         style={{ alignItems: "center", justifyContent: "center" }}
       >
-        <View
-          style={{
-            backgroundColor: appTheme.themeBackground,
-            borderWidth: 1,
-            borderColor: appTheme.borderLineColor,
-            borderRadius: 10,
-            padding: 16,
-            width: "90%",
-            alignItems: "center",
-            gap: 12,
-          }}
-        >
-          <Text
-            className="font-bold text-lg"
-            style={{ color: appTheme.fontMainColor }}
-          >
-            {t("Warning")}
-          </Text>
-          <Text
-            className="text-center"
-            style={{ color: appTheme.secondaryTextColor }}
-          >
+        <Card style={{ width: "90%", alignItems: "center", gap: 12 }}>
+          <DText variant="h3">{t("Warning")}</DText>
+          <DText color="inkMuted" align="center">
             {warningMessage}
-          </Text>
-          <CustomContinueButton
-            title={t("Okay")}
+          </DText>
+          <Button
+            label={t("Okay")}
+            variant="primary"
+            size="lg"
+            block
             onPress={() => setWarningMessage("")}
           />
-        </View>
+        </Card>
       </ReactNativeModal>
     </View>
   );

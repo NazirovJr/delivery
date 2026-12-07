@@ -119,7 +119,7 @@ export default function EarningBottomBar({
         </View>
         <View className="flex flex-row justify-between p-5 ">
           <Text
-            className="text-md text-[#3B82F6] font-bold"
+            className="text-md text-[#1C3FB7] font-bold"
             style={{ color: appTheme.fontMainColor }}
           >
             {t("Deliveries")}({totalDeliveries})
@@ -142,10 +142,10 @@ export default function EarningBottomBar({
               });
             }}
           >
-            <Text className="text-md text-[#3B82F6] font-bold">
+            <Text className="text-md text-[#1C3FB7] font-bold">
               ${totalEarnings - totalTips}
             </Text>
-            <Ionicons name="arrow-forward" size={23} color={"#3B82F6"} />
+            <Ionicons name="arrow-forward" size={23} color={"#1C3FB7"} />
           </TouchableOpacity>
         </View>
       </View>

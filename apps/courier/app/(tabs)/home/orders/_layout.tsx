@@ -2,22 +2,22 @@
 import { Tabs } from "expo-router";
 
 // Core
-import { Platform, Pressable, Text, View } from "react-native";
+import { Platform, Pressable, View } from "react-native";
 
 // Hooks
-import { useApptheme } from "@/lib/context/global/theme.context";
+import { DText, useDastras } from "@/lib/ui/dastras";
 import { useTranslation } from "react-i18next";
 
 export default function Layout() {
   // Hooks
   const { t } = useTranslation();
-  const { appTheme } = useApptheme();
+  const { c } = useDastras();
   return (
     <Tabs
       // initialRouteName="processing"
       screenOptions={{
         tabBarIcon: () => null,
-        tabBarActiveTintColor: appTheme.primary,
+        tabBarActiveTintColor: c.blue,
 
         headerShown: false,
         tabBarIconStyle: {
@@ -28,23 +28,15 @@ export default function Layout() {
             className="w-full"
             style={{
               alignItems: "center",
-              borderBottomWidth: focused ? 2 : 0, // Bottom border when selected
-              borderBottomColor: focused ? appTheme.primary : "transparent", // Black border for active tab
-              paddingBottom: 8, // Space between text and border
-
-              backgroundColor: appTheme.themeBackground,
+              borderBottomWidth: 3,
+              borderBottomColor: focused ? c.blue : "transparent",
+              paddingBottom: 8,
+              backgroundColor: c.surface,
             }}
           >
-            <Text
-              style={{
-                color: focused ? appTheme.fontMainColor : "#6B7280",
-                fontWeight: 500,
-                fontSize: 14,
-                fontFamily: "Inter",
-              }}
-            >
+            <DText variant="bodyStrong" color={focused ? "ink" : "inkMuted"}>
               {children}
-            </Text>
+            </DText>
           </View>
         ),
 
@@ -62,9 +54,9 @@ export default function Layout() {
         },
         tabBarPosition: "bottom",
         tabBarItemStyle: {
-          height: 40,
+          height: 44,
           // backgroundColor: "transparent",
-          backgroundColor: appTheme.themeBackground,
+          backgroundColor: c.surface,
         },
 
         tabBarStyle: Platform.select({
@@ -74,9 +66,9 @@ export default function Layout() {
             height: 30,
             shadowColor: "white",
             shadowOpacity: 0,
-            backgroundColor: appTheme.themeBackground,
+            backgroundColor: c.surface,
             paddingTop: 20,
-            color: appTheme.fontMainColor,
+            color: c.ink,
           },
           android: {
             position: "absolute",
@@ -85,9 +77,9 @@ export default function Layout() {
             shadowColor: "white",
             shadowOpacity: 0,
             paddingTop: 20,
-            backgroundColor: appTheme.themeBackground,
+            backgroundColor: c.surface,
             elevation: 0,
-            color: appTheme.fontMainColor,
+            color: c.ink,
           },
         }),
       }}

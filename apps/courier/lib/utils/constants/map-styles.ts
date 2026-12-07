@@ -3,7 +3,7 @@ export const MapStyles = [
     elementType: "geometry",
     stylers: [
       {
-        color: "#ffffff",
+        color: "#eaeef7",
       },
     ],
   },
@@ -12,7 +12,7 @@ export const MapStyles = [
     elementType: "geometry",
     stylers: [
       {
-        color: "#90EA93",
+        color: "#dde3f0",
       },
     ],
   },
@@ -21,7 +21,7 @@ export const MapStyles = [
     elementType: "geometry",
     stylers: [
       {
-        color: "#b0b0b0",
+        color: "#ffffff",
       },
     ],
   },
@@ -30,7 +30,7 @@ export const MapStyles = [
     elementType: "labels.text.fill",
     stylers: [
       {
-        color: "#000",
+        color: "#56607e",
       },
     ],
   },
@@ -39,7 +39,7 @@ export const MapStyles = [
     elementType: "geometry",
     stylers: [
       {
-        color: "#909090",
+        color: "#f5f7fc",
       },
     ],
   },
@@ -48,7 +48,7 @@ export const MapStyles = [
     elementType: "geometry.stroke",
     stylers: [
       {
-        color: "#707070",
+        color: "#dde3f0",
       },
     ],
   },
@@ -57,7 +57,7 @@ export const MapStyles = [
     elementType: "geometry",
     stylers: [
       {
-        color: "#6ab8f7",
+        color: "#c9d6f5",
       },
     ],
   },
@@ -66,7 +66,7 @@ export const MapStyles = [
     elementType: "labels.text.fill",
     stylers: [
       {
-        color: "#515c6d",
+        color: "#56607e",
       },
     ],
   },

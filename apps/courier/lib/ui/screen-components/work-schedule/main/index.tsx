@@ -6,6 +6,7 @@ import SpinnerComponent from "@/lib/ui/useable-components/spinner";
 import { TimeSlot, WorkSchedule } from "@/lib/utils/interfaces";
 import { ApolloError, useMutation } from "@apollo/client";
 
+import { Button } from "@/lib/ui/dastras";
 import { useApptheme } from "@/lib/context/global/theme.context";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -310,9 +311,9 @@ export default function ScheduleScreen() {
             renderItem={({ item, index }) => {
               return (
                 <View
-                  className="border p-4 mb-3 rounded-lg"
+                  className="border p-4 mb-3 rounded-md"
                   style={{
-                    backgroundColor: appTheme.themeBackground,
+                    backgroundColor: appTheme.cartContainer,
                     borderColor: appTheme.borderLineColor,
                   }}
                 >
@@ -331,7 +332,7 @@ export default function ScheduleScreen() {
                       inActiveText={""}
                       circleSize={25}
                       barHeight={25}
-                      backgroundActive={appTheme.primary}
+                      backgroundActive={appTheme.switchButtonColor}
                       backgroundInactive={appTheme.gray}
                       circleBorderWidth={0}
                     />
@@ -364,12 +365,13 @@ export default function ScheduleScreen() {
                                   type: "start",
                                 })
                               }
-                              className={`w-[40%] bg-white p-2 rounded-md`}
-                              style={
-                                isStartTapped ? style.tappedSlot : style.slot
-                              }
+                              className="w-[40%] p-2 rounded-sm min-h-[44px] justify-center"
+                              style={[
+                                { backgroundColor: appTheme.cartContainer },
+                                isStartTapped ? style.tappedSlot : style.slot,
+                              ]}
                             >
-                              <Text className="text-center">
+                              <Text className="text-center" style={{ color: appTheme.fontMainColor }}>
                                 {slot.startTime}
                               </Text>
                             </TouchableOpacity>
@@ -385,12 +387,13 @@ export default function ScheduleScreen() {
                                   type: "end",
                                 })
                               }
-                              className="w-[40%] bg-white p-2 rounded-md"
-                              style={
-                                isEndTapped ? style.tappedSlot : style.slot
-                              }
+                              className="w-[40%] p-2 rounded-sm min-h-[44px] justify-center"
+                              style={[
+                                { backgroundColor: appTheme.cartContainer },
+                                isEndTapped ? style.tappedSlot : style.slot,
+                              ]}
                             >
-                              <Text className="text-center">
+                              <Text className="text-center" style={{ color: appTheme.fontMainColor }}>
                                 {slot.endTime}
                               </Text>
                             </TouchableOpacity>
@@ -399,9 +402,9 @@ export default function ScheduleScreen() {
                             {item.slots.length > 1 && slotIndex !== 0 && (
                               <TouchableOpacity
                                 onPress={() => removeSlot(index, slotIndex)}
-                                className="w-8 h-8 justify-center items-center border border-red-600 rounded-full"
+                                className="w-11 h-11 justify-center items-center border border-danger rounded-full"
                               >
-                                <Text className="text-red-600 font-bold">
+                                <Text className="text-danger font-bold">
                                   −
                                 </Text>
                               </TouchableOpacity>
@@ -411,12 +414,12 @@ export default function ScheduleScreen() {
                             {slotIndex === 0 && (
                               <TouchableOpacity
                                 onPress={() => addSlot(index)}
-                                className="w-8 h-8 justify-center items-center border rounded-full"
-                                style={{ borderColor: appTheme.primary }}
+                                className="w-11 h-11 justify-center items-center border rounded-full"
+                                style={{ borderColor: appTheme.iconPink }}
                               >
                                 <Text
                                   className="font-bold text-center"
-                                  style={{ color: appTheme.primary }}
+                                  style={{ color: appTheme.iconPink }}
                                 >
                                   +
                                 </Text>
@@ -434,22 +437,18 @@ export default function ScheduleScreen() {
         )}
       </View>
 
-      {!loadingProfile && <TouchableOpacity
-        className="h-12 w-full rounded-3xl py-3"
-        style={{ width: width * 0.9, backgroundColor: appTheme.primary }}
-        onPress={onHandlerSubmit}
-      >
-        {isUpatingSchedule ? (
-          <SpinnerComponent />
-        ) : (
-          <Text
-            className="text-center text-lg font-medium"
-            style={{ color: appTheme.fontMainColor }}
-          >
-            {t("Update Schedule")}
-          </Text>
-        )}
-      </TouchableOpacity>}
+      {!loadingProfile && (
+        <View className="w-full px-4 pb-6">
+          <Button
+            label={t("Update Schedule")}
+            variant="primary"
+            size="lg"
+            block
+            loading={isUpatingSchedule}
+            onPress={onHandlerSubmit}
+          />
+        </View>
+      )}
 
       {/* Dropdown & Overlay */}
       {dropdown && (
@@ -602,12 +601,12 @@ export default function ScheduleScreen() {
   //                                 type: "start",
   //                               })
   //                             }
-  //                             className={`w-[40%] bg-white p-2 rounded-md`}
+  //                             className="w-[40%] p-2 rounded-sm min-h-[44px] justify-center"
   //                             style={
   //                               isStartTapped ? style.tappedSlot : style.slot
   //                             }
   //                           >
-  //                             <Text className="text-center">
+  //                             <Text className="text-center" style={{ color: appTheme.fontMainColor }}>
   //                               {slot.startTime}
   //                             </Text>
   //                           </TouchableOpacity>
@@ -623,12 +622,12 @@ export default function ScheduleScreen() {
   //                                 type: "end",
   //                               })
   //                             }
-  //                             className="w-[40%] bg-white p-2 rounded-md"
+  //                             className="w-[40%] p-2 rounded-sm min-h-[44px] justify-center"
   //                             style={
   //                               isEndTapped ? style.tappedSlot : style.slot
   //                             }
   //                           >
-  //                             <Text className="text-center">
+  //                             <Text className="text-center" style={{ color: appTheme.fontMainColor }}>
   //                               {slot.endTime}
   //                             </Text>
   //                           </TouchableOpacity>
@@ -637,9 +636,9 @@ export default function ScheduleScreen() {
   //                           {item.slots.length > 1 && slotIndex !== 0 && (
   //                             <TouchableOpacity
   //                               onPress={() => removeSlot(index, slotIndex)}
-  //                               className="w-8 h-8 justify-center items-center border border-red-600 rounded-full"
+  //                               className="w-11 h-11 justify-center items-center border border-danger rounded-full"
   //                             >
-  //                               <Text className="text-red-600 font-bold">
+  //                               <Text className="text-danger font-bold">
   //                                 −
   //                               </Text>
   //                             </TouchableOpacity>
@@ -649,7 +648,7 @@ export default function ScheduleScreen() {
   //                           {slotIndex === 0 && (
   //                             <TouchableOpacity
   //                               onPress={() => addSlot(index)}
-  //                               className="w-8 h-8 justify-center items-center border rounded-full"
+  //                               className="w-11 h-11 justify-center items-center border rounded-full"
   //                               style={{ borderColor: appTheme.primary }}
   //                             >
   //                               <Text
@@ -760,7 +759,7 @@ export default function ScheduleScreen() {
 const style = StyleSheet.create({
   slot: {
     borderWidth: 1,
-    borderColor: "#d1d5db",
+    borderColor: "#DDE3F0",
   },
   tappedSlot: {
     borderWidth: 1,

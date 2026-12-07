@@ -2,96 +2,45 @@
 import { useApptheme } from "@/lib/context/global/theme.context";
 import { useUserContext } from "@/lib/context/global/user.context";
 import { app_theme } from "@/lib/utils/types/theme";
-import { Ionicons } from "@expo/vector-icons";
 import { useTranslation } from "react-i18next";
 
 // Core
-import { Text, View } from "react-native";
-import { Switch } from "react-native-switch";
+import { View } from "react-native";
+import { Card, DText, SectionHead } from "@/lib/ui/dastras";
+import CustomSwitch from "@/lib/ui/useable-components/switch-button";
 
 export default function OtherDetailsSection() {
   // Hooks
   const { t } = useTranslation();
   const { dataProfile } = useUserContext();
-  const { currentTheme, toggleTheme, appTheme } = useApptheme();
+  const { currentTheme, toggleTheme } = useApptheme();
 
   return (
-    <View className="flex flex-col items-start w-full px-4 py-2 pb-20 my-5 gap-4">
-      <View className="flex flex-row items-center justify-between w-full">
-        <Text
-          className="text-xl font-bold"
-          style={{ color: appTheme.mainTextColor }}
-        >
-          {t("Other information")}
-        </Text>
-      </View>
-      <View
-        className="flex flex-col gap-3 item-start justify-between w-full h-20 p-4 rounded-md"
-        style={{
-          backgroundColor: appTheme.themeBackground,
-          borderWidth: 1,
-          borderColor: appTheme.borderLineColor,
-        }}
-      >
-        <Text style={{ color: appTheme.fontSecondColor }}>{t("Email")}</Text>
-        <View className="flex-1 h-12 text-base text-black">
-          <Text className="h-12" style={{ color: appTheme.fontSecondColor }}>
-            {dataProfile?.email ?? "example@email.com"}
-          </Text>
-        </View>
-      </View>
-      <View
-        className="flex flex-col gap-3 item-start justify-between w-full h-20 p-4 rounded-md"
-        style={{
-          backgroundColor: appTheme.themeBackground,
-          borderWidth: 1,
-          borderColor: appTheme.borderLineColor,
-        }}
-      >
-        <Text style={{ color: appTheme.fontSecondColor }}>{t("Phone")}</Text>
-        <View className="flex-1 h-12 text-base text-black">
-          <Text className="h-12" style={{ color: appTheme.fontSecondColor }}>
-            {dataProfile?.phone ?? "+324 234 328979"}
-          </Text>
-        </View>
-      </View>
-      <View className="flex flex-row items-center justify-between w-full">
-        <Text
-          className="text-xl font-bold"
-          style={{
-            color: appTheme.mainTextColor,
-          }}
-        >
-          {t("Theme")}
-        </Text>
-        <View className="flex flex-row gap-2 items-center justify-center">
-          <Switch
-            containerStyle={{ width: "20%" }}
-            switchWidthMultiplier={3}
-            activeText={"Dark"}
-            inActiveText={"Light"}
-            renderInsideCircle={() => {
-              return (
-                <Ionicons
-                  name={
-                    currentTheme === "dark"
-                      ? "moon"
-                      : currentTheme === "light"
-                        ? "sunny"
-                        : "phone-portrait"
-                  }
-                  size={22}
-                />
-              );
-            }}
-            circleActiveColor={appTheme.primary}
-            backgroundActive={appTheme.primary}
-            activeTextStyle={{ color: appTheme.black }}
+    <View className="flex flex-col items-start w-full px-4 pb-8 mt-4 gap-3">
+      <SectionHead title={t("Other information")} />
+      <Card style={{ width: "100%", gap: 4 }}>
+        <DText variant="caption" color="inkMuted">
+          {t("Email")}
+        </DText>
+        <DText variant="bodyStrong">
+          {dataProfile?.email ?? "example@email.com"}
+        </DText>
+      </Card>
+      <Card style={{ width: "100%", gap: 4 }}>
+        <DText variant="caption" color="inkMuted">
+          {t("Phone")}
+        </DText>
+        <DText variant="bodyStrong">{dataProfile?.phone ?? "—"}</DText>
+      </Card>
+      <Card style={{ width: "100%" }}>
+        <View className="flex flex-row items-center justify-between w-full">
+          <DText variant="h3">{t("Theme")}</DText>
+          <CustomSwitch
             value={currentTheme === "dark"}
-            onValueChange={() => toggleTheme(currentTheme as app_theme)}
+            onToggle={() => toggleTheme(currentTheme as app_theme)}
           />
         </View>
-      </View>
+      </Card>
     </View>
   );
 }

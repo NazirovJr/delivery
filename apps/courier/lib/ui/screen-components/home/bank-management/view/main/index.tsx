@@ -152,14 +152,14 @@ export default function BankManagementMain() {
         <View className="flex flex-col justify-between items-center w-full h-[75%] my-6 px-4">
           <View className="flex flex-col w-full items-start justify-start gap-2">
             <Text
-              className="text-lg font-normal"
+              className="text-sm font-semibold"
               style={{ color: appTheme.fontMainColor }}
             >
               {t("Bank Name")}
             </Text>
             <TextInput
-              className={`min-w-[100%] rounded-md border ${isError.field === "bankName" ? "border-red-600 border-2" : "border-2 border-gray-300"} p-3 my-2`}
-              style={{ color: appTheme.fontSecondColor }}
+              className={`min-w-[100%] rounded-md h-[52px] px-4 my-1 ${isError.field === "bankName" ? "border-danger border-2" : "border border-line"}`}
+              style={{ color: appTheme.fontMainColor, backgroundColor: appTheme.cartContainer }}
               value={formData.bankName}
               placeholder={t("Swiss Bank")}
               placeholderTextColor={appTheme.fontSecondColor}
@@ -171,14 +171,14 @@ export default function BankManagementMain() {
           </View>
           <View className="flex flex-col w-full items-start justify-start gap-2">
             <Text
-              className="text-lg font-normal"
+              className="text-sm font-semibold"
               style={{ color: appTheme.fontMainColor }}
             >
               {t("Account holder name")}
             </Text>
             <TextInput
-              className={`min-w-[100%] rounded-md border ${isError.field === "accountName" ? "border-red-600 border-2" : "border-2 border-gray-300"} p-3 my-2`}
-              style={{ color: appTheme.fontSecondColor }}
+              className={`min-w-[100%] rounded-md h-[52px] px-4 my-1 ${isError.field === "accountName" ? "border-danger border-2" : "border border-line"}`}
+              style={{ color: appTheme.fontMainColor, backgroundColor: appTheme.cartContainer }}
               value={formData.accountName}
               placeholderTextColor={appTheme.fontSecondColor}
               placeholder="Micheal Kim"
@@ -190,14 +190,14 @@ export default function BankManagementMain() {
           </View>
           <View className="flex flex-col w-full items-start justify-start gap-2">
             <Text
-              className="text-lg font-normal"
+              className="text-sm font-semibold"
               style={{ color: appTheme.fontMainColor }}
             >
               IBAN / Swift / BSB
             </Text>
             <TextInput
-              className={`min-w-[100%] rounded-md border ${isError.field === "accountCode" ? "border-red-600 border-2" : "border-2 border-gray-300"} p-3 my-2`}
-              style={{ color: appTheme.fontSecondColor }}
+              className={`min-w-[100%] rounded-md h-[52px] px-4 my-1 ${isError.field === "accountCode" ? "border-danger border-2" : "border border-line"}`}
+              style={{ color: appTheme.fontMainColor, backgroundColor: appTheme.cartContainer }}
               value={formData.accountCode}
               placeholderTextColor={appTheme.fontSecondColor}
               placeholder="PK33"
@@ -209,14 +209,14 @@ export default function BankManagementMain() {
           </View>
           <View className="flex flex-col w-full items-start justify-start gap-2">
             <Text
-              className="text-lg font-normal"
+              className="text-sm font-semibold"
               style={{ color: appTheme.fontMainColor }}
             >
               {t("Account Number")}
             </Text>
             <TextInput
-              className={`min-w-[100%] rounded-md border ${isError.field === "accountNumber" ? "border-red-600 border-2" : "border-2 border-gray-300"} p-3 my-2`}
-              style={{ color: appTheme.fontSecondColor }}
+              className={`min-w-[100%] rounded-md h-[52px] px-4 my-1 ${isError.field === "accountNumber" ? "border-danger border-2" : "border border-line"}`}
+              style={{ color: appTheme.fontMainColor, backgroundColor: appTheme.cartContainer }}
               value={formData.accountNumber}
               placeholderTextColor={appTheme.fontSecondColor}
               placeholder="7838246824682346"

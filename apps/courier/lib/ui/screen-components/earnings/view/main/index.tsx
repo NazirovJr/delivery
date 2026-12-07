@@ -108,7 +108,7 @@ export default function EarningsMain() {
         frontColor={appTheme.primary}
         barStyle={{ marginTop: 15 }}
         rulesColor={appTheme.secondaryTextColor}
-        topLabelTextStyle={{ color: appTheme.primary }}
+        topLabelTextStyle={{ color: appTheme.iconPink }}
         xAxisLabelTextStyle={{
           display: "flex",
           fontSize: 9,
@@ -137,7 +137,7 @@ export default function EarningsMain() {
             router.push("/(tabs)/earnings/(routes)/earnings-detail");
           }}
         >
-          <Text className="text-sm text-[#3B82F6] font-bold">
+          <Text className="text-sm text-[#1C3FB7] font-bold">
             {t("See More")}
           </Text>
         </TouchableOpacity>
