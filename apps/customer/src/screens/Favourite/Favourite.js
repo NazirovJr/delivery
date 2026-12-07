@@ -91,7 +91,7 @@ function Favourite() {
             <PhotoSlot icon='heart' tone='saffron' ratio={1} style={{ width: 88 }} />
             <DText variant='h3'>{t('titleEmptyFav')}</DText>
             <DText variant='body' color='inkMuted' style={{ textAlign: 'center' }}>{t('emptyFavDesc')}</DText>
-            <Button variant='primary' size='lg' label={t('emptyFavBtn')} onPress={() => navigation.navigate({ name: 'Main', merge: true })} />
+            <Button variant='primary' size='lg' label={t('emptyFavBtn')} onPress={() => navigation.navigate({ name: 'Main', merge: true, pop: true })} />
           </View>
         }
         renderItem={({ item }) => (

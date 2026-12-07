@@ -1,4 +1,4 @@
-const { withAppDelegate } = require('@expo/config-plugins')
+const { withAppDelegate } = require('expo/config-plugins')
 
 const helperMethods = `
   // Opens Live Activity rider calls without passing them to Expo Router.

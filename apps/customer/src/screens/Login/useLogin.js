@@ -192,7 +192,7 @@ export const useLogin = () => {
   function onBackButtonPressAndroid() {
     navigation.navigate({
       ...getModeHomeRoute(),
-      merge: true
+      merge: true, pop: true
     })
     return true
   }
