@@ -1,20 +1,13 @@
-import { Button, DText } from "@/lib/ui/dastras";
-import { useApptheme } from "@/lib/context/global/theme.context";
+import { Button, DText, useDastras } from "@/lib/ui/dastras";
 import { FAQs } from "@/lib/utils/constants";
 import * as Linking from "expo-linking";
-import { useFocusEffect } from "expo-router";
 import { useTranslation } from "react-i18next";
-import {
-  FlatList,
-  Platform,
-  StatusBar,
-  View,
-} from "react-native";
+import { FlatList, Platform, View } from "react-native";
 import HelpAccordian from "../../accordian";
 
 export default function HelpMain() {
   // Hooks
-  const { appTheme } = useApptheme();
+  const { c } = useDastras();
   const { t } = useTranslation();
 
   const openWhatsAppStore = () => {
@@ -63,20 +56,12 @@ export default function HelpMain() {
     }
   };
 
-  useFocusEffect(() => {
-    if (Platform.OS === "android") {
-      StatusBar.setBackgroundColor("white");
-    }
-  });
-
   return (
     <View
-      className="flex-1 w-full dark:bg-gray-900 pb-4"
-      style={{ backgroundColor: appTheme.screenBackground }}
+      className="flex-1 w-full pb-4"
+      style={{ backgroundColor: c.surface }}
     >
-      <StatusBar barStyle="light-content" />
-
-      <View className="h-[90%] p-4">
+      <View className="flex-1 p-4">
         <FlatList
           className="flex flex-col w-[99%] ml-1 overflow-x-hidden"
           data={FAQs}
@@ -91,7 +76,7 @@ export default function HelpMain() {
         />
       </View>
 
-      <View className="w-full px-4 mt-4">
+      <View className="w-full px-4">
         <Button
           label={t("whatsAppText")}
           variant="primary"

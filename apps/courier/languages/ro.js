@@ -367,4 +367,5 @@ export const ro = {
   "has overlapping slots": "are sloturi suprapuse",
   "Loading...": "Se încarcă...",
   "Oops!": "Hopa!",
+  "Close": "Close",
 };

@@ -352,4 +352,5 @@ export const vi = {
   "has overlapping slots": "có các khe chồng chéo",
   "Loading...": "Đang tải...",
   "Oops!": "Rất tiếc!",
+  "Close": "Close",
 };

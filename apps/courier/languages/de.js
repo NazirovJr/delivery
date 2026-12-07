@@ -312,4 +312,5 @@ export const de = {
   "Select Time Slot": "Wählen Sie Zeitfenster",
   "Loading...": "Laden...",
   "Oops!": "Hoppla!",
+  "Close": "Close",
 };

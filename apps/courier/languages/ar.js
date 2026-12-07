@@ -308,4 +308,5 @@ export const ar = {
   "Select Time Slot": "حدد فتحة زمنية",
   "Loading...": "جار التحميل...",
   "Oops!": "عذرًا!",
+  "Close": "Close",
 };

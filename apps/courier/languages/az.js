@@ -338,4 +338,5 @@ export const az = {
   "has overlapping slots": "üst-üstə düşən yuvalara malikdir",
   "Loading...": "Yüklənir...",
   "Oops!": "Vay!",
+  "Close": "Close",
 };

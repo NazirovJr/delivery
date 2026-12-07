@@ -382,4 +382,5 @@ export const en = {
   "Order picked up": "Order picked up",
   "Delivered it": "Delivered",
   "Back": "Back",
+  "Close": "Close",
 };

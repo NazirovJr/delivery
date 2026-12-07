@@ -338,4 +338,5 @@ export const uz = {
   "has overlapping slots": "bir-birining ustiga chiqadigan teshiklarga ega",
   "Loading...": "Yuklanmoqda...",
   "Oops!": "Voy!",
+  "Close": "Close",
 };

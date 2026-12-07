@@ -367,4 +367,5 @@ export const ru = {
   "Order picked up": "Заказ забран",
   "Delivered it": "Доставил",
   "Back": "Назад",
+  "Close": "Закрыть",
 };
