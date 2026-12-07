@@ -813,6 +813,8 @@ export const ru ={
   dsMin: 'мин',
   dsCart: 'Корзина',
   dsBack: 'Назад',
+  clearAll: 'Сбросить всё',
+  selectedFilters: 'Выбранные фильтры',
   dsVerified: 'Подтверждён',
   dsRate: 'Оценка',
   dsUnverified: 'Не подтверждён',

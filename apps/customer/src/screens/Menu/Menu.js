@@ -10,8 +10,6 @@ import { getCuisines, RestaurantCuisines } from '../../apollo/queries'
 import { selectAddress } from '../../apollo/mutations'
 import { scale } from '../../utils/scaling'
 import { useNavigation, useFocusEffect, useRoute } from '@react-navigation/native'
-import ThemeContext from '../../ui/ThemeContext/ThemeContext'
-import { theme } from '../../utils/themeColors'
 import { LocationContext } from '../../context/Location'
 import analytics from '../../utils/analytics'
 import { useTranslation } from 'react-i18next'
@@ -34,7 +32,6 @@ import { isOpen, sortRestaurantsByOpenStatus } from '../../utils/customFunctions
 import useGeocoding from '../../ui/hooks/useGeocoding'
 import { FlashMessage } from '../../ui/FlashMessage/FlashMessage'
 import CollectionCard from '../../components/CollectionCard/CollectionCard'
-import { useMultivendorTheme } from '../../ui/designSystem'
 import { AppBar, Button, DText, IconButton, SectionHead, Spinner, StatusPill, radius, space, useDastras } from '../../ui/dastras'
 import FloatingCartBar from '../../components/Main/FloatingCartBar/FloatingCartBar'
 
@@ -98,8 +95,6 @@ function Menu({ route, props }) {
   const onEndReachedDuringMomentum = useRef(false)
   const navigation = useNavigation()
   const routeData = useRoute()
-  const themeContext = useContext(ThemeContext)
-  const { tokens } = useMultivendorTheme()
   const { c, scheme } = useDastras()
   const insets = useSafeAreaInsets()
 
@@ -116,12 +111,6 @@ function Menu({ route, props }) {
     return () => unsubscribe()
   }, [])
 
-  // MainModalize still takes the legacy theme object.
-  const currentTheme = {
-    isRTL: i18n.dir() === 'rtl',
-    ...theme[themeContext.ThemeValue],
-    ...tokens
-  }
   const { getCurrentLocation } = useLocation()
 
   const locationData = location
@@ -719,7 +708,7 @@ function Menu({ route, props }) {
           ItemSeparatorComponent={() => <View style={ds.collectionSeparator} />}
           showsHorizontalScrollIndicator={false}
           horizontal
-          inverted={currentTheme?.isRTL}
+          inverted={i18n.dir() === 'rtl'}
           getItemLayout={getItemLayout}
           onScrollToIndexFailed={({ index }) => {
             setTimeout(() => {
@@ -812,7 +801,7 @@ function Menu({ route, props }) {
         removeClippedSubviews
       />
       <FloatingCartBar bottom={space[4] + insets.bottom} />
-      <MainModalize modalRef={modalRef} currentTheme={currentTheme} isLoggedIn={isLoggedIn} addressIcons={addressIcons} modalHeader={modalHeader} modalFooter={modalFooter} setAddressLocation={setAddressLocation} profile={profile} location={location} />
+      <MainModalize modalRef={modalRef} isLoggedIn={isLoggedIn} addressIcons={addressIcons} modalHeader={modalHeader} modalFooter={modalFooter} setAddressLocation={setAddressLocation} profile={profile} location={location} />
       <Modalize
         ref={filtersModalRef}
         modalStyle={[ds.modal, { backgroundColor: c.surface, borderColor: c.line }]}

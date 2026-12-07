@@ -645,6 +645,8 @@ export const tg = {
   dsMin: 'мин',
   dsCart: 'Сабад',
   dsBack: 'Бозгашт',
+  clearAll: 'Тоза кардани ҳама',
+  selectedFilters: 'Филтрҳои интихобшуда',
   dsVerified: 'Тасдиқ шудааст',
   dsRate: 'Баҳо',
   dsUnverified: 'Тасдиқ нашудааст',

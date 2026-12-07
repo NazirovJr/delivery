@@ -465,7 +465,7 @@ const Checkout = (props) => {
         </TouchableOpacity>
       </View>
       <VoucherBottomSheet ref={voucherBottomSheetRef} onApplyVoucher={handleApplyVoucher} />
-      <MainModalize modalRef={modalRef} currentTheme={currentTheme} isLoggedIn={isLoggedIn} addressIcons={addressIcons} modalHeader={modalHeader} modalFooter={modalFooter} setAddressLocation={setAddressLocation} profile={profile} location={location} />
+      <MainModalize modalRef={modalRef} isLoggedIn={isLoggedIn} addressIcons={addressIcons} modalHeader={modalHeader} modalFooter={modalFooter} setAddressLocation={setAddressLocation} profile={profile} location={location} />
       <WrongAddressModal theme={currentTheme} modalVisible={isWrongAddressModalVisible} setModalVisible={() => setIsWrongAddressModalVisible(false)} handleNavigation={handleWrongAddressSelectAnother} isSingleVendor={true} />
     </View>
   )

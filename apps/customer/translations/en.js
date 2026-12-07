@@ -737,6 +737,8 @@ export const en = {
   dsMin: 'min',
   dsCart: 'Cart',
   dsBack: 'Back',
+  clearAll: 'Clear all',
+  selectedFilters: 'Selected filters',
   dsVerified: 'Verified',
   dsRate: 'Rate',
   dsUnverified: 'Not verified',
