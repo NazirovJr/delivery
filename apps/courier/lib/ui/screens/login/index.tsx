@@ -1,4 +1,5 @@
 // Core
+import { StatusBar } from "expo-status-bar";
 import { Formik } from "formik";
 import { useEffect, useMemo, useState } from "react";
 
@@ -130,6 +131,8 @@ const LoginScreen = () => {
       behavior={Platform.OS === "ios" ? "padding" : undefined}
       style={{ backgroundColor: c.navy }}
     >
+      {/* Light icons over the navy header. */}
+      <StatusBar style="light" />
       <ScrollView
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
