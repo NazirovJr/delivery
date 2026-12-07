@@ -28,7 +28,6 @@ import CartAddress from '../screens/CartAddress/CartAddress'
 import Settings from '../screens/Settings/Settings'
 import HelpBrowser from '../screens/HelpBrowser/HelpBrowser'
 import Main from '../screens/Main/Main'
-import mainNavigationOptions from '../screens/Main/navigationOptions'
 import Restaurant from '../screens/Restaurant/Restaurant'
 import About from '../screens/About'
 import SelectLocation from '../screens/SelectLocation'
@@ -40,7 +39,7 @@ import screenOptions from './screenOptions'
 import { LocationContext } from '../context/Location'
 import Reorder from '../screens/Reorder/Reorder'
 import Favourite from '../screens/Favourite/Favourite'
-import { DarkBackButton, RightButton } from '../components/Header/HeaderIcons/HeaderIcons'
+import { DarkBackButton } from '../components/Header/HeaderIcons/HeaderIcons'
 import EmailOtp from '../screens/Otp/Email/EmailOtp'
 import PhoneOtp from '../screens/Otp/Phone/PhoneOtp'
 import ForgotPasswordOtp from '../screens/Otp/ForgotPassword/ForgetPasswordOtp'
@@ -55,17 +54,15 @@ import Checkout from '../screens/Checkout/Checkout'
 import Menu from '../screens/Menu/Menu'
 import Reviews from '../screens/Reviews'
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs'
-import BottomTabIcon from '../components/BottomTabIcon/BottomTabIcon'
-import { useTranslation } from 'react-i18next'
+import DastrasTabBar from './DastrasTabBar'
 import Collection from '../screens/Collection/Collection'
 import Account from '../screens/Account/Account'
 import EditName from '../components/Account/EditName/EditName'
 import UserContext from '../context/User'
 import ConfigurationContext from '../context/Configuration'
-import { ActivityIndicator, Easing, StyleSheet, View } from 'react-native'
+import { ActivityIndicator, View } from 'react-native'
 import { SLIDE_RIGHT_WITH_CURVE_ANIM, SLIDE_UP_RIGHT_ANIMATION, AIMATE_FROM_CENTER, SLIDE_UP_RIGHT_ANIMATION_FIXED_HEADER } from '../utils/constants'
 import ModeProfileTab from '../components/VendorModeToggle/ModeProfileTab'
-import useMultivendorTheme from '../ui/designSystem/useMultivendorTheme'
 
 const NavigationStack = createStackNavigator()
 const Location = createStackNavigator()
@@ -268,106 +265,24 @@ function LocationStack() {
   )
 }
 
+const MultiVendorOrdersTab = props => (
+  <ModeProfileTab
+    {...props}
+    AuthenticatedComponent={MyOrders}
+    GuestComponent={CreateAccount}
+  />
+)
+
 function BottomTabNavigator() {
-  const themeContext = useContext(ThemeContext)
-  const currentTheme = theme[themeContext.ThemeValue]
-  const { t } = useTranslation()
-  const { tokens } = useMultivendorTheme()
   return (
     <Tab.Navigator
-      screenOptions={({ route }) => ({
-        tabBarIcon: ({ color, size }) => {
-          // synced with BottomTabIcon, make sure to have the same name as icon in BottomTabIcon
-          return <BottomTabIcon name={route.name.toLowerCase()} size={size} color={color} />
-        },
-        tabBarStyle: {
-          backgroundColor: currentTheme.cardBackground,
-          borderTopWidth: StyleSheet.hairlineWidth,
-          borderTopColor: tokens.colors.borderSubtle,
-          elevation: 0,
-          shadowOpacity: 0
-        },
-        tabBarItemStyle: {
-          flex: 1
-        },
-        tabBarLabelPosition: 'below-icon',
-        tabBarActiveTintColor: currentTheme.singleVendorBrandForeground,
-        tabBarInactiveTintColor: currentTheme.fontNewColor,
-        headerRight: () => <RightButton icon='cart' iconColor={currentTheme.iconColor} menuHeader={false} t={t} />
-      })}
+      tabBar={(props) => <DastrasTabBar {...props} />}
+      screenOptions={{ headerShown: false }}
     >
-      <Tab.Screen
-        name='Discovery'
-        component={Main}
-        options={({ navigation }) => ({
-          tabBarLabel: t('Discovery'),
-          ...mainNavigationOptions({
-            headerMenuBackground: currentTheme.themeBackground,
-            fontMainColor: currentTheme.darkBgFont,
-            navigation,
-            open: () => {}
-          })
-        })}
-      />
-      <Tab.Screen
-        name='Restaurants'
-        component={Menu}
-        options={{
-          tabBarLabel: t('Restaurants')
-        }}
-        listeners={({ navigation }) => ({
-          tabPress: () => {
-            navigation.navigate('Restaurants', {
-              selectedType: 'restaurant',
-              queryType: 'restaurant',
-              collection: null,
-              isShopType: false,
-              menuTitle: null
-            })
-          }
-        })}
-        initialParams={{
-          selectedType: 'restaurant',
-          queryType: 'restaurant'
-        }}
-      />
-      <Tab.Screen
-        name='Store'
-        component={Menu}
-        options={{
-          tabBarLabel: t('Store')
-        }}
-        listeners={({ navigation }) => ({
-          tabPress: () => {
-            navigation.navigate('Store', {
-              selectedType: 'grocery',
-              queryType: 'grocery',
-              shopType: 'grocery',
-              collection: null,
-              isShopType: false,
-              menuTitle: null
-            })
-          }
-        })}
-        initialParams={{
-          selectedType: 'grocery',
-          queryType: 'grocery'
-        }}
-      />
-      <Tab.Screen
-        name='Search'
-        getComponent={() => require('../screens/Search/SearchScreen').default}
-        options={{
-          tabBarLabel: t('search')
-        }}
-      />
-      <Tab.Screen
-        name='Profile'
-        component={MultiVendorProfileTab}
-        options={{
-          tabBarLabel: t('titleProfile')
-        }}
-      />
+      <Tab.Screen name='Discovery' component={Main} />
+      <Tab.Screen name='Search' getComponent={() => require('../screens/Search/SearchScreen').default} />
+      <Tab.Screen name='Orders' component={MultiVendorOrdersTab} />
+      <Tab.Screen name='Profile' component={MultiVendorProfileTab} />
     </Tab.Navigator>
   )
 }

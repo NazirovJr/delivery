@@ -1,10 +1,9 @@
 /* eslint-disable react/display-name */
 import React, { useRef, useContext, useLayoutEffect, useState, useEffect, useCallback } from 'react'
 import { View, TouchableOpacity, Animated, StatusBar, Platform, RefreshControl, FlatList, Dimensions, StyleSheet } from 'react-native'
-import { SafeAreaView } from 'react-native-safe-area-context'
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { SimpleLineIcons, AntDesign, MaterialCommunityIcons } from '@expo/vector-icons'
 import { useQuery, useMutation } from '@apollo/client'
-import { useCollapsibleSubHeader } from 'react-navigation-collapsible'
 import gql from 'graphql-tag'
 import { useLocation } from '../../ui/hooks'
 import UserContext from '../../context/User'
@@ -15,7 +14,6 @@ import styles from './styles'
 import { useNavigation, useFocusEffect, useRoute } from '@react-navigation/native'
 import ThemeContext from '../../ui/ThemeContext/ThemeContext'
 import { theme } from '../../utils/themeColors'
-import navigationOptions from './navigationOptions'
 import TextDefault from '../../components/Text/TextDefault/TextDefault'
 import { LocationContext } from '../../context/Location'
 import analytics from '../../utils/analytics'
@@ -40,7 +38,9 @@ import { isOpen, sortRestaurantsByOpenStatus } from '../../utils/customFunctions
 import useGeocoding from '../../ui/hooks/useGeocoding'
 import { FlashMessage } from '../../ui/FlashMessage/FlashMessage'
 import CollectionCard from '../../components/CollectionCard/CollectionCard'
-import { SectionAction, SectionHeader, SkeletonBlock, useMultivendorTheme } from '../../ui/designSystem'
+import { SkeletonBlock, useMultivendorTheme } from '../../ui/designSystem'
+import { AppBar, DText, IconButton, SectionHead, space, useDastras } from '../../ui/dastras'
+import FloatingCartBar from '../../components/Main/FloatingCartBar/FloatingCartBar'
 
 const SELECT_ADDRESS = gql`
   ${selectAddress}
@@ -105,6 +105,8 @@ function Menu({ route, props }) {
   const routeData = useRoute()
   const themeContext = useContext(ThemeContext)
   const { tokens } = useMultivendorTheme()
+  const { c } = useDastras()
+  const insets = useSafeAreaInsets()
 
   useEffect(() => {
     const unsubscribe = NetInfo.addEventListener((state) => {
@@ -191,36 +193,27 @@ function Menu({ route, props }) {
 
   console.log('allCuisines::restaurants cuisins', cuisinesData?.nearByRestaurantsCuisines, allCuisines, cuisinesError)
 
-  const { onScroll /* Event handler */, containerPaddingTop /* number */, scrollIndicatorInsetTop /* number */ } = useCollapsibleSubHeader()
 
   const emptyViewDesc = selectedType === 'restaurant' ? t('noRestaurant') : t('noGrocery')
-  const menuPageTitle = heading
-    ? t(heading)
-    : routeData?.params?.menuTitle
-      ? t(routeData.params.menuTitle)
-      : t(
-          routeData?.name === 'Restaurants'
-            ? 'Restaurants'
-            : routeData?.name === 'Store'
-              ? 'All Stores'
-              : 'Restaurants'
-        )
+  const menuPageTitle = routeData?.params?.menuTitle
+    ? t(routeData.params.menuTitle)
+    : heading
+      ? t(heading)
+      : t(selectedType === 'grocery' ? 'dsCatGrocery' : 'dsCatFood')
+  // Pharmacy and parcels have no vendors connected yet.
+  const isComingSoonShop = !!selectedType && !['restaurant', 'grocery'].includes(selectedType)
   const cuisinesHeaderTitle = activeCollection || routeData?.params?.collection || t('BrowseCuisines')
-  const restaurantSectionTitle = t(
-    heading || (
-      routeData?.name === 'Restaurants'
-        ? 'Restaurants'
-        : routeData?.name === 'Store'
-          ? 'All Stores'
-          : 'Restaurants'
-    )
-  )
-  const emptyCuisineTitle = activeCollection
+  const restaurantSectionTitle = menuPageTitle
+  const emptyCuisineTitle = isComingSoonShop
+    ? t('dsEmptyTitle')
+    : activeCollection
     ? `No ${activeCollection} ${selectedType === 'grocery' ? 'stores' : 'restaurants'} yet`
     : !filterApplied
       ? t('notAvailableinYourArea')
       : t('noMatchingResults')
-  const emptyCuisineDescription = activeCollection
+  const emptyCuisineDescription = isComingSoonShop
+    ? t('dsEmptyText')
+    : activeCollection
     ? `Try another cuisine or clear the selection to explore more ${selectedType === 'grocery' ? 'stores' : 'restaurants'}.`
     : !filterApplied
       ? emptyViewDesc
@@ -239,30 +232,19 @@ function Menu({ route, props }) {
     Track()
   }, [])
   useLayoutEffect(() => {
-    navigation.setOptions(
-      navigationOptions({
-        headerMenuBackground: currentTheme.themeBackground,
-        horizontalLine: currentTheme.headerColor,
-        fontMainColor: currentTheme.darkBgFont,
-        iconColorPink: currentTheme.iconColor,
-        open: onOpen,
-        icon: 'back',
-        haveBackBtn: routeData?.name === 'Menu',
-        onPressFilter: () => filtersModalRef?.current?.open(),
-        onPressMap: () => {
-          if (!isLoggedIn) {
-            FlashMessage({ message: t('mapLoginRequired') })
-            return
-          }
-          navigation.navigate('MapSection', {
-            location,
-            restaurants: restaurantData
-          })
-        },
-        onPressBack: () => navigation.goBack()
-      })
-    )
-  }, [navigation, currentTheme, restaurantData])
+    navigation.setOptions({ headerShown: false })
+  }, [navigation])
+
+  const onPressMap = () => {
+    if (!isLoggedIn) {
+      FlashMessage({ message: t('mapLoginRequired') })
+      return
+    }
+    navigation.navigate('MapSection', {
+      location,
+      restaurants: restaurantData
+    })
+  }
 
   useEffect(() => {
     setFilters((prev) => ({
@@ -306,13 +288,6 @@ function Menu({ route, props }) {
 
     return unsubscribeBlur
   }, [navigation, routeData?.name])
-
-  const onOpen = () => {
-    const modal = modalRef.current
-    if (modal) {
-      modal.open()
-    }
-  }
 
   function onError(error) {
     console.log(error)
@@ -521,12 +496,12 @@ function Menu({ route, props }) {
                 </TextDefault>
               </View>
             ) : null}
-            <TextDefault bold H4 center textColor={currentTheme.fontMainColor} style={styles(currentTheme).emptyTitle}>
+            <DText variant='h3' align='center' style={styles(currentTheme).emptyTitle}>
               {emptyCuisineTitle}
-            </TextDefault>
-            <TextDefault textColor={currentTheme.fontMainColor} center style={styles(currentTheme).emptyDescription}>
+            </DText>
+            <DText variant='body' color='inkMuted' align='center' style={styles(currentTheme).emptyDescription}>
               {emptyCuisineDescription}
-            </TextDefault>
+            </DText>
           </View>
         </View>
       )
@@ -770,13 +745,10 @@ function Menu({ route, props }) {
 
   const menuHeader = (
     <View style={styles(tokens).menuHeader}>
-      <SectionHeader
-        style={styles(tokens).menuSectionHeader}
-        title={menuPageTitle}
-        description={cuisinesHeaderTitle}
-        action={<SectionAction
-          label={t('SeeAll')}
-          onPress={() => {
+      <SectionHead
+        title={cuisinesHeaderTitle}
+        action={t('dsAll')}
+        onAction={() => {
             const collectionType = selectedType === 'grocery' ? 'Store' : 'Restaurants'
             navigation.navigate('Collection', {
               collectionType,
@@ -821,11 +793,7 @@ function Menu({ route, props }) {
 
       {restaurantData?.length === 0
         ? null
-        : <SectionHeader
-            style={styles(tokens).restaurantSectionHeader}
-            title={restaurantSectionTitle}
-            description={t(subHeading || '')}
-          />
+        : <SectionHead title={restaurantSectionTitle} />
       }
 
       {filterSectionApplied && <AppliedFilters filters={appliedFilters} />}
@@ -833,26 +801,32 @@ function Menu({ route, props }) {
   )
 
   return (
-    <SafeAreaView edges={['left', 'right']} style={[styles().flex, { backgroundColor: currentTheme.themeBackground }]}>
+    <SafeAreaView edges={['top', 'left', 'right']} style={[styles().flex, { backgroundColor: c.surface }]}>
+      <AppBar
+        title={menuPageTitle}
+        subtitle={t('dsDelivery')}
+        backLabel={t('dsBack')}
+        onBack={() => navigation.goBack()}
+        actions={
+          <>
+            <IconButton icon='sliders' label={t('dsFilters')} onPress={() => filtersModalRef?.current?.open()} />
+            <IconButton icon='pin' label={t('dsMap')} onPress={onPressMap} />
+          </>
+        }
+      />
       <Animated.FlatList
         style={[styles(currentTheme).container]}
         ListHeaderComponent={menuHeader}
-        contentInset={{ top: containerPaddingTop }}
         contentContainerStyle={{
-          paddingTop: Platform.OS === 'ios' ? 0 : containerPaddingTop,
-          paddingBottom: HEIGHT * 0.34,
-          paddingHorizontal: tokens.spacing.md
+          paddingBottom: space[10] * 2,
+          paddingHorizontal: space[4]
         }}
-        contentOffset={{ y: -containerPaddingTop }}
-        onScroll={onScroll}
-        scrollIndicatorInsets={{ top: scrollIndicatorInsetTop }}
         showsVerticalScrollIndicator={false}
         ListEmptyComponent={emptyView()}
         ListFooterComponent={renderListFooter}
         keyExtractor={(item, index) => item?._id || index.toString()}
         refreshControl={
           <RefreshControl
-            progressViewOffset={containerPaddingTop}
             colors={[currentTheme.iconColorPink]}
             refreshing={isRefreshing && !isFetchingMore}
             onRefresh={() => {
@@ -895,25 +869,7 @@ function Menu({ route, props }) {
         windowSize={7}
         removeClippedSubviews
       />
-      {cartCount > 0 && (
-        <TouchableOpacity
-          activeOpacity={0.8}
-          accessibilityRole='button'
-          accessibilityLabel={t('viewCart')}
-          style={[
-            styles(currentTheme).floatingCart,
-            { [currentTheme.isRTL ? 'left' : 'right']: scale(20) }
-          ]}
-          onPress={() => navigation.navigate('Cart')}
-        >
-          <MaterialCommunityIcons name='cart-outline' size={scale(26)} color={currentTheme.fontWhite} />
-          <View style={styles(currentTheme).cartBadge}>
-            <TextDefault small bolder center textColor={currentTheme.fontWhite}>
-              {cartCount}
-            </TextDefault>
-          </View>
-        </TouchableOpacity>
-      )}
+      <FloatingCartBar bottom={space[4] + insets.bottom} />
       <MainModalize modalRef={modalRef} currentTheme={currentTheme} isLoggedIn={isLoggedIn} addressIcons={addressIcons} modalHeader={modalHeader} modalFooter={modalFooter} setAddressLocation={setAddressLocation} profile={profile} location={location} />
       <Modalize
         ref={filtersModalRef}
