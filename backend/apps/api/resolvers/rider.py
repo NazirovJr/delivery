@@ -112,7 +112,7 @@ def resolve_location(obj, info, latitude, longitude, accuracy=None, heading=None
     try:
         p = Point(float(longitude), float(latitude), srid=4326)
     except (TypeError, ValueError):
-        raise UserError("Bad coordinates")
+        raise UserError("Bad coordinates") from None
     rider.location = p
     rider.location_accuracy, rider.location_heading, rider.location_speed = accuracy, heading, speed
     rider.location_updated_at = timezone.now()
@@ -266,7 +266,7 @@ def resolve_create_withdraw(obj, info, requestAmount, userId=None):
                 raise UserError(_("The amount is more than your balance"))
             w = WithdrawRequest.objects.create(request_amount=amount, **owner)
     except IntegrityError:
-        raise UserError(_("You already have a payout request in progress"))
+        raise UserError(_("You already have a payout request in progress")) from None
     return S.withdraw_request(w)
 
 

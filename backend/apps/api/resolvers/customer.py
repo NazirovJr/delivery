@@ -224,7 +224,7 @@ def _point_from(data):
     try:
         return Point(float(data.get("longitude")), float(data.get("latitude")), srid=4326)
     except (TypeError, ValueError):
-        raise UserError(_("Choose the address on the map"))
+        raise UserError(_("Choose the address on the map")) from None
 
 
 def _select(user, address):
