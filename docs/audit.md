@@ -190,13 +190,13 @@
 | APP-3 | A3: tsconfig courier/store, `jest` без `--watchAll`; CI: `tsc`, `eslint`, `jest --ci` (заодно закрывает I1) | CI зелёный с новыми шагами |
 | APP-4 | A5 + A15 + A22: ErrorBoundary + Sentry в админке, `RequireCapability`, `onSessionExpired`, `jwt-decode` | Ошибка рендера показывает экран с «Повторить» |
 
-### Фаза 2b — приложения, архитектура (после APP-3)
+### Фаза 2b — приложения, архитектура (после APP-3) — APP-5…APP-7 ✅ сделано (ветка `fix/apps-ops`)
 
 | Тикет | Состав | Зависимости |
 |---|---|---|
-| APP-5 | A8: удалить single-vendor, Stripe/PayPal, мёртвые экраны и зависимости | после APP-1 |
-| APP-6 | A13: все приложения на SDK 54, чистка зависимостей | после APP-5 |
-| APP-7 | npm workspaces + пакет `@dastras/kit` (A11, I9) | после APP-6 |
+| APP-5 ✅ | A8: удалить single-vendor, Stripe/PayPal, мёртвые экраны и зависимости | после APP-1 |
+| APP-6 ✅ | A13: все приложения на SDK 54, чистка зависимостей | после APP-5 |
+| APP-7 ✅ | Локальный пакет `@dastras/kit` (`file:`, без workspaces — свои lock-файлы и `npm ci` остаются), генерация `tokens.ts` (A11, I9) | после APP-6 |
 | APP-8 | Пакет `@dastras/core`: Apollo-фабрика с timeout/retry/refresh (A4, A6, A7), `format` (A18), `call-number`/push/upload (A19) | после APP-7; refresh — после B6 на бэкенде |
 | APP-9 | A12: graphql-codegen по схеме, типы в админке и courier/store | после APP-7 |
 | APP-10 | A16 + A20: пагинация и обновление кэша в админке, разбиение контекстов courier, общий `location-throttle` | после APP-8 |
@@ -207,10 +207,10 @@
 
 | Тикет | Состав |
 |---|---|
-| OPS-1 | I6: проверка свежести контракта в CI (typecheck/lint приложений — в APP-3) |
+| OPS-1 ✅ | I6: проверка свежести контракта в CI (typecheck/lint приложений — в APP-3) |
 | OPS-2 ✅ | I2: бэкапы off-site, `pipefail`, media, тест восстановления |
-| OPS-3 | I4 + I5: отдельный шаг миграций, образ в registry, staging |
-| OPS-4 | I7 + B27 (ruff `B,S,DJ`, coverage): pin actions, permissions, Dependabot |
+| OPS-3 ✅ | I4 + I5: отдельный шаг миграций, образ в registry, staging |
+| OPS-4 ✅ | I7 + B27 (ruff `B,S,DJ`, coverage): pin actions, permissions, Dependabot |
 | OPS-5 | I8 + I9 + I10: версии/EAS, единый SDK, кит как пакет, `.gitattributes`, чистка доков и ассетов |
 
 ### Рекомендуемый порядок
