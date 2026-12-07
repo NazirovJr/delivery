@@ -715,6 +715,7 @@ export const tg = {
   dsNothingFound: 'Ҳеҷ чиз ёфт нашуд',
   dsNothingFoundText: 'Филтрҳоро бардоред',
   dsRWelcomeTitle: 'Хуш омадед!',
+  dsLocOffline: 'Интернет нест. Пайвастшавиро санҷед.',
   dsRTrust: 'Панҷакент боварӣ дорад',
   dsRWelcomeText: 'Хӯрок, маҳсулот, дору ва бастаҳо дар Панҷакент — дар 30 дақиқа меорем.',
   dsRPillTime: '25–35 дақ',

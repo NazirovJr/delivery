@@ -1,32 +1,18 @@
-import React, {
-  useState,
-  useContext,
-  useCallback,
-  useLayoutEffect,
-  useRef,
-  useEffect
-} from 'react'
-import { View, Text, TouchableOpacity, Image, Alert } from 'react-native'
+import React, { useState, useContext, useCallback, useLayoutEffect, useRef, useEffect } from 'react'
+import { View, Alert, StatusBar, StyleSheet } from 'react-native'
 import { LocationContext } from '../../context/Location'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-
-import { theme } from '../../utils/themeColors'
-import TextDefault from '../../components/Text/TextDefault/TextDefault'
-import styles from './styles'
-import ThemeContext from '../../ui/ThemeContext/ThemeContext'
-import { customMapStyle } from '../../utils/customMapStyles'
 import darkMapStyle from '../../utils/DarkMapStyles'
+import { customMapStyle } from '../../utils/customMapStyles'
 import { useTranslation } from 'react-i18next'
 import SearchModal from '../../components/Address/SearchModal'
-import { Feather } from '@expo/vector-icons'
 import ModalDropdown from '../../components/Picker/ModalDropdown'
 import { useNavigation } from '@react-navigation/native'
-import MapView, { PROVIDER_GOOGLE, Marker } from 'react-native-maps'
-import screenOptions from './screenOptions'
+import MapView, { PROVIDER_GOOGLE } from 'react-native-maps'
 import { useLocation } from '../../ui/hooks'
 import UserContext from '../../context/User'
 import useGeocoding from '../../ui/hooks/useGeocoding'
-import blackmarker from '../../assets/images/user.png'
+import { AppBar, Button, DText, Icon, IconButton, Press, SheetRibbon, radius, space, useDastras } from '../../ui/dastras'
 
 // Default location if current location can't be retrieved
 const DEFAULT_LATITUDE = 33.95
@@ -56,13 +42,9 @@ export default function AddNewAddress(props) {
   })
   const { setLocation } = useContext(LocationContext)
   const mapRef = useRef()
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
 
-  const themeContext = useContext(ThemeContext)
-  const currentTheme = {
-    isRTL: i18n.dir() === 'rtl',
-    ...theme[themeContext.ThemeValue]
-  }
+  const { c, scheme, shadow } = useDastras()
 
   const inset = useSafeAreaInsets()
   const navigation = useNavigation()
@@ -117,18 +99,8 @@ export default function AddNewAddress(props) {
   }
 
   useLayoutEffect(() => {
-    navigation.setOptions(
-      screenOptions({
-        title: t('addAddress'),
-        fontColor: currentTheme.newFontcolor,
-        backColor: currentTheme.newheaderBG,
-        iconColor: currentTheme.newIconColor,
-        lineColor: currentTheme.newIconColor,
-        setCurrentLocation,
-        locationPrevScreen: prevScreen
-      })
-    )
-  }, [prevScreen])
+    navigation.setOptions({ headerShown: false })
+  }, [navigation])
 
   // Fetch current location on component mount
   useEffect(() => {
@@ -214,192 +186,145 @@ export default function AddNewAddress(props) {
     }
   }
 
-  return (
-    <>
-      <View style={styles().flex}>
-        <View style={[styles().mapView, { height: '55%', zIndex: -10 }]}>
-          <MapView
-            ref={mapRef}
-            provider={PROVIDER_GOOGLE}
-            style={{ flex: 1, width: '100%', height: '100%' }}
-            initialRegion={{
-              latitude: initialLocation.latitude,
-              longitude: initialLocation.longitude,
-              latitudeDelta: LATITUDE_DELTA,
-              longitudeDelta: LONGITUDE_DELTA
-            }}
-            customMapStyle={
-              themeContext.ThemeValue === 'Dark' 
-                ? darkMapStyle 
-                : customMapStyle
-            }
-            onRegionChangeComplete={onRegionChangeComplete}
-            showsBuildings={true}
-            showsIndoors={true}
-            showsCompass={true}
-            pitchEnabled={true}
-            rotateEnabled={true}
-            toolbarEnabled={true}
-            moveOnMarkerPress={false}
-            showsPointsOfInterest={true}
-            zoomEnabled={true}
-            scrollEnabled={true}
-            zoomControlEnabled={true}
-            zoomTapEnabled={true}
-            maxZoomLevel={22}
-            minZoomLevel={1}
-            mapType='standard'
-            onMapReady={() => setMapReady(true)}
-          />
-          
-          {/* Marker overlay with pointer events disabled */}
-          <View style={styles().mainContainer} pointerEvents='none'>
-            <Image
-              source={blackmarker}
-              style={{
-                width: 40,
-                height: 40,
-                resizeMode: 'contain',
-                transform: [{ translateY: -20 }]
-              }}
-            />
-          </View>
-          
-          {/* Zoom buttons for easier control */}
-          <View style={styles().zoomButtonsContainer}>
-            <TouchableOpacity
-              style={styles(currentTheme).zoomButton}
-              onPress={() => {
-                if (mapRef.current) {
-                  // Toggle between top-down and 3D tilted view
-                  mapRef.current.animateCamera({
-                    center: {
-                      latitude: selectedValue.latitude,
-                      longitude: selectedValue.longitude
-                    },
-                    pitch: 45, // Tilted view
-                    zoom: 18,
-                    heading: 0
-                  }, { duration: 1000 })
-                }
-              }}
-            >
-              <TextDefault center bold textColor={currentTheme.fontMainColor}>3D</TextDefault>
-            </TouchableOpacity>
-            
-            <TouchableOpacity
-              style={styles(currentTheme).zoomButton}
-              onPress={() => {
-                if (mapRef.current) {
-                  // Return to top-down view
-                  mapRef.current.animateCamera({
-                    center: {
-                      latitude: selectedValue.latitude,
-                      longitude: selectedValue.longitude
-                    },
-                    pitch: 0, // Top-down view
-                    zoom: 17,
-                    heading: 0
-                  }, { duration: 1000 })
-                }
-              }}
-            >
-              <TextDefault center bold textColor={currentTheme.fontMainColor}>2D</TextDefault>
-            </TouchableOpacity>
-          </View>
-        </View>
-        
-        <View style={styles(currentTheme).container2}>
-          <TextDefault
-            textColor={currentTheme.newFontcolor}
-            H3
-            bolder
-            isRTL
-            style={styles().addressHeading}
-          >
-            {t('addAddress')}
-          </TextDefault>
-          <CityModal
-            theme={currentTheme}
-            setCityModalVisible={setCityModalVisible}
-            selectedValue={selectedValue.city}
-            cityModalVisible={cityModalVisible}
-            onSelect={onSelectCity}
-            t={t}
-          />
+  const goBack = () => {
+    if (navigation.canGoBack()) navigation.goBack()
+    else if (prevScreen) navigation.navigate(prevScreen)
+  }
 
-          <View style={[styles(currentTheme).textInput]}>
-            <TouchableOpacity onPress={() => setSearchModalVisible(true)}>
-              <TextDefault textColor={currentTheme.newFontcolor} isRTL>
-                {selectedValue.address || t('address')}
-              </TextDefault>
-            </TouchableOpacity>
-          </View>
-          <TouchableOpacity
-            activeOpacity={0.7}
-            style={styles(currentTheme).emptyButton}
-            onPress={onSelectLocation}
-            disabled={!selectedValue.address || !selectedValue.city}
-          >
-            <TextDefault textColor={currentTheme.buttonText} center H5>
-              {t('saveBtn')}
-            </TextDefault>
-          </TouchableOpacity>
-          <SearchModal
-            visible={searchModalVisible}
-            onClose={() => setSearchModalVisible(false)}
-            onSubmit={(description, coords) => {
-              setSearchModalVisible(false)
-              setCoordinates({
-                latitude: coords.lat,
-                longitude: coords.lng
-              }, false) // Don't tilt when searching
-            }}
-          />
-        </View>
-        <View style={{ paddingBottom: inset.bottom }} />
+  const tilt = (pitch, zoom) => {
+    if (mapRef.current) {
+      mapRef.current.animateCamera({
+        center: {
+          latitude: selectedValue.latitude,
+          longitude: selectedValue.longitude
+        },
+        pitch,
+        zoom,
+        heading: 0
+      }, { duration: 1000 })
+    }
+  }
+
+  return (
+    <View style={{ flex: 1, backgroundColor: c.surface }}>
+      <StatusBar barStyle='dark-content' />
+      <View style={{ paddingTop: inset.top }}>
+        <AppBar
+          title={t('addAddress')}
+          onBack={goBack}
+          backLabel={t('dsBack')}
+          actions={<IconButton icon='pin' variant='ghost' label={t('useCurrentLocation')} onPress={setCurrentLocation} />}
+        />
       </View>
-    </>
+      <View style={{ flex: 1 }}>
+        <MapView
+          ref={mapRef}
+          provider={PROVIDER_GOOGLE}
+          style={{ flex: 1 }}
+          initialRegion={{
+            latitude: initialLocation.latitude,
+            longitude: initialLocation.longitude,
+            latitudeDelta: LATITUDE_DELTA,
+            longitudeDelta: LONGITUDE_DELTA
+          }}
+          customMapStyle={scheme === 'dark' ? darkMapStyle : customMapStyle}
+          onRegionChangeComplete={onRegionChangeComplete}
+          showsBuildings={true}
+          showsIndoors={true}
+          showsCompass={true}
+          pitchEnabled={true}
+          rotateEnabled={true}
+          toolbarEnabled={true}
+          moveOnMarkerPress={false}
+          showsPointsOfInterest={true}
+          zoomEnabled={true}
+          scrollEnabled={true}
+          zoomControlEnabled={true}
+          zoomTapEnabled={true}
+          maxZoomLevel={22}
+          minZoomLevel={1}
+          mapType='standard'
+          onMapReady={() => setMapReady(true)}
+        />
+        <View style={ds.pin} pointerEvents='none'>
+          <Icon name='pin' size={40} color={c.blue} />
+        </View>
+        <View style={ds.tilt}>
+          <Button variant='quiet' size='sm' label='3D' onPress={() => tilt(45, 18)} />
+          <Button variant='quiet' size='sm' label='2D' onPress={() => tilt(0, 17)} />
+        </View>
+      </View>
+
+      <View style={[ds.sheet, shadow.float, { backgroundColor: c.surfaceRaised, paddingBottom: Math.max(inset.bottom, space[4]) }]}>
+        <SheetRibbon />
+        <DText variant='h2'>{t('addAddress')}</DText>
+        <CityModal
+          setCityModalVisible={setCityModalVisible}
+          selectedValue={selectedValue.city}
+          cityModalVisible={cityModalVisible}
+          onSelect={onSelectCity}
+          t={t}
+        />
+        <Press
+          accessibilityRole='button'
+          onPress={() => setSearchModalVisible(true)}
+          style={[ds.field, { backgroundColor: c.surface, borderColor: c.line }]}
+        >
+          <Icon name='search' size={20} color={c.inkMuted} />
+          <DText variant='body' color={selectedValue.address ? 'ink' : 'inkMuted'} numberOfLines={2} style={{ flex: 1 }}>
+            {selectedValue.address || t('address')}
+          </DText>
+        </Press>
+        <Button
+          variant='primary'
+          size='lg'
+          block
+          label={t('saveBtn')}
+          disabled={!selectedValue.address || !selectedValue.city}
+          onPress={onSelectLocation}
+        />
+        <SearchModal
+          visible={searchModalVisible}
+          onClose={() => setSearchModalVisible(false)}
+          onSubmit={(description, coords) => {
+            setSearchModalVisible(false)
+            setCoordinates({
+              latitude: coords.lat,
+              longitude: coords.lng
+            }, false) // Don't tilt when searching
+          }}
+        />
+      </View>
+    </View>
   )
 }
 
 const CityModal = React.memo(
   function CityModal({
-    theme,
     setCityModalVisible,
     selectedValue,
     cityModalVisible,
     onSelect,
     t
   }) {
+    const { c } = useDastras()
     return (
-      <View style={styles().dropdownContainer}>
-        <TouchableOpacity
-          style={styles(theme).button1}
-          onPress={() => {
-            setCityModalVisible(true)
-          }}
+      <View>
+        <Press
+          accessibilityRole='button'
+          style={[ds.field, { backgroundColor: c.surface, borderColor: c.line }]}
+          onPress={() => setCityModalVisible(true)}
         >
-          {selectedValue && (
-            <Text style={styles(theme).cityField}>{selectedValue}</Text>
-          )}
-          {!selectedValue && (
-            <Text style={styles(theme).cityField}>{t('selectCity')}</Text>
-          )}
-          <Feather
-            name='chevron-down'
-            size={18}
-            color={theme.newIconColor}
-            style={styles().icon1}
-          />
-        </TouchableOpacity>
+          <Icon name='pin' size={20} color={c.blue} />
+          <DText variant='bodyStrong' color={selectedValue ? 'ink' : 'inkMuted'} style={{ flex: 1 }}>
+            {selectedValue || t('selectCity')}
+          </DText>
+          <Icon name='chevron-down' size={18} color={c.inkMuted} />
+        </Press>
         <ModalDropdown
-          theme={theme}
           visible={cityModalVisible}
           onItemPress={onSelect}
-          onClose={() => {
-            setCityModalVisible(false)
-          }}
+          onClose={() => setCityModalVisible(false)}
         />
       </View>
     )
@@ -411,3 +336,10 @@ const CityModal = React.memo(
     )
   }
 )
+
+const ds = StyleSheet.create({
+  pin: { ...StyleSheet.absoluteFillObject, alignItems: 'center', justifyContent: 'center', paddingBottom: 40 },
+  tilt: { position: 'absolute', top: space[3], left: space[3], gap: space[2] },
+  sheet: { marginTop: -space[6], borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl, padding: space[5], paddingTop: space[6], gap: space[3] },
+  field: { minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: space[2], borderWidth: 1, borderRadius: radius.md, paddingHorizontal: space[3], paddingVertical: space[2] }
+})

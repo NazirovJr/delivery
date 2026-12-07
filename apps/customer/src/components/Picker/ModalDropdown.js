@@ -1,71 +1,44 @@
 import React, { useContext } from 'react'
-import {
-  View,
-  TouchableOpacity,
-  Modal,
-  FlatList,
-  StyleSheet,
-  TouchableWithoutFeedback
-} from 'react-native'
-import { Feather, Entypo } from '@expo/vector-icons'
-import TextDefault from '../Text/TextDefault/TextDefault'
-import { scale } from '../../utils/scaling'
-import { LocationContext } from '../../context/Location'
+import { View, Modal, FlatList, StyleSheet, Pressable } from 'react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useTranslation } from 'react-i18next'
-import Spinner from '../Spinner/Spinner'
+import { LocationContext } from '../../context/Location'
+import { DText, IconButton, OptionRow, SheetRibbon, Spinner, radius, space, useDastras } from '../../ui/dastras'
 
-const ModalDropdown = ({ theme, visible, onItemPress, onClose }) => {
+// City picker sheet. Legacy `theme` prop is accepted by callers but no longer used.
+const ModalDropdown = ({ visible, onItemPress, onClose }) => {
   const { t } = useTranslation()
+  const { c, shadow } = useDastras()
+  const insets = useSafeAreaInsets()
   const { cities, loading, isConnected } = useContext(LocationContext)
+
   const renderItem = ({ item }) => (
-    <TouchableOpacity
-      style={styles.item(theme)}
-      onPress={() => {
-        onItemPress({
-          name: item.name,
-          latitude: item.latitude,
-          longitude: item.longitude
-        })
-      }}>
-      <TextDefault H5 bold textColor={theme.color7}>
-        {item.name}
-      </TextDefault>
-      <Entypo name={theme.isRTL ? "chevron-left" : "chevron-right"} size={24} color={theme.newIconColor} />
-    </TouchableOpacity>
+    <OptionRow
+      icon='pin'
+      title={item.name}
+      hideControl
+      onPress={() => onItemPress({ name: item.name, latitude: item.latitude, longitude: item.longitude })}
+    />
   )
 
   return (
-    <Modal
-      visible={visible}
-      animationType="slide"
-      onRequestClose={onClose}
-      backdropOpacity={1}
-      transparent={true}>
-      <TouchableWithoutFeedback onPress={onClose}>
-        <View style={styles.overlay} />
-      </TouchableWithoutFeedback>
-      <View style={styles.modalContainer(theme)}>
-        <View style={styles.header(theme)}>
-          <TextDefault textColor={theme.gray900} H3 bolder>
-            {t('exploreCities')}
-          </TextDefault>
-          <TouchableOpacity style={styles.closeButton} onPress={onClose}>
-            <Feather name="x-circle" size={30} color={theme.newIconColor} />
-          </TouchableOpacity>
+    <Modal visible={visible} animationType='slide' onRequestClose={onClose} transparent statusBarTranslucent>
+      <Pressable style={ds.overlay} onPress={onClose} accessibilityLabel={t('dsBack')} />
+      <View style={[ds.sheet, shadow.float, { backgroundColor: c.surfaceRaised, paddingBottom: Math.max(insets.bottom, space[4]) }]}>
+        <SheetRibbon />
+        <View style={ds.header}>
+          <DText variant='h2' style={{ flex: 1 }}>{t('exploreCities')}</DText>
+          <IconButton icon='close' variant='ghost' label={t('dsBack')} onPress={onClose} />
         </View>
-        {!isConnected ? (
-            <View style={{paddingTop:100,paddingBottom:130,paddingLeft:50}}>
-          <TextDefault textColor={theme.gray900}  >
-           You're offline.Check your internet connection.
-           </TextDefault>
-           </View>
-        ) :loading ? (
-            <Spinner backColor={theme.cardBackground} spinnerColor={theme.iconColor}  />
-        ):(
+        {!isConnected && <DText variant='body' color='inkMuted' style={ds.state}>{t('dsLocOffline')}</DText>}
+        {isConnected && loading && <View style={ds.state}><Spinner /></View>}
+        {isConnected && !loading && (
           <FlatList
             data={cities}
             renderItem={renderItem}
-            keyExtractor={item => item.id.toString()}
+            keyExtractor={(item) => item.id.toString()}
+            contentContainerStyle={ds.list}
+            showsVerticalScrollIndicator={false}
           />
         )}
       </View>
@@ -73,44 +46,12 @@ const ModalDropdown = ({ theme, visible, onItemPress, onClose }) => {
   )
 }
 
-const styles = StyleSheet.create({
-  overlay: {
-    height: '60%',
-    backgroundColor: 'rgba(0, 0, 0, 0.8)'
-  },
-  modalContainer: theme => ({
-    flex: 1,
-    justifyContent: 'flex-end',
-    borderTopLeftRadius: scale(24),
-    borderTopRightRadius: scale(24),
-    backgroundColor: theme.cardBackground,
-    borderColor: theme.customBorder,
-    borderWidth: scale(1),
-    marginTop: scale(-22)
-  }),
-  header: theme => ({
-    display: 'flex',
-    justifyContent: 'space-between',
-    flexDirection: theme.isRTL ? 'row-reverse' : 'row',
-    alignItems: 'center',
-    marginTop: scale(20),
-    marginLeft: scale(12),
-    marginRight: scale(8),
-    marginBottom: scale(16)
-  }),
-  closeButton: {
-    alignSelf: 'flex-end',
-    margin: scale(10)
-  },
-  item: theme =>({
-    flexDirection: theme.isRTL ? 'row-reverse' : 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    padding: 15,
-    backgroundColor: theme.cardBackground,
-    borderBottomWidth: scale(0.5),
-    borderBottomColor: '#ccc'
-  })
+const ds = StyleSheet.create({
+  overlay: { flex: 1, backgroundColor: 'rgba(12, 26, 79, 0.55)' },
+  sheet: { maxHeight: '60%', borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl, paddingTop: space[4] },
+  header: { flexDirection: 'row', alignItems: 'center', gap: space[2], paddingHorizontal: space[4], paddingBottom: space[3] },
+  list: { paddingHorizontal: space[4], paddingBottom: space[2], gap: space[2] },
+  state: { padding: space[6], alignItems: 'center' }
 })
 
 export default ModalDropdown

@@ -1,37 +1,18 @@
-import React, {
-  useState,
-  useRef,
-  useEffect,
-  useContext,
-  useLayoutEffect
-} from 'react'
-import {
-  View,
-  TouchableOpacity,
-  Platform,
-  KeyboardAvoidingView,
-  ScrollView
-} from 'react-native'
+import React, { useState, useEffect, useContext, useLayoutEffect } from 'react'
+import { View, Platform, KeyboardAvoidingView, ScrollView, StatusBar, StyleSheet } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import styles from './styles'
-import { OutlinedTextField } from 'react-native-material-textfield'
-import { scale } from '../../utils/scaling'
 import gql from 'graphql-tag'
 import { editAddress } from '../../apollo/mutations'
 import * as Location from 'expo-location'
 import { useMutation } from '@apollo/client'
-import ThemeContext from '../../ui/ThemeContext/ThemeContext'
-import { theme } from '../../utils/themeColors'
 import { FlashMessage } from '../../ui/FlashMessage/FlashMessage'
-import TextDefault from '../../components/Text/TextDefault/TextDefault'
-import { alignment } from '../../utils/alignment'
 import { LocationContext } from '../../context/Location'
 import SearchModal from '../../components/Address/SearchModal'
+import AddressForm, { ADDRESS_LABELS } from '../../components/Address/AddressForm'
 import Analytics from '../../utils/analytics'
-import { MaterialIcons, Entypo, Foundation } from '@expo/vector-icons'
-import { HeaderBackButton } from '@react-navigation/elements'
 import navigationService from '../../routes/navigationService'
 import { useTranslation } from 'react-i18next'
+import { AppBar, Button, space, useDastras } from '../../ui/dastras'
 
 import useNetworkStatus from '../../utils/useNetworkStatus'
 import ErrorView from '../../components/ErrorView/ErrorView'
@@ -40,24 +21,6 @@ const EDIT_ADDRESS = gql`
   ${editAddress}
 `
 
-const labelValues = [
-  {
-    title: 'Home',
-    value: 'Home',
-    icon: <Entypo name="home" size={24} />
-  },
-  {
-    title: 'Work',
-    value: 'Work',
-    icon: <MaterialIcons name="work" size={24} />
-  },
-  {
-    title: 'Other',
-    value: 'Other',
-    icon: <Foundation name="heart" size={24} />
-  }
-]
-
 const LATITUDE_DELTA = 0.0022
 const LONGITUDE_DELTA = 0.0021
 
@@ -65,11 +28,11 @@ function EditAddress(props) {
   const analytics = Analytics()
 
   const { t } = useTranslation()
-  const addressRef = useRef(null)
+  const { c, shadow } = useDastras()
   const { location, setLocation } = useContext(LocationContext)
   const [_id] = useState(props?.route.params._id ?? null)
   const [selectedLabel, setSelectedLabel] = useState(
-    props?.route.params.label ?? labelValues[0].value
+    props?.route.params.label ?? ADDRESS_LABELS[0].value
   )
   const [region, setRegion] = useState({
     latitude: props?.route.params.location
@@ -96,45 +59,10 @@ function EditAddress(props) {
     onCompleted,
     onError
   })
-  const themeContext = useContext(ThemeContext)
-  const currentTheme = theme[themeContext.ThemeValue]
-
   const inset = useSafeAreaInsets()
 
   useLayoutEffect(() => {
-    props?.navigation.setOptions({
-      headerRight: null,
-      title: t('editAddress'),
-      headerTitleStyle: {
-        color: '#000',
-        fontWeight: 'bold'
-      },
-      headerTitleContainerStyle: {
-        marginTop: '2%',
-        paddingLeft: scale(25),
-        paddingRight: scale(25),
-        height: '75%',
-        marginLeft: 0
-      },
-      headerStyle: {
-        backgroundColor: currentTheme.white,
-        elevation: 1
-      },
-      headerTitleAlign: 'center',
-      headerLeft: () => (
-        <HeaderBackButton
-          truncatedLabel=""
-          backImage={() => (
-            <View>
-              <MaterialIcons name="arrow-back" size={30} color="black" />
-            </View>
-          )}
-          onPress={() => {
-            navigationService.goBack()
-          }}
-        />
-      )
-    })
+    props?.navigation.setOptions({ headerShown: false })
   }, [props?.navigation])
   useEffect(() => {
     if (regionObj !== null) regionChange(regionObj)
@@ -154,7 +82,6 @@ function EditAddress(props) {
             .map(key => location[key])
             .join(' ')
           setDeliveryAddress(deliveryAddress)
-          addressRef.current.setValue(deliveryAddress)
         }
       })
       .catch(error => {
@@ -193,7 +120,6 @@ function EditAddress(props) {
 
   const onSubmit = (deliveryAddressGeo, coordinates) => {
     setDeliveryAddress(deliveryAddressGeo)
-    addressRef.current.setValue(deliveryAddressGeo)
     setRegion({
       ...region,
       longitude: coordinates.lng,
@@ -202,227 +128,66 @@ function EditAddress(props) {
     setModalVisible(false)
   }
 
-  const { isConnected:connect,setIsConnected :setConnect} = useNetworkStatus();
+  const { isConnected: connect } = useNetworkStatus()
   if (!connect) return <ErrorView refetchFunctions={[]} />
 
+  const onSave = () => {
+    const deliveryAddressError = !deliveryAddress.trim().length ? t('DeliveryAddressIsRequired') : null
+    const deliveryDetailsError = !deliveryDetails.trim().length ? t('DeliveryAddressIsRequired') : null
+
+    setDeliveryAddressError(deliveryAddressError)
+    setDeliveryDetailsError(deliveryDetailsError)
+
+    if (deliveryAddressError === null && deliveryDetailsError === null) {
+      mutate({
+        variables: {
+          addressInput: {
+            _id,
+            latitude: `${region.latitude}`,
+            longitude: `${region.longitude}`,
+            deliveryAddress: deliveryAddress.trim(),
+            details: deliveryDetails.trim(),
+            label: selectedLabel
+          }
+        }
+      })
+    }
+  }
+
   return (
-    <>
-      <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-        keyboardVerticalOffset={Platform.OS === 'android' ? 20 : 0}
-        style={styles(currentTheme).flex}
-        enabled={!modalVisible}>
-        <View style={styles(currentTheme).flex}>
-          <ScrollView
-            style={{ flex: 1 }}
-            contentContainerStyle={{ flexGrow: 1 }}
-            showsVerticalScrollIndicator={false}>
-            <View style={styles(currentTheme).subContainer}>
-              <View style={styles().upperContainer}>
-                <View style={styles().addressContainer}>
-                  <View style={styles(currentTheme).addressTag}>
-                    <TextDefault H4 bold>
-                      {t('address')}
-                    </TextDefault>
-                  </View>
-                  <View style={styles(currentTheme).geoLocation}>
-                    <View style={{ width: '100%' }}>
-                      <OutlinedTextField
-                        placeholder={t('deliveryAddress')}
-                        error={deliveryAddressError}
-                        ref={addressRef}
-                        value={deliveryAddress}
-                        label={t('fullDeliveryAddress')}
-                        labelFontSize={scale(12)}
-                        fontSize={scale(12)}
-                        renderRightAccessory={() => (
-                          <TouchableOpacity onPress={onOpen}>
-                            <MaterialIcons
-                              name="edit"
-                              size={18}
-                              color={currentTheme.darkBgFont}
-                            />
-                          </TouchableOpacity>
-                        )}
-                        maxLength={100}
-                        backgroundColor={currentTheme.black}
-                        textColor={currentTheme.fontMainColor}
-                        baseColor={currentTheme.darkBgFont}
-                        errorColor={currentTheme.textErrorColor}
-                        tintColor={
-                          !deliveryAddressError ? currentTheme.tagColor : 'red'
-                        }
-                        labelOffset={{ y1: -5 }}
-                        labelTextStyle={{
-                          fontSize: scale(12),
-                          paddingTop: scale(1)
-                        }}
-                        onChangeText={text => {
-                          setDeliveryAddress(text)
-                        }}
-                        onBlur={() => {
-                          setDeliveryAddressError(
-                            !deliveryAddress.trim().length
-                              ? t('DeliveryAddressIsRequired')
-                              : null
-                          )
-                        }}
-                      />
-                    </View>
-                  </View>
-                  <View style={{ ...alignment.MTlarge }}></View>
-                  <OutlinedTextField
-                    placeholder={t('aptFloor')}
-                    error={deliveryDetailsError}
-                    label={t('deliveryDetails')}
-                    labelFontSize={scale(12)}
-                    fontSize={scale(12)}
-                    textAlignVertical="top"
-                    multiline={false}
-                    maxLength={30}
-                    textColor={currentTheme.fontMainColor}
-                    baseColor={currentTheme.darkBgFont}
-                    errorColor={currentTheme.textErrorColor}
-                    tintColor={
-                      !deliveryDetailsError ? currentTheme.tagColor : 'red'
-                    }
-                    labelOffset={{ y1: -5 }}
-                    labelTextStyle={{
-                      fontSize: scale(12),
-                      paddingTop: scale(1)
-                    }}
-                    value={deliveryDetails}
-                    onChangeText={text => {
-                      setDeliveryDetails(text)
-                    }}
-                    onBlur={() => {
-                      setDeliveryDetailsError(
-                        !deliveryDetails.trim().length
-                          ? t('DeliveryAddressIsRequired')
-                          : null
-                      )
-                    }}
-                  />
-                </View>
-
-                <View style={styles().labelButtonContainer}>
-                  <View style={styles().labelTitleContainer}>
-                    <View style={styles().horizontalLine} />
-                    <TextDefault
-                      textColor={currentTheme.fontMainColor}
-                      H5
-                      bolder>
-                      {t('addLabel')}
-                    </TextDefault>
-                  </View>
-                  <View style={styles().buttonInline}>
-                    {labelValues.map((label, index) => (
-                      <>
-                        <TouchableOpacity
-                          activeOpacity={0.5}
-                          key={index}
-                          style={
-                            selectedLabel === label.value
-                              ? styles(currentTheme).activeLabel
-                              : styles(currentTheme).labelButton
-                          }
-                          onPress={() => {
-                            setSelectedLabel(label.value)
-                          }}>
-                          <TextDefault
-                            textColor={
-                              selectedLabel === label.value
-                                ? currentTheme.iconColorPink
-                                : currentTheme.fontMainColor
-                            }
-                            bold
-                            center>
-                            {label.icon}
-                          </TextDefault>
-                        </TouchableOpacity>
-                      </>
-                    ))}
-                  </View>
-
-                  <View style={styles().textbuttonInline}>
-                    {labelValues.map((label, index) => (
-                      <>
-                        <TextDefault
-                          key={index}
-                          style={styles().titlebuttonInline}
-                          textColor={currentTheme.black}
-                          bold
-                          center>
-                          {t(label.title)}
-                        </TextDefault>
-                      </>
-                    ))}
-                  </View>
-                </View>
-              </View>
-            </View>
-            <View style={{ backgroundColor: '#000' }}>
-              <TouchableOpacity
-                disabled={loading}
-                onPress={() => {
-                  const deliveryAddressError = !deliveryAddress.trim().length
-                    ? t('DeliveryAddressIsRequired')
-                    : null
-                  const deliveryDetailsError = !deliveryDetails.trim().length
-                    ? t('DeliveryAddressIsRequired')
-                    : null
-
-                  setDeliveryAddressError(deliveryAddressError)
-                  setDeliveryDetailsError(deliveryDetailsError)
-
-                  if (
-                    deliveryAddressError === null &&
-                    deliveryDetailsError === null
-                  ) {
-                    mutate({
-                      variables: {
-                        addressInput: {
-                          _id: _id,
-                          latitude: `${region.latitude}`,
-                          longitude: `${region.longitude}`,
-                          deliveryAddress: deliveryAddress.trim(),
-                          details: deliveryDetails.trim(),
-                          label: selectedLabel
-                        }
-                      }
-                    })
-                  }
-                }}
-                activeOpacity={0.5}
-                style={styles(currentTheme).saveBtnContainer}>
-                <TextDefault textColor={currentTheme.black} H5 bold>
-                  {t('saveContBtn')}
-                </TextDefault>
-              </TouchableOpacity>
-            </View>
-          </ScrollView>
+    <View style={{ flex: 1, backgroundColor: c.surface }}>
+      <StatusBar barStyle='dark-content' />
+      <View style={{ paddingTop: inset.top }}>
+        <AppBar title={t('editAddress')} onBack={() => navigationService.goBack()} backLabel={t('dsBack')} />
+      </View>
+      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }} enabled={!modalVisible}>
+        <ScrollView contentContainerStyle={ds.content} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps='handled'>
+          <AddressForm
+            address={deliveryAddress}
+            addressError={deliveryAddressError}
+            onChangeAddress={setDeliveryAddress}
+            onBlurAddress={() => setDeliveryAddressError(!deliveryAddress.trim().length ? t('DeliveryAddressIsRequired') : null)}
+            onOpenSearch={onOpen}
+            details={deliveryDetails}
+            detailsError={deliveryDetailsError}
+            onChangeDetails={setDeliveryDetails}
+            onBlurDetails={() => setDeliveryDetailsError(!deliveryDetails.trim().length ? t('DeliveryAddressIsRequired') : null)}
+            label={selectedLabel}
+            onChangeLabel={setSelectedLabel}
+          />
+        </ScrollView>
+        <View style={[ds.footer, { backgroundColor: c.surfaceRaised, paddingBottom: Math.max(inset.bottom, space[3]) }, shadow.float]}>
+          <Button variant='primary' size='lg' block label={t('saveContBtn')} loading={loading} disabled={loading} onPress={onSave} />
         </View>
       </KeyboardAvoidingView>
-      {/* <SearchModal
-        visible={modalVisible}
-        onClose={onClose}
-        onSubmit={onSubmit}
-      /> */}
-      {modalVisible ? (
-        <SearchModal
-          visible={modalVisible}
-          onClose={onClose}
-          onSubmit={onSubmit}
-        />
-      ) : null}
-      <View
-        style={{
-          paddingBottom: inset.bottom,
-          backgroundColor: currentTheme.themeBackground
-        }}
-      />
-    </>
+      {modalVisible ? <SearchModal visible={modalVisible} onClose={onClose} onSubmit={onSubmit} /> : null}
+    </View>
   )
 }
+
+const ds = StyleSheet.create({
+  content: { padding: space[4] },
+  footer: { paddingHorizontal: space[4], paddingTop: space[3] }
+})
 
 export default EditAddress
