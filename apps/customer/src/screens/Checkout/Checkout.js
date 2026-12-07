@@ -1,10 +1,9 @@
 /* eslint-disable indent */
 import React, { useState, useEffect, useContext, useRef, useCallback, useMemo } from 'react'
-import { View, ScrollView, TouchableOpacity, StatusBar, Platform, Alert, TextInput, Dimensions, StyleSheet } from 'react-native'
+import { View, ScrollView, StatusBar, Platform, Alert, TextInput, Dimensions, StyleSheet } from 'react-native'
 import { useMutation, useQuery } from '@apollo/client'
 import gql from 'graphql-tag'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { Feather, FontAwesome, MaterialCommunityIcons } from '@expo/vector-icons'
 import { Modalize } from 'react-native-modalize'
 import { getTipping } from '../../apollo/queries'
 import { applyCoupon, placeOrder } from '../../apollo/mutations'
@@ -18,7 +17,6 @@ import UserContext from '../../context/User'
 import OrdersContext from '../../context/Orders'
 
 import { FlashMessage } from '../../ui/FlashMessage/FlashMessage'
-import TextDefault from '../../components/Text/TextDefault/TextDefault'
 import { useRestaurant } from '../../ui/hooks'
 import { LocationContext } from '../../context/Location'
 import { useFocusEffect, StackActions } from '@react-navigation/native'
@@ -27,7 +25,6 @@ import analytics from '../../utils/analytics'
 import { useTranslation } from 'react-i18next'
 import styles from './styles'
 import { customMapStyle } from '../../utils/customMapStyles'
-import Spinner from '../../components/Spinner/Spinner'
 import RestaurantMarker from '../../assets/SVG/restaurant-marker'
 import CustomerMarker from '../../assets/SVG/customer-marker'
 import { FulfillmentMode } from '../../components/Checkout/FulfillmentMode'
@@ -46,7 +43,7 @@ import useNetworkStatus from '../../utils/useNetworkStatus'
 import ErrorView from '../../components/ErrorView/ErrorView'
 import useMultivendorTheme from '../../ui/designSystem/useMultivendorTheme'
 import { SkeletonBlock } from '../../ui/designSystem'
-import { AppBar, Button, Card, Chip, ChipRow, DText, OptionRow, formatPrice, radius, space, useDastras } from '../../ui/dastras'
+import { AppBar, Button, Card, Chip, ChipRow, DText, Icon, IconButton, OptionRow, SheetRibbon, formatPrice, radius, space, useDastras } from '../../ui/dastras'
 
 // Constants
 const PLACEORDER = gql`
@@ -59,20 +56,6 @@ const APPLY_COUPON = gql`
   ${applyCoupon}
 `
 const { height: HEIGHT } = Dimensions.get('window')
-
-function PaymentMethodIcon({ paymentMethod, color, size }) {
-  if (paymentMethod?.iconFamily === 'material-community') {
-    return (
-      <MaterialCommunityIcons
-        name={paymentMethod.icon}
-        size={size}
-        color={color}
-      />
-    )
-  }
-
-  return <FontAwesome name={paymentMethod?.icon} size={size} color={color} />
-}
 
 function Checkout(props) {
   const Analytics = analytics()
@@ -242,16 +225,6 @@ function Checkout(props) {
     onCompleted,
     onError
   })
-
-  const COD_PAYMENT = {
-    payment: 'COD',
-    label: t('cod'),
-    index: 2,
-    icon: 'cash',
-    iconFamily: 'material-community'
-  }
-
-  const paymentMethod = props?.route.params && props?.route.params.paymentMethod ? props?.route.params.paymentMethod : COD_PAYMENT
 
   const [selectedTip, setSelectedTip] = useState()
   const pricing = useMemo(() => calculateOrderPricing({
@@ -729,29 +702,16 @@ function Checkout(props) {
                         )}
                       </MapView>
                       {!!restaurant?.name && (
-                        <View style={styles(currentTheme).mapLabel}>
-                          <MaterialCommunityIcons
-                            name='storefront-outline'
-                            size={scale(16)}
-                            color={currentTheme.colors.accent}
-                          />
-                          <TextDefault
-                            numberOfLines={1}
-                            small
-                            bold
-                            textColor={currentTheme.colors.textPrimary}
-                          >
-                            {restaurant.name}
-                          </TextDefault>
+                        <View style={[styles(currentTheme).mapLabel, { backgroundColor: c.surfaceRaised, borderColor: c.line }]}>
+                          <Icon name='basket' size={16} color={c.ink} />
+                          <DText variant='caption' numberOfLines={1}>{restaurant.name}</DText>
                         </View>
                       )}
                     </View>
                   ) : (
-                    <View style={[styles(currentTheme).mapView, styles(currentTheme).mapUnavailable]}>
-                      <MaterialCommunityIcons name='map-marker-off-outline' size={scale(28)} color={currentTheme.secondaryText} />
-                      <TextDefault H5 bold center textColor={currentTheme.secondaryText}>
-                        {t('mapPreviewUnavailable')}
-                      </TextDefault>
+                    <View style={[styles(currentTheme).mapView, styles(currentTheme).mapUnavailable, { backgroundColor: c.surfaceSunken }]}>
+                      <Icon name='pin' size={28} color={c.inkMuted} />
+                      <DText variant='bodyStrong' color='inkMuted' align='center'>{t('mapPreviewUnavailable')}</DText>
                     </View>
                   )}
                 </View>
@@ -871,97 +831,58 @@ function Checkout(props) {
         )}
 
         {/* Tip Modal */}
-        <Modalize
-          ref={tipModalRef}
-          modalStyle={[styles(currentTheme).modal]}
-          overlayStyle={styles(currentTheme).overlay}
-          handleStyle={styles(currentTheme).handle}
-          modalHeight={550}
-          handlePosition='inside'
-          openAnimationConfig={{
-            timing: { duration: 400 },
-            spring: { speed: 20, bounciness: 10 }
-          }}
-          closeAnimationConfig={{
-            timing: { duration: 400 },
-            spring: { speed: 20, bounciness: 10 }
-          }}
-        >
-          <View style={styles().modalContainer}>
-            <View style={styles(currentTheme).modalHeader}>
-              <View activeOpacity={0.7} style={styles(currentTheme).modalheading}>
-                <PaymentMethodIcon
-                  paymentMethod={paymentMethod}
-                  size={20}
-                  color={currentTheme.newIconColor}
-                />
-                <TextDefault H4 bolder textColor={currentTheme.newFontcolor} center>
-                  {t('AddTip')}
-                </TextDefault>
-              </View>
-              <Feather name='x-circle' size={24} color={currentTheme.newIconColor} onPress={() => onModalClose(tipModalRef)} />
+        <Modalize ref={tipModalRef} {...sheetProps(c)} modalHeight={360}>
+          <View style={ds.sheet}>
+            <SheetRibbon />
+            <View style={ds.sheetHead}>
+              <Icon name='cash' size={22} color={c.ink} />
+              <DText variant='h2' style={{ flex: 1 }}>{t('AddTip')}</DText>
+              <IconButton icon='close' variant='ghost' label={t('dsBack')} onPress={() => onModalClose(tipModalRef)} />
             </View>
-            <View style={{ gap: 8 }}>
-              <TextDefault uppercase bold textColor={currentTheme.gray500} isRTL>
-                {t('enterAmount')}
-              </TextDefault>
-              <TextInput keyboardType='numeric' placeholder={'e.g. 25'} placeholderTextColor={currentTheme.inputPlaceHolder} value={tipAmount} onChangeText={(text) => setTipAmount(text)} style={styles(currentTheme).modalInput} />
+            <View style={ds.block}>
+              <DText variant='label' color='inkMuted'>{t('enterAmount')}</DText>
+              <TextInput
+                keyboardType='numeric'
+                placeholder='25'
+                placeholderTextColor={c.inkMuted}
+                value={tipAmount}
+                onChangeText={(text) => setTipAmount(text)}
+                style={[ds.input, { color: c.ink, borderColor: c.line, backgroundColor: c.surface }]}
+              />
             </View>
-            <TouchableOpacity disabled={!tipAmount} activeOpacity={0.7} onPress={onTipping} style={[styles(currentTheme).button, { height: scale(40) }]}>
-              <TextDefault textColor={currentTheme.black} style={styles().checkoutBtn} bold H4>
-                {t('apply')}
-              </TextDefault>
-            </TouchableOpacity>
+            <Button variant='primary' size='lg' block disabled={!tipAmount} label={t('apply')} onPress={onTipping} />
           </View>
         </Modalize>
         {/* Voucher Modal */}
-        <Modalize
-          ref={voucherModalRef}
-          modalStyle={[styles(currentTheme).modal]}
-          overlayStyle={styles(currentTheme).overlay}
-          handleStyle={styles(currentTheme).handle}
-          modalHeight={600}
-          handlePosition='inside'
-          openAnimationConfig={{
-            timing: { duration: 400 },
-            spring: { speed: 20, bounciness: 10 }
-          }}
-          closeAnimationConfig={{
-            timing: { duration: 400 },
-            spring: { speed: 20, bounciness: 10 }
-          }}
-        >
-          <View style={styles().modalContainer}>
-            <View style={styles(currentTheme).modalHeader}>
-              <View activeOpacity={0.7} style={styles(currentTheme).modalheading}>
-                <MaterialCommunityIcons name='ticket-confirmation-outline' size={24} color={currentTheme.newIconColor} />
-                <TextDefault H4 bolder textColor={currentTheme.newFontcolor} center>
-                  {t('applyVoucher')}
-                </TextDefault>
-              </View>
-              <Feather name='x-circle' size={24} color={currentTheme.newIconColor} onPress={() => onModalClose(voucherModalRef)} />
+        <Modalize ref={voucherModalRef} {...sheetProps(c)} modalHeight={360}>
+          <View style={ds.sheet}>
+            <SheetRibbon />
+            <View style={ds.sheetHead}>
+              <Icon name='tag' size={22} color={c.ink} />
+              <DText variant='h2' style={{ flex: 1 }}>{t('applyVoucher')}</DText>
+              <IconButton icon='close' variant='ghost' label={t('dsBack')} onPress={() => onModalClose(voucherModalRef)} />
             </View>
-            <View style={{ gap: 8 }}>
-              <TextDefault uppercase bold textColor={currentTheme.gray500} isRTL>
-                {t('enterCode')}
-              </TextDefault>
-              <TextInput label={t('inputCode')} placeholder={t('inputCode')} placeholderTextColor={currentTheme.inputPlaceHolder} value={voucherCode} onChangeText={(text) => setVoucherCode(text)} style={styles(currentTheme).modalInput} />
+            <View style={ds.block}>
+              <DText variant='label' color='inkMuted'>{t('enterCode')}</DText>
+              <TextInput
+                placeholder={t('inputCode')}
+                placeholderTextColor={c.inkMuted}
+                value={voucherCode}
+                onChangeText={(text) => setVoucherCode(text)}
+                style={[ds.input, { color: c.ink, borderColor: c.line, backgroundColor: c.surface }]}
+              />
             </View>
-            <TouchableOpacity
-              disabled={!voucherCode || couponLoading}
-              activeOpacity={0.7}
+            <Button
+              variant='primary'
+              size='lg'
+              block
+              disabled={!voucherCode}
+              loading={couponLoading}
+              label={t('apply')}
               onPress={() => {
                 mutateCoupon({ variables: { coupon: voucherCode, restaurantId: data?.restaurant?._id } })
               }}
-              style={[styles(currentTheme).button, !voucherCode && styles(currentTheme).buttonDisabled, { height: scale(40) }, { opacity: couponLoading ? 0.5 : 1 }]}
-            >
-              {!couponLoading && (
-                <TextDefault textColor={currentTheme.black} style={styles().checkoutBtn} bold H4>
-                  {t('apply')}
-                </TextDefault>
-              )}
-              {couponLoading && <Spinner backColor={'transparent'} />}
-            </TouchableOpacity>
+            />
           </View>
         </Modalize>
       </View>
@@ -971,33 +892,12 @@ function Checkout(props) {
           backgroundColor: currentTheme.themeBackground
         }}
       />
-      <Modalize
-        ref={calenderModalRef}
-        modalStyle={styles(currentTheme).modal}
-        modalHeight={HEIGHT / 2}
-        overlayStyle={styles(currentTheme).overlay}
-        handleStyle={styles(currentTheme).handle}
-        handlePosition='inside'
-        openAnimationConfig={{
-          timing: { duration: 400 },
-          spring: { speed: 20, bounciness: 10 }
-        }}
-        closeAnimationConfig={{
-          timing: { duration: 400 },
-          spring: { speed: 20, bounciness: 10 }
-        }}
-      >
-        <PickUp minimumTime={restaurant?.deliveryTime} setOrderDate={setOrderDate} isPickedUp={isPickup} setIsPickedUp={setIsPickup} orderDate={orderDate} pickupTextColor={currentTheme.newFontcolor} />
-        <TouchableOpacity
-          onPress={() => {
-            calenderModalRef.current.close()
-          }}
-          style={styles(currentTheme).pickupButton}
-        >
-          <TextDefault textColor={currentTheme.fontMainColor} style={styles().checkoutBtn} bold H4>
-            {t('apply')}
-          </TextDefault>
-        </TouchableOpacity>
+      <Modalize ref={calenderModalRef} {...sheetProps(c)} modalHeight={HEIGHT / 2}>
+        <View style={ds.sheet}>
+          <SheetRibbon />
+          <PickUp minimumTime={restaurant?.deliveryTime} setOrderDate={setOrderDate} isPickedUp={isPickup} setIsPickedUp={setIsPickup} orderDate={orderDate} pickupTextColor={c.ink} />
+          <Button variant='primary' size='lg' block label={t('apply')} onPress={() => calenderModalRef.current.close()} />
+        </View>
       </Modalize>
       <WrongAddressModal theme={currentTheme} modalVisible={isModalVisible} setModalVisible={() => setisModalVisible(!isModalVisible)} handleNavigation={handleCartNavigation} />
     </>
@@ -1013,6 +913,12 @@ function SummaryRow({ label, value }) {
   )
 }
 
+const sheetProps = (c) => ({
+  withHandle: false,
+  modalStyle: { backgroundColor: c.surfaceRaised, borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl },
+  overlayStyle: { backgroundColor: 'rgba(12, 26, 79, 0.55)' }
+})
+
 const ds = StyleSheet.create({
   sections: { paddingHorizontal: space[4], paddingTop: space[3], gap: space[5] },
   block: { gap: space[2] },
@@ -1020,7 +926,10 @@ const ds = StyleSheet.create({
   totals: { borderWidth: 1, borderRadius: radius.md, gap: space[2] },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space[3] },
   divider: { height: 1, marginVertical: space[1] },
-  bottom: { paddingHorizontal: space[4], paddingTop: space[3] }
+  bottom: { paddingHorizontal: space[4], paddingTop: space[3] },
+  sheet: { padding: space[4], paddingTop: space[6], gap: space[3] },
+  sheetHead: { flexDirection: 'row', alignItems: 'center', gap: space[2] },
+  input: { height: 48, borderWidth: 1, borderRadius: radius.sm, paddingHorizontal: space[3], fontFamily: 'Onest-Regular', fontSize: 15 }
 })
 
 export default Checkout
