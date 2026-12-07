@@ -1,130 +1,89 @@
-import React, { useLayoutEffect, useRef, useState } from 'react'
-import { View, TouchableOpacity, KeyboardAvoidingView, ScrollView, Platform, Image, TextInput, Text, ActivityIndicator } from 'react-native'
+import React, { useLayoutEffect } from 'react'
+import { View, KeyboardAvoidingView, ScrollView, Platform, ActivityIndicator, StatusBar, StyleSheet } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
-import Spinner from '../../components/Spinner/Spinner'
-import styles from './styles'
-import TextDefault from '../../components/Text/TextDefault/TextDefault'
-import { alignment } from '../../utils/alignment'
-import screenOptions from './screenOptions'
 import CountryPicker, { DARK_THEME } from 'react-native-country-picker-modal'
-import usePhoneNumber from './usePhoneNumber'
-import PhoneInput from 'react-native-phone-number-input'
 import { useTranslation } from 'react-i18next'
-import { Ionicons } from '@expo/vector-icons'
-import { scale } from '../../utils/scaling'
-import SignUpSvg from '../../assets/SVG/imageComponents/SignUpSvg'
+import usePhoneNumber from './usePhoneNumber'
 import PhoneNumberInput from '../../components/PhoneNumberInput'
+import { AppBar, Button, DText, radius, space, useDastras } from '../../ui/dastras'
 
 function PhoneNumber(props) {
-  const { phone, setPhone, phoneError, country, countryCode, registerAction, onCountrySelect, themeContext, currentTheme, loading, setPhoneError, isCountryLoading } = usePhoneNumber()
-
+  const { phone, setPhone, phoneError, country, countryCode, registerAction, onCountrySelect, themeContext, loading, setPhoneError, isCountryLoading } = usePhoneNumber()
   const { t } = useTranslation()
+  const { c, scheme } = useDastras()
 
   useLayoutEffect(() => {
-    props?.navigation.setOptions(
-      screenOptions({
-        iconColor: currentTheme.newIconColor,
-        backColor: currentTheme.themeBackground,
-        fontColor: currentTheme.newFontcolor,
-        navigation: props?.navigation
-      })
-    )
+    props?.navigation.setOptions({ headerShown: false })
   }, [props?.navigation])
-  const phoneInput = useRef < PhoneInput > null
+
+  const field = [ds.field, { backgroundColor: c.surfaceRaised, borderColor: phoneError ? c.danger : c.line }]
 
   return (
-    <SafeAreaView edges={['bottom', 'left', 'right']} style={[styles().flex, { backgroundColor: currentTheme.themeBackground }]}>
-      <KeyboardAvoidingView
-        // behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-        style={styles().flex}
-      >
-        <ScrollView style={styles().flex} contentContainerStyle={{ flexGrow: 1 }} showsVerticalScrollIndicator={false} alwaysBounceVertical={false}>
-          <View style={styles(currentTheme).mainContainer}>
-            <View style={styles().subContainer}>
-              <View>
-                <SignUpSvg fillColor={currentTheme.svgFill} strokeColor={currentTheme.newIconColor} />
-              </View>
-              <View>
-                <TextDefault
-                  H2
-                  bolder
-                  textColor={currentTheme.newFontcolor}
-                  style={{
-                    ...alignment.MTlarge,
-                    ...alignment.MBmedium
-                  }}
-                  isRTL
-                >
-                  {t('yourPhoneNumber')}
-                </TextDefault>
-                <TextDefault
-                  H5
-                  bold
-                  textColor={currentTheme.fontSecondColor}
-                  style={{
-                    paddingBottom: scale(5)
-                  }}
-                  isRTL
-                >
-                  {t('secureAccountWithPhone')}
-                </TextDefault>
-              </View>
-              <View style={styles().form}>
-                <View style={styles(currentTheme).number}>
-                  <View style={[styles(currentTheme).textField, styles().countryCode, { padding: Platform.OS === 'ios' ? scale(5) : scale(12) }]}>
-                    {isCountryLoading ? (
-                      <ActivityIndicator size='small' color={currentTheme.white} />
-                    ) : (
-                      <>
-                        <CountryPicker
-                          countryCode={countryCode}
-                          onSelect={(country) => onCountrySelect(country)}
-                          theme={themeContext.ThemeValue === 'Dark' ? DARK_THEME : undefined}
-                          withAlphaFilter
-                          withFilter
-                          flatListProps={{
-                            ListEmptyComponent: (
-                              <View style={{ paddingVertical: 20, alignItems: 'center' }}>
-                                <TextDefault H4 textColor={currentTheme.newFontcolor}>
-                                  {t('noResults') || 'No Results Found'}
-                                </TextDefault>
-                              </View>
-                            )
-                          }}
-                        />
-                        <TextDefault textColor={currentTheme.newFontcolor} style={{ marginTop: Platform.OS === 'android' ? 8 : 10 }}>
-                          {/* {country?.cca2} */}+{country?.callingCode[0]}
-                        </TextDefault>
-                      </>
-                    )}
-                  </View>
-                  <View style={[styles(currentTheme).textField, styles().phoneNumber, phoneError && styles(currentTheme).errorInput]}>
-                    <View style={styles(currentTheme).phoneField}>
-                      <PhoneNumberInput setError={setPhoneError} placeholder={t('phoneNumber')} placeholderTextColor={currentTheme.color6} style={styles(currentTheme).phoneNo} region={country?.cca2} countryCode={country?.callingCode[0]} value={phone} onChange={(e) => setPhone(e)} />
-                    </View>
-                  </View>
-                </View>
-                {phoneError && (
-                  <View style={{ marginLeft: '30%' }}>
-                    <TextDefault style={styles().error} bold textColor={currentTheme.textErrorColor} isRTL>
-                      {phoneError}
-                    </TextDefault>
-                  </View>
-                )}
-              </View>
+    <SafeAreaView edges={['top', 'bottom', 'left', 'right']} style={{ flex: 1, backgroundColor: c.surface }}>
+      <StatusBar backgroundColor={c.surface} barStyle={scheme === 'dark' ? 'light-content' : 'dark-content'} />
+      <AppBar title='' onBack={() => props?.navigation.goBack()} backLabel={t('dsBack')} />
+      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
+        <ScrollView contentContainerStyle={ds.body} keyboardShouldPersistTaps='handled' showsVerticalScrollIndicator={false}>
+          <DText variant='h1'>{t('yourPhoneNumber')}</DText>
+          <DText variant='bodyLg' color='inkMuted' style={{ marginTop: space[2] }}>
+            {t('secureAccountWithPhone')}
+          </DText>
+          <View style={[ds.row, { marginTop: space[6] }]}>
+            <View style={[field, ds.country]}>
+              {isCountryLoading
+                ? <ActivityIndicator size='small' color={c.blue} />
+                : (
+                  <>
+                    <CountryPicker
+                      countryCode={countryCode}
+                      onSelect={(item) => onCountrySelect(item)}
+                      theme={themeContext.ThemeValue === 'Dark' ? DARK_THEME : undefined}
+                      withAlphaFilter
+                      withFilter
+                      flatListProps={{
+                        ListEmptyComponent: (
+                          <View style={{ paddingVertical: space[5], alignItems: 'center' }}>
+                            <DText>{t('noResults') || 'No Results Found'}</DText>
+                          </View>
+                        )
+                      }}
+                    />
+                    <DText variant='bodyStrong'>+{country?.callingCode[0]}</DText>
+                  </>
+                  )}
             </View>
-            <View style={{ width: '100%', marginBottom: 20 }}>
-              <TouchableOpacity onPress={() => registerAction()} activeOpacity={0.7} style={styles(currentTheme).btn}>
-                <TextDefault H4 textColor={currentTheme.color4} bold>
-                  {loading ? <Spinner size='small' backColor='transparent' spinnerColor={currentTheme.white} /> : t('textWithCodeBtn')}
-                </TextDefault>
-              </TouchableOpacity>
+            <View style={[field, { flex: 1 }]}>
+              <PhoneNumberInput
+                setError={setPhoneError}
+                placeholder={t('phoneNumber')}
+                placeholderTextColor={c.inkMuted}
+                style={[ds.input, { color: c.ink }]}
+                region={country?.cca2}
+                countryCode={country?.callingCode[0]}
+                value={phone}
+                onChange={(e) => setPhone(e)}
+              />
             </View>
           </View>
+          {phoneError
+            ? <DText variant='caption' color='danger' style={{ marginTop: space[2] }}>{phoneError}</DText>
+            : null}
         </ScrollView>
+        <View style={ds.footer}>
+          <Button variant='primary' size='lg' block label={t('textWithCodeBtn')} loading={loading} onPress={() => registerAction()} />
+        </View>
       </KeyboardAvoidingView>
     </SafeAreaView>
   )
 }
+
+const ds = StyleSheet.create({
+  body: { padding: space[4], paddingTop: space[2] },
+  row: { flexDirection: 'row', gap: space[2] },
+  field: { height: 56, borderWidth: 1, borderRadius: radius.md, paddingHorizontal: space[3], flexDirection: 'row', alignItems: 'center', gap: space[1] },
+  country: { minWidth: 104, justifyContent: 'center' },
+  input: { flex: 1, fontFamily: 'Onest-Medium', fontSize: 20, paddingVertical: 0 },
+  footer: { padding: space[4] }
+})
 
 export default PhoneNumber

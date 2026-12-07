@@ -2,11 +2,11 @@ import React, { useState, useContext, useEffect, useRef } from 'react'
 import {
   AppState,
   View,
-  TouchableOpacity,
+  ScrollView,
+  StyleSheet,
   Platform,
   Linking,
-  StatusBar,
-  ActivityIndicator,
+  StatusBar
 } from 'react-native'
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import * as Notifications from 'expo-notifications'
@@ -21,23 +21,17 @@ import {
 
 import gql from 'graphql-tag'
 import { useMutation } from '@apollo/client'
-import styles from './styles'
-import CheckboxBtn from '../../ui/FdCheckbox/CheckboxBtn'
-import RadioButton from '../../ui/FdRadioBtn/RadioBtn'
+import NavRow from '../../components/Profile/NavRow'
+import { AppBar, Button, DText, OptionRow, radius, space, useDastras } from '../../ui/dastras'
 import Spinner from '../../components/Spinner/Spinner'
 import ThemeContext from '../../ui/ThemeContext/ThemeContext'
 import { theme } from '../../utils/themeColors'
 import UserContext from '../../context/User'
 import { FlashMessage } from '../../ui/FlashMessage/FlashMessage'
 import * as Constants from 'expo-constants'
-import TextDefault from '../../components/Text/TextDefault/TextDefault'
-import { alignment } from '../../utils/alignment'
 import * as Device from 'expo-device'
 import analytics from '../../utils/analytics'
-import { HeaderBackButton } from '@react-navigation/elements'
 import navigationService from '../../routes/navigationService'
-import { MaterialIcons } from '@expo/vector-icons'
-import { scale } from '../../utils/scaling'
 import i18next from '../../../i18next'
 import { useTranslation } from 'react-i18next'
 import useNetworkStatus from '../../utils/useNetworkStatus'
@@ -73,6 +67,7 @@ function Settings(props) {
   const currentTheme = theme[themeContext.ThemeValue]
 
   const { t } = useTranslation()
+  const { c } = useDastras()
 
   const [languageName, languageNameSetter] = useState('English')
   const [orderNotification, orderNotificationSetter] = useState()
@@ -106,39 +101,7 @@ function Settings(props) {
   }, [])
 
   useEffect(() => {
-    props?.navigation.setOptions({
-      headerRight: null,
-      headerLeft: () => (
-        <HeaderBackButton
-          truncatedLabel=''
-          backImage={() => (
-            <View>
-              <MaterialIcons name="arrow-back" size={25} color={currentTheme.newIconColor} />
-            </View>
-          )}
-          onPress={() => {
-            navigationService.goBack()
-          }}
-        />
-      ),
-      headerTitle: t('titleSettings'),
-      headerTitleAlign: 'center',
-      headerTitleStyle: {
-        color: currentTheme.newFontcolor,
-        fontWeight: 'bold'
-      },
-      headerTitleContainerStyle: {
-        marginTop: '2%',
-        paddingLeft: scale(25),
-        paddingRight: scale(25),
-        height: '75%',
-        marginLeft: 0
-      },
-      headerStyle: {
-        backgroundColor: currentTheme.newheaderBG,
-        elevation: 0
-      }
-    })
+    props?.navigation.setOptions({ headerShown: false })
     selectLanguage()
     checkPermission()
   }, [props?.navigation, languageName, themeContext.ThemeValue])
@@ -282,235 +245,67 @@ function Settings(props) {
     const { isConnected:connect,setIsConnected :setConnect} = useNetworkStatus();
     if (!connect) return <ErrorView refetchFunctions={[]} />
   return (
-    <SafeAreaView
-      edges={['bottom', 'left', 'right']}
-      style={[styles().flex, styles(currentTheme).mainContainer]}
-    >
-      <View style={styles().flex}>
-        <TouchableOpacity style={[styles(currentTheme).languageContainer]} onPress={() => modalVisibleSetter(true)}>
-          <View style={{ flex: 1 }}>
-            <View style={styles().changeLanguage}>
-              <View>
-                <TextDefault
-                  numberOfLines={1}
-                  textColor={currentTheme.fontSecondColor}
-                >
-                  {t('language')}
-                </TextDefault>
-              </View>
-            </View>
-            <TextDefault
-              textColor={currentTheme.fontMainColor}
-              bolder
-              H5
-              B700
-              left
-            >
-              {languageName}
-            </TextDefault>
-          </View>
-          <View style={{ flex: 1 }}>
-            <TouchableOpacity
-              activeOpacity={0.7}
-              onPress={() => modalVisibleSetter(true)}
-              style={styles().button}
-            >
-              <TextDefault H5 bold textColor={currentTheme.editProfileButton}>
-                {t('edit')}
-              </TextDefault>
-            </TouchableOpacity>
-          </View>
-        </TouchableOpacity>
-        <View style={styles(currentTheme).mainContainerArea}>
-          <View
-            style={[
-              styles(currentTheme).languageContainer,
-              styles().checkboxSettings
-            ]}
-          >
-            <View>
-              <CheckboxBtn
-                checked={orderNotification}
-                onPress={() => {
-                  updateNotificationStatus('order')
-                  setBtnText('order')
-                }}
-              />
-            </View>
-            <TouchableOpacity
-              activeOpacity={0.7}
-              onPress={() => {
-                updateNotificationStatus('order')
-                setBtnText('order')
-              }}
-            >
-              <View style={styles().notificationChekboxContainer}>
-                <TextDefault
-                  numberOfLines={1}
-                  textColor={currentTheme.darkBgFont}
-                  style={alignment.MLsmall}
-                >
-                  {' '}
-                  {t('receivePushNotification')}{' '}
-                </TextDefault>
-              </View>
-              {loading && btnText === 'order' && (
-                <View>
-                  <Spinner size='small' backColor='transparent' spinnerColor={currentTheme.main} />
-                </View>
-              )}
-            </TouchableOpacity>
-          </View>
-          <View
-            style={[
-              styles(currentTheme).languageContainer,
-              styles().checkboxSettings
-            ]}
-          >
-            <View>
-              <CheckboxBtn
-                checked={offerNotification}
-                onPress={() => {
-                  updateNotificationStatus('offer')
-                  setBtnText('offer')
-                }}
-              />
-            </View>
-            <TouchableOpacity
-              activeOpacity={0.7}
-              onPress={() => {
-                updateNotificationStatus('offer')
-                setBtnText('offer')
-              }}
-            >
-              <View style={styles(currentTheme).notificationChekboxContainer}>
-                <TextDefault
-                  numberOfLines={1}
-                  textColor={currentTheme.darkBgFont}
-                  style={alignment.MLsmall}
-                >
-                  {' '}
-                  {t('receiveOfferByEmail')}{' '}
-                </TextDefault>
-              </View>
-              {loading && btnText === 'offer' && (
-                <View>
-                  <Spinner size='small' backColor='transparent' spinnerColor={currentTheme.main} />
-                </View>
-              )}
-            </TouchableOpacity>
-          </View>
-          <View
-            style={[
-              styles(currentTheme).languageContainer,
-              styles().checkboxSettings
-            ]}
-          >
-            <View>
-              <CheckboxBtn checked={darkTheme} onPress={() => toggleTheme()} />
-            </View>
-            <TouchableOpacity activeOpacity={0.7} onPress={() => toggleTheme()}>
-              <View style={styles().notificationChekboxContainer}>
-                <TextDefault
-                  numberOfLines={1}
-                  textColor={currentTheme.darkBgFont}
-                  style={alignment.MLsmall}
-                >
-                  {' '}
-                  {t('turnOnDarkTheme')}{' '}
-                </TextDefault>
-              </View>
-            </TouchableOpacity>
-          </View>
+    <SafeAreaView edges={['top', 'bottom', 'left', 'right']} style={{ flex: 1, backgroundColor: c.surface }}>
+      <AppBar title={t('titleSettings')} onBack={() => navigationService.goBack()} backLabel={t('dsBack')} />
+      <ScrollView contentContainerStyle={ds.body} showsVerticalScrollIndicator={false}>
+        <NavRow icon='chat' title={t('language')} value={languageName} onPress={() => modalVisibleSetter(true)} />
+        <View style={ds.group}>
+          <OptionRow
+            multiple
+            icon='chat'
+            title={t('receivePushNotification')}
+            checked={!!orderNotification}
+            onPress={() => {
+              updateNotificationStatus('order')
+              setBtnText('order')
+            }}
+            trailing={loading && btnText === 'order' ? '…' : undefined}
+          />
+          <OptionRow
+            multiple
+            icon='tag'
+            title={t('receiveOfferByEmail')}
+            checked={!!offerNotification}
+            onPress={() => {
+              updateNotificationStatus('offer')
+              setBtnText('offer')
+            }}
+            trailing={loading && btnText === 'offer' ? '…' : undefined}
+          />
+          <OptionRow multiple icon='star' title={t('turnOnDarkTheme')} checked={darkTheme} onPress={() => toggleTheme()} />
         </View>
-        <View style={styles().versionContainer}>
-          <TextDefault textColor={currentTheme.statusSecondColor}>
-            Version: {appVersion}
-          </TextDefault>
-        </View>
-      </View>
-
-      {/* Modal for language Changes */}
+        <DText variant='caption' color='inkMuted' align='center' style={{ marginTop: space[6] }}>
+          Version: {appVersion}
+        </DText>
+      </ScrollView>
 
       <Modal
         isVisible={modalVisible}
         onBackdropPress={() => modalVisibleSetter(false)}
         onBackButtonPress={() => modalVisibleSetter(false)}
       >
-        <View style={styles(currentTheme).modalContainer}>
-          <TextDefault
-            textColor={currentTheme.fontMainColor}
-            bolder
-            H5
-            style={alignment.MBsmall}
-          >
-            {t('selectLanguage')}
-          </TextDefault>
-
-          {languageTypes.map((item, index) => (
-            <TouchableOpacity
-              activeOpacity={0.7}
-              key={index}
-              onPress={() => activeRadioSetter(item.index)}
-              style={[styles(currentTheme).radioContainer]}
-            >
-              <RadioButton
-                animation={'bounceIn'}
-                size={13}
-                outerColor={currentTheme.iconColorDark}
-                innerColor={currentTheme.main}
-                isSelected={activeRadio === item.index}
-                onPress={() => activeRadioSetter(item.index)}
-              />
-              <TextDefault
-                numberOfLines={1}
-                textColor={currentTheme.fontMainColor}
-                bold
-                style={alignment.MLsmall}
-              >
-                {item.value}
-              </TextDefault>
-            </TouchableOpacity>
-          ))}
-          <View style={styles().modalButtonsContainer}>
-            <TouchableOpacity
-              activeOpacity={0.7}
-              style={styles().modalButtons}
-              onPress={() => modalVisibleSetter(false)}
-            >
-              <TextDefault
-                numberOfLines={1}
-                textColor={currentTheme.main}
-                small
-                bolder
-                uppercase
-              >
-                {t('Cancel')}
-              </TextDefault>
-            </TouchableOpacity>
-            <TouchableOpacity
-              activeOpacity={0.7}
-              style={styles().modalButtons}
-              onPress={() => onSelectedLanguage()}
-            >
-              <TextDefault
-                textColor={currentTheme.main}
-                bolder
-                uppercase
-                small
-              >
-                {t('Select')}
-              </TextDefault>
-            </TouchableOpacity>
+        <View style={[ds.modal, { backgroundColor: c.surface }]}>
+          <DText variant='h2' style={{ marginBottom: space[3] }}>{t('selectLanguage')}</DText>
+          <View style={{ gap: space[2] }}>
+            {languageTypes.map((item) => (
+              <OptionRow key={item.code} title={item.value} checked={activeRadio === item.index} onPress={() => activeRadioSetter(item.index)} />
+            ))}
           </View>
-          {loadinglang && (
-            <View style={styles().loadingContainer}>
-              <ActivityIndicator size='large' color={currentTheme.tagColor} />
-            </View>
-          )}
+          <View style={ds.modalButtons}>
+            <Button variant='secondary' label={t('Cancel')} style={{ flex: 1 }} onPress={() => modalVisibleSetter(false)} />
+            <Button variant='primary' label={t('Select')} style={{ flex: 1 }} loading={loadinglang} onPress={() => onSelectedLanguage()} />
+          </View>
         </View>
       </Modal>
     </SafeAreaView>
   )
 }
+
+const ds = StyleSheet.create({
+  body: { padding: space[4], paddingBottom: space[10] },
+  group: { gap: space[2], marginTop: space[4] },
+  modal: { borderRadius: radius.lg, padding: space[5] },
+  modalButtons: { flexDirection: 'row', gap: space[2], marginTop: space[5] }
+})
+
 export default Settings

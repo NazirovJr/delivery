@@ -1,24 +1,10 @@
 import React, { useLayoutEffect } from 'react'
-import {
-  View,
-  TouchableOpacity,
-  StatusBar,
-  Image,
-  KeyboardAvoidingView,
-  ScrollView
-} from 'react-native'
+import { View, StatusBar, KeyboardAvoidingView, ScrollView, Platform, StyleSheet } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
-import styles from '../styles'
-import Spinner from '../../../components/Spinner/Spinner'
-import TextDefault from '../../../components/Text/TextDefault/TextDefault'
-import { alignment } from '../../../utils/alignment'
-import screenOptions from '../screenOptions'
 import OTPInputView from '@twotalltotems/react-native-otp-input'
-import usePhoneOtp from './usePhoneOtp'
 import { useTranslation } from 'react-i18next'
-import { Ionicons } from '@expo/vector-icons'
-import { scale } from '../../../utils/scaling'
-import SignUpSvg from '../../../assets/SVG/imageComponents/SignUpSvg'
+import usePhoneOtp from './usePhoneOtp'
+import { AppBar, Button, DText, Spinner, radius, space, useDastras } from '../../../ui/dastras'
 
 function PhoneOtp(props) {
   const {
@@ -30,160 +16,74 @@ function PhoneOtp(props) {
     updateUserLoading,
     onCodeFilled,
     resendOtp,
-    currentTheme,
-    themeContext,
     demoOtp,
     isDemoOtpEnabled
   } = usePhoneOtp()
 
   const { t } = useTranslation()
+  const { c, scheme } = useDastras()
+
   useLayoutEffect(() => {
-    props?.navigation.setOptions(
-      screenOptions({
-        iconColor: currentTheme.newIconColors,
-        backColor: currentTheme.themeBackground,
-        fontColor: currentTheme.newFontcolor,
-        navigation: props?.navigation
-      })
-    )
+    props?.navigation.setOptions({ headerShown: false })
   }, [props?.navigation])
 
-  return (
-    <SafeAreaView style={styles(currentTheme).safeAreaViewStyles}>
-      <StatusBar
-        backgroundColor={currentTheme.themeBackground}
-        barStyle={
-          themeContext.ThemeValue === 'Dark' ? 'light-content' : 'dark-content'
-        }
-      />
+  const busy = loading || updateUserLoading
 
-      <ScrollView
-        style={styles().flex}
-        contentContainerStyle={{ flexGrow: 1 }}
-        showsVerticalScrollIndicator={false}
-        alwaysBounceVertical={false}
-      >
-        <View style={styles(currentTheme).mainContainer}>
-          <View style={styles().subContainer}>
-            <View>
-              <SignUpSvg fillColor={currentTheme.svgFill} strokeColor={currentTheme.newIconColor} />
-            </View>
-            <View>
-              <TextDefault
-                H2
-                bolder
-                textColor={currentTheme.newFontcolor}
-                style={{
-                  ...alignment.MTlarge,
-                  ...alignment.MBmedium
-                }}
-                isRTL
-              >
-                {t('verifyPhone')}
-              </TextDefault>
-              <TextDefault
-                H5
-                bold
-                textColor={currentTheme.color6}
-                isRTL
-              >
-                {t('enterOtp')}
-              </TextDefault>
-              {isDemoOtpEnabled && (
-                <TextDefault
-                  H5
-                  textColor={currentTheme.color6}
-                  style={{ ...alignment.MTsmall, lineHeight: scale(20) }}
-                >
-                  {`Demo login mode is on. We're using test OTP ${demoOtp} and verifying it automatically for you.`}
-                </TextDefault>
-              )}
-            </View>
-            <View>
-              <OTPInputView
-                pinCount={6}
-                style={styles().otpInput}
-                codeInputFieldStyle={[
-                  styles(currentTheme).otpBox,
-                  otpError && styles(currentTheme).errorInput
-                ]}
-                codeInputHighlightStyle={{
-                  borderColor: currentTheme.iconColorPink
-                }}
-                autoFocusOnLoad={!isDemoOtpEnabled}
-                code={otp}
-                onCodeChanged={(code) => setOtp(code)}
-                onCodeFilled={(code) => {
-                  onCodeFilled(code)
-                }}
-                editable={!isDemoOtpEnabled}
-              />
-              {otpError && (
-                <TextDefault
-                  style={styles().error}
-                  bold
-                  textColor={currentTheme.textErrorColor}
-                >
-                  {t('wrongOtp')}
-                </TextDefault>
-              )}
-            </View>
+  return (
+    <SafeAreaView edges={['top', 'bottom', 'left', 'right']} style={{ flex: 1, backgroundColor: c.surface }}>
+      <StatusBar backgroundColor={c.surface} barStyle={scheme === 'dark' ? 'light-content' : 'dark-content'} />
+      <AppBar title='' onBack={() => props?.navigation.goBack()} backLabel={t('dsBack')} />
+      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
+        <ScrollView contentContainerStyle={ds.body} keyboardShouldPersistTaps='handled' showsVerticalScrollIndicator={false}>
+          <DText variant='h1'>{t('verifyPhone')}</DText>
+          <DText variant='bodyLg' color='inkMuted' style={{ marginTop: space[2] }}>
+            {t('enterOtp')}
+          </DText>
+          {isDemoOtpEnabled
+            ? (
+              <DText variant='caption' color='inkMuted' style={{ marginTop: space[2] }}>
+                {`Demo login mode is on. We're using test OTP ${demoOtp} and verifying it automatically for you.`}
+              </DText>
+              )
+            : null}
+          <View style={{ marginTop: space[6] }}>
+            <OTPInputView
+              pinCount={6}
+              style={ds.otp}
+              codeInputFieldStyle={[ds.box, { backgroundColor: c.surfaceRaised, borderColor: otpError ? c.danger : c.line, color: c.ink }]}
+              codeInputHighlightStyle={{ borderColor: c.blue }}
+              autoFocusOnLoad={!isDemoOtpEnabled}
+              code={otp}
+              onCodeChanged={(code) => setOtp(code)}
+              onCodeFilled={(code) => {
+                onCodeFilled(code)
+              }}
+              editable={!isDemoOtpEnabled}
+            />
+            {otpError ? <DText variant='caption' color='danger' style={{ marginTop: space[2] }}>{t('wrongOtp')}</DText> : null}
           </View>
-          <View>
-            {(loading || updateUserLoading) && (
-              <Spinner
-                backColor={currentTheme.themeBackground}
-                spinnerColor={currentTheme.main}
-                size='large'
-              />
-            )}
-          </View>
-          {!isDemoOtpEnabled && (
-            <View style={styles().btnContainer}>
-              <View style={alignment.MBxSmall}>
-                <TextDefault
-                  center
-                  H4
-                  bold
-                  textColor={currentTheme.fontNewColor}
-                  style={alignment.MTsmall}
-                >
-                  {seconds !== 0 ? `${t('retry')} ${seconds}s` : ''}
-                </TextDefault>
-              </View>
-              <View>
-                {loading || updateUserLoading ? (
-                  <Spinner
-                    backColor={currentTheme.color3}
-                    spinnerColor={currentTheme.color3}
-                    size='small'
-                  />
-                ) : (
-                  <TouchableOpacity
-                    activeOpacity={0.7}
-                    style={[
-                      styles(currentTheme).btn,
-                      seconds !== 0 && styles(currentTheme).disabledBtn
-                    ]}
-                    disabled={seconds !== 0}
-                    onPress={() => resendOtp()}
-                  >
-                    <TextDefault
-                      H4
-                      textColor={currentTheme.black}
-                      style={alignment.MLsmall}
-                      bold
-                    >
-                      {t('resendOtpBtn')}
-                    </TextDefault>
-                  </TouchableOpacity>
-                )}
-              </View>
+          {busy ? <View style={{ marginTop: space[5] }}><Spinner size='small' /></View> : null}
+        </ScrollView>
+        {!isDemoOtpEnabled
+          ? (
+            <View style={ds.footer}>
+              {seconds !== 0
+                ? <DText variant='caption' color='inkMuted' align='center' style={{ marginBottom: space[2] }}>{`${t('dsRRetryIn')} ${seconds}s`}</DText>
+                : null}
+              <Button variant='secondary' size='lg' block label={t('dsRResend')} disabled={seconds !== 0 || busy} onPress={() => resendOtp()} />
             </View>
-          )}
-        </View>
-      </ScrollView>
+            )
+          : null}
+      </KeyboardAvoidingView>
     </SafeAreaView>
   )
 }
+
+const ds = StyleSheet.create({
+  body: { padding: space[4], paddingTop: space[2] },
+  otp: { height: 64, width: '100%' },
+  box: { width: 48, height: 60, borderWidth: 1, borderRadius: radius.md, fontFamily: 'Onest-Bold', fontSize: 22 },
+  footer: { padding: space[4] }
+})
+
 export default PhoneOtp
