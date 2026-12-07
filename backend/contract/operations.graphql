@@ -3685,6 +3685,110 @@ subscription SubscriptionOfficeInbox {
   }
 }
 
+# admin: admin/lib/apollo/documents.ts
+mutation OfficeHandedOver($orderId: ID!) {
+  officeHandedOver(orderId: $orderId) {
+    ...OfficeOrderFields
+  }
+}
+
+# admin: admin/lib/apollo/documents.ts
+query OfficeMerchants($search: String) {
+  officeMerchants(search: $search) {
+    ...OfficeMerchantFields
+  }
+}
+
+# admin: admin/lib/apollo/documents.ts
+query OfficeMerchant($id: ID!) {
+  officeMerchant(id: $id) {
+    ...OfficeMerchantFields
+  }
+}
+
+# admin: admin/lib/apollo/documents.ts
+query OfficeZones {
+  officeZones {
+    _id
+    title
+  }
+}
+
+# admin: admin/lib/apollo/documents.ts
+query OfficeShopTypes {
+  officeShopTypes {
+    _id
+    name
+  }
+}
+
+# admin: admin/lib/apollo/documents.ts
+mutation OfficeSaveMerchant($input: OfficeMerchantInput!) {
+  officeSaveMerchant(input: $input) {
+    ...OfficeMerchantFields
+  }
+}
+
+# admin: admin/lib/apollo/documents.ts
+query OfficeMenu($restaurantId: ID!) {
+  officeMenu(restaurantId: $restaurantId) {
+    ...OfficeCategoryFields
+  }
+}
+
+# admin: admin/lib/apollo/documents.ts
+mutation OfficeSaveCategory($restaurantId: ID!, $id: ID, $title: String!) {
+  officeSaveCategory(restaurantId: $restaurantId, id: $id, title: $title) {
+    ...OfficeCategoryFields
+  }
+}
+
+# admin: admin/lib/apollo/documents.ts
+mutation OfficeDeleteCategory($id: ID!) {
+  officeDeleteCategory(id: $id)
+}
+
+# admin: admin/lib/apollo/documents.ts
+mutation OfficeSaveFood($input: OfficeFoodInput!) {
+  officeSaveFood(input: $input) {
+    _id
+  }
+}
+
+# admin: admin/lib/apollo/documents.ts
+mutation OfficeDeleteFood($id: ID!) {
+  officeDeleteFood(id: $id)
+}
+
+# admin: admin/lib/apollo/documents.ts
+query OfficeAddons($restaurantId: ID!) {
+  officeAddons(restaurantId: $restaurantId) {
+    ...OfficeAddonFields
+  }
+}
+
+# admin: admin/lib/apollo/documents.ts
+query OfficeOptions($restaurantId: ID!) {
+  officeOptions(restaurantId: $restaurantId) {
+    _id
+    title
+    description
+    price
+  }
+}
+
+# admin: admin/lib/apollo/documents.ts
+mutation OfficeSaveAddon($input: OfficeAddonInput!) {
+  officeSaveAddon(input: $input) {
+    ...OfficeAddonFields
+  }
+}
+
+# admin: admin/lib/apollo/documents.ts
+mutation OfficeDeleteAddon($id: ID!) {
+  officeDeleteAddon(id: $id)
+}
+
 fragment RestaurantFields on Restaurant {
   _id
   orderId
@@ -4065,6 +4169,8 @@ fragment OfficeOrderFields on Order {
     name
     phone
     address
+    officeRun
+    createdByName
   }
   deliveryAddress {
     deliveryAddress
@@ -4111,5 +4217,71 @@ fragment OfficeMessageFields on OfficeMessage {
   senderName
   isRead
   createdAt
+}
+
+fragment OfficeMerchantFields on OfficeMerchant {
+  _id
+  name
+  shopType {
+    _id
+    name
+  }
+  address
+  location {
+    latitude
+    longitude
+  }
+  phone
+  zone {
+    _id
+    title
+  }
+  image
+  logo
+  deliveryTime
+  minimumOrder
+  isActive
+  isAvailable
+  openingTimes {
+    day
+    times {
+      startTime
+      endTime
+    }
+  }
+  officeRun
+  createdByName
+  staffCount
+  createdAt
+}
+
+fragment OfficeCategoryFields on Category {
+  _id
+  title
+  foods {
+    _id
+    title
+    description
+    image
+    isActive
+    isOutOfStock
+    variations {
+      _id
+      title
+      price
+      discounted
+      isOutOfStock
+      addons
+    }
+  }
+}
+
+fragment OfficeAddonFields on Addon {
+  _id
+  title
+  description
+  quantityMinimum
+  quantityMaximum
+  options
 }
 
