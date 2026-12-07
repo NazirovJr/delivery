@@ -81,7 +81,16 @@ Office staff guide (Russian), daily work in the admin and the money report: [doc
 ```bash
 pytest                                  # 14 tests incl. full order flow and every app operation
 python tools/validate_contract.py       # schema check against all app documents
+python tools/extract_enatega_ops.py --check ../apps contract   # committed contract matches the apps
 ruff check .
+```
+
+After changing a GraphQL document in `apps/`, regenerate the contract and commit it
+(CI fails if `contract/` is stale):
+
+```bash
+python tools/extract_enatega_ops.py ../apps contract   # needs graphql-core
+python tools/validate_contract.py
 ```
 
 ## Decisions made in this build
