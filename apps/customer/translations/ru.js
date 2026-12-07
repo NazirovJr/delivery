@@ -889,6 +889,7 @@ export const ru ={
   dsNothingFound: 'Ничего не найдено',
   dsNothingFoundText: 'Попробуйте снять фильтры',
   dsRWelcomeTitle: 'Добро пожаловать!',
+  dsLocOffline: 'Нет интернета. Проверьте подключение.',
   dsRTrust: 'Пенджикент доверяет',
   dsRWelcomeText: 'Еда, продукты, лекарства и посылки по Пенджикенту — привезём за 30 минут.',
   dsRPillTime: '25–35 мин',

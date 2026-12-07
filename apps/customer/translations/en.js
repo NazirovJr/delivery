@@ -813,6 +813,7 @@ export const en = {
   dsNothingFound: 'Nothing found',
   dsNothingFoundText: 'Try removing the filters',
   dsRWelcomeTitle: 'Welcome!',
+  dsLocOffline: "You're offline. Check your internet connection.",
   dsRTrust: 'Panjakent trusts',
   dsRWelcomeText: 'Food, groceries, medicine and parcels across Panjakent, delivered in 30 minutes.',
   dsRPillTime: '25–35 min',
