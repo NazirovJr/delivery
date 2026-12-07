@@ -8,5 +8,8 @@ services:
       FORWARDED_ALLOW_IPS: "127.0.0.1"   # no proxy in front: never take the client's address from a header
       DASTRAS_DEMO: "1"   # allows seed_demo and the fixed OTP test number
       CORS_ALLOW_ALL_ORIGINS: "1"
+  worker:
+    environment:
+      DASTRAS_DEMO: "1"   # same .env.demo as web, so the same OTP test number check
   caddy:
     profiles: ["https"]   # not started in the demo
