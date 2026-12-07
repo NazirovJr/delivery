@@ -291,4 +291,5 @@ export const tg = {
   "Hide": "Пинҳон кардан",
   "mins": "дақ",
   "Out of stock": "Дар анбор нест",
+  "Close": "Пӯшидан",
 };

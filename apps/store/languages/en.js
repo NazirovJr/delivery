@@ -333,4 +333,5 @@ export const en = {
   "Login": "Login",
   "Password (at least 8 characters)": "Password (at least 8 characters)",
   "Create login": "Create login",
+  "Close": "Close",
 };
