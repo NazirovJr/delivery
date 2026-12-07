@@ -3499,6 +3499,192 @@ query Earnings($userType: UserTypeEnum, $userId: String, $orderType: OrderTypeEn
   }
 }
 
+# admin: admin/lib/apollo/documents.ts
+mutation OfficeLogin($username: String!, $password: String!, $notificationToken: String) {
+  officeLogin(
+    username: $username
+    password: $password
+    notificationToken: $notificationToken
+  ) {
+    token
+    tokenExpiry
+    me {
+      _id
+      username
+      name
+      capabilities
+    }
+  }
+}
+
+# admin: admin/lib/apollo/documents.ts
+mutation OfficeSaveToken($token: String) {
+  officeSaveToken(token: $token)
+}
+
+# admin: admin/lib/apollo/documents.ts
+query OfficeMe {
+  officeMe {
+    _id
+    username
+    name
+    capabilities
+  }
+}
+
+# admin: admin/lib/apollo/documents.ts
+query OfficeOrders($queue: String!) {
+  officeOrders(queue: $queue) {
+    ...OfficeOrderFields
+  }
+}
+
+# admin: admin/lib/apollo/documents.ts
+query OfficeOrder($id: ID!) {
+  officeOrder(id: $id) {
+    ...OfficeOrderFields
+  }
+}
+
+# admin: admin/lib/apollo/documents.ts
+query RiderSuggestions($orderId: ID!) {
+  riderSuggestions(orderId: $orderId) {
+    distanceKm
+    activeOrders
+    rider {
+      _id
+      name
+      phone
+      vehicleType
+    }
+  }
+}
+
+# admin: admin/lib/apollo/documents.ts
+mutation OfficeAssignRider($orderId: ID!, $riderId: ID!) {
+  officeAssignRider(orderId: $orderId, riderId: $riderId) {
+    ...OfficeOrderFields
+  }
+}
+
+# admin: admin/lib/apollo/documents.ts
+mutation OfficeAcceptOrder($orderId: ID!, $minutes: Int) {
+  officeAcceptOrder(orderId: $orderId, minutes: $minutes) {
+    ...OfficeOrderFields
+  }
+}
+
+# admin: admin/lib/apollo/documents.ts
+mutation OfficeRejectOrder($orderId: ID!, $reason: String!) {
+  officeRejectOrder(orderId: $orderId, reason: $reason) {
+    ...OfficeOrderFields
+  }
+}
+
+# admin: admin/lib/apollo/documents.ts
+mutation OfficeCancelOrder($orderId: ID!, $reason: String!) {
+  officeCancelOrder(orderId: $orderId, reason: $reason) {
+    ...OfficeOrderFields
+  }
+}
+
+# admin: admin/lib/apollo/documents.ts
+query OfficeRiders($search: String, $onlineOnly: Boolean) {
+  officeRiders(search: $search, onlineOnly: $onlineOnly) {
+    _id
+    name
+    phone
+    vehicleType
+    available
+    isActive
+    locationUpdatedAt
+    activeOrders
+    unread
+    lastMessage {
+      ...OfficeMessageFields
+    }
+  }
+}
+
+# admin: admin/lib/apollo/documents.ts
+query OfficeRider($id: ID!) {
+  officeRider(id: $id) {
+    _id
+    name
+    phone
+    available
+    activeOrders
+  }
+}
+
+# admin: admin/lib/apollo/documents.ts
+query OfficeChat($riderId: ID!) {
+  officeChat(riderId: $riderId) {
+    ...OfficeMessageFields
+  }
+}
+
+# admin: admin/lib/apollo/documents.ts
+mutation OfficeSendMessage($riderId: ID!, $message: String!) {
+  officeSendMessage(riderId: $riderId, message: $message) {
+    ...OfficeMessageFields
+  }
+}
+
+# admin: admin/lib/apollo/documents.ts
+mutation OfficeMarkChatRead($riderId: ID!) {
+  officeMarkChatRead(riderId: $riderId)
+}
+
+# admin: admin/lib/apollo/documents.ts
+query DispatchSettings {
+  dispatchSettings {
+    mode
+    officePhone
+    maxRiderLoad
+    unassignedAlertMinutes
+  }
+}
+
+# admin: admin/lib/apollo/documents.ts
+mutation SetDispatchSettings($mode: String, $officePhone: String, $maxRiderLoad: Int) {
+  setDispatchSettings(
+    mode: $mode
+    officePhone: $officePhone
+    maxRiderLoad: $maxRiderLoad
+  ) {
+    mode
+    officePhone
+    maxRiderLoad
+    unassignedAlertMinutes
+  }
+}
+
+# admin: admin/lib/apollo/documents.ts
+subscription SubscriptionOfficeOrders {
+  subscriptionOfficeOrders {
+    origin
+    order {
+      _id
+      orderStatus
+    }
+  }
+}
+
+# admin: admin/lib/apollo/documents.ts
+subscription SubscriptionOfficeChat($riderId: ID!) {
+  subscriptionOfficeChat(riderId: $riderId) {
+    ...OfficeMessageFields
+  }
+}
+
+# admin: admin/lib/apollo/documents.ts
+subscription SubscriptionOfficeInbox {
+  subscriptionOfficeInbox {
+    ...OfficeMessageFields
+  }
+}
+
 fragment RestaurantFields on Restaurant {
   _id
   orderId
@@ -3852,5 +4038,78 @@ fragment FoodItem on Food {
     discounted
     addons
   }
+}
+
+fragment OfficeOrderFields on Order {
+  _id
+  orderId
+  orderStatus
+  orderAmount
+  deliveryCharges
+  tipping
+  taxationAmount
+  discountAmount
+  paymentMethod
+  deliveryType
+  isPickedUp
+  instructions
+  reason
+  createdAt
+  acceptedAt
+  assignedAt
+  pickedAt
+  deliveredAt
+  cancelledAt
+  restaurant {
+    _id
+    name
+    phone
+    address
+  }
+  deliveryAddress {
+    deliveryAddress
+    details
+  }
+  items {
+    _id
+    title
+    quantity
+    specialInstructions
+    variation {
+      _id
+      title
+      price
+      discounted
+    }
+    addons {
+      _id
+      title
+      options {
+        _id
+        title
+        price
+      }
+    }
+  }
+  user {
+    _id
+    name
+    phone
+  }
+  rider {
+    _id
+    name
+    phone
+  }
+}
+
+fragment OfficeMessageFields on OfficeMessage {
+  _id
+  riderId
+  message
+  fromOffice
+  senderName
+  isRead
+  createdAt
 }
 

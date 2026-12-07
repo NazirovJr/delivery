@@ -107,7 +107,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        app: [customer, courier, store]
+        app: [customer, courier, store, admin]
     defaults:
       run:
         working-directory: apps/${{ matrix.app }}
