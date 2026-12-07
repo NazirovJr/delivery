@@ -3,7 +3,9 @@ from django.utils.translation import gettext_lazy as _
 from leaflet.admin import LeafletGeoAdminMixin
 from unfold.admin import ModelAdmin
 
-from .models import CashHandIn, Rider, WithdrawRequest
+from apps.core.admin import call_link
+
+from .models import CashHandIn, OfficeMessage, Rider, WithdrawRequest
 from .wallet import rider_wallet
 
 
@@ -18,7 +20,7 @@ class RiderAdmin(LeafletGeoAdminMixin, ModelAdmin):
 
     @admin.display(description=_("phone"))
     def phone(self, obj):
-        return obj.user.phone
+        return call_link(obj.user.phone)
 
     @admin.display(description=_("earned, TJS"))
     def earned(self, obj):
@@ -31,6 +33,21 @@ class RiderAdmin(LeafletGeoAdminMixin, ModelAdmin):
     @admin.display(description=_("last location"))
     def last_seen(self, obj):
         return obj.location_updated_at
+
+
+@admin.register(OfficeMessage)
+class OfficeMessageAdmin(ModelAdmin):
+    """Raw list of courier chats; the «Чаты с курьерами» page is the working view."""
+
+    list_display = ["created_at", "rider", "from_office", "message", "read_at"]
+    list_filter = ["from_office"]
+    search_fields = ["rider__user__name", "message"]
+
+    def has_add_permission(self, request):
+        return False  # replies go through the chat page, which also pushes to the courier
+
+    def has_change_permission(self, request, obj=None):
+        return False
 
 
 @admin.register(CashHandIn)

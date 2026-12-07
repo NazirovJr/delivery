@@ -136,7 +136,7 @@ def test_full_demo_data(db, client):
 
     call_command("seed_demo", "--full", stdout=open("/dev/null", "w"))
     orders = Order.objects.count()
-    assert Restaurant.objects.filter(is_active=True).count() == 6
+    assert Restaurant.objects.filter(is_active=True).count() == 7
     assert Rider.objects.count() == 3
     assert orders > 30 and Order.objects.filter(order_status="DELIVERED").count() > 25
     assert Review.objects.exists()
@@ -144,7 +144,7 @@ def test_full_demo_data(db, client):
     assert pizza.name_tg == "Питсаи «Зарафшон»" and pizza.opening_times[0]["times"][0]["startTime"] == ["10", "00"]
 
     call_command("seed_demo", "--full", stdout=open("/dev/null", "w"))  # safe to run again
-    assert Restaurant.objects.count() == 6 and Order.objects.count() == orders
+    assert Restaurant.objects.count() == 7 and Order.objects.count() == orders
 
     client.force_login(User.objects.get(username="admin"))
     page = client.get(reverse("money_report"), {"from": "2000-01-01"}, HTTP_ACCEPT_LANGUAGE="ru").content.decode()
