@@ -7,17 +7,14 @@ import {
   KeyboardAvoidingView,
   Platform,
   StyleSheet,
-  Text,
-  TouchableOpacity,
   View,
 } from "react-native";
 import { useEffect, useRef } from "react";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 // Gifted Chat
-import { useApptheme } from "@/lib/context/global/theme.context";
 import { useChatScreen } from "@/lib/hooks/useChat";
-import { FontAwesome, Ionicons } from "@expo/vector-icons";
+import { DText, Icon, IconButton, radius, space, type, useDastras } from "@/lib/ui/dastras";
 import { useTranslation } from "react-i18next";
 import {
   Actions,
@@ -29,7 +26,7 @@ import {
 
 export default function ChatMain() {
   // Hooks
-  const { appTheme, currentTheme } = useApptheme();
+  const { c } = useDastras();
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const messageContainerRef = useRef<any>(null);
@@ -84,45 +81,31 @@ export default function ChatMain() {
     };
   }, [isAndroid]);
 
-  const renderSend = () => {
-    return (
-      <TouchableOpacity
-        activeOpacity={0.85}
-        style={[styles.sendButtonWrap, { backgroundColor: appTheme.primary }]}
-        onPress={() => {
-          if (inputMessage?.trim()) {
-            onSend();
-          }
-        }}
-      >
-        <Ionicons
-          size={24}
-          name="send"
-          color={appTheme.buttonText}
-          style={styles.sendIcon}
-        />
-      </TouchableOpacity>
-    );
-  };
+  const renderSend = () => (
+    <IconButton
+      icon="chat"
+      label={t("Send")}
+      variant="blue"
+      style={styles.sendButton}
+      onPress={() => {
+        if (inputMessage?.trim()) {
+          onSend();
+        }
+      }}
+    />
+  );
 
-  const renderActions = (props: any) => {
-    return (
-      <Actions
-        {...props}
-        containerStyle={[
-          styles.actionButton,
-          {
-            backgroundColor: currentTheme === "dark" ? "#131A30" : "#EAEEF7",
-            borderColor: appTheme.borderLineColor,
-          },
-        ]}
-        icon={() => (
-          <Ionicons name="image-outline" size={24} color={appTheme.iconPink} />
-        )}
-        onPressActionButton={pickImage}
-      />
-    );
-  };
+  const renderActions = (props: any) => (
+    <Actions
+      {...props}
+      containerStyle={[
+        styles.actionButton,
+        { backgroundColor: c.surfaceSunken, borderColor: c.line },
+      ]}
+      icon={() => <Icon name="image" size={22} color={c.blue} />}
+      onPressActionButton={pickImage}
+    />
+  );
 
   const renderMessageImage = (props: any) => {
     const uri = props?.currentMessage?.image;
@@ -134,7 +117,7 @@ export default function ChatMain() {
         style={{
           width: 160,
           height: 160,
-          borderRadius: 12,
+          borderRadius: radius.sm,
           margin: 3,
         }}
       />
@@ -145,112 +128,79 @@ export default function ChatMain() {
     if (!uploading) return null;
     return (
       <View style={styles.uploadingFooter}>
-        <ActivityIndicator size="small" color={appTheme.iconPink} />
-        <Text style={{ color: appTheme.fontMainColor }}>
+        <ActivityIndicator size="small" color={c.blue} />
+        <DText variant="caption" color="inkMuted">
           {t("Uploading image...")}
-        </Text>
+        </DText>
       </View>
     );
   };
 
-  const renderInputToolbar = (props: any) => {
-    return (
-      <InputToolbar
-        {...props}
-        containerStyle={{
-          backgroundColor: currentTheme === "dark" ? "#131A30" : appTheme.white,
-          borderTopColor: appTheme.borderLineColor,
-          borderTopWidth: StyleSheet.hairlineWidth,
-          paddingHorizontal: 10,
-          paddingTop: 8,
-          paddingBottom: isAndroid ? 4 : Math.max(insets.bottom, 6),
-        }}
-        primaryStyle={{
-          alignItems: "center",
-          minHeight: 60,
-        }}
-        renderComposer={(composerProps) => (
-          <Composer
-            {...composerProps}
-            placeholderTextColor={
-              currentTheme === "dark" ? appTheme.fontSecondColor : "#56607E"
-            }
-            textInputStyle={{
-              color: appTheme.fontMainColor,
-              backgroundColor:
-                currentTheme === "dark" ? "#131A30" : appTheme.white,
-              borderColor: appTheme.borderLineColor,
-              borderWidth: StyleSheet.hairlineWidth,
-              borderRadius: 24,
-              paddingHorizontal: 16,
+  const renderInputToolbar = (props: any) => (
+    <InputToolbar
+      {...props}
+      containerStyle={{
+        backgroundColor: c.surfaceRaised,
+        borderTopColor: c.line,
+        borderTopWidth: 1,
+        paddingHorizontal: space[3],
+        paddingTop: space[2],
+        paddingBottom: isAndroid ? space[1] : Math.max(insets.bottom, 6),
+      }}
+      primaryStyle={{ alignItems: "center", minHeight: 60 }}
+      renderComposer={(composerProps) => (
+        <Composer
+          {...composerProps}
+          placeholderTextColor={c.inkMuted}
+          textInputStyle={[
+            type.body,
+            {
+              color: c.ink,
+              backgroundColor: c.surfaceRaised,
+              borderColor: c.line,
+              borderWidth: 1,
+              borderRadius: radius.pill,
+              paddingHorizontal: space[4],
               paddingTop: 11,
               paddingBottom: 11,
               marginLeft: 0,
               marginTop: 0,
               marginBottom: 0,
               minHeight: 48,
-              lineHeight: 20,
-            }}
-            textInputProps={{
-              ...composerProps.textInputProps,
-              textAlignVertical: "center",
-            }}
-          />
-        )}
-        wrapperStyle={{
-          alignItems: "center",
-        }}
-      />
-    );
-  };
+            },
+          ]}
+          textInputProps={{
+            ...composerProps.textInputProps,
+            textAlignVertical: "center",
+          }}
+        />
+      )}
+      wrapperStyle={{ alignItems: "center" }}
+    />
+  );
 
-  const renderBubble = (props: any) => {
-    return (
-      <Bubble
-        {...props}
-        textStyle={{
-          right: {
-            color: appTheme.fontMainColor,
-            borderWidth: currentTheme === "dark" ? 1 : 0,
-            borderColor: appTheme.borderLineColor,
-            borderRadius: 12,
-            paddingVertical: 4,
-            paddingHorizontal: 15,
-            alignItems: "center",
-            justifyContent: "center",
-          },
-          left: {
-            color: appTheme.fontMainColor,
-          },
-        }}
-        wrapperStyle={{
-          right: {
-            ...styles.bubbleRight,
-            backgroundColor: appTheme.sidebarIconBackground,
-          },
-          left: { ...styles.bubbleLeft, backgroundColor: appTheme.cartContainer },
-        }}
-        usernameStyle={{ color: appTheme.fontMainColor }}
-      />
-    );
-  };
+  const renderBubble = (props: any) => (
+    <Bubble
+      {...props}
+      textStyle={{
+        right: [type.body, { color: c.onBlue }],
+        left: [type.body, { color: c.ink }],
+      }}
+      wrapperStyle={{
+        right: { ...styles.bubbleRight, backgroundColor: c.blue },
+        left: { ...styles.bubbleLeft, backgroundColor: c.surfaceRaised },
+      }}
+      usernameStyle={{ color: c.inkMuted }}
+    />
+  );
 
-  const scrollToBottomComponent = () => {
-    return (
-      <FontAwesome
-        name="angle-double-down"
-        size={22}
-        color={appTheme.iconPink}
-      />
-    );
-  };
+  const scrollToBottomComponent = () => (
+    <Icon name="chevron-down" size={22} color={c.blue} />
+  );
 
   return (
     <KeyboardAvoidingView
-      style={[
-        styles.chatContainer,
-        { flex: 1, backgroundColor: appTheme.screenBackground },
-      ]}
+      style={{ flex: 1, backgroundColor: c.surface }}
       behavior={isIOS ? "padding" : undefined}
       enabled={isIOS}
       keyboardVerticalOffset={0}
@@ -276,8 +226,8 @@ export default function ChatMain() {
         inverted={true}
         isKeyboardInternallyHandled={!isIOS}
         timeTextStyle={{
-          left: { color: appTheme.fontMainColor },
-          right: { color: appTheme.iconPink },
+          left: { color: c.inkMuted },
+          right: { color: c.onBlue, opacity: 0.8 },
         }}
         placeholder={t("Chats Here")}
         keyboardShouldPersistTaps="handled"
@@ -286,13 +236,10 @@ export default function ChatMain() {
         maxComposerHeight={120}
         text={inputMessage ?? ""}
         onInputTextChanged={(m) => setInputMessage(String(m ?? ""))}
-        textInputProps={{
-          placeholderTextColor:
-            currentTheme === "dark" ? appTheme.fontSecondColor : "#56607E",
-        }}
+        textInputProps={{ placeholderTextColor: c.inkMuted }}
         messagesContainerStyle={{
-          backgroundColor: appTheme.screenBackground,
-          paddingBottom: 12,
+          backgroundColor: c.surface,
+          paddingBottom: space[3],
         }}
         listViewProps={{
           keyboardDismissMode:
@@ -312,25 +259,15 @@ const styles = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: 22,
-    borderWidth: StyleSheet.hairlineWidth,
+    borderWidth: 1,
     alignItems: "center",
     justifyContent: "center",
     marginRight: 10,
     marginBottom: 2,
   },
-  chatContainer: {
-    marginBottom: 0,
-  },
-  sendIcon: {
-    margin: 0,
-    transform: [{ translateX: 1 }],
-  },
-  sendButtonWrap: {
+  sendButton: {
     width: 48,
     height: 48,
-    borderRadius: 24,
-    alignItems: "center",
-    justifyContent: "center",
     marginLeft: 10,
     marginRight: 2,
     marginBottom: 1,
@@ -344,16 +281,16 @@ const styles = StyleSheet.create({
   bubbleRight: {
     padding: 5,
     marginBottom: 5,
-    borderTopLeftRadius: 15,
-    borderTopRightRadius: 15,
-    borderBottomLeftRadius: 15,
-    borderBottomRightRadius: 0,
+    borderTopLeftRadius: radius.md,
+    borderTopRightRadius: radius.md,
+    borderBottomLeftRadius: radius.md,
+    borderBottomRightRadius: 4,
   },
   bubbleLeft: {
     padding: 5,
-    borderTopLeftRadius: 15,
-    borderTopRightRadius: 15,
-    borderBottomLeftRadius: 0,
-    borderBottomRightRadius: 15,
+    borderTopLeftRadius: radius.md,
+    borderTopRightRadius: radius.md,
+    borderBottomLeftRadius: 4,
+    borderBottomRightRadius: radius.md,
   },
 });

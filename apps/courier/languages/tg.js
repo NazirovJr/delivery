@@ -300,7 +300,7 @@ export const tg = {
   "Unable to connect. Please try again.": "Пайваст шудан нашуд. Лутфан боз кӯшиш кунед.",
   "Work Schedule": "Ҷадвали корӣ",
   "Uploading image...": "Расм бор мешавад...",
-  "Chats Here": "Чатҳо дар ин ҷо",
+  "Chats Here": "Паём нависед",
   "Please Wait": "Лутфан интизор шавед",
   "Are you sure you want to logout?": "Шумо мутмаин ҳастед, ки мебароед?",
   "User ID is missing": "ID-и корбар нест",

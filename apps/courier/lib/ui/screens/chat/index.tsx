@@ -6,16 +6,13 @@ import ChatHeader from "@/lib/ui/screen-components/chat/header";
 import ChatMain from "@/lib/ui/screen-components/chat/main";
 
 // Hooks
-import { useApptheme } from "@/lib/context/global/theme.context";
+import { useDastras } from "@/lib/ui/dastras";
 
 export default function Chat() {
   // Hooks
-  const { appTheme } = useApptheme();
+  const { c } = useDastras();
   return (
-    <SafeAreaView
-      className="flex-1  gap-y-3"
-      style={{ backgroundColor: appTheme.themeBackground }}
-    >
+    <SafeAreaView style={{ flex: 1, backgroundColor: c.surface }}>
       <ChatHeader />
       <ChatMain />
     </SafeAreaView>
