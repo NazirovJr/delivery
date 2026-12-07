@@ -1,4 +1,4 @@
-import React, { ReactNode } from "react";
+import React, { ReactNode, useState } from "react";
 import {
   ActivityIndicator,
   Pressable,
@@ -14,6 +14,19 @@ import {
 import { Icon, IconName } from "./Icon";
 import { DText, useDastras } from "./theme";
 import { opacityDisabled, radius, space, type } from "./tokens";
+
+// NativeWind's css-interop drops function styles on Pressable, so pressed state is tracked here.
+export function Press({ style, pressedStyle, onPressIn, onPressOut, ...rest }: Omit<PressableProps, "style"> & { style?: StyleProp<ViewStyle>; pressedStyle?: StyleProp<ViewStyle> }) {
+  const [pressed, setPressed] = useState(false);
+  return (
+    <Pressable
+      {...rest}
+      onPressIn={(e) => { setPressed(true); onPressIn?.(e); }}
+      onPressOut={(e) => { setPressed(false); onPressOut?.(e); }}
+      style={[style, pressed && pressedStyle]}
+    />
+  );
+}
 
 export function Wordmark({ size = "md", tone, tagline }: { size?: "sm" | "md" | "lg"; tone?: "saffron"; tagline?: string }) {
   const { c } = useDastras();
@@ -60,12 +73,13 @@ export function Button({ label, variant = "quiet", size = "md", icon, iconRight,
   const h = { sm: 40, md: 48, lg: 56 }[size];
   const off = disabled || loading;
   return (
-    <Pressable
+    <Press
       accessibilityRole="button"
       accessibilityState={{ disabled: !!off, busy: !!loading }}
       disabled={off}
       hitSlop={size === "sm" ? 4 : 0}
-      style={({ pressed }) => [
+      pressedStyle={{ transform: [{ scale: 0.98 }] }}
+      style={[
         {
           minHeight: h,
           paddingHorizontal: variant === "ghost" ? space[2] : size === "lg" ? space[6] : size === "sm" ? space[4] : space[5],
@@ -79,7 +93,6 @@ export function Button({ label, variant = "quiet", size = "md", icon, iconRight,
           gap: space[2],
           alignSelf: block ? "stretch" : "flex-start",
           opacity: off && !loading ? opacityDisabled : 1,
-          transform: [{ scale: pressed ? 0.98 : 1 }],
         },
         style,
       ]}
@@ -106,7 +119,7 @@ export function Button({ label, variant = "quiet", size = "md", icon, iconRight,
           {iconRight ? <Icon name={iconRight} size={20} color={p.fg} /> : null}
         </>
       )}
-    </Pressable>
+    </Press>
   );
 }
 
@@ -134,13 +147,14 @@ export function IconButton({
   const bg = variant === "saffron" ? c.saffron : variant === "blue" ? c.blue : variant === "ghost" ? "transparent" : c.surfaceRaised;
   const fg = variant === "saffron" ? c.onSaffron : variant === "blue" ? c.onBlue : c.ink;
   return (
-    <Pressable
+    <Press
       accessibilityRole="button"
       accessibilityLabel={label}
       disabled={disabled}
       onPress={onPress}
       hitSlop={size === "sm" ? 4 : 0}
-      style={({ pressed }) => [
+      pressedStyle={disabled ? null : { opacity: 0.85 }}
+      style={[
         {
           width: d,
           height: d,
@@ -150,7 +164,7 @@ export function IconButton({
           backgroundColor: bg,
           borderWidth: !variant ? 1 : 0,
           borderColor: c.line,
-          opacity: disabled ? opacityDisabled : pressed ? 0.85 : 1,
+          opacity: disabled ? opacityDisabled : 1,
         },
         variant === "glass" ? shadow.card : null,
         style,
@@ -162,7 +176,7 @@ export function IconButton({
           <DText variant="label" style={{ color: c.onBlue, fontSize: 11, lineHeight: 14 }}>{badge}</DText>
         </View>
       ) : null}
-    </Pressable>
+    </Press>
   );
 }
 
@@ -231,7 +245,7 @@ export function Chip({ label, selected, icon, onPress }: { label: string; select
   const { c } = useDastras();
   const fg = selected ? c.surface : c.ink;
   return (
-    <Pressable
+    <Press
       accessibilityRole="button"
       accessibilityState={{ selected: !!selected }}
       onPress={onPress}
@@ -242,7 +256,7 @@ export function Chip({ label, selected, icon, onPress }: { label: string; select
     >
       {icon ? <Icon name={icon} size={18} color={fg} /> : null}
       <DText variant="bodyStrong" style={{ color: fg, fontSize: 14, lineHeight: 20 }}>{label}</DText>
-    </Pressable>
+    </Press>
   );
 }
 

@@ -1,7 +1,7 @@
 import React, { ReactNode } from "react";
 import { Image, ImageSourcePropType, Pressable, StyleProp, StyleSheet, View, ViewStyle } from "react-native";
 import { Atlas } from "./Atlas";
-import { Button, IconButton, QuantityStepper } from "./controls";
+import { Button, IconButton, Press, QuantityStepper } from "./controls";
 import { Icon, IconName } from "./Icon";
 import { DText, useDastras } from "./theme";
 import { formatPrice, radius, space } from "./tokens";
@@ -11,9 +11,9 @@ export function Card({ children, style, onPress, padded = true }: { children: Re
   const base = [{ backgroundColor: c.surfaceRaised, borderRadius: radius.md, padding: padded ? space[4] : 0 }, shadow.card, style];
   if (!onPress) return <View style={base}>{children}</View>;
   return (
-    <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [base, pressed && { opacity: 0.92 }]}>
+    <Press accessibilityRole="button" onPress={onPress} style={base} pressedStyle={{ opacity: 0.92 }}>
       {children}
-    </Pressable>
+    </Press>
   );
 }
 
@@ -21,16 +21,17 @@ export function CategoryTile({ icon, label, tone = "blue", onPress }: { icon: Ic
   const { c, shadow } = useDastras();
   const t = { blue: [c.blueSoft, c.blue], saffron: [c.saffronSoft, c.ink], neutral: [c.surfaceSunken, c.inkMuted] }[tone];
   return (
-    <Pressable
+    <Press
       accessibilityRole="button"
       onPress={onPress}
-      style={({ pressed }) => [styles.cat, { backgroundColor: c.surfaceRaised, opacity: pressed ? 0.9 : 1 }, shadow.card]}
+      style={[styles.cat, { backgroundColor: c.surfaceRaised }, shadow.card]}
+      pressedStyle={{ opacity: 0.9 }}
     >
       <View style={[styles.catIcon, { backgroundColor: t[0] }]}>
         <Icon name={icon} size={26} color={t[1]} />
       </View>
       <DText variant="caption" numberOfLines={1} style={{ fontFamily: "Onest-SemiBold" }}>{label}</DText>
-    </Pressable>
+    </Press>
   );
 }
 
@@ -185,7 +186,7 @@ export function ProductCard({
 export function CartBar({ count, total, eta, label = "Корзина", onPress, currency }: { count: number; total: number; eta?: string; label?: string; onPress?: () => void; currency?: string }) {
   const { c, shadow } = useDastras();
   return (
-    <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [styles.cartbar, { backgroundColor: c.saffron, opacity: pressed ? 0.94 : 1 }, shadow.float]}>
+    <Press accessibilityRole="button" onPress={onPress} style={[styles.cartbar, { backgroundColor: c.saffron }, shadow.float]} pressedStyle={{ opacity: 0.94 }}>
       <View style={[styles.cartCount, { backgroundColor: c.navy }]}>
         <DText variant="price" style={{ color: c.onNavy, fontSize: 16 }}>{count}</DText>
       </View>
@@ -195,7 +196,7 @@ export function CartBar({ count, total, eta, label = "Корзина", onPress, 
       </View>
       <DText variant="price" style={{ color: c.onSaffron, fontSize: 16 }}>{formatPrice(total, currency)}</DText>
       <Icon name="chevron-right" size={20} color={c.onSaffron} />
-    </Pressable>
+    </Press>
   );
 }
 

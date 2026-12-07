@@ -44,10 +44,7 @@ export default function Layout() {
             <Pressable
               {...props}
               android_ripple={{ color: "transparent" }}
-              style={({ pressed }) => [
-                props.style,
-                { opacity: pressed ? 1 : 1 },
-              ]}
+              style={props.style}
             />
           );
         },
