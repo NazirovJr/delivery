@@ -105,6 +105,7 @@ const useLogin = () => {
       // mint a fresh proof before login so a proof persisted by another mode,
       // app version, or server deployment can never poison future attempts.
       if (environment.PUBLIC_ACCESS_REQUIRED) {
+        // @ts-expect-error client typed ApolloClient<object>
         await PublicAccessTokenService.reset(client);
       }
 

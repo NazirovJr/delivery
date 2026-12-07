@@ -23,7 +23,6 @@ const useEnvVars = (env = Updates.channel) => {
     ...sharedConfig,
     IOS_CLIENT_ID_GOOGLE: process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID,
     ANDROID_CLIENT_ID_GOOGLE: process.env.EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID,
-    AMPLITUDE_API_KEY: configuration?.appAmplitudeApiKey,
     GOOGLE_MAPS_KEY: googleMapsKey,
     EXPO_CLIENT_ID: process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID,
     // Sentry DSN must come from server configuration; no hardcoded fallback so a

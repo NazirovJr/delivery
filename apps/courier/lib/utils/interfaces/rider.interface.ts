@@ -18,6 +18,7 @@ export interface IRiderEarningsResponse {
 }
 
 export interface IRiderTransaction {
+  _id?: string
   status: string
   amountTransferred: number
   createdAt: string

@@ -62,6 +62,14 @@ is printed in the backend log.
    `EXPO_PUBLIC_GOOGLE_MAPS_API_KEY_ANDROID` / `_IOS`.
 4. Set `EXPO_PUBLIC_API_URL` for the build:
    `eas env:create --name EXPO_PUBLIC_API_URL --value https://api.your-domain.tj`.
+   The `staging` and `production` profiles in each `eas.json` use the EAS
+   `preview` and `production` environments, so create the variable in both
+   (`--environment preview --environment production`). Release builds
+   (and `expo export` with NODE_ENV=production) fail at startup/build if it is
+   missing or not `https://`; only dev builds fall back to `http://localhost:8000`.
+   Single-vendor URLs default to this same API.
+   For a local release build against a plain-http demo backend, also set
+   `EXPO_PUBLIC_ALLOW_HTTP_API=1`; never set it for store builds.
 5. `eas build -p android --profile staging` gives an APK to install directly.
 
 ## Checks done

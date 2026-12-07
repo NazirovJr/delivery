@@ -1,5 +1,15 @@
 {$API_DOMAIN} {
 	encode gzip
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options nosniff
+		Referrer-Policy same-origin
+		-Server
+	}
+	# Largest upload is a photo; keep a margin for multipart overhead.
+	request_body {
+		max_size 12MB
+	}
 	handle_path /media/* {
 		root * /srv/media
 		file_server

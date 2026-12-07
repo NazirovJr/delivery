@@ -1041,7 +1041,6 @@ query Configuration {
     currencySymbol
     deliveryRate
     twilioEnabled
-    appAmplitudeApiKey
     customerAppSentryUrl
     termsAndConditions
     privacyPolicy
@@ -1690,7 +1689,6 @@ query SingleVendorConfiguration {
     currencySymbol
     deliveryRate
     twilioEnabled
-    appAmplitudeApiKey
     customerAppSentryUrl
     termsAndConditions
     privacyPolicy

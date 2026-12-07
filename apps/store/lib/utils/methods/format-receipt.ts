@@ -1,4 +1,4 @@
-const wrapAddress = (address, maxLength = 48) => {
+const wrapAddress = (address: string, maxLength = 48) => {
   const words = address.split(" ");
   const lines = [];
   let currentLine = "";
@@ -16,7 +16,7 @@ const wrapAddress = (address, maxLength = 48) => {
   return lines; // returns an array
 };
 
-export const formatReceiptOld = (order) => {
+export const formatReceiptOld = (order: any) => {
   /**
    * Breaks text into lines for thermal printers.
    * - maxChars: chars per full line (48 for 80mm standard)
@@ -127,11 +127,11 @@ export const formatReceiptOld = (order) => {
   } = order;
 
   const itemsText = order.items
-    .map((item) => {
+    .map((item: any) => {
       const addonsText = item.addons
         .map(
-          (addon) =>
-            `${addon.title}: ${addon.options.map((option) => `${option.title} ${option.price}`).join(", ")}`
+          (addon: any) =>
+            `${addon.title}: ${addon.options.map((option: any) => `${option.title} ${option.price}`).join(", ")}`
         )
         .join("; ");
 
@@ -143,7 +143,7 @@ export const formatReceiptOld = (order) => {
 
       const itemPrice = item.variation.price; /*+
         item.addons
-          .map((addon) =>
+          .map((addon: any) =>
             addon.options.reduce((sum, option) => sum + option.price, 0)
           )
           .reduce((sum, val) => sum + val, 0); */
@@ -189,7 +189,7 @@ export const formatReceiptOld = (order) => {
   return text;
 };
 
-export const formatReceipt = (order) => {
+export const formatReceipt = (order: any) => {
   const address = order.isPickedup
     ? "PICKUP"
     : `${order.deliveryAddress.label || ""} ${order.deliveryAddress.deliveryAddress || order.deliveryAddress.details || ""}`.trim();
@@ -210,11 +210,11 @@ export const formatReceipt = (order) => {
   } = order;
 
   const itemsText = order.items
-    .map((item) => {
+    .map((item: any) => {
       const addonsText = item.addons
         .map(
-          (addon) =>
-            `${addon.title}: ${addon.options.map((option) => `${option.title} [R]${currencySymbol}${option.price}`).join(", ")}`
+          (addon: any) =>
+            `${addon.title}: ${addon.options.map((option: any) => `${option.title} [R]${currencySymbol}${option.price}`).join(", ")}`
         )
         .join("\n - ");
 
@@ -226,7 +226,7 @@ export const formatReceipt = (order) => {
 
       const itemPrice = item.variation.price; /*+
         item.addons
-          .map((addon) =>
+          .map((addon: any) =>
             addon.options.reduce((sum, option) => sum + option.price, 0)
           )
           .reduce((sum, val) => sum + val, 0); */

@@ -133,8 +133,38 @@ def opening_times(r):
     return r.opening_times or []
 
 
+def _gated(allowed, get):
+    """Lazy field that resolves to `get()` only when `allowed(info)`, else null: private data is never computed for others."""
+    return lambda info, **_k: get() if allowed(info) else None
+
+
+def _viewer(info):
+    return getattr(getattr(info, "context", None), "user", None)
+
+
+def _sees_restaurant(r):
+    """The merchant's own staff, or office staff who manage merchants."""
+    def allowed(info):
+        u = _viewer(info)
+        if u is None:
+            return False
+        return (u.is_staff and u.has_perm("catalog.change_restaurant")) or r.staff.filter(pk=u.pk).exists()
+
+    return allowed
+
+
+def _sees_rider(rd):
+    """The courier themself, or office staff who manage couriers."""
+    def allowed(info):
+        u = _viewer(info)
+        return u is not None and (rd.user_id == u.pk or (u.is_staff and u.has_perm("delivery.view_rider")))
+
+    return allowed
+
+
 def restaurant(r, here=None):
-    """Full merchant shape. `here` is a Point for distanceWithCurrentLocation (km)."""
+    """Full merchant shape. `here` is a Point for distanceWithCurrentLocation (km).
+    Token, bank details and wallet are private: see _sees_restaurant."""
     from apps.delivery.wallet import restaurant_wallet
 
     def stats(key):
@@ -144,8 +174,10 @@ def restaurant(r, here=None):
 
         return get
 
+    own = _sees_restaurant(r)
+
     def wallet(key):
-        return lambda *_a, **_k: restaurant_wallet(r)[key]
+        return _gated(own, lambda: restaurant_wallet(r)[key])
 
     distance = None
     if here is not None:
@@ -191,14 +223,14 @@ def restaurant(r, here=None):
         "acceptVouchers": True,
         "stripeDetailsSubmitted": False,
         "enableNotification": r.enable_notification,
-        "notificationToken": r.notification_token,
-        "bussinessDetails": {
+        "notificationToken": _gated(own, lambda: r.notification_token),
+        "bussinessDetails": _gated(own, lambda: {
             "bankName": bd.get("bankName", ""),
             "accountName": bd.get("accountName", ""),
             "accountCode": bd.get("accountCode", ""),
             "accountNumber": bd.get("accountNumber", ""),
-        },
-        "hasBusinessDetails": bool(bd.get("accountNumber")),
+        }),
+        "hasBusinessDetails": _gated(own, lambda: bool(bd.get("accountNumber"))),
         "totalWalletAmount": wallet("total"),
         "withdrawnWalletAmount": wallet("withdrawn"),
         "currentWalletAmount": wallet("current"),
@@ -255,12 +287,13 @@ def rider(rd):
     from apps.delivery.wallet import rider_wallet
 
     u = rd.user
+    own = _sees_rider(rd)
     bd, ld, vd = rd.business_details or {}, rd.license_details or {}, rd.vehicle_details or {}
     return {
         "_id": str(rd.pk),
         "name": u.name,
-        "username": u.username,
-        "email": u.email,
+        "username": _gated(own, lambda: u.username),
+        "email": _gated(own, lambda: u.email),
         "phone": u.phone_str,
         "image": media(rd.image),
         "location": point(rd.location),
@@ -269,15 +302,15 @@ def rider(rd):
         "assigned": lambda *_a, **_k: rd.orders.filter(order_status__in=ACTIVE_STATUSES).exists(),
         "isActive": rd.is_active,
         "vehicleType": rd.vehicle_type,
-        "accountNumber": bd.get("accountNumber", ""),
-        "currentWalletAmount": lambda *_a, **_k: rider_wallet(rd)["current"],
-        "totalWalletAmount": lambda *_a, **_k: rider_wallet(rd)["total"],
-        "withdrawnWalletAmount": lambda *_a, **_k: rider_wallet(rd)["withdrawn"],
-        "bussinessDetails": {k: bd.get(k, "") for k in ("bankName", "accountName", "accountCode", "accountNumber")},
-        "licenseDetails": {k: ld.get(k, "") for k in ("number", "expiryDate", "image")},
-        "vehicleDetails": {k: vd.get(k, "") for k in ("number", "image")},
-        "timeZone": rd.time_zone,
-        "workSchedule": rd.work_schedule or [],
+        "accountNumber": _gated(own, lambda: bd.get("accountNumber", "")),
+        "currentWalletAmount": _gated(own, lambda: rider_wallet(rd)["current"]),
+        "totalWalletAmount": _gated(own, lambda: rider_wallet(rd)["total"]),
+        "withdrawnWalletAmount": _gated(own, lambda: rider_wallet(rd)["withdrawn"]),
+        "bussinessDetails": _gated(own, lambda: {k: bd.get(k, "") for k in ("bankName", "accountName", "accountCode", "accountNumber")}),
+        "licenseDetails": _gated(own, lambda: {k: ld.get(k, "") for k in ("number", "expiryDate", "image")}),
+        "vehicleDetails": _gated(own, lambda: {k: vd.get(k, "") for k in ("number", "image")}),
+        "timeZone": _gated(own, lambda: rd.time_zone),
+        "workSchedule": _gated(own, lambda: rd.work_schedule or []),
         "createdAt": iso(rd.created_at),
         "updatedAt": iso(rd.updated_at),
     }

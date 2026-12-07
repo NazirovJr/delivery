@@ -6,7 +6,7 @@ from django.utils import timezone
 from django.utils.translation import gettext as _
 
 from apps.api import serializers as S
-from apps.api.auth import issue_token
+from apps.api.auth import MONEY_PERMS, issue_token
 from apps.catalog.models import DAYS
 from apps.delivery.models import WithdrawRequest
 from apps.delivery.wallet import store_earning
@@ -32,8 +32,8 @@ def resolve_store_login(obj, info, username, password, notificationToken=None):
     return {"token": token, "restaurantId": str(restaurant.pk)}
 
 
-def _mine(info, restaurant_id=None):
-    return ctx(info).require_restaurant(restaurant_id if restaurant_id and str(restaurant_id).isdigit() else None)
+def _mine(info, restaurant_id=None, perms=("catalog.change_restaurant",)):
+    return ctx(info).require_restaurant(restaurant_id if restaurant_id and str(restaurant_id).isdigit() else None, perms)
 
 
 @mutation.field("saveRestaurantToken")
@@ -133,7 +133,7 @@ def resolve_timings(obj, info, id, openingTimes=None):
 @mutation.field("updateRestaurantBussinessDetails")
 @guarded
 def resolve_store_bank(obj, info, id, bussinessDetails=None):
-    r = _mine(info, id)
+    r = _mine(info, id, MONEY_PERMS)
     data = as_dict(bussinessDetails)
     keys = ["bankName", "accountName", "accountCode", "accountNumber"]
     r.business_details = {**(r.business_details or {}), **{k: str(data[k])[:255] for k in keys if k in data}}

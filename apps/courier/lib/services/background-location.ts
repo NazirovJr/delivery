@@ -1,8 +1,10 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import i18next from "@/i18next";
 import * as Location from "expo-location";
 import * as TaskManager from "expo-task-manager";
 import { Platform } from "react-native";
 
+import { getAppLocale } from "@/lib/utils/methods/app-locale";
 import { getSecureItem } from "@/lib/services/secure-storage";
 
 export const RIDER_LOCATION_TASK = "RIDER_LOCATION";
@@ -56,13 +58,13 @@ const transmitLocation = async (
 
   const token = await getSecureItem(config.tokenKey);
   if (!token) return;
-  const locale = (await AsyncStorage.getItem("lang")) || "en";
+  const locale = await getAppLocale("en");
   const headers = (publicToken = config.publicToken) => ({
     "Content-Type": "application/json",
     authorization: `Bearer ${token}`,
     "x-platform": Platform.OS,
     "accept-language": locale,
-    "user-agent": `Enatega-Rider-App/${Platform.OS}`,
+    "user-agent": `Dastras-Courier/${Platform.OS}`,
     ...(publicToken ? {"bop-auth": `Bearer ${publicToken}`} : {}),
     ...(config.nonce ? {nonce: config.nonce} : {}),
   });
@@ -93,7 +95,7 @@ const transmitLocation = async (
         "Content-Type": "application/json",
         "x-platform": Platform.OS,
         "accept-language": locale,
-        "user-agent": `Enatega-Rider-App/${Platform.OS}`,
+        "user-agent": `Dastras-Courier/${Platform.OS}`,
         nonce: config.nonce,
       },
       body: JSON.stringify({
@@ -148,8 +150,8 @@ export const startBackgroundLocation = async (config: BackgroundConfig) => {
     deferredUpdatesInterval: 10000,
     showsBackgroundLocationIndicator: true,
     foregroundService: {
-      notificationTitle: "Enatega delivery tracking",
-      notificationBody: "Sharing your location for active deliveries",
+      notificationTitle: i18next.t("Dastras delivery tracking"),
+      notificationBody: i18next.t("Sharing your location for active deliveries"),
       killServiceOnDestroy: false,
     },
   });

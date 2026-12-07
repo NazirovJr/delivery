@@ -44,19 +44,19 @@ import { RIDER_SERVER_MODES, RiderServerMode } from "@/lib/mode/rider-mode";
 const multiVendorDemoCredentials: ILoginInitialValues = {
   username:
     process.env.EXPO_PUBLIC_MULTI_VENDOR_RIDER_DEMO_USERNAME ??
-    (__DEV__ ? "ryanabotreef" : ""),
+    "",
   password:
     process.env.EXPO_PUBLIC_MULTI_VENDOR_RIDER_DEMO_PASSWORD ??
-    (__DEV__ ? "Rider@123" : ""),
+    "",
 };
 
 const singleVendorDemoCredentials: ILoginInitialValues = {
   username:
     process.env.EXPO_PUBLIC_SINGLE_VENDOR_RIDER_DEMO_USERNAME ??
-    (__DEV__ ? "enategaRider@gmail.com" : ""),
+    "",
   password:
     process.env.EXPO_PUBLIC_SINGLE_VENDOR_RIDER_DEMO_PASSWORD ??
-    (__DEV__ ? "Enatega@123" : ""),
+    "",
 };
 
 const LoginScreen = () => {

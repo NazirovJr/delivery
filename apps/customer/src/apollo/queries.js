@@ -693,7 +693,6 @@ export const getConfiguration = `query Configuration{
     currencySymbol
     deliveryRate
     twilioEnabled
-    appAmplitudeApiKey
     customerAppSentryUrl 
     termsAndConditions 
     privacyPolicy

@@ -82,10 +82,8 @@ function ModeAwareApp() {
   const [reviewAppState, setReviewAppState] = useState(AppState.currentState)
   const [isUpdating, setIsUpdating] = useState(false)
   const [sessionExpiredVisible, setSessionExpiredVisible] = useState(false)
-  const [clarityInitialized, setClarityInitialized] = useState(false)
   const { mode, isModeReady, switchMode, singleVendorAvailable, isModeToggleEnabled } = useAppMode()
   const {
-    CLARITY_ENABLED,
     GRAPHQL_URL,
     WS_GRAPHQL_URL,
     PUBLIC_ACCESS_REQUIRED,
@@ -260,30 +258,6 @@ function ModeAwareApp() {
 
     return unsubscribe
   }, [])
-
-  useEffect(() => {
-    if (!CLARITY_ENABLED || clarityInitialized) return
-
-    let isMounted = true
-
-    ;(async () => {
-      try {
-        const Clarity = await import('@microsoft/react-native-clarity')
-        if (!isMounted) return
-
-        Clarity.initialize('mcdyi6urgs', {
-          logLevel: Clarity.LogLevel.None
-        })
-        setClarityInitialized(true)
-      } catch (error) {
-        console.warn('Clarity initialization skipped:', error?.message ?? error)
-      }
-    })()
-
-    return () => {
-      isMounted = false
-    }
-  }, [CLARITY_ENABLED, clarityInitialized])
 
   // For App Update
   useEffect(() => {

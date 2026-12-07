@@ -8,8 +8,14 @@ const {
   validate,
 } = require("graphql");
 
-const DEFAULT_GRAPHQL_URL =
-  "https://enatega-multivendor-api-production-9b09.up.railway.app/graphql";
+const requireEnv = (name) => {
+  const value = process.env[name];
+  if (!value) {
+    console.error(`${name} must be set (the single-vendor schema lives on our own backend).`);
+    process.exit(1);
+  }
+  return value;
+};
 const sourceRoots = [
   path.resolve(__dirname, "../lib/api"),
   path.resolve(__dirname, "../lib/apollo"),
@@ -77,7 +83,7 @@ const loadLocalSchema = (modulePath) => {
 
 const main = async () => {
   const graphqlUrl =
-    process.env.SINGLE_VENDOR_GRAPHQL_URL ?? DEFAULT_GRAPHQL_URL;
+    requireEnv("SINGLE_VENDOR_GRAPHQL_URL");
   const schema = process.env.SINGLE_VENDOR_SCHEMA_MODULE
     ? loadLocalSchema(process.env.SINGLE_VENDOR_SCHEMA_MODULE)
     : await fetchSchema(graphqlUrl);

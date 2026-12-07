@@ -41,10 +41,10 @@ LOGIN_FAIL_LIMITS = {"pair": 5, "ip": 20}  # per (login, address) and per addres
 LOGIN_FAIL_WINDOW = 15 * 60  # seconds, counted from the first failure
 
 
-def _bump(key):
+def _bump(key, window=LOGIN_FAIL_WINDOW):
     """Atomically add 1 to a counter that expires on its own, and return the new value."""
     for _attempt in range(2):
-        if cache.add(key, 1, LOGIN_FAIL_WINDOW):
+        if cache.add(key, 1, window):
             return 1
         try:
             return cache.incr(key)
@@ -58,6 +58,16 @@ def _drop(key):
         cache.decr(key)
     except ValueError:
         pass
+
+
+def rate_limit(scope, ident, limit, window=LOGIN_FAIL_WINDOW):
+    """Count one call per (scope, ident) in `window` seconds; refuse past `limit`."""
+    if ident and _bump(f"rl:{scope}:{ident}", window) > limit:
+        raise UserError(_("Too many attempts. Try again in 15 minutes."))
+
+
+OTP_VERIFY_LIMITS = {"phone": 10, "ip": 30}
+EXIST_LIMIT_PER_IP = 30
 
 
 def authenticate_throttled(info, username, password):

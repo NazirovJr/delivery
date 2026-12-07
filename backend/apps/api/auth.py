@@ -14,6 +14,7 @@ from django.utils import timezone
 from graphql import GraphQLError
 
 ALGO = "HS256"
+MONEY_PERMS = ("catalog.change_restaurant", "delivery.add_withdrawrequest")  # staff acting on a restaurant's payouts
 
 
 def issue_token(user, ttl=None, **extra):
@@ -89,14 +90,19 @@ class Ctx:
             raise GraphQLError("Forbidden", extensions={"code": "FORBIDDEN"})
         return user
 
-    def require_restaurant(self, restaurant_id=None):
+    def require_restaurant(self, restaurant_id=None, perms=("catalog.change_restaurant",)):
+        """The caller's restaurant. Store accounts get their own (token `rid`, else the first one).
+        Office staff must name the restaurant and hold every permission in `perms`."""
         user = self.require_user()
-        qs = user.restaurants.all()
+        restaurant_id = restaurant_id or self.claims.get("rid")
         if user.is_staff:
             from apps.catalog.models import Restaurant
 
+            if not restaurant_id or not user.has_perms(perms):
+                raise GraphQLError("Forbidden", extensions={"code": "FORBIDDEN"})
             qs = Restaurant.objects.all()
-        restaurant_id = restaurant_id or self.claims.get("rid")
+        else:
+            qs = user.restaurants.all()
         if restaurant_id:
             r = qs.filter(pk=restaurant_id).first()
         else:

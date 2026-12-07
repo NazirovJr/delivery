@@ -18,10 +18,11 @@ import { Message } from "@/lib/hooks/useOffice";
 import { Screen } from "@/lib/ui/common";
 import { AppBar, Icon, IconButton, radius, space, type, useDastras } from "@/lib/ui/dastras";
 import { callNumber } from "@/lib/utils/call-number";
+import { withCapability } from "@/lib/ui/RequireCapability";
 
 const OFFICE = "office";
 
-export default function ChatScreen() {
+function ChatScreen() {
   const { riderId } = useLocalSearchParams<{ riderId: string }>();
   const { t } = useTranslation();
   const { c } = useDastras();
@@ -195,3 +196,5 @@ const styles = StyleSheet.create({
     borderBottomRightRadius: radius.md,
   },
 });
+
+export default withCapability("couriers", ChatScreen);

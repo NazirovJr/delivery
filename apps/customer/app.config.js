@@ -78,7 +78,7 @@ module.exports = () => {
         ITSAppUsesNonExemptEncryption: false
       },
       privacyManifests: {
-        // Enatega uses first-party product analytics and diagnostics only. It
+        // Dastras uses first-party product analytics and diagnostics only. It
         // does not link app data with third-party data for advertising, share
         // data with brokers, or access IDFA.
         NSPrivacyTracking: false,

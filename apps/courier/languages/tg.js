@@ -356,4 +356,6 @@ export const tg = {
   "Dastras Courier collects and transmits your precise location to the delivery server to enable live delivery tracking for customers and dispatchers during an active delivery, even when the app is not in use. Location sharing starts only after you accept a delivery and stops when the delivery ends or you log out.": "Dastras Courier ҷойгиршавии дақиқи шуморо ҷамъ карда, ба сервери расонидан мефиристад, то мизоҷон ва диспетчерҳо фармоишро дар роҳ бубинанд, ҳатто вақте ки барнома кушода нест. Фиристодан танҳо пас аз қабули фармоиш оғоз мешавад ва бо анҷоми расонидан ё баромадан аз ҳисоб қатъ мегардад.",
   "Allow delivery tracking": "Иҷозати пайгирӣ",
   "Not now": "Ҳоло не",
+  "Dastras delivery tracking": "Пайгирии таҳвили Dastras",
+  "Sharing your location for active deliveries": "Мавқеи шумо барои фармоишҳои фаъол интиқол дода мешавад",
 };

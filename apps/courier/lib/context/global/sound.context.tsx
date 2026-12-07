@@ -57,8 +57,8 @@ export const SoundProvider = ({ children }: ISoundContextProviderProps) => {
 
   // Audio player event listeners
   useEffect(() => {
-    const playingSubscription = player.addListener('playingChange', (isPlaying) => {
-      isPlayingRef.current = isPlaying;
+    const playingSubscription = player.addListener('playbackStatusUpdate', (status) => {
+      isPlayingRef.current = status.playing;
     });
 
     return () => {

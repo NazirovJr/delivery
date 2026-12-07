@@ -14,7 +14,6 @@ import {
   getMainDefinition,
   offsetLimitPagination,
 } from "@apollo/client/utilities";
-import AsyncStorage from "@react-native-async-storage/async-storage";
 import { router } from "expo-router";
 import { DefinitionNode, FragmentDefinitionNode } from "graphql";
 import { Platform } from "react-native";
@@ -26,6 +25,7 @@ import PublicAccessTokenService, {
   RIDER_PUBLIC_ACCESS_USER_AGENT,
 } from "@/lib/services/public-access-token.service";
 import { getSecureItem, removeSecureItem } from "@/lib/services/secure-storage";
+import { getAppLocale } from "@/lib/utils/methods/app-locale";
 import { IRestaurantLocation } from "@/lib/utils/interfaces";
 import { calculateDistance } from "@/lib/utils/methods/custom-functions";
 import {
@@ -152,7 +152,7 @@ export default function setupApollo({
       lazy: true,
       connectionParams: async () => {
         const token = await getSecureItem(tokenKey);
-        const locale = (await AsyncStorage.getItem("lang")) || "ru";
+        const locale = await getAppLocale("ru");
         const headers: Record<string, string> = {
           authorization: token ? `Bearer ${token}` : "",
           "x-platform": Platform.OS,
@@ -185,7 +185,7 @@ export default function setupApollo({
 
   const request = async (operation: Operation) => {
     const token = await getSecureItem(tokenKey);
-    const locale = (await AsyncStorage.getItem("lang")) || "ru";
+    const locale = await getAppLocale("ru");
     const headers: Record<string, string> = {
       authorization: token ? `Bearer ${token}` : "",
       "x-platform": Platform.OS,

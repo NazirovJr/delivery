@@ -10,10 +10,11 @@ import { alertError, Food, numText, parseNumber, useAddons, useMenu } from "@/li
 import { Empty, ErrorState, Loading, Screen, TextField } from "@/lib/ui/common";
 import { AppBar, Button, Card, Chip, ChipRow, DText, SectionHead, space, useDastras } from "@/lib/ui/dastras";
 import { Field, PhotoField, Toggle } from "@/lib/ui/form";
+import { withCapability } from "@/lib/ui/RequireCapability";
 
 type VarState = { key: number; id?: string; title: string; price: string; discounted: string; isOutOfStock: boolean; addonIds: string[] };
 
-export default function FoodScreen() {
+function FoodScreen() {
   const { id, restaurantId, categoryId } = useLocalSearchParams<{ id: string; restaurantId: string; categoryId: string }>();
   const { t } = useTranslation();
   const menu = useMenu(restaurantId);
@@ -155,3 +156,5 @@ function FoodForm({ food, restaurantId, categoryId }: { food: Food | null; resta
     </Screen>
   );
 }
+
+export default withCapability("merchants", FoodScreen);

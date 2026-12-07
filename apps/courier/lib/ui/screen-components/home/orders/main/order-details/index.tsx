@@ -157,6 +157,7 @@ export default function OrderDetailScreen() {
   const { markChatRead } = useChatNotifications();
   const unreadChat = useUnreadChat(order?._id ?? "");
   const { mutateAssignOrder, mutateOrderStatus, loadingAssignOrder, loadingOrderStatus } =
+    // @ts-expect-error useDetails tolerates an undefined order
     useDetails(order);
 
   // States

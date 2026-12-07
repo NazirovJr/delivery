@@ -8,10 +8,11 @@
     },
     "staging": {
       "channel": "staging",
+      "environment": "preview",
       "distribution": "internal",
       "android": { "buildType": "apk" }
     },
-    "production": { "channel": "production" }
+    "production": { "channel": "production", "environment": "production" }
   },
   "cli": { "version": ">= 0.43.0" }
 }

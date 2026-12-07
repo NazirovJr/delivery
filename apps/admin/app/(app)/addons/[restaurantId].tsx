@@ -5,8 +5,9 @@ import { RefreshControl, ScrollView } from "react-native";
 import { useAddons } from "@/lib/hooks/useMerchants";
 import { Empty, ErrorState, Loading, Screen } from "@/lib/ui/common";
 import { AppBar, Button, Card, DText, space, useDastras } from "@/lib/ui/dastras";
+import { withCapability } from "@/lib/ui/RequireCapability";
 
-export default function AddonsScreen() {
+function AddonsScreen() {
   const { restaurantId } = useLocalSearchParams<{ restaurantId: string }>();
   const { t } = useTranslation();
   const { c } = useDastras();
@@ -43,3 +44,5 @@ export default function AddonsScreen() {
     </Screen>
   );
 }
+
+export default withCapability("merchants", AddonsScreen);

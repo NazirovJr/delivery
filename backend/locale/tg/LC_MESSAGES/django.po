@@ -1646,3 +1646,6 @@ msgid "Refunds charged to a merchant are taken off what the merchant is owed."
 msgstr ""
 "Баргардониданҳо аз ҳисоби муассиса аз маблағи пардохт ба муассиса тарҳ "
 "мешаванд."
+
+msgid "Too many attempts. Try again in 15 minutes."
+msgstr "Кӯшишҳо хеле зиёд шуданд. Баъд аз 15 дақиқа дубора кӯшиш кунед."

@@ -391,4 +391,6 @@ export const en = {
   "Delivered it": "Delivered",
   "Back": "Back",
   "Close": "Close",
+  "Dastras delivery tracking": "Dastras delivery tracking",
+  "Sharing your location for active deliveries": "Sharing your location for active deliveries",
 };

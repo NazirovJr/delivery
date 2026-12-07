@@ -8,8 +8,9 @@ import { Empty, ErrorState, Loading, Screen } from "@/lib/ui/common";
 import { AppBar, Card, Chip, ChipRow, DText, IconButton, SearchField, space, StatusPill, useDastras } from "@/lib/ui/dastras";
 import { callNumber } from "@/lib/utils/call-number";
 import { fmtWhen } from "@/lib/utils/format";
+import { withCapability } from "@/lib/ui/RequireCapability";
 
-export default function Couriers() {
+function Couriers() {
   const { t } = useTranslation();
   const { c } = useDastras();
   const [search, setSearch] = useState("");
@@ -73,3 +74,5 @@ function RiderRow({ rider }: { rider: OfficeRider }) {
     </Card>
   );
 }
+
+export default withCapability("couriers", Couriers);

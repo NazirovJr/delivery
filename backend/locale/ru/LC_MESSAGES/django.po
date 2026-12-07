@@ -1644,3 +1644,6 @@ msgstr ""
 #: templates/admin/reports/money.html:96
 msgid "Refunds charged to a merchant are taken off what the merchant is owed."
 msgstr "Возвраты за счёт заведения вычитаются из суммы к выплате заведению."
+
+msgid "Too many attempts. Try again in 15 minutes."
+msgstr "Слишком много попыток. Повторите через 15 минут."

@@ -14,9 +14,11 @@ const graphQlFiles = [
   'src/singlevendor/apollo/mutations.js',
   'src/singlevendor/apollo/subscriptions.js'
 ]
-const endpoint =
-  process.env.SINGLE_VENDOR_SCHEMA_URL ||
-  'https://enatega-multivendor-api-production-9b09.up.railway.app/graphql'
+const endpoint = process.env.SINGLE_VENDOR_SCHEMA_URL
+if (!endpoint) {
+  console.error('SINGLE_VENDOR_SCHEMA_URL must be set (our own backend GraphQL URL).')
+  process.exit(1)
+}
 
 const visit = (node, callback) => {
   if (!node || typeof node !== 'object') return

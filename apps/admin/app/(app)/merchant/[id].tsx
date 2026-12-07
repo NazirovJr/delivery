@@ -11,6 +11,7 @@ import { alertError, Merchant, numText, parseNumber } from "@/lib/hooks/useMerch
 import { Empty, ErrorState, Loading, Screen, TextField } from "@/lib/ui/common";
 import { AppBar, Button, Card, Chip, ChipRow, DText, radius, SectionHead, space, useDastras } from "@/lib/ui/dastras";
 import { Field, PhotoField, Toggle } from "@/lib/ui/form";
+import { withCapability } from "@/lib/ui/RequireCapability";
 
 const PENJIKENT = { latitude: 39.496, longitude: 67.61 };
 const DAYS = ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"] as const;
@@ -44,7 +45,7 @@ const maskTime = (v: string) => {
   return d.length > 2 ? `${d.slice(0, 2)}:${d.slice(2)}` : d;
 };
 
-export default function MerchantScreen() {
+function MerchantScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { t } = useTranslation();
   const isNew = id === "new";
@@ -223,3 +224,5 @@ function MerchantForm({ merchant }: { merchant: Merchant | null }) {
     </Screen>
   );
 }
+
+export default withCapability("merchants", MerchantScreen);
