@@ -9,6 +9,14 @@ log = logging.getLogger(__name__)
 
 
 @shared_task
+def fan_out_order_event(order_pk, origin):
+    """Push, SMS, notification and dispatch after an order change; queued on commit by events.order_changed."""
+    from . import events
+
+    events._fan_out(order_pk, origin)
+
+
+@shared_task
 def merchant_sms_fallback_task(order_pk):
     """If the merchant has not reacted to a new order, text them (the loud ring may be off)."""
     from apps.accounts.sms import get_sender

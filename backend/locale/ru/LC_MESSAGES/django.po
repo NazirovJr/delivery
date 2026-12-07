@@ -234,6 +234,10 @@ msgstr "Купон недействителен"
 msgid "Coupon applied"
 msgstr "Купон применён"
 
+#: apps/api/resolvers/customer.py:330
+msgid "Invalid request key"
+msgstr "Недопустимый ключ запроса"
+
 #: apps/api/resolvers/customer.py:321
 msgid "Confirm your phone number before ordering"
 msgstr "Подтвердите номер телефона перед заказом"
@@ -1647,3 +1651,17 @@ msgstr "Возвраты за счёт заведения вычитаются �
 
 msgid "Too many attempts. Try again in 15 minutes."
 msgstr "Слишком много попыток. Повторите через 15 минут."
+
+msgid "The courier is already on this order. Contact the office to cancel it"
+msgstr "Курьер уже взял этот заказ. Для отмены свяжитесь с офисом"
+
+msgid "A delivery order needs a courier before it can be picked up"
+msgstr "Для заказа с доставкой сначала нужен курьер"
+
+#: apps/orders/services.py
+msgid "This courier is not active"
+msgstr "Этот курьер не активен"
+
+#: apps/orders/services.py
+msgid "Go online to take orders"
+msgstr "Выйдите на линию, чтобы брать заказы"

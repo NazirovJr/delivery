@@ -1,3 +1,4 @@
+from django import forms
 from django.contrib import admin, messages
 from django.utils import timezone
 from django.utils.html import format_html, format_html_join
@@ -43,10 +44,23 @@ class ChatInline(TabularInline):
         return False
 
 
+class RefundFormSet(forms.BaseInlineFormSet):
+    def clean(self):
+        super().clean()
+        new = sum((f.cleaned_data.get("amount") or 0 for f in self.forms
+                   if f.cleaned_data and not f.cleaned_data.get("DELETE") and not f.instance.pk), 0)
+        order = self.instance
+        if new and order.pk:
+            done = sum((r.amount for r in order.refunds.all()), 0)
+            if done + new > order.order_amount:
+                raise forms.ValidationError(_("The refund must be more than 0 and not more than the order total."))
+
+
 class RefundInline(TabularInline):
     """Record money given back after delivery. Rows cannot be edited later: add a correcting row instead."""
 
     model = Refund
+    formset = RefundFormSet
     extra = 0
     can_delete = False
     fields = ["created_at", "amount", "charged_to", "reason", "created_by"]
@@ -152,13 +166,13 @@ class OrderAdmin(ModelAdmin):
         formset.save_m2m()
 
     def save_model(self, request, obj, form, change):
+        # The only editable field is the courier, and it goes through the service (row lock, checks, event).
+        # Never save the stale form instance: status and money may have changed since it was opened.
         if change and "rider" in form.changed_data and obj.rider_id:
             try:
                 services.staff_assign(obj.pk, obj.rider, request.user)
             except services.OrderError as e:
                 messages.error(request, str(e))
-            return
-        super().save_model(request, obj, form, change)
 
     @admin.action(description=_("Accept for the merchant (usual preparation time)"), permissions=["change"])
     def accept_for_merchant(self, request, queryset):
@@ -211,4 +225,7 @@ class RefundAdmin(ModelAdmin):
         super().save_model(request, obj, form, change)
 
     def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
         return False

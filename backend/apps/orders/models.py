@@ -66,6 +66,8 @@ class Order(models.Model):
     picked_at = models.DateTimeField(null=True, blank=True)
     delivered_at = models.DateTimeField(null=True, blank=True)
     cancelled_at = models.DateTimeField(null=True, blank=True)
+    # Client-generated per checkout attempt, so a double tap or retry returns the same order
+    idempotency_key = models.CharField(max_length=64, null=True, blank=True)
     is_ringed = models.BooleanField(default=True)
     is_rider_ringed = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
@@ -76,6 +78,13 @@ class Order(models.Model):
         verbose_name_plural = _("orders")
         ordering = ["-created_at"]
         indexes = [models.Index(fields=["order_status", "zone"])]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["user", "idempotency_key"],
+                condition=models.Q(idempotency_key__isnull=False),
+                name="order_user_idempotency_key_uniq",
+            ),
+        ]
 
     def __str__(self):
         return self.order_id
@@ -98,7 +107,12 @@ class Order(models.Model):
         self.rider = rider
         self.assigned_at = timezone.now()
 
-    @transition(order_status, source=[OrderStatus.ACCEPTED, OrderStatus.ASSIGNED], target=OrderStatus.PICKED)
+    @transition(
+        order_status,
+        source=[OrderStatus.ACCEPTED, OrderStatus.ASSIGNED],
+        target=OrderStatus.PICKED,
+        conditions=[lambda o: o.is_picked_up or o.rider_id is not None],  # delivery needs a courier
+    )
     def pick(self):
         self.picked_at = timezone.now()
 
@@ -195,14 +209,35 @@ class Refund(models.Model):
         verbose_name = _("refund")
         verbose_name_plural = _("refunds")
         ordering = ["-created_at"]
+        constraints = [models.CheckConstraint(condition=models.Q(amount__gt=0), name="refund_amount_positive")]
 
     def __str__(self):
         return f"{self.order} −{self.amount}"
 
     def clean(self):
-        from django.core.exceptions import ValidationError
+        # Inside the admin's transaction the order lock is held until the refund is saved.
+        if self.order_id:
+            self._validate_against_order()
 
-        if self.order_id and self.order.order_status != OrderStatus.DELIVERED:
+    def _validate_against_order(self):
+        """Under a lock on the order: delivered, and refunds so far + this one <= what the customer paid (order_amount)."""
+        from django.core.exceptions import ValidationError
+        from django.db.models import Sum
+
+        order = Order.objects.select_for_update().get(pk=self.order_id)
+        if order.order_status != OrderStatus.DELIVERED:
             raise ValidationError(_("Only a delivered order can be refunded. Cancel an order that is not delivered."))
-        if self.amount is not None and self.order_id and not 0 < self.amount <= self.order.order_amount:
+        if self.amount is None:
+            return
+        done = Refund.objects.filter(order=order).exclude(pk=self.pk).aggregate(s=Sum("amount"))["s"] or 0
+        if self.amount <= 0 or done + self.amount > order.order_amount:
             raise ValidationError(_("The refund must be more than 0 and not more than the order total."))
+
+    def save(self, *args, **kwargs):
+        from django.db import transaction
+
+        if self._state.adding:
+            with transaction.atomic():
+                self._validate_against_order()
+                return super().save(*args, **kwargs)
+        return super().save(*args, **kwargs)

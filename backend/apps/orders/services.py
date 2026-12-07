@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from decimal import ROUND_HALF_UP, Decimal
 
 from django.contrib.gis.geos import Point
-from django.db import transaction
+from django.db import IntegrityError, transaction
 from django.utils import timezone
 from django.utils.translation import gettext as _
 
@@ -152,7 +152,11 @@ def next_order_id(restaurant: Restaurant) -> str:
 
 @transaction.atomic
 def place_order(user, *, restaurant_id, order_input, payment_method, address, is_picked_up,
-                tipping=0, coupon_code=None, instructions="", order_date=None) -> Order:
+                tipping=0, coupon_code=None, instructions="", order_date=None, idempotency_key=None) -> Order:
+    if idempotency_key:
+        existing = Order.objects.filter(user=user, idempotency_key=idempotency_key).first()
+        if existing is not None:
+            return existing
     config = Configuration.get()
     restaurant = Restaurant.objects.select_for_update().filter(pk=restaurant_id, is_active=True).first()
     if restaurant is None:
@@ -187,7 +191,7 @@ def place_order(user, *, restaurant_id, order_input, payment_method, address, is
     tax = q((items_total - discount + fee) * restaurant.tax / 100)
     total = items_total - discount + fee + tax + tip
 
-    order = Order.objects.create(
+    fields = dict(
         order_id=next_order_id(restaurant),
         user=user,
         restaurant=restaurant,
@@ -209,7 +213,16 @@ def place_order(user, *, restaurant_id, order_input, payment_method, address, is
         instructions=(instructions or "")[:1000],
         order_date=order_date or timezone.now(),
         expected_time=timezone.now() + timezone.timedelta(minutes=restaurant.delivery_time),
+        idempotency_key=idempotency_key or None,
     )
+    try:
+        with transaction.atomic():  # savepoint: the outer transaction survives a lost race
+            order = Order.objects.create(**fields)
+    except IntegrityError:
+        existing = Order.objects.filter(user=user, idempotency_key=idempotency_key).first() if idempotency_key else None
+        if existing is None:
+            raise
+        return existing
     OrderItem.objects.bulk_create([
         OrderItem(
             order=order, food=ln.food, title=ln.food.title, description=ln.food.description,
@@ -273,6 +286,8 @@ def merchant_reject(order_id, restaurant, actor, reason) -> Order:
     _check_restaurant(order, restaurant, actor)
     if order.order_status == OrderStatus.PENDING:
         _guard(order.reject, reason)
+    elif restaurant is not None and order.order_status != OrderStatus.ACCEPTED:
+        raise OrderError(_("The courier is already on this order. Contact the office to cancel it"))
     else:
         _guard(order.cancel, reason)
     order.is_ringed = False
@@ -288,6 +303,8 @@ def merchant_handed_to_customer(order_id, restaurant, actor) -> Order:
     _check_restaurant(order, restaurant, actor)
     if order.is_picked_up:
         _guard(order.deliver)
+    elif order.rider_id is None:
+        raise OrderError(_("A delivery order needs a courier before it can be picked up"))
     else:
         _guard(order.pick)
     order.save()
@@ -322,6 +339,8 @@ def rider_take(order_id, rider, actor) -> Order:
         raise OrderError(_("This is a pickup order"))
     if order.zone_id != rider.zone_id:
         raise OrderError(_("This order is outside your zone"))
+    if not rider.available:
+        raise OrderError(_("Go online to take orders"))
     _guard(order.assign, rider)
     order.is_rider_ringed = False
     order.save()
@@ -331,7 +350,10 @@ def rider_take(order_id, rider, actor) -> Order:
 
 @transaction.atomic
 def staff_assign(order_id, rider, actor, note="") -> Order:
+    """Office or auto-assign gives the order to a courier. Offline or busy ones are the caller's call."""
     order = _locked(order_id)
+    if not rider.is_active:
+        raise OrderError(_("This courier is not active"))
     previous = order.rider
     if order.order_status == OrderStatus.ASSIGNED:
         order.rider = rider

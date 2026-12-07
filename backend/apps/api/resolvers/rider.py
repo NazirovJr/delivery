@@ -5,7 +5,7 @@ from decimal import Decimal
 
 from django.contrib.auth import get_user_model
 from django.contrib.gis.geos import Point
-from django.db import transaction
+from django.db import IntegrityError, transaction
 from django.db.models import Q
 from django.utils import timezone
 from django.utils.dateparse import parse_date
@@ -247,15 +247,22 @@ def resolve_create_withdraw(obj, info, requestAmount, userId=None):
         raise UserError(_("Enter an amount"))
     rider = getattr(user, "rider", None)
     if rider is not None:
-        owner, wallet = {"rider": rider}, rider_wallet(rider)
+        owner, wallet_fn = {"rider": rider}, rider_wallet
     else:
         r = ctx(info).require_restaurant(userId if userId and str(userId).isdigit() else None, MONEY_PERMS)
-        owner, wallet = {"restaurant": r}, restaurant_wallet(r)
-    if WithdrawRequest.objects.filter(status=WithdrawRequest.Status.REQUESTED, **owner).exists():
+        owner, wallet_fn = {"restaurant": r}, restaurant_wallet
+    # Lock the owner row so parallel requests queue up; the unique constraint is the backstop.
+    try:
+        with transaction.atomic():
+            obj = next(iter(owner.values()))
+            type(obj).objects.select_for_update().get(pk=obj.pk)
+            if WithdrawRequest.objects.filter(status=WithdrawRequest.Status.REQUESTED, **owner).exists():
+                raise UserError(_("You already have a payout request in progress"))
+            if amount > Decimal(str(wallet_fn(obj)["current"])):
+                raise UserError(_("The amount is more than your balance"))
+            w = WithdrawRequest.objects.create(request_amount=amount, **owner)
+    except IntegrityError:
         raise UserError(_("You already have a payout request in progress"))
-    if amount > Decimal(str(wallet["current"])):
-        raise UserError(_("The amount is more than your balance"))
-    w = WithdrawRequest.objects.create(request_amount=amount, **owner)
     return S.withdraw_request(w)
 
 

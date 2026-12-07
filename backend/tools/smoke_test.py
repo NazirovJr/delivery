@@ -116,7 +116,9 @@ async def main(a):
 
     courier = s.gql(op("riderLogin", "courier"), {"username": a.rider_user, "password": a.rider_password,
                                                   "notificationToken": None, "timeZone": "Asia/Dushanbe"})
-    courier = courier["riderLogin"]["token"]
+    rider_id, courier = courier["riderLogin"]["userId"], courier["riderLogin"]["token"]
+    if not s.gql(op("rider", "courier", name="rider"), {"id": rider_id}, courier)["rider"]["available"]:
+        s.gql(op("toggleAvailablity", "courier"), {"id": rider_id}, courier)  # only an online courier can take orders
     s.gql(op("assignOrder", "courier"), {"id": oid}, courier)
     for status in ("PICKED", "DELIVERED"):
         s.gql(op("updateOrderStatusRider", "courier"), {"id": oid, "status": status}, courier)

@@ -237,6 +237,10 @@ msgstr "Купон эътибор надорад"
 msgid "Coupon applied"
 msgstr "Купон татбиқ шуд"
 
+#: apps/api/resolvers/customer.py:330
+msgid "Invalid request key"
+msgstr "Калиди дархост нодуруст аст"
+
 #: apps/api/resolvers/customer.py:321
 msgid "Confirm your phone number before ordering"
 msgstr "Пеш аз фармоиш рақами телефонро тасдиқ кунед"
@@ -1649,3 +1653,17 @@ msgstr ""
 
 msgid "Too many attempts. Try again in 15 minutes."
 msgstr "Кӯшишҳо хеле зиёд шуданд. Баъд аз 15 дақиқа дубора кӯшиш кунед."
+
+msgid "The courier is already on this order. Contact the office to cancel it"
+msgstr "Курьер аллакай ин фармоишро гирифтааст. Барои бекор кардан бо дафтар тамос гиред"
+
+msgid "A delivery order needs a courier before it can be picked up"
+msgstr "Барои фармоиши таҳвилӣ аввал курьер лозим аст"
+
+#: apps/orders/services.py
+msgid "This courier is not active"
+msgstr "Ин курер фаъол нест"
+
+#: apps/orders/services.py
+msgid "Go online to take orders"
+msgstr "Барои қабули фармоишҳо онлайн шавед"

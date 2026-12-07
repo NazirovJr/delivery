@@ -23,9 +23,11 @@ const useCheckout = ({ fulfillmentMode, deliveryAddress, selectedVoucher, onPlac
   const clearCart = useCartStore((state) => state.clearCart)
   const configuration = useContext(ConfigurationContext)
   const currencySymbol = configuration?.currencySymbol || '€'
-  const idempotencyKeyRef = useRef(`sv-${Date.now()}-${Math.random().toString(36).slice(2)}`)
+  const newIdempotencyKey = () => `sv-${Date.now()}-${Math.random().toString(36).slice(2)}`
+  const idempotencyKeyRef = useRef(newIdempotencyKey())
   const [placeOrder, { loading: placingOrder }] = useMutation(PLACE_ORDER, {
     onCompleted: (data) => {
+      idempotencyKeyRef.current = newIdempotencyKey()
       recordOrderOrigin(data?.placeOrder, APP_MODES.SINGLE).catch(() => {})
       console.log('Order placed successfully', data?.placeOrder?.paymentMethod)
       // navigation.navigate('OrderConfirmation', { data })

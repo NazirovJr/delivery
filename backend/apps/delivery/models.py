@@ -67,6 +67,17 @@ class WithdrawRequest(models.Model):
         verbose_name = _("payout request")
         verbose_name_plural = _("payout requests")
         ordering = ["-created_at"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["rider"], condition=models.Q(status="REQUESTED"), name="withdraw_one_open_per_rider"),
+            models.UniqueConstraint(
+                fields=["restaurant"], condition=models.Q(status="REQUESTED"), name="withdraw_one_open_per_restaurant"),
+            models.CheckConstraint(
+                condition=models.Q(rider__isnull=False, restaurant__isnull=True)
+                | models.Q(rider__isnull=True, restaurant__isnull=False),
+                name="withdraw_exactly_one_owner"),
+            models.CheckConstraint(condition=models.Q(request_amount__gt=0), name="withdraw_amount_positive"),
+        ]
 
 
 class CashHandIn(models.Model):
