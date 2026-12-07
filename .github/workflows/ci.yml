@@ -158,8 +158,8 @@ jobs:
           node-version: 20
           cache: npm
           cache-dependency-path: apps/${{ matrix.app }}/package-lock.json
-      - name: Design kit copy matches design/kit
-        run: node ../../design/sync.mjs --check
+      - name: Kit tokens.ts matches design/tokens.json
+        run: node ../../design/gen-tokens.mjs --check
       - run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Type check
         if: matrix.app != 'customer'

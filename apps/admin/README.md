@@ -12,4 +12,4 @@ npm test                 # jest
 
 Crash reports go to Sentry only when `EXPO_PUBLIC_SENTRY_DSN` is set (release builds).
 
-The UI kit in `lib/ui/dastras` is a copy of `design/kit`; never edit it here, run `node design/sync.mjs`.
+The UI kit is the local package `@dastras/kit` (`design/kit`); `lib/ui/dastras` only re-exports it.

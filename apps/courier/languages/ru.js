@@ -396,4 +396,6 @@ export const ru = {
   "Not now": "Не сейчас",
   "Dastras delivery tracking": "Отслеживание доставки Dastras",
   "Sharing your location for active deliveries": "Передача геопозиции для активных заказов",
+  "Unit m": "м",
+  "Unit km": "км",
 };

@@ -186,28 +186,26 @@ export function AppBar({
   location,
   onLocation,
   onBack,
-  backLabel = "Назад",
+  backLabel,
   leading,
   actions,
   style,
-}: {
+}: ({
   title: string;
   subtitle?: string;
   location?: boolean;
   onLocation?: () => void;
-  onBack?: () => void;
-  backLabel?: string;
   leading?: ReactNode;
   actions?: ReactNode;
   style?: StyleProp<ViewStyle>;
-}) {
+} & ({ onBack?: undefined; backLabel?: undefined } | { onBack: () => void; backLabel: string }))) {
   const { c } = useDastras();
   return (
     <View style={[styles.appbar, style]}>
       {onBack ? <IconButton icon="chevron-left" label={backLabel} onPress={onBack} /> : leading ?? null}
       {location ? (
         <Pressable accessibilityRole="button" onPress={onLocation} style={{ flex: 1, minWidth: 0 }}>
-          <DText variant="caption" color="inkMuted">{subtitle ?? "Доставка"}</DText>
+          <DText variant="caption" color="inkMuted">{subtitle}</DText>
           <View style={{ flexDirection: "row", alignItems: "center", gap: space[1] }}>
             <DText variant="h3" numberOfLines={1} style={{ flexShrink: 1 }}>{title}</DText>
             <Icon name="chevron-down" size={18} color={c.ink} />
@@ -224,20 +222,24 @@ export function AppBar({
   );
 }
 
-export function SearchField({ onFilter, onClear, clearLabel = "Очистить", style, ...rest }: TextInputProps & { onFilter?: () => void; onClear?: () => void; clearLabel?: string }) {
+export type SearchFieldProps = TextInputProps & { placeholder: string; accessibilityLabel: string } & (
+  | { onClear?: undefined; clearLabel?: undefined }
+  | { onClear: () => void; clearLabel: string }
+) &
+  ({ onFilter?: undefined; filterLabel?: undefined } | { onFilter: () => void; filterLabel: string });
+
+export function SearchField({ onFilter, filterLabel, onClear, clearLabel, style, ...rest }: SearchFieldProps) {
   const { c } = useDastras();
   return (
     <View style={[styles.search, { backgroundColor: c.surfaceRaised, borderColor: c.line }, style]}>
       <Icon name="search" size={20} color={c.inkMuted} />
       <TextInput
-        placeholder="Блюдо, магазин или лекарство"
         placeholderTextColor={c.inkMuted}
-        accessibilityLabel="Поиск"
         style={[type.body, { flex: 1, color: c.ink, paddingVertical: 0 }]}
         {...rest}
       />
       {onClear ? <IconButton icon="close" label={clearLabel} variant="ghost" size="sm" onPress={onClear} /> : null}
-      {onFilter ? <IconButton icon="sliders" label="Фильтры" variant="ghost" size="sm" onPress={onFilter} /> : null}
+      {onFilter ? <IconButton icon="sliders" label={filterLabel} variant="ghost" size="sm" onPress={onFilter} /> : null}
     </View>
   );
 }
@@ -300,6 +302,8 @@ export function SectionHead({ title, action, onAction, style }: { title: string;
   );
 }
 
+export type QuantityLabels = { label: string; decreaseLabel: string; increaseLabel: string };
+
 export function QuantityStepper({
   value,
   onChange,
@@ -307,7 +311,10 @@ export function QuantityStepper({
   max = 99,
   size,
   tone,
-}: {
+  label,
+  decreaseLabel,
+  increaseLabel,
+}: QuantityLabels & {
   value: number;
   onChange?: (n: number) => void;
   min?: number;
@@ -336,13 +343,13 @@ export function QuantityStepper({
   return (
     <View
       accessibilityRole="adjustable"
-      accessibilityLabel="Количество"
+      accessibilityLabel={label}
       accessibilityValue={{ now: value, min, max }}
       style={{ height: h, padding: size === "sm" ? 2 : 4, borderRadius: size === "sm" ? radius.sm : radius.md, backgroundColor: bg, flexDirection: "row", alignItems: "center", alignSelf: "flex-start" }}
     >
-      {step(-1, "minus", "Меньше", value <= min)}
+      {step(-1, "minus", decreaseLabel, value <= min)}
       <DText variant="bodyStrong" style={{ color: fg, minWidth: 28, textAlign: "center", fontFamily: type.price.fontFamily }}>{value}</DText>
-      {step(1, "plus", "Больше", value >= max)}
+      {step(1, "plus", increaseLabel, value >= max)}
     </View>
   );
 }

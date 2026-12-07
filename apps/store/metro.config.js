@@ -8,6 +8,8 @@ const config = getDefaultConfig(__dirname);
 
 // config.resolver.disableHierarchicalLookup = true;
 
-module.exports = withNativeWind(config, { input: "./global.css" });
+const withDastrasKit = require("@dastras/kit/metro");
+
+module.exports = withNativeWind(withDastrasKit(config, __dirname), { input: "./global.css" });
 
 

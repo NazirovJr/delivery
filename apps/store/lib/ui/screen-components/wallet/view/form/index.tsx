@@ -5,7 +5,7 @@ import { IWithdrawModalProps } from "@/lib/utils/interfaces/withdraw.interface";
 import { KeyboardAvoidingView, Platform, View } from "react-native";
 
 // Components
-import BottomSheetModal from "@/lib/ui/useable-components/bottom-sheet-modal";
+import { BottomSheetModal } from "@/lib/ui/dastras";
 import { CustomContinueButton, TextField } from "@/lib/ui/useable-components";
 import { DText, formatPrice, radius, useDastras } from "@/lib/ui/dastras";
 

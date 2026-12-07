@@ -2,7 +2,7 @@
 import { InteractionManager, View } from "react-native";
 
 // Interface
-import BottomSheetModal from "@/lib/ui/useable-components/bottom-sheet-modal";
+import { BottomSheetModal } from "@/lib/ui/dastras";
 import { IWellDoneComponentProps } from "@/lib/utils/interfaces";
 
 // Hooks

@@ -1,10 +1,11 @@
 import React, { ReactNode } from "react";
 import { Image, ImageSourcePropType, Pressable, StyleProp, StyleSheet, View, ViewStyle } from "react-native";
 import { Atlas } from "./Atlas";
-import { Button, IconButton, Press, QuantityStepper } from "./controls";
+import { Button, IconButton, Press, QuantityLabels, QuantityStepper } from "./controls";
 import { Icon, IconName } from "./Icon";
 import { DText, useDastras } from "./theme";
-import { formatPrice, radius, space } from "./tokens";
+import { formatPrice } from "./format";
+import { radius, space } from "./tokens";
 
 export function Card({ children, style, onPress, padded = true }: { children: ReactNode; style?: StyleProp<ViewStyle>; onPress?: () => void; padded?: boolean }) {
   const { c, shadow } = useDastras();
@@ -127,10 +128,11 @@ export function ProductCard({
   onQuantityChange,
   onPress,
   layout = "grid",
-  addLabel = "Добавить",
+  addLabel,
+  stepperLabels,
   currency,
   style,
-}: {
+}: ({
   title: string;
   price: number;
   oldPrice?: number | null;
@@ -140,17 +142,18 @@ export function ProductCard({
   icon?: IconName;
   badge?: ReactNode;
   quantity?: number;
-  onAdd?: () => void;
-  onQuantityChange?: (n: number) => void;
   onPress?: () => void;
   layout?: "grid" | "row";
-  addLabel?: string;
   currency?: string;
   style?: StyleProp<ViewStyle>;
-}) {
+} & ({ onAdd?: undefined; addLabel?: undefined } | { onAdd: () => void; addLabel: string }) &
+  (
+    | { onQuantityChange?: undefined; stepperLabels?: undefined }
+    | { onQuantityChange: (n: number) => void; stepperLabels: QuantityLabels }
+  ))) {
   const { c, shadow } = useDastras();
   const row = layout === "row";
-  const showStepper = quantity > 0 && !!onQuantityChange;
+  const showStepper = quantity > 0 && !!onQuantityChange && !!stepperLabels;
   return (
     <Pressable
       onPress={onPress}
@@ -172,8 +175,8 @@ export function ProductCard({
               <DText variant="caption" color="inkMuted" style={{ textDecorationLine: "line-through" }}>{formatPrice(oldPrice, currency)}</DText>
             ) : null}
           </View>
-          {showStepper ? (
-            <QuantityStepper value={quantity} onChange={onQuantityChange} size="sm" />
+          {showStepper && stepperLabels ? (
+            <QuantityStepper {...stepperLabels} value={quantity} onChange={onQuantityChange} size="sm" />
           ) : onAdd ? (
             <IconButton icon="plus" label={`${addLabel}: ${title}`} variant="saffron" size="sm" onPress={onAdd} />
           ) : null}
@@ -183,7 +186,7 @@ export function ProductCard({
   );
 }
 
-export function CartBar({ count, total, eta, label = "Корзина", onPress, currency }: { count: number; total: number; eta?: string; label?: string; onPress?: () => void; currency?: string }) {
+export function CartBar({ count, total, eta, label, onPress, currency }: { count: number; total: number; eta?: string; label: string; onPress?: () => void; currency?: string }) {
   const { c, shadow } = useDastras();
   return (
     <Press accessibilityRole="button" onPress={onPress} style={[styles.cartbar, { backgroundColor: c.saffron }, shadow.float]} pressedStyle={{ opacity: 0.94 }}>

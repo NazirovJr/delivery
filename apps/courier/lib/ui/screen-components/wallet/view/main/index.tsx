@@ -36,7 +36,7 @@ import { router } from "expo-router";
 
 // Core
 import { Keyboard, ScrollView, View } from "react-native";
-import BottomSheetModal from "@/lib/ui/useable-components/bottom-sheet-modal";
+import { BottomSheetModal } from "@/lib/ui/dastras";
 
 // Skeletons
 import {

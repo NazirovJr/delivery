@@ -12,7 +12,7 @@ import { useTranslation } from "react-i18next";
 import { View } from "react-native";
 
 // Components
-import BottomSheetModal from "@/lib/ui/useable-components/bottom-sheet-modal";
+import { BottomSheetModal } from "@/lib/ui/dastras";
 
 // Kit
 import {

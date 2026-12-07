@@ -393,4 +393,6 @@ export const en = {
   "Close": "Close",
   "Dastras delivery tracking": "Dastras delivery tracking",
   "Sharing your location for active deliveries": "Sharing your location for active deliveries",
+  "Unit m": "m",
+  "Unit km": "km",
 };

@@ -1,7 +1,7 @@
 import { ReactNode } from "react";
 import { Modal, Pressable, View } from "react-native";
 
-interface IBottomSheetModalProps {
+interface BottomSheetModalProps {
   isVisible?: boolean;
   // Omit for a non-dismissable dialog (backdrop tap and back button do nothing).
   onClose?: () => void;
@@ -11,12 +11,12 @@ interface IBottomSheetModalProps {
 
 // Plain RN Modal: react-native-modal's animatable animations don't repaint
 // the dialog window until the next touch on RN 0.81 / reanimated 4 (Android).
-export default function BottomSheetModal({
+export function BottomSheetModal({
   isVisible,
   onClose,
   placement = "bottom",
   children,
-}: IBottomSheetModalProps) {
+}: BottomSheetModalProps) {
   const center = placement === "center";
   return (
     <Modal

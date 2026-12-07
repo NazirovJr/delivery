@@ -4,7 +4,7 @@ import * as Location from "expo-location";
 import { ReactNode, useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Alert, AppState, Linking, View } from "react-native";
-import BottomSheetModal from "@/lib/ui/useable-components/bottom-sheet-modal";
+import { BottomSheetModal } from "@/lib/ui/dastras";
 import { Button, DText, Icon, radius, space, useDastras } from "@/lib/ui/dastras";
 
 export default function LocationPermissionComponent({

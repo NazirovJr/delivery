@@ -3,7 +3,7 @@ import { IWithdrawModalProps } from "@/lib/utils/interfaces/withdraw.interface";
 
 // Core
 import { KeyboardAvoidingView, Platform, TextInput, View } from "react-native";
-import BottomSheetModal from "../../../../useable-components/bottom-sheet-modal";
+import { BottomSheetModal } from "@/lib/ui/dastras";
 
 // Components
 import {

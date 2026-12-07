@@ -10,7 +10,7 @@ import ProfileMain from "../../screen-components/profile/view/main";
 // Types & Interfaces
 import { SheetRibbon, radius, space, useDastras } from "@/lib/ui/dastras";
 import { TRiderProfileBottomBarBit } from "@/lib/utils/types/rider";
-import BottomSheetModal from "../../useable-components/bottom-sheet-modal";
+import { BottomSheetModal } from "@/lib/ui/dastras";
 import DrivingLicenseForm from "../../screen-components/profile/forms/liecense";
 import VehiclePlateForm from "../../screen-components/profile/forms/vehicle";
 

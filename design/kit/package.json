@@ -1,0 +1,13 @@
+{
+  "name": "@dastras/kit",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Dastras UI kit (React Native)",
+  "main": "index.ts",
+  "types": "index.ts",
+  "peerDependencies": {
+    "react": "*",
+    "react-native": "*",
+    "react-native-svg": "*"
+  }
+}

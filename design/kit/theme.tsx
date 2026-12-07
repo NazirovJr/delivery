@@ -1,6 +1,7 @@
 import React, { createContext, ReactNode, useContext, useMemo } from "react";
 import { StyleProp, Text, TextProps, TextStyle } from "react-native";
-import { colors, DastrasColors, Scheme, shadow, type, TypeVariant } from "./tokens";
+import { shadow } from "./format";
+import { colors, DastrasColors, Scheme, type, TypeVariant } from "./tokens";
 
 type Theme = { scheme: Scheme; c: DastrasColors; shadow: { card: object; float: object } };
 

@@ -148,7 +148,7 @@ const Order = ({
   }
 
   const distanceLabel =
-    distanceKm !== null ? formatDistance(distanceKm) : "—";
+    distanceKm !== null ? formatDistance(distanceKm, { m: t("Unit m"), km: t("Unit km") }) : "—";
   const etaMinutes =
     distanceKm !== null
       ? Math.max(1, Math.round((distanceKm / AVERAGE_SPEED_KMH) * 60))

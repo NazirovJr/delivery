@@ -5,6 +5,7 @@
     "lib": ["ESNext"], // Includes modern JavaScript features
     "jsx": "react-jsx",
     "strict": true,
+    "preserveSymlinks": true,
     "paths": {
       "@/*": ["./*"]
     }

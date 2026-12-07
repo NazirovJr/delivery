@@ -23,7 +23,7 @@ import { isOpen } from '../../utils/customFunctions'
 import { resolveRestaurantImage as resolveResolvedRestaurantImage } from '../../utils/resolveImageUrl'
 import OutOfStockModal from '../../components/OutOfStockModal/OutOfStockModal'
 import { SkeletonBlock, useMultivendorTheme } from '../../ui/designSystem'
-import { CartBar, DText, ProductCard, StatusPill, space, useDastras } from '../../ui/dastras'
+import { CartBar, DText, ProductCard, StatusPill, space, useDastras, stepperLabels } from '../../ui/dastras'
 import { populateCart } from '../../utils/populateCart'
 
 const { height } = Dimensions.get('screen')
@@ -676,7 +676,8 @@ function foodCardProps(item, tagCart, t) {
     oldPrice: variation?.discounted > 0 ? Number(variation.price) + Number(variation.discounted) : null,
     image: item?.image && item.image.trim() !== '' ? item.image : null,
     badge: qty > 0 ? <StatusPill tone='blue' label={String(qty)} /> : null,
-    addLabel: t('dsAdd')
+    addLabel: t('dsAdd'),
+    stepperLabels: stepperLabels(t)
   }
 }
 
