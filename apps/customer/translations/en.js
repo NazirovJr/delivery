@@ -735,6 +735,8 @@ export const en = {
   dsMin: 'min',
   dsCart: 'Cart',
   dsBack: 'Back',
+  dsVerified: 'Verified',
+  dsUnverified: 'Not verified',
   dsNameTitle: "What's your name?",
   dsNameText: 'The courier and the restaurant will see it with your order.',
   dsTrkPending: 'Waiting for the store to confirm your order.',

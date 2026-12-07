@@ -643,6 +643,8 @@ export const tg = {
   dsMin: 'мин',
   dsCart: 'Сабад',
   dsBack: 'Бозгашт',
+  dsVerified: 'Тасдиқ шудааст',
+  dsUnverified: 'Тасдиқ нашудааст',
   dsNameTitle: 'Номи шумо чист?',
   dsNameText: 'Номро курйер ва муассиса дар фармоиши шумо мебинанд.',
   dsTrkPending: 'Интизори тасдиқи фармоиш аз ҷониби муассиса.',
