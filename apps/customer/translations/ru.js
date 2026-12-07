@@ -811,6 +811,8 @@ export const ru ={
   dsMin: 'мин',
   dsCart: 'Корзина',
   dsBack: 'Назад',
+  dsVerified: 'Подтверждён',
+  dsUnverified: 'Не подтверждён',
   dsNameTitle: 'Как вас зовут?',
   dsNameText: 'Имя увидят курьер и заведение в вашем заказе.',
   dsTrkPending: 'Ждём, когда заведение подтвердит заказ.',
