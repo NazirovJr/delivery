@@ -7,7 +7,6 @@ import { useNavigation } from '@react-navigation/native'
 import analytics from '../../utils/analytics'
 import { useTranslation } from 'react-i18next'
 import MapView, { PROVIDER_DEFAULT, Polygon, Marker } from 'react-native-maps'
-import { customMapStyle } from '../../utils/customMapStyles'
 import ModalDropdown from '../../components/Picker/ModalDropdown'
 import { LocationContext } from '../../context/Location'
 import useGeocoding from '../../ui/hooks/useGeocoding'
@@ -256,7 +255,7 @@ export default function CurrentLocation() {
       <StatusBar barStyle='dark-content' />
       <View style={{ flex: 1 }}>
         <View style={ds.map}>
-          <MapView style={{ flex: 1 }} provider={PROVIDER_DEFAULT} customMapStyle={customMapStyle} region={initialRegion}>
+          <MapView style={{ flex: 1 }} provider={PROVIDER_DEFAULT} region={initialRegion}>
             {currentLocation && <Marker coordinate={currentLocation} onPress={() => handleMarkerPress(currentLocation)} />}
 
             {filterCities()?.map((city) => (
