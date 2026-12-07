@@ -5,7 +5,6 @@ import {
 } from "@/lib/utils/interfaces/rider-earnings.interface";
 
 // Hooks
-import { useApptheme } from "@/lib/context/global/theme.context";
 import { useUserContext } from "@/lib/context/global/user.context";
 import { QueryResult, useQuery } from "@apollo/client";
 import { useState } from "react";
@@ -19,6 +18,8 @@ import EarningDetailsDateFilter from "../date-filter";
 import EarningDetailsHeader from "../header";
 import EarningsDetailStacks from "./earnings";
 
+import { useDastras } from "@/lib/ui/dastras";
+
 // Skeletons
 import { EarningsSummaryMainLoading } from "@/lib/ui/skeletons";
 import { showMessage } from "react-native-flash-message";
@@ -31,7 +32,7 @@ export default function EarningDetailsMain({
   setDateFilter,
 }: IEarningDetailsMainProps) {
   // Hooks
-  const { appTheme } = useApptheme();
+  const { c } = useDastras();
   const { t } = useTranslation();
 
   // States
@@ -132,7 +133,7 @@ export default function EarningDetailsMain({
     return <EarningsSummaryMainLoading />;
   return (
     <GestureHandlerRootView
-      style={{ backgroundColor: appTheme.screenBackground, height: "100%" }}
+      style={{ backgroundColor: c.surface, height: "100%" }}
     >
       <EarningDetailsDateFilter
         dateFilter={dateFilter}

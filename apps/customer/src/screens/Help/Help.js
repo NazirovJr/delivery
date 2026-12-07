@@ -1,20 +1,12 @@
-import React, { useContext, useEffect } from 'react'
-import { View, StatusBar, Platform, FlatList } from 'react-native'
-import { SafeAreaView } from 'react-native-safe-area-context'
-import styles from './styles'
-import ThemeContext from '../../ui/ThemeContext/ThemeContext'
-import { theme } from '../../utils/themeColors'
-import TextDefault from '../../components/Text/TextDefault/TextDefault'
-import Analytics from '../../utils/analytics'
+import React, { useEffect, useLayoutEffect, useState } from 'react'
+import { View, StatusBar, Platform, FlatList, StyleSheet } from 'react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useFocusEffect } from '@react-navigation/native'
-import { HeaderBackButton } from '@react-navigation/elements'
-import { MaterialIcons } from '@expo/vector-icons'
-import navigationService from '../../routes/navigationService'
-import { scale } from '../../utils/scaling'
 import { useTranslation } from 'react-i18next'
-import Accordion from '../../components/Accordion/Accordion'
+import Analytics from '../../utils/analytics'
 import useNetworkStatus from '../../utils/useNetworkStatus'
 import ErrorView from '../../components/ErrorView/ErrorView'
+import { AppBar, Card, DText, Icon, space, useDastras } from '../../ui/dastras'
 
 const FAQs = [
   { id: 1, heading: 'faq1', description: 'faq1Description' },
@@ -26,16 +18,28 @@ const FAQs = [
   { id: 7, heading: 'faq7', description: 'faq7Description' }
 ]
 
+function FaqItem({ heading, children }) {
+  const { c } = useDastras()
+  const [open, setOpen] = useState(false)
+  return (
+    <Card onPress={() => setOpen((v) => !v)} style={ds.faq}>
+      <View style={ds.faqHead}>
+        <DText variant='bodyStrong' style={{ flex: 1 }}>{heading}</DText>
+        <Icon name={open ? 'chevron-down' : 'chevron-right'} size={20} color={c.inkMuted} />
+      </View>
+      {open ? <DText variant='body' color='inkMuted' style={ds.faqBody}>{children}</DText> : null}
+    </Card>
+  )
+}
+
 const Help = (props) => {
-  const { t, i18n } = useTranslation()
-  const themeContext = useContext(ThemeContext)
-  const currentTheme = { isRTL: i18n.dir() === 'rtl', ...theme[themeContext.ThemeValue] }
+  const { t } = useTranslation()
+  const { c, scheme } = useDastras()
+  const insets = useSafeAreaInsets()
 
   useFocusEffect(() => {
-    if (Platform.OS === 'android') {
-      StatusBar.setBackgroundColor(currentTheme.menuBar)
-    }
-    StatusBar.setBarStyle(themeContext.ThemeValue === 'Dark' ? 'light-content' : 'dark-content')
+    if (Platform.OS === 'android') StatusBar.setBackgroundColor(c.surface)
+    StatusBar.setBarStyle(scheme === 'dark' ? 'light-content' : 'dark-content')
   })
 
   useEffect(() => {
@@ -49,66 +53,34 @@ const Help = (props) => {
     Track()
   }, [])
 
-  useEffect(() => {
-    props?.navigation.setOptions({
-      headerTitle: t('titleFAQ'),
-      headerTitleAlign: 'center',
-      headerRight: null,
-      headerTitleStyle: {
-        color: currentTheme.newFontcolor,
-        fontWeight: 'bold'
-      },
-      headerTitleContainerStyle: {
-        marginTop: '2%',
-        paddingLeft: scale(25),
-        paddingRight: scale(25),
-        height: '75%',
-        marginLeft: 0
-      },
-      headerStyle: {
-        backgroundColor: currentTheme.newheaderBG,
-        elevation: 0
-      },
-      headerLeft: () => (
-        <HeaderBackButton
-          truncatedLabel=''
-          backImage={() => (
-            <View>
-              <MaterialIcons name='arrow-back' size={25} color={currentTheme.newIconColor} />
-            </View>
-          )}
-          onPress={() => {
-            navigationService.goBack()
-          }}
-        />
-      )
-    })
-  }, [props?.navigation, currentTheme, t])
+  useLayoutEffect(() => {
+    props?.navigation.setOptions({ headerShown: false })
+  }, [props?.navigation])
 
   const { isConnected: connect } = useNetworkStatus()
   if (!connect) return <ErrorView refetchFunctions={[]} />
 
   return (
-    <SafeAreaView edges={['bottom', 'right', 'left']} style={styles(currentTheme).flex}>
-      <StatusBar barStyle='light-content' backgroundColor={currentTheme.themeBackground} />
-      <View style={[styles(currentTheme).flex, styles(currentTheme).mainContainer]}>
-        <FlatList
-          data={FAQs}
-          keyExtractor={(item) => `Faq-${item.id}`}
-          ItemSeparatorComponent={() => <View style={{ height: 10 }} />}
-          showsVerticalScrollIndicator={false}
-          contentContainerStyle={styles(currentTheme).listContent}
-          renderItem={({ item }) => (
-            <Accordion heading={t(item.heading)}>
-              <TextDefault textColor={currentTheme.newFontcolor} isRTL style={styles(currentTheme).faqAnswer}>
-                {t(item.description)}
-              </TextDefault>
-            </Accordion>
-          )}
-        />
-      </View>
-    </SafeAreaView>
+    <View style={{ flex: 1, backgroundColor: c.surface, paddingTop: insets.top }}>
+      <AppBar title={t('titleFAQ')} onBack={() => props.navigation.goBack()} backLabel={t('dsBack')} />
+      <FlatList
+        data={FAQs}
+        keyExtractor={(item) => `Faq-${item.id}`}
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={[ds.list, { paddingBottom: Math.max(insets.bottom, space[4]) }]}
+        renderItem={({ item }) => (
+          <FaqItem heading={t(item.heading)}>{t(item.description)}</FaqItem>
+        )}
+      />
+    </View>
   )
 }
+
+const ds = StyleSheet.create({
+  list: { padding: space[4], gap: space[2] },
+  faq: { gap: space[2] },
+  faqHead: { flexDirection: 'row', alignItems: 'center', gap: space[2] },
+  faqBody: { paddingTop: space[1] }
+})
 
 export default Help

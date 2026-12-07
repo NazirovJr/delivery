@@ -1,25 +1,32 @@
 // Core
+import { StatusBar } from "expo-status-bar";
 import { Formik } from "formik";
 import { useEffect, useMemo, useState } from "react";
-import { SafeAreaView } from "react-native-safe-area-context";
 
 // React Native
 import {
   KeyboardAvoidingView,
-  Image,
   Platform,
+  Pressable,
   ScrollView,
-  StyleSheet,
-  Text,
   TextInput,
-  TouchableOpacity,
   View,
 } from "react-native";
 
-// Components
-
-// Icon
-import { FontAwesome, FontAwesome6 } from "@expo/vector-icons";
+// Dastras kit
+import {
+  Atlas,
+  Button,
+  Chip,
+  ChipRow,
+  DText,
+  Icon,
+  SheetRibbon,
+  Wordmark,
+  radius,
+  type,
+  useDastras,
+} from "@/lib/ui/dastras";
 
 // Schemas
 import { SignInSchema } from "@/lib/utils/schema";
@@ -30,9 +37,7 @@ import useLogin from "@/lib/hooks/useLogin";
 
 // Interface
 import { useApolloClient } from "@apollo/client";
-import { useApptheme } from "@/lib/context/global/theme.context";
 import { ILoginInitialValues } from "@/lib/utils/interfaces";
-import { CustomContinueButton } from "../../useable-components";
 import { useRiderMode } from "@/lib/context/global/rider-mode.context";
 import { RIDER_SERVER_MODES, RiderServerMode } from "@/lib/mode/rider-mode";
 
@@ -59,7 +64,7 @@ const LoginScreen = () => {
   const [passwordVisible, setPasswordVisible] = useState(false);
 
   // Hooks
-  const { appTheme } = useApptheme();
+  const { c } = useDastras();
   const client = useApolloClient();
   const { t } = useTranslation();
   const { onLogin, isLogging } = useLogin();
@@ -99,208 +104,161 @@ const LoginScreen = () => {
 
   if (isLogging) {
     return (
-      <View className="flex-1 items-center justify-center">
-        <Text>{t("Loading...")}</Text>
+      <View
+        className="flex-1 items-center justify-center"
+        style={{ backgroundColor: c.surface }}
+      >
+        <DText color="inkMuted">{t("Loading...")}</DText>
       </View>
     );
   }
 
+  const fieldStyle = (hasError: boolean) => ({
+    height: 52,
+    borderRadius: radius.md,
+    borderWidth: hasError ? 2 : 1,
+    borderColor: hasError ? c.danger : c.line,
+    backgroundColor: c.surfaceRaised,
+    paddingHorizontal: 16,
+    flexDirection: "row" as const,
+    alignItems: "center" as const,
+    gap: 8,
+  });
+
   return (
     <KeyboardAvoidingView
-      className="flex-1 justify-center"
+      className="flex-1"
       behavior={Platform.OS === "ios" ? "padding" : undefined}
-      style={{ backgroundColor: appTheme.themeBackground }}
+      style={{ backgroundColor: c.navy }}
     >
-      <SafeAreaView
-        style={{ flex: 1, backgroundColor: appTheme.themeBackground }}
+      {/* Light icons over the navy header. */}
+      <StatusBar style="light" />
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={{ flexGrow: 1 }}
       >
-        <ScrollView
-          showsVerticalScrollIndicator={false}
-          contentContainerStyle={{ flexGrow: 1 }}
+        <Formik
+          initialValues={loginInitialValues}
+          enableReinitialize
+          validationSchema={SignInSchema}
+          onSubmit={onLoginHandler}
         >
-          <Formik
-            initialValues={loginInitialValues}
-            enableReinitialize
-            validationSchema={SignInSchema}
-            onSubmit={onLoginHandler}
-          >
-            {({ handleChange, handleBlur, handleSubmit, values, errors }) => {
-              return (
-                <View className="flex-1 items-center">
-                  {isModeToggleEnabled && (
-                    <View
-                      className="flex-row self-stretch"
-                      style={{
-                        minHeight: 56,
-                        borderBottomColor: appTheme.borderLineColor,
-                        borderBottomWidth: StyleSheet.hairlineWidth,
-                      }}
-                    >
-                      {(
-                        [
-                          [RIDER_SERVER_MODES.MULTI, t("Multi Vendor")],
-                          [RIDER_SERVER_MODES.SINGLE, t("Single Vendor")],
-                        ] as const
-                      ).map(([serverMode, label]) => {
-                        const selected = mode === serverMode;
-                        return (
-                          <TouchableOpacity
-                            key={serverMode}
-                            accessibilityRole="button"
-                            accessibilityState={{ selected }}
-                            disabled={isLogging}
-                            onPress={() => void onModeSelected(serverMode)}
-                            className="flex-1 flex-row items-center justify-center px-2"
-                            style={{
-                              backgroundColor: selected
-                                ? `${appTheme.primary}12`
-                                : "transparent",
-                              borderBottomColor: selected
-                                ? appTheme.primary
-                                : "transparent",
-                              borderBottomWidth: 2,
-                            }}
-                          >
-                            <FontAwesome6
-                              name={
-                                serverMode === RIDER_SERVER_MODES.MULTI
-                                  ? "grip"
-                                  : "store"
-                              }
-                              size={16}
-                              color={
-                                selected
-                                  ? appTheme.primary
-                                  : appTheme.fontSecondColor
-                              }
-                              style={{ marginRight: 8 }}
-                            />
-                            <Text
-                              className="text-sm font-semibold"
-                              style={{
-                                color: selected
-                                  ? appTheme.primary
-                                  : appTheme.fontSecondColor,
-                              }}
-                            >
-                              {label}
-                            </Text>
-                          </TouchableOpacity>
-                        );
-                      })}
-                    </View>
-                  )}
+          {({ handleChange, handleBlur, handleSubmit, values, errors }) => (
+            <View className="flex-1">
+              <Atlas
+                kind="abr"
+                ground="dark"
+                height={180}
+                seed={7}
+                style={{ width: "100%" }}
+              />
+              <View
+                style={{ backgroundColor: c.navy, paddingHorizontal: 24, paddingTop: 16, paddingBottom: 32 }}
+              >
+                <Wordmark size="lg" tone="saffron" tagline={t("Courier")} />
+              </View>
 
-                  <View className="flex-1 w-full p-5 items-center justify-center gap-y-2">
-                    <Image
-                      accessibilityLabel={t("Rider app logo")}
-                      accessibilityRole="image"
-                      // eslint-disable-next-line @typescript-eslint/no-require-imports
-                      source={require("@/lib/assets/images/icon.png")}
-                      resizeMode="contain"
-                      style={{
-                        width: 128,
-                        height: 128,
-                        borderRadius: 28,
-                        marginBottom: 16,
-                      }}
-                    />
-
-                    {/* Icon */}
-                    <FontAwesome
-                      name="envelope"
-                      size={30}
-                      color={appTheme.fontMainColor}
-                    />
-
-                    {/* Title */}
-                    <Text
-                      className="text-center text-xl font-semibold "
-                      style={{ color: appTheme.fontMainColor }}
-                    >
-                      {t("Enter Your Credentials to login")}
-                    </Text>
-                    <Text
-                      className="text-center text-sm mb-5"
-                      style={{ color: appTheme.fontSecondColor }}
-                    >
-                      {t("We'll check if you have an account")}
-                    </Text>
-
-                    {/* Email Input */}
-
-                    <View
-                      className="flex-row items-center border rounded-lg px-3  mb-[-4]"
-                      style={{
-                        borderColor: appTheme.borderLineColor,
-                        backgroundColor: appTheme.themeBackground,
-                      }}
-                    >
-                      <TextInput
-                        className="flex-1 h-12 text-base"
-                        style={{ color: appTheme.fontMainColor }}
-                        placeholder={t("Email")}
-                        placeholderTextColor={appTheme.fontSecondColor}
-                        keyboardType="email-address"
-                        inputMode="email"
-                        value={values.username}
-                        onChangeText={handleChange("username")}
-                        onBlur={handleBlur("username")}
+              <View
+                className="flex-1 overflow-hidden"
+                style={{
+                  backgroundColor: c.surface,
+                  borderTopLeftRadius: radius.lg,
+                  borderTopRightRadius: radius.lg,
+                  paddingHorizontal: 24,
+                  paddingTop: 28,
+                  paddingBottom: 24,
+                }}
+              >
+                <SheetRibbon />
+                {isModeToggleEnabled && (
+                  <ChipRow style={{ marginBottom: 16 }}>
+                    {(
+                      [
+                        [RIDER_SERVER_MODES.MULTI, t("Multi Vendor")],
+                        [RIDER_SERVER_MODES.SINGLE, t("Single Vendor")],
+                      ] as const
+                    ).map(([serverMode, label]) => (
+                      <Chip
+                        key={serverMode}
+                        label={label}
+                        selected={mode === serverMode}
+                        onPress={() => void onModeSelected(serverMode)}
                       />
-                    </View>
-                    {errors.username && (
-                      <Text className="mb-2 text-sm text-red-500">
-                        {errors?.username}
-                      </Text>
-                    )}
+                    ))}
+                  </ChipRow>
+                )}
 
-                    {/* Password Input */}
-                    <View
-                      className="flex-row items-center border  rounded-lg px-3  mb-[-4]"
-                      style={{
-                        backgroundColor: appTheme.themeBackground,
-                        borderColor: appTheme.borderLineColor,
-                      }}
-                    >
-                      <TextInput
-                        className="flex-1 h-12 text-base"
-                        style={{ color: appTheme.fontMainColor }}
-                        placeholder={t("Password")}
-                        secureTextEntry={!passwordVisible}
-                        placeholderTextColor={appTheme.fontSecondColor}
-                        value={values.password}
-                        onChangeText={handleChange("password")}
-                        onBlur={handleBlur("password")}
-                      />
-                      <TouchableOpacity
-                        onPress={() => setPasswordVisible(!passwordVisible)}
-                        className="ml-2"
-                      >
-                        <FontAwesome6
-                          name={passwordVisible ? "eye-slash" : "eye"}
-                          size={14}
-                          color={appTheme.fontMainColor}
-                        />
-                      </TouchableOpacity>
-                    </View>
-                    {errors.password && (
-                      <Text className="mb-2 text-sm text-red-500">
-                        {errors?.password}
-                      </Text>
-                    )}
-                    <CustomContinueButton
-                      title={t("Login")}
-                      onPress={() => handleSubmit()}
-                      disabled={isLogging}
-                      className="self-center"
-                    />
-                  </View>
+                <DText variant="h1" accessibilityRole="header">
+                  {t("Enter Your Credentials to login")}
+                </DText>
+                <DText color="inkMuted" style={{ marginTop: 4, marginBottom: 20 }}>
+                  {t("We'll check if you have an account")}
+                </DText>
+
+                <View style={fieldStyle(!!errors.username)}>
+                  <Icon name="user" size={20} color={c.inkMuted} />
+                  <TextInput
+                    style={[type.body, { flex: 1, color: c.ink, paddingVertical: 0 }]}
+                    placeholder={t("Email")}
+                    placeholderTextColor={c.inkMuted}
+                    keyboardType="email-address"
+                    inputMode="email"
+                    autoCapitalize="none"
+                    value={values.username}
+                    onChangeText={handleChange("username")}
+                    onBlur={handleBlur("username")}
+                  />
                 </View>
-              );
-            }}
-          </Formik>
-        </ScrollView>
-      </SafeAreaView>
+                {errors.username && (
+                  <DText variant="caption" color="danger" style={{ marginTop: 4 }}>
+                    {errors.username}
+                  </DText>
+                )}
+
+                <View style={[fieldStyle(!!errors.password), { marginTop: 12 }]}>
+                  <TextInput
+                    style={[type.body, { flex: 1, color: c.ink, paddingVertical: 0 }]}
+                    placeholder={t("Password")}
+                    secureTextEntry={!passwordVisible}
+                    placeholderTextColor={c.inkMuted}
+                    value={values.password}
+                    onChangeText={handleChange("password")}
+                    onBlur={handleBlur("password")}
+                  />
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={t("Password")}
+                    hitSlop={12}
+                    onPress={() => setPasswordVisible(!passwordVisible)}
+                    style={{ minWidth: 44, minHeight: 44, alignItems: "center", justifyContent: "center" }}
+                  >
+                    <DText variant="label" color="blue">
+                      {passwordVisible ? t("Hide") : t("Show")}
+                    </DText>
+                  </Pressable>
+                </View>
+                {errors.password && (
+                  <DText variant="caption" color="danger" style={{ marginTop: 4 }}>
+                    {errors.password}
+                  </DText>
+                )}
+
+                <Button
+                  label={t("Login")}
+                  variant="primary"
+                  size="lg"
+                  block
+                  loading={isLogging}
+                  disabled={isLogging}
+                  onPress={() => handleSubmit()}
+                  style={{ marginTop: 24 }}
+                />
+              </View>
+            </View>
+          )}
+        </Formik>
+      </ScrollView>
     </KeyboardAvoidingView>
   );
 };

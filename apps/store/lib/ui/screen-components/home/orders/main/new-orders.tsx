@@ -1,5 +1,7 @@
+import { DText, useDastras } from "@/lib/ui/dastras";
+import NoRecordFound from "@/lib/ui/useable-components/no-record-found";
 import { useCallback, useMemo, useRef, useState } from "react";
-import { FlatList, StyleSheet, Text, View } from "react-native";
+import { FlatList, StyleSheet, View } from "react-native";
 // UI
 import CustomTab from "@/lib/ui/useable-components/custom-tab";
 // Constants
@@ -15,9 +17,7 @@ import { useApptheme } from "@/lib/context/theme.context";
 import useOrders from "@/lib/hooks/useOrders";
 import Order from "@/lib/ui/useable-components/order";
 import SetTimeScreenAndAcceptOrder from "@/lib/ui/useable-components/set-order-accept-time";
-import { WalletIcon } from "@/lib/ui/useable-components/svg";
 import { ORDER_TYPE } from "@/lib/utils/types";
-import { Ionicons } from "@expo/vector-icons";
 import {
   BottomSheetModal,
   BottomSheetModalProvider,
@@ -37,6 +37,7 @@ function HomeNewOrdersMain(props: IOrderTabsComponentProps) {
   // Hooks
   const { t } = useTranslation();
   const { appTheme } = useApptheme();
+  const { c } = useDastras();
   const router = useRouter();
   const tabBarHeight = useBottomTabBarHeight();
   const { loading, activeOrders, refetch, currentTab, setCurrentTab } =
@@ -106,25 +107,14 @@ function HomeNewOrdersMain(props: IOrderTabsComponentProps) {
     [handlePresentModalPress, route.key, showDetails, toggleShowDetails],
   );
 
-  const renderEmptyState = () => (
-    <View
-      style={{
-        flex: 1,
-        width: "100%",
-        justifyContent: "center",
-        alignItems: "center",
-      }}
-    >
-      <WalletIcon height={100} width={100} color={appTheme.fontMainColor} />
-      {orders?.length === 0 ? (
-        <Text className="font-[Inter] text-[18px] text-base font-[500] text-gray-600">
-          {t(NO_ORDER_PROMPT[route.key])}
-        </Text>
-      ) : (
-        <Text>{t("Pull down to refresh")}</Text>
-      )}
-    </View>
-  );
+  const renderEmptyState = () =>
+    orders?.length === 0 ? (
+      <NoRecordFound msg={NO_ORDER_PROMPT[route.key]} />
+    ) : (
+      <DText color="inkMuted" align="center">
+        {t("Pull down to refresh")}
+      </DText>
+    );
   return (
     <GestureHandlerRootView style={style.gestureContainer}>
       <BottomSheetModalProvider>
@@ -178,21 +168,20 @@ function HomeNewOrdersMain(props: IOrderTabsComponentProps) {
 
         <BottomSheetModal
           ref={bottomSheetModalRef}
-          style={{ backgroundColor: appTheme.themeBackground }}
+          style={{ backgroundColor: c.surfaceRaised }}
           handleComponent={() => (
             <View
               style={{
-                backgroundColor: appTheme.themeBackground,
+                backgroundColor: c.surfaceRaised,
                 alignItems: "center",
                 justifyContent: "center",
-                borderTopWidth: 1,
-                borderTopColor: appTheme.fontMainColor,
+                paddingVertical: 10,
+                borderTopLeftRadius: 24,
+                borderTopRightRadius: 24,
               }}
             >
-              <Ionicons
-                color={appTheme.fontMainColor}
-                name="remove"
-                size={30}
+              <View
+                style={{ width: 40, height: 4, borderRadius: 2, backgroundColor: c.line }}
               />
             </View>
           )}
@@ -200,7 +189,7 @@ function HomeNewOrdersMain(props: IOrderTabsComponentProps) {
           <BottomSheetView
             style={[
               style.contentContainer,
-              { backgroundColor: appTheme.themeBackground },
+              { backgroundColor: c.surfaceRaised },
             ]}
           >
             {selectedOrder?._id && (

@@ -36,7 +36,6 @@ const navigationOptions = (props) => ({
     <SelectedLocation
       {...headerProp}
       modalOn={() => props?.open()}
-      linkColor={props?.fontMainColor}
       navigation={props?.navigation}
     />
   )

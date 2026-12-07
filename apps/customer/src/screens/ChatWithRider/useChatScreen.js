@@ -1,18 +1,13 @@
-import React, { useState, useEffect, useContext, useLayoutEffect, useCallback } from 'react'
-import ThemeContext from '../../ui/ThemeContext/ThemeContext'
-import { theme } from '../../utils/themeColors'
-import { Ionicons, FontAwesome5, Entypo } from '@expo/vector-icons'
+import React, { useState, useEffect, useLayoutEffect, useCallback } from 'react'
 import { callNumber } from '../../utils/callNumber'
 import gql from 'graphql-tag'
 import { chat } from '../../apollo/queries'
 import { subscriptionNewMessage } from '../../apollo/subscriptions'
 import { sendChatMessage, uploadImageToS3 } from '../../apollo/mutations'
 import { useMutation, useQuery } from '@apollo/client'
-import { Alert, Platform, StatusBar, View } from 'react-native'
+import { Alert } from 'react-native'
 import { useUserContext } from '../../context/User'
 import { useTranslation } from 'react-i18next'
-import { alignment } from '../../utils/alignment'
-import { useFocusEffect } from '@react-navigation/native'
 
 export const useChatScreen = ({ navigation, route }) => {
   const { id: orderId, orderNo, total, riderPhone } = route.params
@@ -74,57 +69,8 @@ export const useChatScreen = ({ navigation, route }) => {
   const [messages, setMessages] = useState([])
   const [inputMessage, setInputMessage] = useState(null)
   const [image, setImage] = useState([])
-  const themeContext = useContext(ThemeContext)
-  const currentTheme = theme[themeContext.ThemeValue]
-  useFocusEffect(() => {
-    if (Platform.OS === 'android') {
-      StatusBar.setBackgroundColor(currentTheme.themeBackground)
-    }
-    StatusBar.setBarStyle(
-      themeContext.ThemeValue === 'Dark' ? 'light-content' : 'dark-content'
-    )
-  })
   useLayoutEffect(() => {
-    navigation.setOptions({
-      headerStyle: {
-        backgroundColor: currentTheme.headerMenuBackground
-      },
-      headerTitleStyle: {
-        fontSize: 14,
-        // fontWeight: '700',
-        color: currentTheme.fontFourthColor
-      },
-      headerLeft: () => (
-        <View
-          style={{
-            borderRadius: 30,
-            borderWidth: 1,
-            borderColor: currentTheme.fontFourthColor,
-            ...alignment.MLmedium
-          }}>
-          <Entypo
-            name="cross"
-            size={20}
-            color={currentTheme.fontFourthColor}
-            onPress={() => navigation.goBack()}
-          />
-        </View>
-      ),
-      headerRight: () => (
-        <View
-          style={{
-            ...alignment.MRmedium
-          }}>
-          <Ionicons
-            name="call-outline"
-            size={24}
-            color={currentTheme.fontFourthColor}
-            onPress={() => callNumber(riderPhone)}
-          />
-        </View>
-      ),
-      headerTitle: t('contactYourRider')
-    })
+    navigation.setOptions({ headerShown: false })
   }, [navigation])
   useEffect(() => {
     const unsubscribe = subscribeToMessages({
@@ -245,7 +191,7 @@ export const useChatScreen = ({ navigation, route }) => {
     onSend,
     pickImage,
     uploading,
-    currentTheme,
+    onCall: () => callNumber(riderPhone),
     image,
     setImage,
     inputMessage,

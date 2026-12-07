@@ -1,24 +1,24 @@
 // Hooks
-import { useApptheme } from "@/lib/context/global/theme.context";
+import { useDastras } from "@/lib/ui/dastras";
 
 // Moti
 import { MotiView } from "moti";
 import { Skeleton } from "moti/skeleton";
 export default function WalletTopInfoSkeleton() {
   // Hooks
-  const { appTheme, currentTheme } = useApptheme();
+  const { c, scheme } = useDastras();
   return (
     <MotiView
       transition={{
         type: "timing",
       }}
       className="w-full  items-center justify-center gap-4 p-12"
-      animate={{ backgroundColor: appTheme.themeBackground }}
+      animate={{ backgroundColor: c.surface }}
     >
-      <Skeleton colorMode={currentTheme ?? "light"} width={170} />
-      <Skeleton colorMode={currentTheme ?? "light"} width={250} />
+      <Skeleton colorMode={scheme} width={170} />
+      <Skeleton colorMode={scheme} width={250} />
       <Skeleton
-        colorMode={currentTheme ?? "light"}
+        colorMode={scheme}
         width={320}
         height={50}
         radius={100}

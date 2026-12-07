@@ -1,11 +1,11 @@
 const BANNER_PARAMETERS = {
   'Near By Restaurants': {
-    name: 'Restaurants',
-    selectedType: '',
+    name: 'Menu',
+    selectedType: 'restaurant',
     queryType: 'restaurant'
   },
   'Grocery List': {
-    name: 'Store',
+    name: 'Menu',
     selectedType: 'grocery',
     queryType: 'grocery'
   },

@@ -1,12 +1,10 @@
 import React from 'react'
-import { View } from 'react-native'
+import { View, StyleSheet } from 'react-native'
 import { useTranslation } from 'react-i18next'
-import TextDefault from '../../components/Text/TextDefault/TextDefault'
-import { formatNumber } from '../../utils/formatNumber'
-import { scale } from '../../utils/scaling'
+import { DText, formatPrice, space } from '../../ui/dastras'
 
-const Taxes = ({ tax, deliveryCharges, currency, tip, discountAmount, theme }) => {
-  const { t } = useTranslation()
+const Taxes = ({ tax, deliveryCharges, currency, tip, discountAmount }) => {
+  const { t, i18n } = useTranslation()
   const rows = [
     { amount: tax, title: 'taxFee' },
     { amount: deliveryCharges, title: 'delvieryCharges' },
@@ -15,25 +13,19 @@ const Taxes = ({ tax, deliveryCharges, currency, tip, discountAmount, theme }) =
   ]
 
   return rows.map((row) => (
-    <View
-      key={row.title}
-      style={{
-        alignItems: 'center',
-        flexDirection: theme.isRTL ? 'row-reverse' : 'row',
-        justifyContent: 'space-between',
-        minHeight: scale(34)
-      }}
-    >
-      <TextDefault H5 textColor={theme.colors.textSecondary} isRTL>
-        {t(row.title)}
-      </TextDefault>
-      <TextDefault H5 textColor={theme.colors.textPrimary} isRTL>
+    <View key={row.title} style={[ds.row, i18n.dir() === 'rtl' && ds.rtl]}>
+      <DText color='inkMuted'>{t(row.title)}</DText>
+      <DText variant='bodyStrong'>
         {row.negative && Number(row.amount) > 0 ? '-' : ''}
-        {currency}
-        {formatNumber(Number(row.amount) || 0)}
-      </TextDefault>
+        {formatPrice(Number(row.amount) || 0, currency)}
+      </DText>
     </View>
   ))
 }
+
+const ds = StyleSheet.create({
+  row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: space[8] },
+  rtl: { flexDirection: 'row-reverse' }
+})
 
 export default Taxes

@@ -1,22 +1,30 @@
 // Contexts
 import { useUserContext } from "@/lib/context/global/user.context";
-import { useApptheme } from "@/lib/context/theme.context";
 
 // Interfaces
 import { IEarningBottomProps } from "@/lib/utils/interfaces/earning.interface";
-
-// Icons
-import { Ionicons } from "@expo/vector-icons";
 
 // Expo
 import { router } from "expo-router";
 import { useTranslation } from "react-i18next";
 
 // Core
-import { Text, TouchableOpacity, View } from "react-native";
+import { View } from "react-native";
 
 // React Native Modal
 import ReactNativeModal from "react-native-modal";
+
+// Kit
+import {
+  DText,
+  Icon,
+  IconButton,
+  Press,
+  SheetRibbon,
+  formatPrice,
+  radius,
+  useDastras,
+} from "@/lib/ui/dastras";
 
 export default function EarningBottomBar({
   totalEarnings,
@@ -25,123 +33,101 @@ export default function EarningBottomBar({
   setModalVisible,
 }: IEarningBottomProps) {
   // Hooks
-  const { appTheme } = useApptheme();
+  const { c } = useDastras();
   const { t } = useTranslation();
 
   // Contexts
   const { setStoreOrderEarnings } = useUserContext();
+
+  // Handlers
+  function closeModal() {
+    setModalVisible({
+      bool: false,
+      _id: "",
+      date: "",
+      earningsArray: [],
+      totalEarningsSum: 0,
+      totalDeliveries: 0,
+      totalOrderAmount: 0,
+    });
+  }
+
   return (
     <ReactNativeModal
       animationIn={"slideInUp"}
       animationOut={"slideOutDown"}
       isVisible={modalVisible.bool}
-      onBackdropPress={() => {
-        setModalVisible({
-          bool: false,
-          _id: "",
-          date: "",
-          earningsArray: [],
-          totalEarningsSum: 0,
-          totalDeliveries: 0,
-          totalOrderAmount: 0,
-        });
-      }}
-      style={{
-        maxHeight: "25%",
-        width: "100%",
-        height: "25%",
-        backgroundColor: appTheme.themeBackground,
-        borderRadius: 20,
-        padding: 5,
-        alignItems: "center",
-        justifyContent: "flex-start",
-
-        shadowColor: "#000",
-        shadowOffset: {
-          width: 0,
-          height: 2,
-        },
-        marginLeft: 0,
-        marginTop: "145%",
-        shadowOpacity: 0.25,
-        shadowRadius: 4,
-      }}
+      onBackdropPress={closeModal}
+      useNativeDriver
+      style={{ margin: 0, justifyContent: "flex-end" }}
     >
-      <Text
-        className="font-bold text-xl w-full py-5 text-center"
-        style={{ color: appTheme.fontMainColor }}
-      >
-        {t("Earnings")}
-      </Text>
-      <Ionicons
-        name="close-circle-outline"
-        size={25}
-        color={appTheme.fontMainColor}
-        className="absolute right-5 top-5 block"
-        onPress={() => {
-          setModalVisible({
-            bool: false,
-            _id: "",
-            date: "",
-            earningsArray: [],
-            totalEarningsSum: 0,
-            totalDeliveries: 0,
-            totalOrderAmount: 0,
-          });
+      <View
+        style={{
+          width: "100%",
+          backgroundColor: c.surfaceRaised,
+          borderTopLeftRadius: radius.lg,
+          borderTopRightRadius: radius.lg,
+          overflow: "hidden",
+          padding: 20,
+          paddingTop: 24,
+          paddingBottom: 32,
+          gap: 8,
         }}
-      />
-      <View className="flex flex-col justify-between h-[65%] w-full">
+      >
+        <SheetRibbon />
         <View
-          className="flex flex-row justify-between items-center flex-2 p-5"
-          style={{ backgroundColor: appTheme.themeBackground }}
+          style={{
+            flexDirection: "row",
+            alignItems: "center",
+            justifyContent: "space-between",
+          }}
         >
-          <Text className="font-bold" style={{ color: appTheme.fontMainColor }}>
-            {t("Total Earning")}
-          </Text>
-          <Text style={{ color: appTheme.fontMainColor }}>
-            ${totalEarnings}
-          </Text>
+          <DText variant="h2">{t("Earnings")}</DText>
+          <IconButton
+            icon="close"
+            label={t("Close")}
+            variant="ghost"
+            size="sm"
+            onPress={closeModal}
+          />
         </View>
-
-        <View className="flex flex-row justify-between p-5">
-          <Text
-            style={{ color: appTheme.linkColor }}
-            className="text-md font-bold"
-          >
-            {t("Deliveries")}({totalDeliveries})
-          </Text>
-          <TouchableOpacity
-            className="flex flex-row gap-2 items-center flex-2"
-            onPress={() => {
-              router.push({
-                pathname:
-                  "/(protected)/(tabs)/earnings/(routes)/earnings-order-details",
-              });
-              setStoreOrderEarnings(modalVisible.earningsArray);
-              setModalVisible({
-                bool: false,
-                _id: "",
-                date: "",
-                earningsArray: [],
-                totalEarningsSum: 0,
-                totalDeliveries: 0,
-                totalOrderAmount: 0,
-              });
-            }}
-          >
-            <Text
-              style={{ color: appTheme.linkColor }}
-              className="text-md font-bold"
-            >
-              ${totalEarnings}
-            </Text>
-            <Ionicons
-              name="arrow-forward"
-              size={23}
-              color={appTheme.linkColor}
-            />
-          </TouchableOpacity>
+        <View
+          style={{
+            flexDirection: "row",
+            alignItems: "center",
+            justifyContent: "space-between",
+            paddingVertical: 12,
+          }}
+        >
+          <DText variant="bodyStrong">{t("Total Earnings")}</DText>
+          <DText variant="price">{formatPrice(totalEarnings)}</DText>
         </View>
+        <Press
+          accessibilityRole="button"
+          pressedStyle={{ opacity: 0.7 }}
+          style={{
+            flexDirection: "row",
+            alignItems: "center",
+            justifyContent: "space-between",
+            paddingVertical: 12,
+          }}
+          onPress={() => {
+            router.push({
+              pathname:
+                "/(protected)/(tabs)/earnings/(routes)/earnings-order-details",
+            });
+            setStoreOrderEarnings(modalVisible.earningsArray);
+            closeModal();
+          }}
+        >
+          <DText variant="bodyStrong">
+            {t("Deliveries")} ({totalDeliveries})
+          </DText>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+            <DText variant="price">{formatPrice(totalEarnings)}</DText>
+            <Icon name="chevron-right" size={20} color={c.inkMuted} />
+          </View>
+        </Press>
       </View>
     </ReactNativeModal>
   );

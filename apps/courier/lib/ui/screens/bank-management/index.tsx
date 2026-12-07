@@ -1,16 +1,16 @@
-import { useApptheme } from "@/lib/context/global/theme.context";
+import { useDastras } from "@/lib/ui/dastras";
 import { SafeAreaView } from "react-native";
 import BankManagementMain from "../../screen-components/home/bank-management/view/main";
-const index = () => {
+const BankManagementScreen = () => {
   // Hooks
-  const { appTheme } = useApptheme();
+  const { c } = useDastras();
   return (
     <SafeAreaView
-      style={{ backgroundColor: appTheme.screenBackground, height: "100%" }}
+      style={{ backgroundColor: c.surface, height: "100%" }}
     >
       <BankManagementMain />
     </SafeAreaView>
   );
 };
 
-export default index;
+export default BankManagementScreen;

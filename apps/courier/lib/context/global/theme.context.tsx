@@ -21,6 +21,7 @@ import {
 
 // Core
 import { Appearance } from "react-native";
+import { DastrasThemeProvider } from "@/lib/ui/dastras";
 
 // Context
 const ThemeContext = createContext<AppThemeContext>({
@@ -92,7 +93,7 @@ export default function AppThemeProvidor({
 
   return (
     <ThemeContext.Provider value={contextValue}>
-      {children}
+      <DastrasThemeProvider scheme={currentTheme}>{children}</DastrasThemeProvider>
     </ThemeContext.Provider>
   );
 }

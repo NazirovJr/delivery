@@ -2,7 +2,7 @@
 import { NetworkStatus } from "@apollo/client";
 import { ListRenderItem } from "@shopify/flash-list";
 import { useCallback, useContext, useMemo } from "react";
-import { Dimensions, Platform, StyleSheet, Text, View } from "react-native";
+import { Dimensions, StyleSheet, View } from "react-native";
 
 // Context
 import UserContext from "@/lib/context/global/user.context";
@@ -16,8 +16,7 @@ import { IOrder } from "@/lib/utils/interfaces/order.interface";
 // Type
 import { ORDER_TYPE } from "@/lib/utils/types";
 // Icon
-import { useApptheme } from "@/lib/context/global/theme.context";
-import { WalletIcon } from "@/lib/ui/useable-components/svg";
+import { DText, Icon, useDastras } from "@/lib/ui/dastras";
 import { FlashList } from "@shopify/flash-list";
 import { useTranslation } from "react-i18next";
 import { useRiderMode } from "@/lib/context/global/rider-mode.context";
@@ -33,7 +32,7 @@ export default function HomeNewOrdersMain(props: IOrderTabsComponentProps) {
   const { route } = props;
 
   // Hooks
-  const { appTheme } = useApptheme();
+  const { c } = useDastras();
   const { t } = useTranslation();
   const { mode } = useRiderMode();
   const {
@@ -87,24 +86,16 @@ export default function HomeNewOrdersMain(props: IOrderTabsComponentProps) {
           alignItems: "center",
         }}
       >
-        <WalletIcon height={100} width={100} color={appTheme.fontMainColor} />
+        <Icon name="parcel" size={56} color={c.inkMuted} />
         {orders?.length === 0 ? (
-          <Text
-            className="font-[Inter] text-[18px] text-base font-[500]"
-            style={{ color: appTheme.fontSecondColor }}
-          >
-            {t(NO_ORDER_PROMPT[route.key])}
-          </Text>
+          <DText variant="bodyStrong" color="inkMuted" style={{ marginTop: 12 }}>{t(NO_ORDER_PROMPT[route.key])}</DText>
         ) : (
-          <Text style={{ color: appTheme.fontSecondColor }}>
-            {t("Pull down to refresh")}
-          </Text>
+          <DText color="inkMuted">{t("Pull down to refresh")}</DText>
         )}
       </View>
     ),
     [
-      appTheme.fontMainColor,
-      appTheme.fontSecondColor,
+      c.inkMuted,
       orders?.length,
       route.key,
       t,
@@ -117,8 +108,8 @@ export default function HomeNewOrdersMain(props: IOrderTabsComponentProps) {
   // Render
   return (
     <View
-      className="pt-14 flex-1 pb-16"
-      style={[style.container, { backgroundColor: appTheme.screenBackground }]}
+      className="flex-1"
+      style={[style.container, { backgroundColor: c.surface }]}
     >
       <FlashList
         data={orders}
@@ -136,7 +127,9 @@ export default function HomeNewOrdersMain(props: IOrderTabsComponentProps) {
 }
 
 const style = StyleSheet.create({
+  // Clears the absolutely positioned order tabs (about 58 dp) with a small gap.
   container: {
-    paddingBottom: Platform.OS === "android" ? 50 : 80,
+    paddingTop: 68,
+    paddingBottom: 8,
   },
 });

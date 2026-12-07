@@ -1,378 +1,154 @@
 import React from 'react'
-import { View, FlatList, TouchableOpacity, Alert, Animated, Easing } from 'react-native'
-import { useRestaurantQueries } from '../../../ui/hooks/useRestaurantScreenNewDesign'
-import TextDefault from '../../Text/TextDefault/TextDefault'
-import { scale } from '../../../utils/scaling'
-import { Ionicons } from '@expo/vector-icons'
-import styles from './styles'
-import ShimmerImage from '../../ShimmerImage/ShimmerImage'
+import { Alert, FlatList, StyleSheet, View } from 'react-native'
 import { useTranslation } from 'react-i18next'
+import { useRestaurantQueries } from '../../../ui/hooks/useRestaurantScreenNewDesign'
+import ShimmerImage from '../../ShimmerImage/ShimmerImage'
+import { SkeletonBlock } from '../../../ui/designSystem'
+import { Card, DText, ProductCard, SectionHead, radius, space } from '../../../ui/dastras'
 import { isOpen } from '../../../utils/customFunctions'
-import { IMAGE_LINK } from '../../../utils/constants'
+import { calculateDiscountedPrice } from '../../../utils/calculateDiscountedPrice'
+import { scale } from '../../../utils/scaling'
 
-const CARD_SPACING = scale(10)
+const POPULAR_CARD_WIDTH = scale(168)
 
-// Skeleton Placeholder Component
-const SkeletonPlaceholder = ({ style, currentTheme }) => {
-  const animatedOpacity = React.useRef(new Animated.Value(0.5)).current
-
-  React.useEffect(() => {
-    const animation = Animated.loop(
-      Animated.sequence([
-        Animated.timing(animatedOpacity, {
-          toValue: 0.8,
-          duration: 800,
-          easing: Easing.ease,
-          useNativeDriver: true
-        }),
-        Animated.timing(animatedOpacity, {
-          toValue: 0.5,
-          duration: 800,
-          easing: Easing.ease,
-          useNativeDriver: true
-        })
-      ])
-    )
-    animation.start()
-    return () => animation.stop()
-  }, [])
-
-  return (
-    <Animated.View
-      style={[
-        {
-          backgroundColor: currentTheme?.colors?.skeleton || currentTheme?.gray || '#B8B8B8',
-          borderRadius: 4,
-          opacity: animatedOpacity
-        },
-        style
-      ]}
-    />
-  )
-}
-
-// Skeleton for Popular Items
-const PopularItemsSkeleton = ({ currentTheme }) => {
-  return (
-    <View style={styles(currentTheme).section}>
-      <View style={styles(currentTheme).sectionHeader}>
-        <SkeletonPlaceholder
-          currentTheme={currentTheme}
-          style={{
-            width: scale(80),
-            height: scale(22),
-            borderRadius: scale(4)
-          }}
-        />
-      </View>
-
-      <FlatList
-        data={[1, 2, 3, 4]}
-        renderItem={() => (
-          <View style={styles(currentTheme).popularItemCard}>
-            {/* Plus button skeleton */}
-            <View style={styles(currentTheme).plusButton}>
-              <SkeletonPlaceholder
-                currentTheme={currentTheme}
-                style={{
-                  width: scale(24),
-                  height: scale(24),
-                  borderRadius: scale(12)
-                }}
-              />
-            </View>
-
-            <SkeletonPlaceholder
-              currentTheme={currentTheme}
-              style={{
-                width: '100%',
-                height: scale(100),
-                borderTopLeftRadius: scale(16),
-                borderTopRightRadius: scale(16)
-              }}
-            />
-            <View style={styles(currentTheme).popularItemInfo}>
-              <SkeletonPlaceholder
-                currentTheme={currentTheme}
-                style={{
-                  width: scale(60),
-                  height: scale(16),
-                  borderRadius: scale(3),
-                  marginBottom: scale(4)
-                }}
-              />
-              <SkeletonPlaceholder
-                currentTheme={currentTheme}
-                style={{
-                  width: scale(80),
-                  height: scale(14),
-                  borderRadius: scale(3)
-                }}
-              />
-            </View>
-          </View>
-        )}
-        keyExtractor={(item, index) => 'popular-skeleton-' + index}
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={styles(currentTheme).popularList}
-        ItemSeparatorComponent={() => <View style={{ width: CARD_SPACING }} />}
-      />
+const PopularSkeleton = () => (
+  <View style={styles.section}>
+    <SkeletonBlock width={scale(120)} height={scale(24)} borderRadius={radius.xs} />
+    <View style={styles.skeletonRow}>
+      {[0, 1].map((i) => (
+        <SkeletonBlock key={i} width={POPULAR_CARD_WIDTH} height={scale(190)} borderRadius={radius.md} />
+      ))}
     </View>
-  )
-}
+  </View>
+)
 
-// Skeleton for Categories
-const CategoriesSkeleton = ({ currentTheme }) => {
-  return (
-    <View style={styles(currentTheme).section}>
-      <SkeletonPlaceholder
-        currentTheme={currentTheme}
-        style={{
-          width: scale(140),
-          height: scale(22),
-          borderRadius: scale(4),
-          marginBottom: scale(15)
-        }}
-      />
-
-      <View style={styles(currentTheme).categoriesGrid}>
-        {[1, 2, 3, 4].map((item, index) => (
-          <View key={`category-skeleton-${index}`} style={styles(currentTheme).categoryWrapper}>
-            <View style={styles(currentTheme).categoryCard}>
-              <SkeletonPlaceholder
-                currentTheme={currentTheme}
-                style={{
-                  width: '100%',
-                  height: scale(100),
-                  borderTopLeftRadius: scale(16),
-                  borderTopRightRadius: scale(16)
-                }}
-              />
-              <View
-                style={{
-                  padding: scale(12),
-                  alignItems: 'center'
-                }}
-              >
-                <SkeletonPlaceholder
-                  currentTheme={currentTheme}
-                  style={{
-                    width: '70%',
-                    height: scale(16),
-                    borderRadius: scale(3)
-                  }}
-                />
-              </View>
-            </View>
-          </View>
-        ))}
-      </View>
+const CategoriesSkeleton = () => (
+  <View style={styles.section}>
+    <SkeletonBlock width={scale(180)} height={scale(24)} borderRadius={radius.xs} />
+    <View style={styles.grid}>
+      {[0, 1, 2, 3].map((i) => (
+        <SkeletonBlock key={i} width='47.5%' height={scale(130)} borderRadius={radius.md} />
+      ))}
     </View>
-  )
-}
+  </View>
+)
 
-const RestaurantSections = ({
-  restaurantId,
-  configuration,
-  navigation,
-  currentTheme,
-  restaurant // Restaurant details including isOpen, isAvailable
-}) => {
+const RestaurantSections = ({ restaurantId, navigation, restaurant }) => {
   const { t } = useTranslation()
   const { popularItems, categories } = useRestaurantQueries(restaurantId)
 
-  // Check if restaurant is closed
-  const isAvailable = restaurant?.isAvailable
-  const isRestaurantClosed = !isAvailable || !isOpen(restaurant)
+  const isRestaurantClosed = !restaurant?.isAvailable || !isOpen(restaurant)
 
   const handleItemClick = (item) => {
     if (isRestaurantClosed) {
-      // Show alert if restaurant is closed
-      Alert.alert(
-        '',
-        t('restaurantClosed'),
-        [
-          {
-            text: t('okText')
-          }
-        ],
-        { cancelable: true }
-      )
-    } else {
-      // Navigate directly if restaurant is open
-      navigation.navigate('ItemDetail', {
-        food: {
-          ...item,
-          restaurant: restaurantId,
-          restaurantName: restaurant?.name
-        },
-        addons: restaurant?.addons || [],
-        options: restaurant?.options || [],
-        restaurant: restaurantId
-      })
+      Alert.alert('', t('restaurantClosed'), [{ text: t('okText') }], { cancelable: true })
+      return
     }
+    navigation.navigate('ItemDetail', {
+      food: { ...item, restaurant: restaurantId, restaurantName: restaurant?.name },
+      addons: restaurant?.addons || [],
+      options: restaurant?.options || [],
+      restaurant: restaurantId
+    })
   }
 
   const handleCategoryClick = (category) => {
     if (isRestaurantClosed) {
-      // Show alert if restaurant is closed
-      Alert.alert(
-        '',
-        t('restaurantClosed'),
-        [
-          {
-            text: t('close'),
-            onPress: () => {},
-            style: 'cancel'
-          },
-          {
-            text: t('seeMenu'),
-            onPress: () => {}
-          }
-        ],
-        { cancelable: true }
-      )
-    } else {
-      // Navigate directly if restaurant is open
-      navigation.navigate('CategoryPage', {
-        category,
-        restaurantId,
-        restaurantName: restaurant?.name,
-        deliveryTime: restaurant?.deliveryTime || '15-20'
-      })
+      Alert.alert('', t('restaurantClosed'), [
+        { text: t('close'), onPress: () => {}, style: 'cancel' },
+        { text: t('seeMenu'), onPress: () => {} }
+      ], { cancelable: true })
+      return
     }
+    navigation.navigate('CategoryPage', {
+      category,
+      restaurantId,
+      restaurantName: restaurant?.name,
+      deliveryTime: restaurant?.deliveryTime || '15-20'
+    })
   }
 
   const renderPopularItem = ({ item }) => {
     const variation = item.variations?.[0]
-    const price = variation?.price || 0
-    const discountedPrice = variation?.discounted
-
-    // Use discounted price only if it exists and is greater than 0, otherwise use base price
-    const displayPrice = discountedPrice && discountedPrice > 0 ? discountedPrice : price
-
-    // Match the "All items" card: fall back to a default image + placeholder so
-    // a missing/empty image never leaves a blank card.
-    const imageUrl =
-      item?.image && String(item.image).trim() !== '' ? item.image : IMAGE_LINK
-
-    const content = (
-      <TouchableOpacity style={styles(currentTheme).popularItemCard} onPress={() => handleItemClick(item)}>
-        <TouchableOpacity style={styles(currentTheme).plusButton} onPress={() => handleItemClick(item)}>
-          <Ionicons name='add' size={scale(17)} color={currentTheme.colors.accent} />
-        </TouchableOpacity>
-
-        <View style={styles(currentTheme).popularItemImageWrap}>
-          <ShimmerImage
-            imageUrl={imageUrl}
-            style={styles(currentTheme).popularItemImage}
-            resizeMode='cover'
-            defaultSource={require('../../../assets/images/food_placeholder.png')}
-          />
-        </View>
-        <View style={styles(currentTheme).popularItemInfo}>
-          <TextDefault style={styles(currentTheme).priceText}>
-            {configuration.currencySymbol} {displayPrice}
-          </TextDefault>
-          <TextDefault numberOfLines={1} style={styles(currentTheme).itemTitle}>
-            {item.title}
-          </TextDefault>
-        </View>
-      </TouchableOpacity>
+    const price = Number(variation?.price || 0)
+    const discount = Number(variation?.discounted || 0)
+    return (
+      <ProductCard
+        layout='grid'
+        icon='basket'
+        style={{ width: POPULAR_CARD_WIDTH }}
+        title={item.title}
+        price={price}
+        oldPrice={discount > 0 ? calculateDiscountedPrice(price, discount) : null}
+        image={item?.image && String(item.image).trim() !== '' ? item.image : null}
+        addLabel={t('dsAdd')}
+        onPress={() => handleItemClick(item)}
+        onAdd={() => handleItemClick(item)}
+      />
     )
-
-    return content
   }
-  const renderCategoryItem = ({ item }) => {
-    const imageUrl =
-      item?.url && String(item.url).trim() !== '' ? item.url : IMAGE_LINK
 
-    const content = (
-      <View style={styles(currentTheme).categoryCardShadow}>
-        <TouchableOpacity
-          style={styles(currentTheme).categoryCard}
-          onPress={() => handleCategoryClick(item)}
-          activeOpacity={0.9}
-        >
-          <View style={styles(currentTheme).categoryImageWrap}>
-            <ShimmerImage
-              imageUrl={imageUrl}
-              style={styles(currentTheme).categoryImage}
-              resizeMode='cover'
-              defaultSource={require('../../../assets/images/food_placeholder.png')}
-            />
-          </View>
-          <View style={styles(currentTheme).categoryTitleContainer}>
-            <TextDefault
-              numberOfLines={2}
-              ellipsizeMode='tail'
-              textBreakStrategy='simple'
-              android_hyphenationFrequency='none'
-              style={styles(currentTheme).categoryTitle}
-            >
-              {item.category_name}
-            </TextDefault>
-          </View>
-        </TouchableOpacity>
-      </View>
-    )
+  const renderCategory = (category) => (
+    <View key={category.id} style={styles.categoryCell}>
+      <Card padded={false} onPress={() => handleCategoryClick(category)} style={styles.categoryCard}>
+        <ShimmerImage
+          imageUrl={category?.url && String(category.url).trim() !== '' ? category.url : null}
+          style={styles.categoryImage}
+          resizeMode='cover'
+          fallbackIcon='basket'
+        />
+        <View style={styles.categoryTitle}>
+          <DText variant='bodyStrong' numberOfLines={2}>{category.category_name}</DText>
+        </View>
+      </Card>
+    </View>
+  )
 
-    return content
-  }
   return (
-    <View style={styles(currentTheme).container}>
-      {/* Popular Section */}
+    <View style={styles.container}>
       {popularItems.loading
-        ? (
-        <PopularItemsSkeleton currentTheme={currentTheme} />
-          )
-        : (
-            popularItems.data?.length > 0 && (
-          <View style={styles(currentTheme).section}>
-            <View style={styles(currentTheme).sectionHeader}>
-              <TextDefault H4 bolder textColor={currentTheme.colors.textPrimary}>
-                Popular
-              </TextDefault>
-            </View>
-
+        ? <PopularSkeleton />
+        : popularItems.data?.length > 0 && (
+          <View style={styles.section}>
+            <SectionHead title={t('Popular')} style={styles.head} />
             <FlatList
               data={popularItems.data}
               renderItem={renderPopularItem}
               keyExtractor={(item) => item._id}
               horizontal
               showsHorizontalScrollIndicator={false}
-              contentContainerStyle={styles(currentTheme).popularList}
-              ItemSeparatorComponent={() => <View style={{ width: CARD_SPACING }} />}
+              style={{ flexGrow: 0, marginHorizontal: -space[4] }}
+              contentContainerStyle={styles.popularList}
+              ItemSeparatorComponent={() => <View style={{ width: space[3] }} />}
             />
           </View>
-            )
-          )}
+        )}
 
-      {/* Categories Section */}
       {categories.loading
-        ? (
-        <CategoriesSkeleton currentTheme={currentTheme} />
-          )
+        ? <CategoriesSkeleton />
         : (
-        <View style={styles(currentTheme).section}>
-          <TextDefault H4 bolder textColor={currentTheme.colors.textPrimary} style={{ marginBottom: scale(12) }}>
-            Find what you want
-          </TextDefault>
-
-          <View style={styles(currentTheme).categoriesGrid}>
-            {categories.data?.map((category) => {
-              return (
-                <View key={category.id} style={styles(currentTheme).categoryWrapper}>
-                  {renderCategoryItem({ item: category })}
-                </View>
-              )
-            })}
+          <View style={styles.section}>
+            <SectionHead title={t('dsFindWhat')} style={styles.head} />
+            <View style={styles.grid}>
+              {categories.data?.map(renderCategory)}
+            </View>
           </View>
-        </View>
           )}
     </View>
   )
 }
+
+const styles = StyleSheet.create({
+  container: { paddingBottom: space[10] * 3 },
+  section: { paddingHorizontal: space[4], paddingTop: space[5], gap: space[3] },
+  head: { paddingTop: 0 },
+  skeletonRow: { flexDirection: 'row', gap: space[3] },
+  popularList: { paddingHorizontal: space[4], paddingBottom: space[2] },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: space[3] },
+  categoryCell: { width: '47.5%', flexGrow: 1 },
+  categoryCard: { overflow: 'hidden' },
+  categoryImage: { width: '100%', height: scale(100) },
+  categoryTitle: { padding: space[3], minHeight: scale(56), justifyContent: 'center' }
+})
 
 export default RestaurantSections

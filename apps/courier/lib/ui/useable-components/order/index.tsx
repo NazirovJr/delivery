@@ -1,16 +1,23 @@
-import { FontAwesome6, Ionicons } from "@expo/vector-icons";
-import { memo, useContext } from "react";
-import { I18nManager, Text, TouchableOpacity, View } from "react-native";
+import { memo } from "react";
+import { Pressable, View } from "react-native";
 import { useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
 
-import { ConfigurationContext } from "@/lib/context/global/configuration.context";
 import {
   useChatNotifications,
   useUnreadChat,
 } from "@/lib/context/global/chat-notification.context";
 import { useLocationContext } from "@/lib/context/global/location.context";
-import { useApptheme } from "@/lib/context/global/theme.context";
+import {
+  Button,
+  Card,
+  DText,
+  Icon,
+  StatusPill,
+  formatDistance,
+  formatPrice,
+  useDastras,
+} from "@/lib/ui/dastras";
 import useOrder from "@/lib/hooks/useOrder";
 import {
   IOrder,
@@ -18,15 +25,6 @@ import {
 } from "@/lib/utils/interfaces/order.interface";
 import { calculateDistance } from "@/lib/utils/methods/custom-functions";
 import { formatTimestampTime } from "@/lib/utils/methods/date-time";
-import SpinnerComponent from "../spinner";
-import {
-  Metric,
-  OrderHeader,
-  PaymentSummary,
-  RestaurantIdentity,
-  RouteStop,
-  styles,
-} from "./order-card-presentation";
 
 const AVERAGE_SPEED_KMH = 25;
 
@@ -41,7 +39,7 @@ const OrderChatButton = memo(
     phone: string;
   }) => {
     const { t } = useTranslation();
-    const { appTheme } = useApptheme();
+    const { c } = useDastras();
     const router = useRouter();
     const { markChatRead } = useChatNotifications();
     const unreadChat = useUnreadChat(_id);
@@ -55,82 +53,40 @@ const OrderChatButton = memo(
     };
 
     return (
-      <TouchableOpacity
+      <Pressable
         accessibilityRole="button"
         onPress={openChat}
-        style={[
-          styles.chatButton,
-          { borderColor: `${appTheme.fontMainColor}1F` },
-        ]}
+        className="flex-row items-center gap-3 mt-3 min-h-[44px]"
       >
         <View
-          style={[
-            styles.chatIcon,
-            { backgroundColor: appTheme.lowOpacityPrimaryColor },
-          ]}
+          className="w-11 h-11 rounded-xl items-center justify-center"
+          style={{ backgroundColor: c.blueSoft }}
         >
-          <Ionicons
-            color={appTheme.primary}
-            name="chatbubble-ellipses-outline"
-            size={20}
-          />
+          <Icon name="chat" size={22} color={c.blue} />
           {!!unreadChat?.count && (
             <View
-              style={{
-                alignItems: "center",
-                backgroundColor: appTheme.orderUncomplete,
-                borderColor: appTheme.cartContainer,
-                borderRadius: 10,
-                borderWidth: 1.5,
-                end: -5,
-                height: 20,
-                justifyContent: "center",
-                minWidth: 20,
-                paddingHorizontal: 5,
-                position: "absolute",
-                top: -5,
-              }}
+              className="absolute -top-1 -right-1 min-w-[20px] h-5 rounded-full items-center justify-center px-1"
+              style={{ backgroundColor: c.danger }}
             >
-              <Text
-                style={{
-                  color: appTheme.white,
-                  fontSize: 11,
-                  fontWeight: "700",
-                }}
+              <DText
+                variant="label"
+                style={{ color: c.surfaceRaised, fontSize: 11 }}
               >
                 {unreadChat.count > 99 ? "99+" : unreadChat.count}
-              </Text>
+              </DText>
             </View>
           )}
         </View>
         <View style={{ flex: 1 }}>
-          <Text
-            style={{
-              color: appTheme.fontSecondColor,
-              fontSize: 12,
-              fontWeight: "500",
-            }}
-          >
+          <DText variant="caption" color="inkMuted">
             {unreadChat?.count ? t("New message") : t("Chat with Customer")}
-          </Text>
-          <Text
-            numberOfLines={1}
-            style={{
-              color: appTheme.fontMainColor,
-              fontSize: 14,
-              fontWeight: "600",
-              marginTop: 2,
-            }}
-          >
+          </DText>
+          <DText variant="bodyStrong" numberOfLines={1}>
             {unreadChat?.preview || t("Start Chat")}
-          </Text>
+          </DText>
         </View>
-        <FontAwesome6
-          color={appTheme.fontSecondColor}
-          name={I18nManager.isRTL ? "chevron-left" : "chevron-right"}
-          size={12}
-        />
-      </TouchableOpacity>
+        <Icon name="chevron-right" size={18} color={c.inkMuted} />
+      </Pressable>
     );
   },
 );
@@ -150,12 +106,11 @@ const Order = ({
   tab,
 }: IOrderComponentProps) => {
   const { t } = useTranslation();
-  const { appTheme } = useApptheme();
+  const { c } = useDastras();
   const { mutateAssignOrder, loadingAssignOrder } = useOrder({
     _id,
     acceptedAt,
   } as IOrder);
-  const configuration = useContext(ConfigurationContext);
   const router = useRouter();
   const { location: riderLocation } = useLocationContext();
 
@@ -193,7 +148,7 @@ const Order = ({
   }
 
   const distanceLabel =
-    distanceKm !== null ? `${distanceKm.toFixed(2)} km` : "—";
+    distanceKm !== null ? formatDistance(distanceKm) : "—";
   const etaMinutes =
     distanceKm !== null
       ? Math.max(1, Math.round((distanceKm / AVERAGE_SPEED_KMH) * 60))
@@ -228,108 +183,90 @@ const Order = ({
     });
   };
 
+  const isPaid = paymentStatus === "PAID";
+  const amountToCollect = Number(orderAmount);
+
   return (
-    <View
-      style={[
-        styles.card,
-        {
-          backgroundColor: appTheme.cartContainer,
-          borderColor: `${appTheme.fontMainColor}1F`,
-        },
-      ]}
-    >
-      <TouchableOpacity
+    <Card style={{ marginHorizontal: 16, marginBottom: 12 }}>
+      <Pressable
         accessibilityHint={t("Opens order details")}
         accessibilityRole="button"
-        activeOpacity={0.82}
         onPress={openOrderDetails}
       >
-        <OrderHeader orderId={orderId} orderStatus={orderStatus} tab={tab} />
+        <View className="flex-row items-start justify-between gap-3">
+          <View style={{ flex: 1 }}>
+            <DText variant="h3" numberOfLines={2}>
+              {restaurant.name}
+            </DText>
+            <DText variant="caption" color="inkMuted" selectable>
+              {t("Order ID")}
+              {orderId}
+            </DText>
+          </View>
+          <StatusPill label={t(orderStatus)} tone="blue" />
+        </View>
 
-        <RestaurantIdentity image={restaurant.image} name={restaurant.name} />
+        <View className="mt-3 gap-2">
+          <View className="flex-row items-start gap-2">
+            <Icon name="bowl" size={18} color={c.inkMuted} />
+            <View style={{ flex: 1 }}>
+              <DText variant="label" color="inkMuted">
+                {t("Pickup Address")}
+              </DText>
+              <DText variant="caption" numberOfLines={2}>
+                {restaurant.address || "—"}
+              </DText>
+            </View>
+          </View>
+          <View className="flex-row items-start gap-2">
+            <Icon name="home" size={18} color={c.inkMuted} />
+            <View style={{ flex: 1 }}>
+              <DText variant="label" color="inkMuted">
+                {t("Delivery Address")}
+              </DText>
+              <DText variant="caption" numberOfLines={2}>
+                {deliveryAddress.deliveryAddress || "—"}
+              </DText>
+            </View>
+          </View>
+        </View>
 
-        <View style={styles.routeSection}>
-          <RouteStop
-            address={restaurant.address}
-            label={t("Pickup Address")}
-            type="pickup"
-          />
-          <RouteStop
-            address={deliveryAddress.deliveryAddress}
-            isLast
-            label={t("Delivery Address")}
-            type="delivery"
-          />
+        <View className="flex-row flex-wrap gap-2 mt-3">
+          <StatusPill label={deliveryTimeLabel} icon="clock" />
+          <StatusPill label={distanceLabel} icon="scooter" />
         </View>
 
         <View
-          style={[
-            styles.metricsRow,
-            { backgroundColor: appTheme.lowOpacityPrimaryColor },
-          ]}
+          className="flex-row items-center justify-between mt-3 pt-3"
+          style={{ borderTopWidth: 1, borderTopColor: c.line }}
         >
-          <Metric icon="time-outline" value={deliveryTimeLabel} />
-          <View
-            style={{
-              backgroundColor: `${appTheme.fontMainColor}1F`,
-              width: 1,
-            }}
-          />
-          <Metric icon="bicycle-outline" value={distanceLabel} />
+          <View style={{ flex: 1 }}>
+            <DText variant="caption" color="inkMuted">
+              {isPaid ? t("Paid") : t("Collect cash")}
+            </DText>
+          </View>
+          <DText variant="price">
+            {formatPrice(Number.isFinite(amountToCollect) ? amountToCollect : 0)}
+          </DText>
         </View>
-
-        <PaymentSummary
-          amount={orderAmount}
-          currencySymbol={configuration?.currencySymbol}
-          paymentMethod={paymentMethod}
-          paymentStatus={paymentStatus}
-        />
-
-        <View style={styles.detailAffordance}>
-          <Text
-            style={{
-              color: appTheme.primary,
-              fontSize: 13,
-              fontWeight: "600",
-            }}
-          >
-            {t("View order details")}
-          </Text>
-          <FontAwesome6
-            color={appTheme.primary}
-            name={I18nManager.isRTL ? "chevron-left" : "chevron-right"}
-            size={12}
-          />
-        </View>
-      </TouchableOpacity>
+      </Pressable>
 
       {["ASSIGNED", "PICKED"].includes(orderStatus) && (
         <OrderChatButton _id={_id} orderId={orderId} phone={user.phone} />
       )}
 
       {tab === "new_orders" && (
-        <TouchableOpacity
-          accessibilityRole="button"
+        <Button
+          label={t("Assign me")}
+          variant="primary"
+          block
+          loading={loadingAssignOrder}
           disabled={loadingAssignOrder}
           onPress={() => mutateAssignOrder({ variables: { id: _id } })}
-          style={[styles.assignButton, { backgroundColor: appTheme.primary }]}
-        >
-          {loadingAssignOrder ? (
-            <SpinnerComponent />
-          ) : (
-            <Text
-              style={{
-                color: appTheme.black,
-                fontSize: 16,
-                fontWeight: "700",
-              }}
-            >
-              {t("Assign me")}
-            </Text>
-          )}
-        </TouchableOpacity>
+          style={{ marginTop: 12 }}
+        />
       )}
-    </View>
+    </Card>
   );
 };
 

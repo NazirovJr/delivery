@@ -1,10 +1,10 @@
 import { LinearGradient } from 'expo-linear-gradient'
-import LottieView from 'lottie-react-native'
 import React, { useEffect, useState, useRef } from 'react'
 import { Animated, StyleSheet, View, Image } from 'react-native'
 import { useCachedMediaUri } from '../../utils/mediaCache'
+import { PhotoSlot } from '../../ui/dastras'
 
-const ShimmerImage = ({ imageUrl, style, resizeMode = 'cover', defaultSource }) => {
+const ShimmerImage = ({ imageUrl, style, resizeMode = 'cover', defaultSource, fallbackIcon = 'image', fallbackIconSize = 28 }) => {
   const hasValidUrl = imageUrl && imageUrl.trim().length > 0
 
   const [imageLoaded, setImageLoaded] = useState(false)
@@ -13,7 +13,6 @@ const ShimmerImage = ({ imageUrl, style, resizeMode = 'cover', defaultSource }) 
   const previousUriRef = useRef(null)
   const shimmerAnimation = useRef(new Animated.Value(0)).current
   const fadeAnim = useRef(new Animated.Value(0)).current
-  const imagePath = require('../../assets/SVG/ShiimerImagePlaceholder.json')
   const displayUrl = useCachedMediaUri(imageUrl, 'image')
 
   useEffect(() => {
@@ -91,25 +90,17 @@ const ShimmerImage = ({ imageUrl, style, resizeMode = 'cover', defaultSource }) 
   if (!hasValidUrl || imageError) {
     return (
       <View style={[styles.container, style]}>
-        {defaultSource ? (
+        {defaultSource
+          ? (
           <Image
             source={defaultSource}
             style={[StyleSheet.absoluteFill]}
             resizeMode={resizeMode}
           />
-        ) : (
-          <LottieView
-            style={{
-              width: '100%',
-              height: '100%'
-            }}
-            source={imagePath}
-            autoPlay
-            loop
-            speed={0.35}
-            resizeMode="cover"
-          />
-        )}
+            )
+          : (
+          <PhotoSlot rounded={false} icon={fallbackIcon} iconSize={fallbackIconSize} style={{ height: '100%', aspectRatio: undefined }} />
+            )}
       </View>
     )
   }

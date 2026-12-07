@@ -347,4 +347,5 @@ export const he = {
   "has overlapping slots": "יש חריצים חופפים",
   "Loading...": "טוען...",
   "Oops!": "אופס!",
+  "Close": "Close",
 };

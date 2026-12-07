@@ -1,32 +1,18 @@
 import React, { useContext, useEffect, useLayoutEffect, useState } from 'react'
-import { View, TouchableOpacity, FlatList, StatusBar, Platform, Modal } from 'react-native'
+import { View, FlatList, StatusBar, Platform, StyleSheet } from 'react-native'
 import { NetworkStatus, useMutation } from '@apollo/client'
-import { AntDesign, EvilIcons, SimpleLineIcons, MaterialIcons, MaterialCommunityIcons, Feather } from '@expo/vector-icons'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import gql from 'graphql-tag'
 
-import { scale } from '../../utils/scaling'
 import { deleteAddress, deleteBulkAddresses } from '../../apollo/mutations'
-import ThemeContext from '../../ui/ThemeContext/ThemeContext'
 import UserContext from '../../context/User'
-import { theme } from '../../utils/themeColors'
-import styles from './styles'
-import TextDefault from '../../components/Text/TextDefault/TextDefault'
-import { alignment } from '../../utils/alignment'
 import { useNavigation, useFocusEffect } from '@react-navigation/native'
-import EmptyAddress from '../../assets/SVG/imageComponents/EmptyAddress'
 import analytics from '../../utils/analytics'
 import { FlashMessage } from '../../ui/FlashMessage/FlashMessage'
-import navigationService from '../../routes/navigationService'
-import { HeaderBackButton } from '@react-navigation/elements'
-import CustomHomeIcon from '../../assets/SVG/imageComponents/CustomHomeIcon'
-import CustomWorkIcon from '../../assets/SVG/imageComponents/CustomWorkIcon'
-import CustomOtherIcon from '../../assets/SVG/imageComponents/CustomOtherIcon'
-import CustomApartmentIcon from '../../assets/SVG/imageComponents/CustomApartmentIcon'
 import { useTranslation } from 'react-i18next'
-import CheckboxBtn from '../../ui/FdCheckbox/CheckboxBtn'
-import Spinner from '../../components/Spinner/Spinner'
 import DeleteEditModal from '../../components/DeleteEditModal/DeleteEditModal'
+import { AppBar, Button, DText, IconButton, OptionRow, PhotoSlot, space, useDastras } from '../../ui/dastras'
 
 import useNetworkStatus from '../../utils/useNetworkStatus'
 import ErrorView from '../../components/ErrorView/ErrorView'
@@ -39,7 +25,7 @@ const DELETE_BULK_ADDRESSES = gql`
 `
 
 function Addresses() {
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
   const Analytics = analytics()
 
   const navigation = useNavigation()
@@ -50,8 +36,8 @@ function Addresses() {
     onCompleted
   })
   const { profile, refetchProfile, networkStatus } = useContext(UserContext)
-  const themeContext = useContext(ThemeContext)
-  const currentTheme = { isRTL: i18n.dir() === 'rtl', ...theme[themeContext.ThemeValue] }
+  const { c, scheme } = useDastras()
+  const insets = useSafeAreaInsets()
   const [isEditMode, setIsEditMode] = useState(false)
   const [selectedAddresses, setSelectedAddresses] = useState([])
   const [deleteModalVisible, setDeleteModalVisible] = useState(false)
@@ -66,9 +52,9 @@ function Addresses() {
 
   useFocusEffect(() => {
     if (Platform.OS === 'android') {
-      StatusBar.setBackgroundColor(currentTheme.menuBar)
+      StatusBar.setBackgroundColor(c.surface)
     }
-    StatusBar.setBarStyle(themeContext.ThemeValue === 'Dark' ? 'light-content' : 'dark-content')
+    StatusBar.setBarStyle(scheme === 'dark' ? 'light-content' : 'dark-content')
   })
   useEffect(() => {
     async function Track() {
@@ -78,107 +64,19 @@ function Addresses() {
   }, [])
 
   useLayoutEffect(() => {
-    navigation.setOptions({
-      title: t('savedAddresses'),
-      headerTitleAlign: 'center',
-      headerTitleStyle: {
-        color: currentTheme.newFontcolor,
-        fontWeight: 'bold'
-      },
-      headerTitleContainerStyle: {
-        marginTop: '2%',
-        paddingLeft: scale(10),
-        paddingRight: scale(10),
-        height: '75%',
-        marginLeft: 0
-      },
-      headerStyle: {
-        backgroundColor: currentTheme.newheaderBG,
-        elevation: 0
-      },
-      headerLeft: () => {
-        if (isEditMode) {
-          const isDeleteDisabled = selectedAddresses.length < 1 || loadingAddressMutation
-          return (
-            <TouchableOpacity
-              disabled={isDeleteDisabled}
-              style={[{ marginLeft: scale(10) }, { opacity: isDeleteDisabled ? 0.5 : 1 }]}
-              onPress={() => {
-                setdeleteAllModalVisible(true)
-              }}
-            >
-              {loadingAddressMutation ? (
-                <Spinner backColor='transparent' size='small' />
-              ) : (
-                <TextDefault textColor={currentTheme.red600} H5 bolder numberOfLines={1}>
-                  {t('delete')}
-                </TextDefault>
-              )}
-            </TouchableOpacity>
-          )
-        } else {
-          return (
-            <HeaderBackButton
-              truncatedLabel=''
-              backImage={() => (
-                <View>
-                  <MaterialIcons name='arrow-back' size={30} color={currentTheme.newIconColor} />
-                </View>
-              )}
-              onPress={() => navigation.navigate('Main')}
-            />
-          )
-        }
-      },
-      headerRight: () => {
-        if (profile?.addresses?.length > 0) {
-          return (
-            <View style={{ ...alignment.MRmedium }}>
-              <TouchableOpacity
-                onPress={() => {
-                  setIsEditMode((prev) => !prev)
-                  setSelectedAddresses([])
-                }}
-              >
-                <TextDefault textColor={currentTheme.linkColor} H5 bolder numberOfLines={1}>
-                  {isEditMode ? t('cancel') : t('edit')}
-                </TextDefault>
-              </TouchableOpacity>
-            </View>
-          )
-        }
-        return null
-      }
-    })
-  }, [navigation, isEditMode, t, currentTheme, selectedAddresses, loadingAddressMutation, profile?.Addresses])
-
-  const addressIcons = {
-    House: CustomHomeIcon,
-    Office: CustomWorkIcon,
-    Apartment: CustomApartmentIcon,
-    Other: CustomOtherIcon
-  }
+    navigation.setOptions({ headerShown: false })
+  }, [navigation])
 
   function emptyView() {
     return (
-      <View style={styles().subContainerImage}>
-        <EmptyAddress width={scale(300)} height={scale(300)} />
-        <View>
-          <View style={styles().descriptionEmpty}>
-            <View style={styles().viewTitle}>
-              <TextDefault textColor={currentTheme.fontMainColor} bolder>
-                {t('emptyHere')}
-              </TextDefault>
-            </View>
-            <View>
-              <TextDefault textColor={currentTheme.fontMainColor} bold>
-                {t('addressNotSaved')}
-                {'\n'}
-                {t('addNewAddress')}
-              </TextDefault>
-            </View>
-          </View>
-        </View>
+      <View style={ds.empty}>
+        <PhotoSlot icon='pin' tone='blue' ratio={1} style={{ width: 88 }} />
+        <DText variant='h3'>{t('emptyHere')}</DText>
+        <DText variant='body' color='inkMuted' style={{ textAlign: 'center' }}>
+          {t('addressNotSaved')}
+          {'\n'}
+          {t('addNewAddress')}
+        </DText>
       </View>
     )
   }
@@ -190,7 +88,7 @@ function Addresses() {
     })
   }
 
-  const confirmBulkDelete = async () => {
+  const confirmBulkDelete = async() => {
     mutateBulkDelete({
       variables: { ids: selectedAddresses }
     })
@@ -207,11 +105,9 @@ function Addresses() {
       latitude: +latitude,
       prevScreen: 'Addresses'
     })
-
-    // setSelectedAddressId(null)
   }
 
-  const confirmSingleDelete = async () => {
+  const confirmSingleDelete = async() => {
     await mutate({ variables: { id: selectedAddressId._id } })
       .then((response) => {
         console.log('Mutation success:', response)
@@ -223,134 +119,102 @@ function Addresses() {
     setDeleteModalVisible(false)
   }
 
-  const { isConnected: connect, setIsConnected: setConnect } = useNetworkStatus()
+  const { isConnected: connect } = useNetworkStatus()
   if (!connect) return <ErrorView refetchFunctions={[refetchProfile]} />
 
+  const hasAddresses = profile?.addresses?.length > 0
+  const isDeleteDisabled = selectedAddresses.length < 1 || loadingAddressMutation
+
   return (
-    <View style={styles(currentTheme).flex}>
+    <View style={{ flex: 1, backgroundColor: c.surface, paddingTop: insets.top }}>
+      <AppBar
+        title={t('savedAddresses')}
+        onBack={isEditMode ? undefined : () => navigation.navigate('Main')}
+        backLabel={t('dsBack')}
+        leading={isEditMode
+          ? <Button variant='ghost' size='sm' label={t('delete')} loading={loadingAddressMutation} disabled={isDeleteDisabled} onPress={() => setdeleteAllModalVisible(true)} />
+          : undefined}
+        actions={hasAddresses
+          ? (
+            <Button
+              variant='ghost'
+              size='sm'
+              label={isEditMode ? t('cancel') : t('edit')}
+              onPress={() => {
+                setIsEditMode((prev) => !prev)
+                setSelectedAddresses([])
+              }}
+            />
+            )
+          : undefined}
+      />
       <FlatList
         onRefresh={refetchProfile}
         refreshing={networkStatus === NetworkStatus.refetch}
         data={profile?.addresses}
         ListEmptyComponent={emptyView}
         keyExtractor={(item) => item._id}
-        ItemSeparatorComponent={() => <View style={styles(currentTheme).line} />}
-        ListHeaderComponent={() => <View style={{ ...alignment.MTmedium }} />}
-        renderItem={({ item: address }) => {
-          return (
-            <TouchableOpacity activeOpacity={0.7} style={[styles(currentTheme).containerSpace]} onPress={() => handleAddressSelection(address._id)} disabled={!isEditMode}>
-              <View style={[styles().width100, styles(currentTheme).rowContainer]}>
-                <View style={styles(currentTheme).leftGroup}>
-                  {isEditMode && (
-                    <View style={styles().checkboxContainer}>
-                      <CheckboxBtn checked={selectedAddresses.includes(address._id)} onPress={() => handleAddressSelection(address._id)} />
-                    </View>
-                  )}
-                  {/* location icon */}
-                  <View style={[styles(currentTheme).homeIcon]}>
-                    {addressIcons[address.label]
-                      ? React.createElement(addressIcons[address.label], {
-                          fill: currentTheme.darkBgFont
-                        })
-                      : React.createElement(addressIcons['Other'], {
-                          fill: currentTheme.darkBgFont
-                        })}
-                  </View>
-
-                  {/* addresses */}
-                  <View style={styles(currentTheme).actionButton}>
-                    {/* location title */}
-                    <View style={[styles().titleAddress]}>
-                      <TextDefault textColor={currentTheme.darkBgFont} style={styles(currentTheme).labelStyle} H5 bolder isRTL>
-                        {t(address.label)}
-                      </TextDefault>
-                    </View>
-                    {/* location description */}
-                    <View style={styles(currentTheme).midContainer}>
-                      <View style={styles(currentTheme).addressDetail}>
-                        <TextDefault numberOfLines={1} textColor={currentTheme.darkBgFont} style={{ ...alignment.PBxSmall }} isRTL>
-                          {address.deliveryAddress}
-                        </TextDefault>
-                      </View>
-                    </View>
-                  </View>
-                </View>
-
-                {!isEditMode && (
-                  //  location edit and delete buttons
-                  <View style={styles(currentTheme).buttonsAddress}>
-                    <TouchableOpacity
-                      disabled={loadingAddressMutation || loadingDeleteBulk}
-                      activeOpacity={0.7}
-                      // onPress={() => {
-                      //   const [longitude, latitude] =
-                      //     address.location.coordinates
-                      //   navigation.navigate('AddNewAddress', {
-                      //     id: address._id,
-                      //     longitude: +longitude,
-                      //     latitude: +latitude,
-                      //     prevScreen: 'Addresses'
-                      //   })
-                      // }}
-                      onPress={() => {
-                        setSelectedAddressId(address)
-                        setDeleteModalVisible(true)
-                      }}
-                    >
-                      <MaterialCommunityIcons name='dots-horizontal-circle-outline' size={scale(24)} color={currentTheme.darkBgFont} />
-                    </TouchableOpacity>
-
-                    {/* <TouchableOpacity
-                      activeOpacity={0.7}
-                      disabled={loadingAddressMutation}
-                      onPress={() => {
-                        mutate({ variables: { id: address._id } })
-                      }}
-                    >
-                      <EvilIcons
-                        name='trash'
-                        size={scale(33)}
-                        color={currentTheme.darkBgFont}
-                      />
-                    </TouchableOpacity> */}
-                  </View>
-                )}
-              </View>
-            </TouchableOpacity>
-          )
-        }}
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={ds.list}
+        renderItem={({ item: address }) => (
+          <View style={ds.row}>
+            <View style={{ flex: 1 }}>
+              <OptionRow
+                icon='pin'
+                title={t(address.label)}
+                sub={address.deliveryAddress}
+                multiple
+                hideControl={!isEditMode}
+                checked={isEditMode && selectedAddresses.includes(address._id)}
+                onPress={isEditMode ? () => handleAddressSelection(address._id) : undefined}
+              />
+            </View>
+            {!isEditMode
+              ? (
+                <IconButton
+                  icon='edit'
+                  variant='ghost'
+                  label={t('edit')}
+                  disabled={loadingAddressMutation || loadingDeleteBulk}
+                  onPress={() => {
+                    setSelectedAddressId(address)
+                    setDeleteModalVisible(true)
+                  }}
+                />
+                )
+              : null}
+          </View>
+        )}
       />
-      <View>
-        <View style={styles(currentTheme).containerButton}>
-          <TouchableOpacity
-            activeOpacity={0.5}
-            style={styles(currentTheme).addButton}
-            onPress={() =>
-              navigation.navigate('SelectLocation', {
-                prevScreen: 'Addresses'
-              })
-            }
-          >
-            <TextDefault H5 bold>
-              {t('addAddress')}
-            </TextDefault>
-          </TouchableOpacity>
-        </View>
+      <View style={[ds.footer, { backgroundColor: c.surface, paddingBottom: Math.max(insets.bottom, space[3]) }]}>
+        <Button
+          variant='primary'
+          size='lg'
+          block
+          icon='plus'
+          label={t('addAddress')}
+          onPress={() => navigation.navigate('SelectLocation', { prevScreen: 'Addresses' })}
+        />
       </View>
 
-      <DeleteEditModal modalVisible={deleteModalVisible} setModalVisible={setDeleteModalVisible} currentTheme={currentTheme} selectedAddress={selectedAddressId} loading={loadingAddressMutation} onDelete={confirmSingleDelete} onEdit={editMyAddress} t={t} editButton />
+      <DeleteEditModal modalVisible={deleteModalVisible} setModalVisible={setDeleteModalVisible} selectedAddress={selectedAddressId} loading={loadingAddressMutation} onDelete={confirmSingleDelete} onEdit={editMyAddress} editButton />
 
       <DeleteEditModal
         modalVisible={deleteAllModalVisible}
         setModalVisible={setdeleteAllModalVisible}
-        currentTheme={currentTheme}
         loading={loadingDeleteBulk}
         onDelete={confirmBulkDelete}
-        t={t}
         deleteAllButton
       />
     </View>
   )
 }
+
+const ds = StyleSheet.create({
+  list: { padding: space[4], gap: space[3], flexGrow: 1 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: space[2] },
+  empty: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: space[3], paddingHorizontal: space[4] },
+  footer: { paddingHorizontal: space[4], paddingTop: space[3] }
+})
 
 export default Addresses

@@ -5,7 +5,7 @@ import { WorkSchedule } from "@/lib/utils/interfaces";
 import { useMutation } from "@apollo/client";
 
 import { STORE_PROFILE } from "@/lib/apollo/queries";
-import { useApptheme } from "@/lib/context/theme.context";
+import { DText, useDastras } from "@/lib/ui/dastras";
 import { timeToMinutes } from "@/lib/utils/methods/helpers/work-schedule";
 import { TWeekDays } from "@/lib/utils/types/restaurant";
 import { useBottomTabBarHeight } from "@react-navigation/bottom-tabs";
@@ -16,7 +16,6 @@ import {
   Dimensions,
   FlatList,
   ScrollView,
-  Text,
   TouchableWithoutFeedback,
   View,
 } from "react-native";
@@ -52,7 +51,7 @@ const timeOptions = generateTimeSlots();
 
 export default function WorkScheduleMain() {
   // Hooks
-  const { appTheme } = useApptheme();
+  const { c } = useDastras();
   const { t } = useTranslation();
   const tabBarHeight = useBottomTabBarHeight();
   // States
@@ -408,8 +407,8 @@ export default function WorkScheduleMain() {
     <TouchableWithoutFeedback onPress={closeDropdown}>
       <View className="flex-1 items-center">
         <View
-          className="flex-1 p-2 w-full"
-          style={{ backgroundColor: appTheme.themeBackground }}
+          className="flex-1 p-4 w-full"
+          style={{ backgroundColor: c.surface }}
         >
           <FlatList
             data={schedule}
@@ -420,7 +419,7 @@ export default function WorkScheduleMain() {
             renderItem={({ item, index }) => renderScheduleItem({ item, index })}
           />
         </View>
-        <View className="w-full px-2" style={{ marginBottom: tabBarHeight + 16 }}>
+        <View className="w-full px-4" style={{ marginBottom: tabBarHeight + 16 }}>
           <UpdateScheduleBtn
             isUpatingSchedule={isUpatingSchedule}
             onHandlerSubmit={onHandlerSubmit}
@@ -433,14 +432,15 @@ export default function WorkScheduleMain() {
             style={{
               position: "absolute",
               bottom: tabBarHeight + 8,
-              left: 5,
-              right: 5,
-              backgroundColor: appTheme.themeBackground,
+              left: 8,
+              right: 8,
+              backgroundColor: c.surfaceRaised,
               shadowColor: "#000",
               shadowOpacity: 0.2,
               shadowRadius: 5,
-              borderRadius: 8,
-              padding: 10,
+              elevation: 6,
+              borderRadius: 24,
+              padding: 16,
               opacity: fadeAnim,
 
               transform: [
@@ -455,12 +455,9 @@ export default function WorkScheduleMain() {
               ],
             }}
           >
-            <Text
-              className="font-[Inter] text-lg font-bold mb-2"
-              style={{ color: appTheme.fontMainColor }}
-            >
+            <DText variant="h3" style={{ marginBottom: 8 }}>
               {t("Select Time Slot")}
-            </Text>
+            </DText>
             <ScrollView
               style={{ maxHeight: 300 }}
               onScroll={Animated.event(

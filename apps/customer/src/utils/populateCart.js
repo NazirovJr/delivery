@@ -28,7 +28,7 @@ export function populateCart(restaurant, cart = []) {
     const updatedCartItem = {
       ...cartItem,
       optionsTitle,
-      title: `${food.title}${variation.title ? `(${variation.title})` : ''}`,
+      title: `${food.title}${variation.title ? ` (${variation.title})` : ''}`,
       price: price.toFixed(2)
     }
 

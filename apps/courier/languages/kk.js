@@ -346,4 +346,5 @@ export const kk = {
   "has overlapping slots": "уақыт аралықтары қабаттасады",
   "Loading...": "Жүктелуде...",
   "Oops!": "Қап!",
+  "Close": "Close",
 };

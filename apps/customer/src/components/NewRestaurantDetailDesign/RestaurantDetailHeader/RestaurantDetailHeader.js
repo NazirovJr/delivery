@@ -1,348 +1,118 @@
 import React, { useCallback, useState } from 'react'
-import { TouchableOpacity, View } from 'react-native'
+import { Pressable, StyleSheet, View } from 'react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import ShimmerImage from '../../ShimmerImage/ShimmerImage'
-import {
-  MaterialCommunityIcons,
-  Ionicons,
-  SimpleLineIcons
-} from '@expo/vector-icons'
-import { IconButton } from 'react-native-paper'
-
-// Components
-import TextDefault from '../../Text/TextDefault/TextDefault'
 import FavoriteButton from '../../FavButton/FavouriteButton'
-
-// Utils
+import { Button, DText, IconButton, StatusPill, formatPrice, formatRating, radius, space, useDastras } from '../../../ui/dastras'
+import { resolveRestaurantImage } from '../../../utils/resolveImageUrl'
 import { scale } from '../../../utils/scaling'
-import styles from './styles'
-import CachedImage from '../../CachedImage'
-import { resolveLogoImage, resolveRestaurantImage } from '../../../utils/resolveImageUrl'
 
-function RestaurantDetailHeader({
-  restaurant,
-  configuration,
-  currentTheme,
-  t,
-  navigation,
-  onOpenSearch
-}) {
-  const [toggle, setToggle] = useState(false)
+export const HERO_HEIGHT = scale(200)
 
-  const currentDayShort = new Date()
-    .toLocaleString('en-US', { weekday: 'short' })
-    .toUpperCase()
+function RestaurantDetailHeader({ restaurant, configuration, t, navigation, onOpenSearch }) {
+  const { c } = useDastras()
+  const insets = useSafeAreaInsets()
+  const [expanded, setExpanded] = useState(false)
 
-  const todayOpeningTimes = restaurant?.openingTimes?.find(
-    (opening) => opening.day === currentDayShort
-  )
+  const currentDayShort = new Date().toLocaleString('en-US', { weekday: 'short' }).toUpperCase()
+  const todayOpeningTimes = restaurant?.openingTimes?.find((opening) => opening.day === currentDayShort)
 
-  const handleNavigateToReviews = useCallback(() => {
-    navigation.navigate('Reviews', {
-      restaurantObject: { ...restaurant }
-    })
+  const openReviews = useCallback(() => {
+    navigation.navigate('Reviews', { restaurantObject: { ...restaurant } })
   }, [navigation, restaurant])
 
-  const handleNavigateToAbout = useCallback(() => {
-    navigation.navigate('About', {
-      restaurantObject: { ...restaurant }
-    })
+  const openAbout = useCallback(() => {
+    navigation.navigate('About', { restaurantObject: { ...restaurant } })
   }, [navigation, restaurant])
 
   const isOpen = restaurant?.isOpen ?? restaurant?.isAvailable
   const cuisineText = restaurant?.cuisines?.join(', ') ?? ''
-  const heroImage = resolveRestaurantImage(restaurant)
-  const logoImage = resolveLogoImage(restaurant)
+  const hasReviews = restaurant?.reviewData?.total > 0
+  const hours = todayOpeningTimes?.times?.length
+    ? todayOpeningTimes.times.map((tm) => `${tm.startTime[0]}:${tm.startTime[1]} - ${tm.endTime[0]}:${tm.endTime[1]}`).join(', ')
+    : null
 
   return (
-    <View style={styles(currentTheme).mainContainer}>
-      <View style={styles(currentTheme).imageContainer}>
-        {heroImage
-          ? (
-            <ShimmerImage
-              imageUrl={heroImage}
-              style={styles(currentTheme).mainRestaurantImg}
-              resizeMode='cover'
-              defaultSource={require('../../../assets/images/food_placeholder.png')}
-            />
-            )
-          : (
-            <View style={styles(currentTheme).heroFallback}>
-              <Ionicons
-                name='storefront-outline'
-                size={scale(42)}
-                color={currentTheme.colors.textMuted}
-              />
-            </View>
-            )}
-
-        {/* Header icons overlay */}
-        <View style={styles(currentTheme).headerIconsContainer}>
-          <TouchableOpacity
-            activeOpacity={0.7}
-            style={styles(currentTheme).iconButton}
-            onPress={() => navigation.goBack()}
-          >
-            <Ionicons
-              name='arrow-back'
-              color={currentTheme.white}
-              size={scale(17)}
-            />
-          </TouchableOpacity>
-
-          <View style={{ flexDirection: 'row', gap: scale(8) }}>
-            <TouchableOpacity
-              activeOpacity={0.7}
-              style={styles(currentTheme).iconButton}
-              onPress={onOpenSearch}
-            >
-              <Ionicons
-                name='search'
-                size={scale(17)}
-                color={currentTheme.white}
-              />
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              activeOpacity={0.7}
-              style={styles(currentTheme).iconButton}
-              onPress={handleNavigateToAbout}
-            >
-              <SimpleLineIcons
-                name='info'
-                size={scale(17)}
-                color={currentTheme.white}
-              />
-            </TouchableOpacity>
-          </View>
-        </View>
-
-        {/* Delivery details overlay */}
-        <View style={styles(currentTheme).deliveryDetailsOverlay}>
-          <View style={styles(currentTheme).detailPill}>
-            <TextDefault
-              small
-              numberOfLines={1}
-              ellipsizeMode='tail'
-              adjustsFontSizeToFit
-              minimumFontScale={0.8}
-              textColor={currentTheme.white}
-              style={styles(currentTheme).detailLabel}
-            >
-              {t('deliveryCharges')}
-            </TextDefault>
-            <TextDefault
-              numberOfLines={1}
-              ellipsizeMode='tail'
-              adjustsFontSizeToFit
-              minimumFontScale={0.8}
-              textColor={currentTheme.white}
-              bold
-            >
-              {configuration.currencySymbol}{configuration?.deliveryRate}
-            </TextDefault>
-          </View>
-
-          <View style={styles(currentTheme).detailPill}>
-            <TextDefault
-              small
-              numberOfLines={1}
-              ellipsizeMode='tail'
-              adjustsFontSizeToFit
-              minimumFontScale={0.8}
-              textColor={currentTheme.white}
-              style={styles(currentTheme).detailLabel}
-            >
-              {t('minimumOrder')}
-            </TextDefault>
-            <TextDefault
-              numberOfLines={1}
-              ellipsizeMode='tail'
-              adjustsFontSizeToFit
-              minimumFontScale={0.8}
-              textColor={currentTheme.white}
-              bold
-            >
-              {configuration.currencySymbol}{restaurant?.minimumOrder}
-            </TextDefault>
-          </View>
-        </View>
+    <View style={{ backgroundColor: c.surface }}>
+      <ShimmerImage
+        imageUrl={resolveRestaurantImage(restaurant) || null}
+        style={styles.hero}
+        resizeMode='cover'
+        fallbackIcon='basket'
+        fallbackIconSize={48}
+      />
+      <View style={[styles.topRow, { top: insets.top + space[2] }]}>
+        <IconButton icon='chevron-left' label={t('dsBack')} variant='glass' onPress={() => navigation.goBack()} />
+        <IconButton icon='search' label={t('dsSearch')} variant='glass' onPress={onOpenSearch} />
       </View>
 
-      <View style={styles(currentTheme).contentContainer}>
-        {/* Rest of the content remains the same */}
-        <View style={styles(currentTheme).subContainer}>
-          <View style={styles(currentTheme).titleContainer}>
-            <CachedImage
-              resizeMode='cover'
-              source={
-                logoImage
-                  ? { uri: logoImage }
-                  : require('../../../assets/images/defaultLogo.png')
-              }
-              style={styles(currentTheme).restaurantImg}
-            />
-            <TextDefault
-              numberOfLines={1}
-              H3
-              bolder
-              textColor={currentTheme.colors.textPrimary}
-              style={{ flex: 1, flexShrink: 1 }}
-            >
-              {restaurant?.name}
-            </TextDefault>
-          </View>
-          <FavoriteButton iconSize={scale(24)} restaurantId={restaurant?._id} />
+      <View style={[styles.sheet, { backgroundColor: c.surface }]}>
+        <View style={styles.titleRow}>
+          <DText variant='h1' style={styles.flex} numberOfLines={2}>{restaurant?.name}</DText>
+          <FavoriteButton restaurantId={restaurant?._id} />
         </View>
 
-        <View style={styles(currentTheme).cuisineContainer}>
-          <TextDefault
-            textColor={currentTheme.colors.textMuted}
-            style={styles(currentTheme).cuisineText}
-            numberOfLines={toggle ? undefined : 2}
+        {!!cuisineText && (
+          <Pressable
+            disabled={cuisineText.length <= 40}
+            onPress={() => setExpanded((prev) => !prev)}
+            accessibilityRole='button'
           >
-            {cuisineText}
-          </TextDefault>
-          {restaurant?.cuisines?.toString()?.length > 40 && (
-            <IconButton
-              icon={toggle ? 'arrow-up' : 'arrow-down'}
-              iconColor={currentTheme.colors.textMuted}
-              style={{ width: 25 }}
-              onPress={() => setToggle((prev) => !prev)}
+            <DText variant='bodyLg' color='inkMuted' numberOfLines={expanded ? undefined : 1}>{cuisineText}</DText>
+          </Pressable>
+        )}
+
+        <View style={styles.pills}>
+          <Pressable accessibilityRole='button' disabled={!hasReviews} onPress={openReviews} hitSlop={8}>
+            <StatusPill
+              icon='star'
+              label={hasReviews ? `${formatRating(restaurant.reviewData.ratings)} · ${restaurant.reviewData.total}` : t('dsNoReviews')}
             />
+          </Pressable>
+          <StatusPill icon='clock' label={`${restaurant?.deliveryTime ?? '...'} ${t('dsMin')}`} />
+          {isOpen
+            ? <StatusPill tone='blue' icon='check' label={t('Open')} />
+            : <StatusPill tone='danger' icon='close' label={t('Closed')} />}
+        </View>
+
+        <View style={styles.pills}>
+          <StatusPill icon='scooter' label={`${t('dsDeliveryShort')} ${formatPrice(Number(configuration?.deliveryRate ?? 0))}`} />
+          {restaurant?.minimumOrder > 0 && (
+            <StatusPill icon='bag' label={`${t('dsMinOrder')} ${formatPrice(Number(restaurant.minimumOrder))}`} />
           )}
         </View>
 
-        <View style={styles(currentTheme).infoContainer}>
-          <View style={styles(currentTheme).ratingBox}>
-            <MaterialCommunityIcons
-              name='star-outline'
-              size={scale(20)}
-              color={currentTheme.colors.textSecondary}
-            />
-            {restaurant?.reviewData?.total > 0
-              ? (
-              <>
-                <TextDefault textColor={currentTheme.colors.textSecondary} bold>
-                  {restaurant?.reviewData?.ratings}
-                </TextDefault>
-                <TextDefault textColor={currentTheme.colors.textSecondary}>
-                  ({restaurant?.reviewData?.total} {t('reviews')})
-                </TextDefault>
-              </>
-                )
-              : (
-              <TextDefault textColor={currentTheme.colors.textSecondary} bold>
-                {t('noReviewsYet', 'No reviews yet')}
-              </TextDefault>
-                )}
-          </View>
+        {todayOpeningTimes && (
+          <DText variant='caption' color='inkMuted'>
+            {t('dsToday')}: {hours ?? t('ClosedAllDay')}
+          </DText>
+        )}
 
-          {restaurant?.reviewData?.total > 0 && (
-            <TouchableOpacity
-              style={styles(currentTheme).reviewButton}
-              activeOpacity={0.8}
-              onPress={handleNavigateToReviews}
-            >
-              <TextDefault bolder textColor={currentTheme.colors.accent}>
-                {t('seeReviews')}
-              </TextDefault>
-            </TouchableOpacity>
-          )}
-        </View>
-
-        <View style={styles(currentTheme).timingContainer}>
-          <View style={styles(currentTheme).ratingBox}>
-            <MaterialCommunityIcons
-              name='timer-outline'
-              size={scale(21)}
-              color={currentTheme.colors.textSecondary}
-            />
-            {todayOpeningTimes && (
-              <View style={styles(currentTheme).timingRow}>
-                <TextDefault
-                  numberOfLines={1}
-                  ellipsizeMode='tail'
-                  adjustsFontSizeToFit
-                  minimumFontScale={0.78}
-                  textColor={currentTheme.colors.textSecondary}
-                  bold
-                  style={styles(currentTheme).timingLabel}
-                >
-                  {t(todayOpeningTimes?.day)}{' '}
-                </TextDefault>
-                {todayOpeningTimes?.times?.length < 1
-                  ? (
-                  <TextDefault
-                    small
-                    bold
-                    center
-                    numberOfLines={1}
-                    ellipsizeMode='tail'
-                    adjustsFontSizeToFit
-                    minimumFontScale={0.75}
-                    style={styles(currentTheme).timingValue}
-                  >
-                    {t('ClosedAllDay')}
-                  </TextDefault>
-                    )
-                  : (
-                  <TextDefault
-                    numberOfLines={1}
-                    ellipsizeMode='tail'
-                    adjustsFontSizeToFit
-                    minimumFontScale={0.7}
-                    textColor={currentTheme.colors.textSecondary}
-                    bold
-                    style={styles(currentTheme).timingValue}
-                  >
-                    {todayOpeningTimes?.times
-                      ?.map(
-                        (timing) =>
-                          `${timing.startTime[0]}:${timing.startTime[1]} - ${timing.endTime[0]}:${timing.endTime[1]}`
-                      )
-                      .join('  ')}
-                  </TextDefault>
-                    )}
-              </View>
-            )}
-          </View>
-          <TouchableOpacity
-            style={styles(currentTheme).statusButton}
-            disabled={true}
-          >
-            <TextDefault
-              bolder
-              numberOfLines={1}
-              ellipsizeMode='tail'
-              adjustsFontSizeToFit
-              minimumFontScale={0.8}
-              textColor={isOpen ? currentTheme.colors.accent : currentTheme.colors.danger}
-            >
-              {!isOpen ? t('Closed') : t('Open')}
-            </TextDefault>
-          </TouchableOpacity>
-        </View>
-
-        <View style={styles(currentTheme).deliveryContainer}>
-          <View style={styles(currentTheme).deliveryIconContainer}>
-            <MaterialCommunityIcons
-              name='bike-fast'
-              size={scale(18)}
-              color={currentTheme.colors.textSecondary}
-            />
-          </View>
-          <TextDefault
-            textColor={currentTheme.colors.textSecondary}
-            bold
-            H5
-            style={styles(currentTheme).deliveryText}
-          >
-            {restaurant?.deliveryTime} {t('Min')}
-          </TextDefault>
+        <View style={styles.links}>
+          {hasReviews && <Button variant='ghost' size='sm' label={t('seeReviews')} onPress={openReviews} />}
+          <Button variant='ghost' size='sm' label={t('dsAbout')} onPress={openAbout} />
         </View>
       </View>
     </View>
   )
 }
+
+const styles = StyleSheet.create({
+  flex: { flex: 1 },
+  hero: { width: '100%', height: HERO_HEIGHT },
+  topRow: { position: 'absolute', left: space[4], right: space[4], flexDirection: 'row', justifyContent: 'space-between' },
+  sheet: {
+    marginTop: -radius.xl,
+    borderTopLeftRadius: radius.xl,
+    borderTopRightRadius: radius.xl,
+    paddingTop: space[6],
+    paddingHorizontal: space[4],
+    paddingBottom: space[3],
+    gap: space[2]
+  },
+  titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space[2] },
+  pills: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2], alignItems: 'center' },
+  links: { flexDirection: 'row', gap: space[2], marginLeft: -space[3] }
+})
 
 export default React.memo(RestaurantDetailHeader)

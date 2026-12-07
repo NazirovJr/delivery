@@ -1,21 +1,15 @@
-import { useApptheme } from "@/lib/context/global/theme.context";
-import { View, ScrollView, RefreshControl, SafeAreaView } from "react-native";
-import WalletMain from "../../screen-components/wallet/view/main";
-import React, { useCallback, useState } from "react";
-import {
-  RIDER_TRANSACTIONS_HISTORY,
-} from "@/lib/apollo/queries";
 import { useQuery } from "@apollo/client";
-export default function WalletScreen() {
-  // Hooks
-  const { appTheme } = useApptheme();
-  const [refreshing, setRefreshing] = useState(false);
+import { useCallback, useState } from "react";
+import { RefreshControl, ScrollView } from "react-native";
 
-  const {
-    refetch,
-  } = useQuery(
-    RIDER_TRANSACTIONS_HISTORY,
-  )     
+import { RIDER_TRANSACTIONS_HISTORY } from "@/lib/apollo/queries";
+import { useDastras } from "@/lib/ui/dastras";
+import WalletMain from "../../screen-components/wallet/view/main";
+
+export default function WalletScreen() {
+  const { c } = useDastras();
+  const [refreshing, setRefreshing] = useState(false);
+  const { refetch } = useQuery(RIDER_TRANSACTIONS_HISTORY);
 
   const onRefresh = useCallback(async () => {
     setRefreshing(true);
@@ -26,21 +20,21 @@ export default function WalletScreen() {
     }
   }, [refetch]);
 
+  // The stack header already handles the top inset.
   return (
-    // fix background color of scrollview
-    <SafeAreaView style={{ flex: 1, backgroundColor: appTheme.screenBackground }}>
     <ScrollView
-      contentContainerStyle={{ flex: 1, backgroundColor: appTheme.screenBackground }}
+      style={{ flex: 1, backgroundColor: c.surface }}
+      contentContainerStyle={{ flexGrow: 1 }}
       refreshControl={
-        <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
+        <RefreshControl
+          refreshing={refreshing}
+          onRefresh={onRefresh}
+          colors={[c.blue]}
+          tintColor={c.blue}
+        />
       }
     >
-      <View
-        className="w-full items-center"
-      >
-        <WalletMain />
-      </View>
+      <WalletMain />
     </ScrollView>
-    </SafeAreaView>
   );
 }

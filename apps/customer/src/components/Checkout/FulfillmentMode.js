@@ -1,32 +1,34 @@
 import React from 'react'
-import { Pressable, View } from 'react-native'
-import { useStyles } from './styles'
-import TextDefault from '../Text/TextDefault/TextDefault'
+import { View, StyleSheet } from 'react-native'
+import { Icon, Press, DText, radius, space, useDastras } from '../../ui/dastras'
 
-import DeliveryIcon from '../../assets/SVG/delivery-icon'
-import PickupIcon from '../../assets/SVG/pickup-icon'
-import { alignment } from '../../utils/alignment'
-
-export const FulfillmentMode = ({ theme, isPickup, setIsPickup, t }) => {
-    const styles = useStyles(theme)
-    return <View style={styles.container}>
-        <View style={styles.ovalContainer}>
-            <OvalButton theme={theme} styles={styles.ovalButton} title={t('Delivery')} selected={!isPickup} icon={<DeliveryIcon />} onSelect={() => { setIsPickup(false) }} />
-            <OvalButton theme={theme} styles={styles.ovalButton} title={t('Pickup')} selected={isPickup} icon={<PickupIcon />} onSelect={() => { setIsPickup(true) }} />
-        </View>
+export const FulfillmentMode = ({ isPickup, setIsPickup, t }) => {
+  const { c } = useDastras()
+  return (
+    <View style={[ds.track, { backgroundColor: c.surfaceSunken, borderColor: c.line }]}>
+      <Segment selected={!isPickup} icon='scooter' title={t('Delivery')} onSelect={() => setIsPickup(false)} />
+      <Segment selected={isPickup} icon='bag' title={t('Pickup')} onSelect={() => setIsPickup(true)} />
     </View>
+  )
 }
 
-const OvalButton = ({
-    theme,
-    selected = false, title,
-    icon,
-    onSelect,
-    styles }) => (<Pressable onPress={onSelect} style={[styles, {
-        backgroundColor: selected ? (theme.colors?.accent || theme.main) : 'transparent'
-    }]}> 
-        <View style={alignment.MxSmall}>
-            {icon}
-        </View>
-        <TextDefault bold textColor={selected ? (theme.colors?.onAccent || theme.color4) : theme.colors?.textPrimary}>{title}</TextDefault>
-    </Pressable>)
+const Segment = ({ selected, icon, title, onSelect }) => {
+  const { c } = useDastras()
+  const fg = selected ? c.onSaffron : c.ink
+  return (
+    <Press
+      accessibilityRole='button'
+      accessibilityState={{ selected }}
+      onPress={onSelect}
+      style={[ds.segment, selected && { backgroundColor: c.saffron }]}
+    >
+      <Icon name={icon} size={20} color={fg} />
+      <DText variant='bodyStrong' style={{ color: fg }}>{title}</DText>
+    </Press>
+  )
+}
+
+const ds = StyleSheet.create({
+  track: { flexDirection: 'row', padding: 3, marginTop: space[2], borderRadius: radius.md, borderWidth: StyleSheet.hairlineWidth },
+  segment: { flex: 1, minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space[2], borderRadius: radius.sm }
+})

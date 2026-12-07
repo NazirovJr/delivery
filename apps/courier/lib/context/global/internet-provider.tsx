@@ -46,7 +46,7 @@ const InternetProvider: React.FC<{ children: React.ReactNode }> = ({
     return (
       <View className="flex-1 items-center justify-center bg-white">
         <NoInternetIcon />
-        <Text className="font-[Inter] text-black text-2xl font-bold">
+        <Text className="font-[Onest-Regular] text-black text-2xl font-bold">
           No Internet Connection
         </Text>
       </View>

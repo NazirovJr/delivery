@@ -1,51 +1,39 @@
-import React, { useMemo } from 'react'
+import React from 'react'
 import { View } from 'react-native'
-import TextDefault from '../Text/TextDefault/TextDefault'
 import useMultivendorTheme from '../../ui/designSystem/useMultivendorTheme'
-import styles from './styles'
-import Ripple from 'react-native-material-ripple'
-import { IMAGE_LINK } from '../../utils/constants'
 import ShimmerImage from '../ShimmerImage/ShimmerImage'
+import { DText, Press, radius, useDastras } from '../../ui/dastras'
 
-const CollectionCard = ({ onPress, image, name, selected = false }) => {
+const CollectionCard = ({ onPress, image, name, selected = false, icon = 'bowl' }) => {
+  const { c } = useDastras()
+  // Tile size stays on the shared token: Menu's getItemLayout is computed from it.
   const { tokens } = useMultivendorTheme()
-  const normalizedImage = useMemo(() => {
-    const raw = image || IMAGE_LINK
-    return raw?.split('#')[0] || IMAGE_LINK
-  }, [image])
+  const size = tokens?.sizes?.compactTile ?? 80
+  const imageUrl = image ? image.split('#')[0] : null
 
   return (
-    <Ripple
-      activeOpacity={0.8}
-      onPress={onPress}
-      style={styles(tokens).collectionCard}
-      rippleColor={'#F5F5F5'}
-      rippleContainerBorderRadius={tokens.radii.tile}
-      rippleDuration={300}
-    >
-      <View style={[
-        styles(tokens).brandImgContainer,
-        selected && styles(tokens).selectedImageContainer
-      ]}>
-        <ShimmerImage
-          imageUrl={normalizedImage}
-          style={styles(tokens).collectionImage}
-          resizeMode='cover'
-          defaultSource={{ uri: IMAGE_LINK }}
-        />
+    <Press onPress={onPress} style={{ width: size, alignItems: 'center' }}>
+      <View
+        style={{
+          width: size,
+          height: size,
+          borderRadius: radius.md,
+          overflow: 'hidden',
+          borderWidth: 2,
+          borderColor: selected ? c.blue : 'transparent'
+        }}
+      >
+        <ShimmerImage imageUrl={imageUrl} style={{ width: '100%', height: '100%' }} resizeMode='cover' fallbackIcon={icon} />
       </View>
-      <TextDefault
-        style={styles(tokens).label}
-        textColor={selected ? tokens.colors.accent : tokens.colors.textPrimary}
-        isRTL
+      <DText
+        variant='label'
+        align='center'
         numberOfLines={2}
-        ellipsizeMode='tail'
-        adjustsFontSizeToFit
-        minimumFontScale={0.85}
+        style={{ marginTop: 8, color: selected ? c.blue : c.ink, width: '100%' }}
       >
         {name}
-      </TextDefault>
-    </Ripple>
+      </DText>
+    </Press>
   )
 }
 

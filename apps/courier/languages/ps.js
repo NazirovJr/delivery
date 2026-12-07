@@ -338,4 +338,5 @@ export const ps = {
   "has overlapping slots": "اوورلاپینګ سلاټونه لري",
   "Loading...": "بار کول...",
   "Oops!": "اوه!",
+  "Close": "Close",
 };

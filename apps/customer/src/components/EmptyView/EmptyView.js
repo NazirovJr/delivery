@@ -1,56 +1,28 @@
-import React, { useContext } from 'react'
-import { View, TouchableOpacity } from 'react-native'
+import React from 'react'
+import { View, StyleSheet } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
-import TextDefault from '../../components/Text/TextDefault/TextDefault'
-import EmptyCart from '../../assets/SVG/imageComponents/EmptyCart'
-import { scale } from '../../utils/scaling'
-import styles from './styles'
 import { useTranslation } from 'react-i18next'
-import ThemeContext from '../../ui/ThemeContext/ThemeContext'
-import { theme } from '../../utils/themeColors'
+import { Button, DText, Icon, radius, space, useDastras } from '../../ui/dastras'
 
 const EmptyView = ({ title, description, buttonText, navigateTo = 'Main' }) => {
   const { t } = useTranslation()
   const navigation = useNavigation()
-  const themeContext = useContext(ThemeContext)
-  const currentTheme = theme[themeContext.ThemeValue]
+  const { c } = useDastras()
   return (
-    <View style={styles().mainContainerEmpty}>
-      <View style={styles().subContainerImage}>
-        <View style={styles().imageContainer}>
-          <EmptyCart width={scale(200)} height={scale(200)} />
-        </View>
-        <View style={styles().descriptionEmpty}>
-          <TextDefault bolder center B700 textColor={currentTheme.newFontcolor}>
-            {t(title)}
-          </TextDefault>
-          <TextDefault center textColor={currentTheme.newFontcolor}>
-            {t(description)}
-          </TextDefault>
-        </View>
-        <TouchableOpacity
-          activeOpacity={0.7}
-          style={styles(currentTheme).emptyButton}
-          onPress={() =>
-            navigation.navigate({
-              name: navigateTo,
-              merge: true
-            })
-          }
-        >
-          <TextDefault
-            textColor={currentTheme.black}
-            bolder
-            B700
-            center
-            uppercase
-          >
-            {t(buttonText)}
-          </TextDefault>
-        </TouchableOpacity>
+    <View style={ds.container}>
+      <View style={[ds.tile, { backgroundColor: c.blueSoft }]}>
+        <Icon name='bag' size={32} color={c.blue} />
       </View>
+      <DText variant='h3' align='center'>{t(title)}</DText>
+      <DText color='inkMuted' align='center'>{t(description)}</DText>
+      <Button variant='primary' label={t(buttonText)} onPress={() => navigation.navigate({ name: navigateTo, merge: true })} />
     </View>
   )
 }
+
+const ds = StyleSheet.create({
+  container: { alignItems: 'center', gap: space[3], paddingHorizontal: space[6], paddingTop: space[10] },
+  tile: { width: 72, height: 72, borderRadius: radius.lg, alignItems: 'center', justifyContent: 'center' }
+})
 
 export default EmptyView
