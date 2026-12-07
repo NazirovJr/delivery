@@ -90,10 +90,28 @@ and the default demo users.)
 ## Every day
 
 - **Logs:** `docker compose logs -f web worker`
-- **Backups:** add `deploy/backup.sh` to cron (see the file). Copy the
-  `backups/` folder off the server regularly.
-- **Update to a new version:**
+- **Backups:** `deploy/backup.sh` dumps the database (`pg_dump -Fc`, checked with
+  `pg_restore --list`) and archives the media volume into `backups/`, keeps
+  `BACKUP_KEEP_DAYS` (14) days, and fails loudly: on any error nothing is left
+  under a final name and `BACKUP_ALERT_URL` gets a POST. Cron:
+  ```
+  30 3 * * * /srv/delivery/backend/deploy/backup.sh >> /var/log/dastras-backup.log 2>&1
+  ```
+  Settings (environment of the cron job, all optional):
+  - `BACKUP_RCLONE_REMOTE` - off-site copy, e.g. `s3:bucket/dastras`. Without it the
+    script warns that backups are local only. Set it up once with `rclone config`
+    (any provider; <https://rclone.org/docs/>) and test with `rclone lsd <remote>:`.
+    The same retention is applied on the remote.
+  - `BACKUP_ALERT_URL` - POSTed on failure; `BACKUP_PING_URL` - requested on success
+    (healthchecks.io: ping URL, and ping URL + `/fail`; it also alarms when the ping stops).
+  - `BACKUP_DIR`, `BACKUP_KEEP_DAYS`, `COMPOSE` (compose command, default `docker compose`).
+- **Monthly:** `deploy/restore_check.sh backups/dastras-db-<latest>.dump` restores the dump
+  into a throwaway database, counts users and orders, and drops it. Non-zero exit = the
+  backup is not usable.
+- **Update to a new version:** first take a backup and run `restore_check.sh` on it
+  before applying migrations (some migrations delete or cancel rows and cannot be undone).
   ```bash
+  deploy/backup.sh && deploy/restore_check.sh "$(ls -t backups/dastras-db-*.dump | head -1)"
   git pull
   docker compose up -d --build --wait
   ```
@@ -103,6 +121,15 @@ and the default demo users.)
 
 ## Restore a backup
 
+Stop the app, restore, start again (the dump is a custom-format archive, not SQL):
+
 ```bash
-gunzip -c backups/dastras-YYYYMMDD-HHMM.sql.gz | docker compose exec -T db psql -U dastras -d dastras
+docker compose stop web worker
+docker compose exec -T db psql -U dastras -d postgres -c "DROP DATABASE dastras" -c "CREATE DATABASE dastras"
+docker compose exec -T db pg_restore -U dastras -d dastras --no-owner --exit-on-error < backups/dastras-db-YYYYMMDD-HHMM.dump
+# media (uploaded photos and documents)
+docker compose run --rm --no-deps -T web sh -c 'cd /app/media && tar xzf -' < backups/dastras-media-YYYYMMDD-HHMM.tar.gz
+docker compose up -d --wait
 ```
+
+Pull a file back from off-site first with `rclone copy <remote>/dastras-db-....dump backups/`.
