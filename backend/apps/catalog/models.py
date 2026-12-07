@@ -5,7 +5,10 @@ from django.db.models import Avg, Count
 from django.utils.translation import gettext_lazy as _
 
 from apps.core.validators import (
-    non_negative, percent_validators, validate_details, validate_opening_times,
+    non_negative,
+    percent_validators,
+    validate_details,
+    validate_opening_times,
 )
 
 DAYS = ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"]

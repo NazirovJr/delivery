@@ -1665,3 +1665,35 @@ msgstr "Этот курьер не активен"
 #: apps/orders/services.py
 msgid "Go online to take orders"
 msgstr "Выйдите на линию, чтобы брать заказы"
+
+#: apps/orders/services.py
+msgid "Invalid tip amount"
+msgstr "Некорректная сумма чаевых"
+
+#: apps/orders/services.py
+msgid "The tip cannot be more than %(max)s"
+msgstr "Чаевые не могут быть больше %(max)s сомони"
+
+#: apps/orders/services.py
+msgid "Opening hours must be a list of days with start and end times (hours and minutes)."
+msgstr "Часы работы должны быть списком дней со временем начала и конца (часы и минуты)."
+
+#: apps/orders/services.py
+msgid "The work schedule must be a list of days with slots like 09:00-22:00."
+msgstr "График работы должен быть списком дней с интервалами вида 09:00-22:00."
+
+#: apps/orders/services.py
+msgid "The details must be a set of text fields."
+msgstr "Реквизиты должны быть набором текстовых полей."
+
+#: apps/orders/services.py
+msgid "Pending"
+msgstr "Ожидает"
+
+#: apps/orders/services.py
+msgid "Paid"
+msgstr "Оплачен"
+
+#: apps/orders/services.py
+msgid "last order number"
+msgstr "последний номер заказа"

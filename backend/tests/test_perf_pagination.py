@@ -113,10 +113,10 @@ def padded(seeded):
     for i in range(400):
         o = copy.copy(base[i % len(base)])
         o.pk = None
-        o.order_status = "CANCELLED"  # a courier mostly has finished orders of other statuses
         o.order_id = f"PAD{i:05d}"
         clones.append(o)
     Order.objects.bulk_create(clones)
+    Order.objects.filter(order_id__startswith="PAD").update(order_status="CANCELLED")  # most orders are finished
     with connection.cursor() as cur:
         cur.execute("ANALYZE orders_order")
 
