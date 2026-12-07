@@ -5,8 +5,7 @@
       "distribution": "internal",
       "channel": "development",
       "env": {
-        "APP_ENV": "development",
-        "EXPO_PUBLIC_VENDOR_MODE": "MULTI"
+        "APP_ENV": "development"
       },
       "android": {
         "buildType": "apk"
@@ -21,8 +20,7 @@
       "environment": "preview",
       "distribution": "internal",
       "env": {
-        "APP_ENV": "staging",
-        "EXPO_PUBLIC_VENDOR_MODE": "MULTI"
+        "APP_ENV": "staging"
       },
       "android": {
         "buildType": "apk"
@@ -32,8 +30,7 @@
       "channel": "production",
       "environment": "production",
       "env": {
-        "APP_ENV": "production",
-        "EXPO_PUBLIC_VENDOR_MODE": "MULTI"
+        "APP_ENV": "production"
       },
       "ios": {
         "image": "macos-sequoia-15.6-xcode-26.2"

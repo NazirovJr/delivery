@@ -1,6 +1,5 @@
 import * as SecureStore from 'expo-secure-store'
 import AsyncStorage from '@react-native-async-storage/async-storage'
-import { APP_MODES } from '../mode/constants'
 
 // SEC-003: The JWT is the primary auth credential. Persist it in the
 // hardware-backed keystore (Android Keystore / iOS Keychain) via expo-secure-store
@@ -11,10 +10,8 @@ import { APP_MODES } from '../mode/constants'
 //     survive the upgrade without forcing a re-login.
 
 const LEGACY_TOKEN_KEY = 'token'
-const TOKEN_KEY_PREFIX = 'customer-token'
-
-export const getTokenKey = (mode = APP_MODES.MULTI) =>
-  `${TOKEN_KEY_PREFIX}-${mode.toLowerCase()}`
+// Key name kept from the two-mode app so existing sessions survive.
+const TOKEN_KEY = 'customer-token-multi'
 
 const warnDev = (message, error) => {
   if (process.env.NODE_ENV !== 'production') {
@@ -22,40 +19,33 @@ const warnDev = (message, error) => {
   }
 }
 
-export const setToken = async (token, mode = APP_MODES.MULTI) => {
+export const setToken = async token => {
   if (token === null || token === undefined) {
-    await deleteToken(mode)
+    await deleteToken()
     return
   }
-  const tokenKey = getTokenKey(mode)
   try {
-    await SecureStore.setItemAsync(tokenKey, token)
+    await SecureStore.setItemAsync(TOKEN_KEY, token)
     // Drop any legacy plaintext copy once the secure copy is written.
-    await AsyncStorage.removeItem(tokenKey).catch(() => {})
-    if (mode === APP_MODES.MULTI) {
-      await AsyncStorage.removeItem(LEGACY_TOKEN_KEY).catch(() => {})
-    }
+    await AsyncStorage.removeItem(TOKEN_KEY).catch(() => {})
+    await AsyncStorage.removeItem(LEGACY_TOKEN_KEY).catch(() => {})
   } catch (error) {
     warnDev('SecureStore.setItemAsync failed', error)
     throw error
   }
 }
 
-export const getToken = async (mode = APP_MODES.MULTI) => {
-  const tokenKey = getTokenKey(mode)
+export const getToken = async () => {
   try {
-    const secured = await SecureStore.getItemAsync(tokenKey)
+    const secured = await SecureStore.getItemAsync(TOKEN_KEY)
     if (secured) return secured
 
-    // Existing releases used the unscoped "token" key. It belongs to the
-    // multivendor server and is migrated exactly once.
-    if (mode !== APP_MODES.MULTI) return null
-
+    // Existing releases used the unscoped "token" key; migrate it once.
     const legacySecure = await SecureStore.getItemAsync(LEGACY_TOKEN_KEY)
     const legacy =
       legacySecure || await AsyncStorage.getItem(LEGACY_TOKEN_KEY)
     if (legacy) {
-      await SecureStore.setItemAsync(tokenKey, legacy)
+      await SecureStore.setItemAsync(TOKEN_KEY, legacy)
       await SecureStore.deleteItemAsync(LEGACY_TOKEN_KEY).catch(() => {})
       await AsyncStorage.removeItem(LEGACY_TOKEN_KEY).catch(() => {})
       return legacy
@@ -67,13 +57,12 @@ export const getToken = async (mode = APP_MODES.MULTI) => {
   }
 }
 
-export const deleteToken = async (mode = APP_MODES.MULTI) => {
-  const tokenKey = getTokenKey(mode)
+export const deleteToken = async () => {
   try {
-    await SecureStore.deleteItemAsync(tokenKey)
+    await SecureStore.deleteItemAsync(TOKEN_KEY)
   } catch (error) {
     warnDev('SecureStore.deleteItemAsync failed', error)
   }
   // Always clear any legacy AsyncStorage copy too.
-  await AsyncStorage.removeItem(tokenKey).catch(() => {})
+  await AsyncStorage.removeItem(TOKEN_KEY).catch(() => {})
 }

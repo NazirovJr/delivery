@@ -6,8 +6,6 @@ import { getZones } from '../apollo/queries'
 import NetInfo from '@react-native-community/netinfo'
 import ConfigurationContext from './Configuration'
 import { buildDemoLocationFromZone, calculateZoneCentroid } from '../utils/demoLocation'
-import { useAppMode } from '../mode/AppModeContext'
-import { APP_MODES } from '../mode/constants'
 import {
   getModeItem,
   removeModeItem,
@@ -22,7 +20,6 @@ export const LocationContext = createContext()
 
 export const LocationProvider = ({ children }) => {
   const configuration = useContext(ConfigurationContext)
-  const { mode } = useAppMode()
   const [location, setLocation] = useState(null)
   const [isLocationLoaded, setIsLocationLoaded] = useState(false)
   const [cities, setCities] = useState([])
@@ -56,14 +53,13 @@ export const LocationProvider = ({ children }) => {
       const saveLocation = async () => {
         await setModeItem(
           'location',
-          JSON.stringify(sanitizeLocationForStorage(location)),
-          mode
+          JSON.stringify(sanitizeLocationForStorage(location))
         )
       }
 
       saveLocation()
     }
-  }, [location, mode])
+  }, [location])
 
   useEffect(() => {
     const unsubscribe = NetInfo.addEventListener((state) => {
@@ -79,16 +75,14 @@ export const LocationProvider = ({ children }) => {
       if (enableCustomerDemoMode && zonesLoading) return
 
       try {
-        let locationStr = await getModeItem('location', mode)
+        let locationStr = await getModeItem('location')
 
-        // `location` was shared by older builds. It originated in the
-        // multivendor app, so migrate it once and keep future selections
-        // isolated per backend.
-        if (!locationStr && mode === APP_MODES.MULTI) {
+        // Older builds kept the location under the unscoped key; migrate it once.
+        if (!locationStr) {
           const legacyLocation = await AsyncStorage.getItem('location')
           if (legacyLocation) {
             locationStr = legacyLocation
-            await setModeItem('location', legacyLocation, APP_MODES.MULTI)
+            await setModeItem('location', legacyLocation)
             await AsyncStorage.removeItem('location')
           }
         }
@@ -106,7 +100,7 @@ export const LocationProvider = ({ children }) => {
         }
 
         if (storedLocation?.isDemoDefaultLocation && !enableCustomerDemoMode) {
-          await removeModeItem('location', mode)
+          await removeModeItem('location')
           setLocation(null)
           return
         }
@@ -124,7 +118,7 @@ export const LocationProvider = ({ children }) => {
     }
 
     loadInitialLocation()
-  }, [isConfigurationLoaded, enableCustomerDemoMode, zonesLoading, data?.zones, customerDemoZoneId, mode])
+  }, [isConfigurationLoaded, enableCustomerDemoMode, zonesLoading, data?.zones, customerDemoZoneId])
 
   // show zones as cities
   useEffect(() => {

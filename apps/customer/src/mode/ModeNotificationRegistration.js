@@ -2,28 +2,18 @@ import { gql, useMutation } from '@apollo/client'
 import Constants from 'expo-constants'
 import * as Device from 'expo-device'
 import * as Notifications from 'expo-notifications'
-import { useContext, useEffect, useMemo } from 'react'
+import { useContext, useEffect } from 'react'
 
 import { pushToken } from '../apollo/mutations'
 import UserContext from '../context/User'
-import { PUSH_NOTIFICATION_TOKEN } from '../singlevendor/apollo/mutations'
-import { useAppMode } from './AppModeContext'
-import { APP_MODES } from './constants'
 
-const MULTIVENDOR_PUSH_TOKEN = gql`
+const PUSH_TOKEN = gql`
   ${pushToken}
 `
 
 const ModeNotificationRegistration = () => {
-  const { mode } = useAppMode()
   const { profile } = useContext(UserContext)
-  const document = useMemo(
-    () => mode === APP_MODES.SINGLE
-      ? PUSH_NOTIFICATION_TOKEN
-      : MULTIVENDOR_PUSH_TOKEN,
-    [mode]
-  )
-  const [registerToken] = useMutation(document)
+  const [registerToken] = useMutation(PUSH_TOKEN)
 
   useEffect(() => {
     if (!profile?._id || !Device.isDevice) return
@@ -41,10 +31,7 @@ const ModeNotificationRegistration = () => {
           await registerToken({ variables: { token: token.data } })
         }
       } catch (error) {
-        console.warn(
-          `Notification registration failed for ${mode}:`,
-          error?.message || error
-        )
+        console.warn('Notification registration failed:', error?.message || error)
       }
     }
 
@@ -52,7 +39,7 @@ const ModeNotificationRegistration = () => {
     return () => {
       cancelled = true
     }
-  }, [mode, profile?._id, registerToken])
+  }, [profile?._id, registerToken])
 
   return null
 }

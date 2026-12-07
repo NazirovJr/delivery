@@ -11,7 +11,6 @@ import ConfigurationContext from '../../context/Configuration'
 import { useTranslation } from 'react-i18next'
 import { useCountryFromIP } from '../../utils/useCountryFromIP'
 import { getPhoneExample, isValidPhoneNumber, toE164 } from '../../utils/phone'
-import { useAppMode } from '../../mode/AppModeContext'
 import { getModeProfileTabRoute } from '../../mode/navigation'
 import AuthContext from '../../context/Auth'
 
@@ -22,7 +21,6 @@ const UPDATEUSER = gql`
 const useRegister = () => {
   const { t, i18n } = useTranslation()
   const navigation = useNavigation()
-  const { mode } = useAppMode()
   const route = useRoute()
   const [phone, setPhone] = useState('')
   const [phoneError, setPhoneError] = useState(null)
@@ -74,7 +72,7 @@ const useRegister = () => {
 
   async function onCompleted() {
     await refetchProfile()
-    const profileRoute = getModeProfileTabRoute(mode)
+    const profileRoute = getModeProfileTabRoute()
     navigation.navigate(profileRoute.name, profileRoute.params)
   }
   function onError(error) {

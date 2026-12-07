@@ -22,7 +22,6 @@ import { isJwtTokenExpired } from '../utils/decode-jwt'
 import { invalidateUserSession } from '../utils/session'
 import { FlashMessage } from '../ui/FlashMessage/FlashMessage'
 import i18n from '../../i18next'
-import { APP_MODES } from '../mode/constants'
 
 // React Native's Android HTTP client has no read timeout, so a request sent on a
 // connection the network silently dropped (common after the app has been talking
@@ -88,7 +87,6 @@ const getNextFetchPolicy = (currentFetchPolicy, context) => {
 const setupApollo = ({
   GRAPHQL_URL,
   WS_GRAPHQL_URL,
-  mode = APP_MODES.MULTI,
   publicAccessRequired = true
 }) => {
   const publicOperations = new Set(['ForgotPassword', 'ResetPassword'])
@@ -170,16 +168,15 @@ const setupApollo = ({
     uri: WS_GRAPHQL_URL,
     options: {
       // Mobile network transitions and backend restarts must not permanently
-      // disable order updates. The client is disposed on mode changes, so a
-      // reconnect can never leak a socket into the other backend.
+      // disable order updates.
       reconnect: true,
       lazy: true,
       connectionParams: async() => {
-        const token = await getToken(mode)
+        const token = await getToken()
         const hasExpiredUserToken = token && isJwtTokenExpired(token)
 
         if (hasExpiredUserToken) {
-          await invalidateUserSession({ reason: 'token_expired', mode })
+          await invalidateUserSession({ reason: 'token_expired' })
         }
 
         return {
@@ -198,11 +195,11 @@ const setupApollo = ({
       : null
     const nonce = publicAccessRequired ? await getOrCreateNonce(GRAPHQL_URL) : null
     const isPublicOperation = publicOperations.has(operation.operationName)
-    const token = isPublicOperation ? null : await getToken(mode)
+    const token = isPublicOperation ? null : await getToken()
     const hasExpiredUserToken = token && isJwtTokenExpired(token)
 
     if (hasExpiredUserToken) {
-      await invalidateUserSession({ reason: 'token_expired', mode })
+      await invalidateUserSession({ reason: 'token_expired' })
     }
 
     operation.setContext({
@@ -267,12 +264,11 @@ const setupApollo = ({
 
     const hasUserToken = operation.getContext()?.hasUserToken === true
 
-    // Single-vendor has protected operations that can return 401 for guests.
+    // Guests can get 401 on protected operations.
     // Only invalidate a session when this request actually carried a user JWT.
     if (hasUserToken && (hasInvalidSession || hasUnauthorizedNetworkError)) {
       invalidateUserSession({
-        reason: hasUnauthorizedNetworkError ? 'network_unauthorized' : 'graphql_unauthenticated',
-        mode
+        reason: hasUnauthorizedNetworkError ? 'network_unauthorized' : 'graphql_unauthenticated'
       }).catch(() => {})
       return
     }
