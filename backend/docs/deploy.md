@@ -98,6 +98,8 @@ and the default demo users.)
   docker compose up -d --build --wait
   ```
   Database changes are applied automatically when the web container starts.
+  The first update that brings the fixed compose network (`172.29.77.0/24`) needs the containers recreated
+  once: `docker compose down && docker compose up -d --build --wait` (data volumes are kept).
 
 ## Restore a backup
 
