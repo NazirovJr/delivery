@@ -512,7 +512,7 @@ function Menu({ route, props }) {
   )
 
   const renderRestaurantItem = useCallback(({ item }) => {
-    if (item && item?.image && item?._id) {
+    if (item?._id) {
       const restaurantOpen = isOpen(item)
       return <NewRestaurantCard {...item} fullWidth isOpen={restaurantOpen} />
     }
