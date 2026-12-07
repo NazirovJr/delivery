@@ -8,8 +8,8 @@ const APP_MODES = {
 // development build uses a backend running on the same computer.
 const IS_RELEASE = process.env.NODE_ENV === 'production'
 const RAW_API_URL = process.env.EXPO_PUBLIC_API_URL
-if (IS_RELEASE && !/^https:\/\//.test(RAW_API_URL || '')) {
-  throw new Error('EXPO_PUBLIC_API_URL must be set to an https:// URL in release builds.')
+if (IS_RELEASE && !/^https:\/\//.test(RAW_API_URL || '') && process.env.EXPO_PUBLIC_ALLOW_HTTP_API !== '1') {
+  throw new Error('EXPO_PUBLIC_API_URL must be set to an https:// URL in release builds (EXPO_PUBLIC_ALLOW_HTTP_API=1 allows http for a local backend).')
 }
 const API_URL = (RAW_API_URL || 'http://localhost:8000').replace(/\/+$/, '')
 const WS_URL = API_URL.replace(/^http/, 'ws')

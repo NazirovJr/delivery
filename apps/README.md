@@ -68,6 +68,8 @@ is printed in the backend log.
    (and `expo export` with NODE_ENV=production) fail at startup/build if it is
    missing or not `https://`; only dev builds fall back to `http://localhost:8000`.
    Single-vendor URLs default to this same API.
+   For a local release build against a plain-http demo backend, also set
+   `EXPO_PUBLIC_ALLOW_HTTP_API=1`; never set it for store builds.
 5. `eas build -p android --profile staging` gives an APK to install directly.
 
 ## Checks done
