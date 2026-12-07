@@ -1,11 +1,14 @@
 """Side effects of an order change: audit row, realtime messages, push.
 
 Runs after the database transaction commits, so subscribers never see an
-order that was rolled back.
+order that was rolled back. Realtime messages go out right away; push, SMS,
+notifications and courier dispatch run in a Celery task. Nothing here may
+raise into the request: the order is already committed.
 """
 import logging
 
 from django.db import transaction
+from django.db.models import Q
 from django.utils.translation import gettext as _
 from django.utils.translation import override
 
@@ -27,20 +30,30 @@ CUSTOMER_MESSAGES = {
 
 def order_changed(order, origin, actor=None, note=""):
     OrderEvent.objects.create(order=order, status=order.order_status, actor=actor, note=note[:255])
-    transaction.on_commit(lambda: _fan_out(order.pk, origin))
+    transaction.on_commit(lambda: _after_commit(order, origin), robust=True)
 
 
 def rider_unassigned(order, rider):
     transaction.on_commit(
-        lambda: pubsub.publish(pubsub.ch_rider_assign(rider.pk), {"order": order.pk, "origin": "remove"})
+        lambda: pubsub.publish(pubsub.ch_rider_assign(rider.pk), {"order": order.pk, "origin": "remove"}),
+        robust=True,
     )
 
 
-def _fan_out(order_pk, origin):
-    from . import dispatch
-    from .models import Order
+def _after_commit(order, origin):
+    try:
+        _publish_realtime(order, origin)
+    except Exception:
+        log.exception("realtime publish failed for order %s", order.pk)
+    try:
+        from .tasks import fan_out_order_event
 
-    order = Order.objects.select_related("restaurant", "rider__user", "user").get(pk=order_pk)
+        fan_out_order_event.delay(order.pk, origin)
+    except Exception:  # broker down: the order stays committed, the client must not retry it
+        log.exception("could not queue fan-out for order %s", order.pk)
+
+
+def _publish_realtime(order, origin):
     msg = {"order": order.pk, "origin": origin}
     pubsub.publish(pubsub.ch_order(order.pk), msg)
     pubsub.publish(pubsub.ch_user_orders(order.user_id), msg)
@@ -48,6 +61,15 @@ def _fan_out(order_pk, origin):
     if order.rider_id:
         pubsub.publish(pubsub.ch_rider_assign(order.rider_id), {**msg, "origin": "new" if order.order_status == OrderStatus.ASSIGNED and origin == "update" else origin})
     pubsub.publish(pubsub.ch_office_orders(), msg)
+
+
+def _fan_out(order_pk, origin):
+    """Push, SMS, notification and dispatch for an order change (Celery task body)."""
+    from . import dispatch
+    from .models import Order
+
+    order = Order.objects.select_related("restaurant", "rider__user", "user").get(pk=order_pk)
+    msg = {"order": order.pk, "origin": origin}
 
     if origin == "new":
         if order.restaurant.office_run:
@@ -93,7 +115,7 @@ def rider_assigned(order, rider):
 
     transaction.on_commit(lambda: send_push(
         rider.user.notification_token, "Вам назначен заказ", f"{order.restaurant.name}: {order.order_id}",
-        {"type": "assigned_order", "orderId": str(order.pk)}))
+        {"type": "assigned_order", "orderId": str(order.pk)}), robust=True)
 
 
 def _push_customer(order):
@@ -112,35 +134,41 @@ def _push_customer(order):
 
 
 def _push_restaurant_new_order(order):
-    from apps.accounts.push import send_push
+    from apps.accounts.push import send_pushes
 
     r = order.restaurant
     with override("ru"):
         title = _("New order")
+    tokens = list(r.staff.exclude(notification_token="").values_list("notification_token", flat=True))
     if r.enable_notification and r.notification_token:
-        send_push(r.notification_token, title, f"{order.order_id}: {order.order_amount} TJS",
-                  {"type": "new_order", "orderId": str(order.pk)})
-    for staff in r.staff.exclude(notification_token=""):
-        send_push(staff.notification_token, title, f"{order.order_id}: {order.order_amount} TJS",
-                  {"type": "new_order", "orderId": str(order.pk)})
+        tokens.insert(0, r.notification_token)
+    data = {"type": "new_order", "orderId": str(order.pk)}
+    send_pushes([(t, title, f"{order.order_id}: {order.order_amount} TJS", data) for t in tokens])
 
 
 def _push_office(order, title, body):
     """Push to office staff who may assign orders."""
-    from apps.accounts.models import User
-    from apps.accounts.push import send_push
+    from apps.accounts.push import send_pushes
 
-    for u in User.objects.filter(is_staff=True, is_active=True).exclude(notification_token=""):
-        if u.has_perm("orders.change_order"):
-            send_push(u.notification_token, title, body, {"type": "office_order", "orderId": str(order.pk)})
+    data = {"type": "office_order", "orderId": str(order.pk)}
+    send_pushes([(token, title, body, data) for token in _office_tokens("orders", "change_order")])
+
+
+def _office_tokens(app_label, codename):
+    """Tokens of active staff holding the permission (directly, via a group, or as superuser): one query."""
+    from apps.accounts.models import User
+
+    has = Q(user_permissions__codename=codename, user_permissions__content_type__app_label=app_label) | Q(
+        groups__permissions__codename=codename, groups__permissions__content_type__app_label=app_label)
+    return list(User.objects.filter(is_staff=True, is_active=True).exclude(notification_token="")
+                .filter(Q(is_superuser=True) | has).values_list("notification_token", flat=True).distinct())
 
 
 def _push_zone_riders(order, reminder=False):
-    from apps.accounts.push import send_push
+    from apps.accounts.push import send_pushes
     from apps.delivery.models import Rider
 
     title = "Заказ ждёт курьера" if reminder else "Новый заказ"
-    riders = Rider.objects.filter(zone_id=order.zone_id, available=True, is_active=True).select_related("user")
-    for rd in riders:
-        send_push(rd.user.notification_token, title, f"{order.restaurant.name}: {order.order_id}",
-                  {"type": "zone_order", "orderId": str(order.pk)})
+    data = {"type": "zone_order", "orderId": str(order.pk)}
+    tokens = Rider.objects.filter(zone_id=order.zone_id, available=True, is_active=True).values_list("user__notification_token", flat=True)
+    send_pushes([(t, title, f"{order.restaurant.name}: {order.order_id}", data) for t in tokens])
