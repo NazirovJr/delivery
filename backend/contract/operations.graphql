@@ -40,7 +40,7 @@ mutation SendChatMessage($orderId: ID!, $messageInput: ChatMessageInput!) {
 }
 
 # customer: customer/src/apollo/mutations.js
-mutation PlaceOrder($restaurant: String!, $orderInput: [OrderInput!]!, $paymentMethod: String!, $couponCode: String, $tipping: Float!, $taxationAmount: Float!, $address: AddressInput!, $orderDate: String!, $isPickedUp: Boolean!, $deliveryCharges: Float!, $instructions: String) {
+mutation PlaceOrder($restaurant: String!, $orderInput: [OrderInput!]!, $paymentMethod: String!, $couponCode: String, $tipping: Float!, $taxationAmount: Float!, $address: AddressInput!, $orderDate: String!, $isPickedUp: Boolean!, $deliveryCharges: Float!, $instructions: String, $idempotencyKey: String) {
   placeOrder(
     restaurant: $restaurant
     orderInput: $orderInput
@@ -53,6 +53,7 @@ mutation PlaceOrder($restaurant: String!, $orderInput: [OrderInput!]!, $paymentM
     isPickedUp: $isPickedUp
     deliveryCharges: $deliveryCharges
     instructions: $instructions
+    idempotencyKey: $idempotencyKey
   ) {
     _id
     orderId

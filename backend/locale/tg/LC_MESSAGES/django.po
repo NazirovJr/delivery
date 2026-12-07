@@ -237,6 +237,10 @@ msgstr "Купон эътибор надорад"
 msgid "Coupon applied"
 msgstr "Купон татбиқ шуд"
 
+#: apps/api/resolvers/customer.py:330
+msgid "Invalid request key"
+msgstr "Калиди дархост нодуруст аст"
+
 #: apps/api/resolvers/customer.py:321
 msgid "Confirm your phone number before ordering"
 msgstr "Пеш аз фармоиш рақами телефонро тасдиқ кунед"

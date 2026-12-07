@@ -3,6 +3,7 @@ import React, { useState, useEffect, useContext, useRef, useCallback, useMemo } 
 import { View, ScrollView, StatusBar, Platform, Alert, TextInput, Dimensions, StyleSheet } from 'react-native'
 import { useMutation, useQuery } from '@apollo/client'
 import gql from 'graphql-tag'
+import * as Crypto from 'expo-crypto'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Modalize } from 'react-native-modalize'
 import { getTipping } from '../../apollo/queries'
@@ -221,6 +222,8 @@ function Checkout(props) {
     notifyOnNetworkStatusChange: true
   })
 
+  // One key per distinct checkout: a double tap or retry resends it, a changed cart/address/payment gets a new one
+  const idempotencyRef = useRef(null)
   const [mutateOrder, { loading: mutateOrderLoading }] = useMutation(PLACEORDER, {
     onCompleted,
     onError
@@ -339,6 +342,7 @@ function Checkout(props) {
   }
 
   function onCompleted(data) {
+    idempotencyRef.current = null
     const placedOrder = data?.placeOrder
     void recordOrderOrigin(placedOrder, APP_MODES.MULTI)
     setOrderConfirmedTime(new Date())
@@ -547,6 +551,12 @@ function Checkout(props) {
               location.demoZoneId || configuration?.customerDemoZoneId || null
           }
         }
+
+        const fingerprint = JSON.stringify({ ...orderVariables, orderDate: null })
+        if (idempotencyRef.current?.fingerprint !== fingerprint) {
+          idempotencyRef.current = { fingerprint, key: Crypto.randomUUID() }
+        }
+        orderVariables.idempotencyKey = idempotencyRef.current.key
 
         await mutateOrder({ variables: orderVariables })
         setLoadingOrder(false)
