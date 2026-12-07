@@ -1649,3 +1649,9 @@ msgstr ""
 
 msgid "Too many attempts. Try again in 15 minutes."
 msgstr "Кӯшишҳо хеле зиёд шуданд. Баъд аз 15 дақиқа дубора кӯшиш кунед."
+
+msgid "The courier is already on this order. Contact the office to cancel it"
+msgstr "Курьер аллакай ин фармоишро гирифтааст. Барои бекор кардан бо дафтар тамос гиред"
+
+msgid "A delivery order needs a courier before it can be picked up"
+msgstr "Барои фармоиши таҳвилӣ аввал курьер лозим аст"

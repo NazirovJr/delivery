@@ -1647,3 +1647,9 @@ msgstr "Возвраты за счёт заведения вычитаются �
 
 msgid "Too many attempts. Try again in 15 minutes."
 msgstr "Слишком много попыток. Повторите через 15 минут."
+
+msgid "The courier is already on this order. Contact the office to cancel it"
+msgstr "Курьер уже взял этот заказ. Для отмены свяжитесь с офисом"
+
+msgid "A delivery order needs a courier before it can be picked up"
+msgstr "Для заказа с доставкой сначала нужен курьер"

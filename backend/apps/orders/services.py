@@ -273,6 +273,8 @@ def merchant_reject(order_id, restaurant, actor, reason) -> Order:
     _check_restaurant(order, restaurant, actor)
     if order.order_status == OrderStatus.PENDING:
         _guard(order.reject, reason)
+    elif restaurant is not None and order.order_status != OrderStatus.ACCEPTED:
+        raise OrderError(_("The courier is already on this order. Contact the office to cancel it"))
     else:
         _guard(order.cancel, reason)
     order.is_ringed = False
@@ -288,6 +290,8 @@ def merchant_handed_to_customer(order_id, restaurant, actor) -> Order:
     _check_restaurant(order, restaurant, actor)
     if order.is_picked_up:
         _guard(order.deliver)
+    elif order.rider_id is None:
+        raise OrderError(_("A delivery order needs a courier before it can be picked up"))
     else:
         _guard(order.pick)
     order.save()
