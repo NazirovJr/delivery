@@ -15,7 +15,6 @@ import { useTranslation } from 'react-i18next'
 import { useQuery } from '@apollo/client'
 import { LocationContext } from '../../context/Location'
 import NewRestaurantCard from '../../components/Main/RestaurantCard/NewRestaurantCard'
-import OrderAgainCard from '../../components/Profile/OrderAgainCard/OrderAgainCard'
 import NavRow from '../../components/Profile/NavRow'
 import LogoutModal from '../../components/Sidebar/LogoutModal/LogoutModal'
 import { FlashMessage } from '../../ui/FlashMessage/FlashMessage'
@@ -141,7 +140,7 @@ function Profile(props) {
         {activeOrders?.length > 0
           ? (
             <View style={ds.pillRow}>
-              <StatusPill tone='saffron' icon='scooter' label={`${activeOrders.length} ${t('ActiveOrder')}`} />
+              <StatusPill tone='saffron' icon='scooter' label={t('dsActiveCount', { count: activeOrders.length })} />
             </View>
             )
           : null}
@@ -184,12 +183,12 @@ function Profile(props) {
             <View style={ds.section}>
               <SectionHead title={t('OrderAgain')} />
               <FlatList
-                contentContainerStyle={{ flexGrow: 1 }}
+                contentContainerStyle={{ alignItems: 'flex-start' }}
                 showsHorizontalScrollIndicator={false}
                 horizontal
                 data={sortRestaurantsByOpenStatus(recentOrderRestaurantsData || [])}
                 keyExtractor={(item) => item._id}
-                renderItem={({ item }) => <OrderAgainCard {...item} />}
+                renderItem={({ item }) => <NewRestaurantCard {...item} isOpen={isOpen(item)} compact />}
                 inverted={!!currentTheme?.isRTL}
               />
             </View>

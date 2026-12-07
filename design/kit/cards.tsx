@@ -292,7 +292,9 @@ export function BottomNav({ items, active, onChange, bottomInset = 0 }: { items:
         const on = i === active;
         return (
           <Pressable key={it.label} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => onChange?.(i)} style={styles.navItem}>
-            <View style={[styles.navIcon, { backgroundColor: on ? c.saffron : "transparent" }]}>
+            <View style={styles.navIcon}>
+              {/* Mounted rather than recoloured: Android drops the radius when a background changes on update. */}
+              {on ? <View style={[styles.navPill, { backgroundColor: c.saffron }]} /> : null}
               <Icon name={it.icon} size={22} color={on ? c.onSaffron : c.inkMuted} />
               {it.badge ? (
                 <View style={[styles.navDot, { backgroundColor: c.blue, borderColor: c.surfaceRaised }]}>
@@ -334,6 +336,7 @@ const styles = StyleSheet.create({
   trackNode: { width: 36, height: 36, borderRadius: radius.pill, alignItems: "center", justifyContent: "center" },
   nav: { flexDirection: "row", justifyContent: "space-around", paddingTop: space[2], paddingHorizontal: space[2], borderTopWidth: StyleSheet.hairlineWidth },
   navItem: { flex: 1, alignItems: "center", gap: 2, paddingVertical: space[1], minHeight: 44 },
-  navIcon: { width: 56, height: 32, borderRadius: radius.pill, alignItems: "center", justifyContent: "center" },
+  navIcon: { width: 56, height: 32, alignItems: "center", justifyContent: "center" },
+  navPill: { ...StyleSheet.absoluteFillObject, borderRadius: 16 },
   navDot: { position: "absolute", top: -2, right: 8, minWidth: 18, height: 18, paddingHorizontal: 4, borderRadius: radius.pill, borderWidth: 2, alignItems: "center", justifyContent: "center" },
 });

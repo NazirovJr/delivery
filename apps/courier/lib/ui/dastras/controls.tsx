@@ -262,7 +262,8 @@ export function Chip({ label, selected, icon, onPress }: { label: string; select
 
 export function ChipRow({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={[{ gap: space[2], paddingHorizontal: space[4] }, style]}>
+    // flexGrow 0: a horizontal ScrollView otherwise stretches down a column.
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }} contentContainerStyle={[{ gap: space[2], paddingHorizontal: space[4] }, style]}>
       {children}
     </ScrollView>
   );

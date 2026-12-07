@@ -663,6 +663,7 @@ export const tg = {
   dsLiveReadyIn: 'Тайёр мешавад баъд аз',
   dsLiveTrack: 'Пайгирии фармоиш',
   dsLiveItems: '{{count}} адад',
+  dsActiveCount: 'Фармоишҳои фаъол: {{count}}',
   dsSearch: 'Ҷустуҷӯ',
   dsFavourite: 'Ба интихобшуда',
   dsAbout: 'Дар бораи ресторан',

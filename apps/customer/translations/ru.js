@@ -831,6 +831,7 @@ export const ru ={
   dsLiveReadyIn: 'Будет готов через',
   dsLiveTrack: 'Следить за заказом',
   dsLiveItems: '{{count}} шт.',
+  dsActiveCount: 'Активных заказов: {{count}}',
   dsSearch: 'Поиск',
   dsFavourite: 'В избранное',
   dsAbout: 'О ресторане',

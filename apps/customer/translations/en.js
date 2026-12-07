@@ -755,6 +755,7 @@ export const en = {
   dsLiveReadyIn: 'Ready in',
   dsLiveTrack: 'Track your order',
   dsLiveItems: '{{count}} pcs',
+  dsActiveCount: 'Active orders: {{count}}',
   dsSearch: 'Search',
   dsFavourite: 'Add to favourites',
   dsAbout: 'About',
