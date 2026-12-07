@@ -195,14 +195,35 @@ class Refund(models.Model):
         verbose_name = _("refund")
         verbose_name_plural = _("refunds")
         ordering = ["-created_at"]
+        constraints = [models.CheckConstraint(condition=models.Q(amount__gt=0), name="refund_amount_positive")]
 
     def __str__(self):
         return f"{self.order} −{self.amount}"
 
     def clean(self):
-        from django.core.exceptions import ValidationError
+        # Inside the admin's transaction the order lock is held until the refund is saved.
+        if self.order_id:
+            self._validate_against_order()
 
-        if self.order_id and self.order.order_status != OrderStatus.DELIVERED:
+    def _validate_against_order(self):
+        """Under a lock on the order: delivered, and refunds so far + this one <= what the customer paid (order_amount)."""
+        from django.core.exceptions import ValidationError
+        from django.db.models import Sum
+
+        order = Order.objects.select_for_update().get(pk=self.order_id)
+        if order.order_status != OrderStatus.DELIVERED:
             raise ValidationError(_("Only a delivered order can be refunded. Cancel an order that is not delivered."))
-        if self.amount is not None and self.order_id and not 0 < self.amount <= self.order.order_amount:
+        if self.amount is None:
+            return
+        done = Refund.objects.filter(order=order).exclude(pk=self.pk).aggregate(s=Sum("amount"))["s"] or 0
+        if self.amount <= 0 or done + self.amount > order.order_amount:
             raise ValidationError(_("The refund must be more than 0 and not more than the order total."))
+
+    def save(self, *args, **kwargs):
+        from django.db import transaction
+
+        if self._state.adding:
+            with transaction.atomic():
+                self._validate_against_order()
+                return super().save(*args, **kwargs)
+        return super().save(*args, **kwargs)
