@@ -40,9 +40,20 @@ const styles = (props = null) =>
       alignSelf: 'center'
     },
     // Breathing room between the header and the banner carousel.
+    root: {
+      flex: 1
+    },
+    promoGap: {
+      marginTop: scale(16)
+    },
+    emptyFilter: {
+      paddingHorizontal: scale(16),
+      paddingVertical: scale(24),
+      gap: scale(4)
+    },
+    // Bottom padding clears the floating cart bar.
     discoveryContent: {
-      paddingTop: scale(16),
-      paddingBottom: scale(16)
+      paddingBottom: scale(96)
     },
     searchbar: {
       backgroundColor: props != null ? props?.main : 'black',
