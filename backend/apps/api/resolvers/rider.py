@@ -2,6 +2,7 @@
 from datetime import timedelta
 from decimal import Decimal
 
+from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.contrib.gis.geos import Point
 from django.db import IntegrityError, transaction
@@ -20,7 +21,7 @@ from apps.delivery.wallet import restaurant_wallet, rider_wallet
 from apps.orders import services
 from apps.orders.models import ACTIVE_STATUSES, Order, OrderStatus
 
-from .common import UserError, as_dict, authenticate_throttled, ctx, guarded
+from .common import UserError, as_dict, authenticate_throttled, ctx, guarded, window
 from .config import mutation, query
 
 User = get_user_model()
@@ -77,8 +78,8 @@ def resolve_rider_orders(obj, info, limit=None, offset=None):
     if rider.available and Configuration.get().dispatch_mode != Configuration.DispatchMode.RECOMMEND:
         cond |= Q(zone_id=rider.zone_id, order_status=OrderStatus.ACCEPTED, rider__isnull=True, is_picked_up=False)
     qs = S.orders_qs(Order.objects.filter(cond)).order_by("-created_at")
-    off = int(offset or 0)
-    return [S.order(o) for o in qs[off: off + int(limit or 100)]]
+    off, size = window(None, limit, offset, default=100, maximum=settings.MAX_FEED_SIZE)
+    return [S.order(o) for o in qs[off: off + size]]
 
 
 @mutation.field("toggleAvailablity")
@@ -194,9 +195,8 @@ def _earning_days(entries, startDate, endDate, page, limit, entry):
         entries = entries.filter(order__delivered_at__date__lte=end)
     entries = entries.annotate(day=TruncDate(Coalesce("order__delivered_at", "order__updated_at")))
     days = entries.order_by().values("day").annotate(n=Count("id")).order_by("-day")
-    limit = limit or 10
-    start_i = max((page or 1) - 1, 0) * limit
-    page_days = [d["day"] for d in days[start_i: start_i + limit]]
+    start_i, size = window(page, limit, default=10)
+    page_days = [d["day"] for d in days[start_i: start_i + size]]
     out = {d.isoformat(): [] for d in page_days}
     rows = entries.filter(day__in=page_days).select_related("order").order_by("-day", "-order__delivered_at", "-id")
     for e in rows:

@@ -9,7 +9,7 @@ from apps.catalog.models import Category, Food, Restaurant, SubCategory
 from apps.core.models import Cuisine, Section
 from apps.orders.models import OrderItem, OrderStatus
 
-from .common import ctx, guarded
+from .common import ctx, guarded, window
 from .config import cuisine, query
 
 # Without a zone covering the customer's pin we still show merchants this close.
@@ -54,8 +54,8 @@ def resolve_nearby(obj, info, latitude=None, longitude=None, shopType=None, page
     qs, here = nearby_qs(latitude, longitude, shopType)
     restaurants = list(qs)
     if limit:
-        start = max((page or 1) - 1, 0) * limit
-        restaurants = restaurants[start: start + limit]
+        start, size = window(page, limit)
+        restaurants = restaurants[start: start + size]
     return {
         **_sections([r.pk for r in restaurants]),
         "restaurants": [S.restaurant(r, here) for r in restaurants],
@@ -92,9 +92,8 @@ def resolve_most_ordered(obj, info, latitude, longitude, shopType=None, page=Non
         .annotate(n=Count("orders", filter=Q(orders__order_status=OrderStatus.DELIVERED)))
         .order_by("-n")
     )
-    limit = limit or 20
-    start = max((page or 1) - 1, 0) * limit
-    return [S.restaurant(r, here) for r in ranked[start: start + limit]]
+    start, size = window(page, limit, default=20)
+    return [S.restaurant(r, here) for r in ranked[start: start + size]]
 
 
 @query.field("recentOrderRestaurants")

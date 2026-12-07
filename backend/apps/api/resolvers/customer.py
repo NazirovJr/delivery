@@ -22,7 +22,7 @@ from apps.orders import services
 from apps.orders.models import ACTIVE_STATUSES, ChatMessage, Order, OrderStatus
 from apps.support.models import SupportTicket, TicketMessage
 
-from .common import EXIST_LIMIT_PER_IP, OTP_VERIFY_LIMITS, UserError, as_dict, ctx, guarded, page, rate_limit
+from .common import EXIST_LIMIT_PER_IP, OTP_VERIFY_LIMITS, UserError, as_dict, ctx, guarded, page, rate_limit, window
 from .config import mutation, query
 
 User = get_user_model()
@@ -390,12 +390,7 @@ def resolve_past_orders(obj, info, page=None, limit=None, offset=None):
 
 
 def _page(qs, page_no, limit, offset):
-    from .common import page as paginate
-
-    limit = limit or 10
-    if offset is None:
-        offset = max((page_no or 1) - 1, 0) * limit
-    return paginate(qs, offset, limit)
+    return page(qs, offset, limit, default=10, page_no=page_no)
 
 
 @query.field("orderTracking")
@@ -494,11 +489,11 @@ def resolve_create_ticket(obj, info, ticketInput):
 def resolve_my_tickets(obj, info, input=None):
     user = ctx(info).require_user()
     data = (input or {}).get("filters") or {}
-    limit = int(data.get("limit") or 10)
-    page_no = int(data.get("page") or 1)
+    start, limit = window(data.get("page"), data.get("limit"), default=10)
+    page_no = start // limit + 1
     qs = SupportTicket.objects.filter(user=user)
     total = qs.count()
-    tickets = qs[(page_no - 1) * limit: page_no * limit]
+    tickets = qs[start: start + limit]
     return {
         "tickets": [S.ticket(t) for t in tickets],
         "docsCount": total,
@@ -526,13 +521,13 @@ def resolve_ticket(obj, info, ticketId):
 def resolve_ticket_messages(obj, info, input):
     data = as_dict(input, "input")
     t = _my_ticket(info, data.get("ticket"))
-    limit = int(data.get("limit") or 50)
-    page_no = int(data.get("page") or 1)
+    start, limit = window(data.get("page"), data.get("limit"))
+    page_no = start // limit + 1
     qs = t.messages.all()
     total = qs.count()
     t.messages.filter(sender_type=TicketMessage.SenderType.ADMIN, is_read=False).update(is_read=True)
     return {
-        "messages": [S.ticket_message(m) for m in qs[(page_no - 1) * limit: page_no * limit]],
+        "messages": [S.ticket_message(m) for m in qs[start: start + limit]],
         "ticket": S.ticket(t),
         "page": page_no,
         "totalPages": max((total + limit - 1) // limit, 1),

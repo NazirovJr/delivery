@@ -77,7 +77,13 @@ class Order(models.Model):
         verbose_name = _("order")
         verbose_name_plural = _("orders")
         ordering = ["-created_at"]
-        indexes = [models.Index(fields=["order_status", "zone"])]
+        indexes = [
+            models.Index(fields=["order_status", "zone"]),
+            models.Index(fields=["rider", "order_status"], name="order_rider_status_idx"),
+            models.Index(fields=["restaurant", "order_status", "-created_at"], name="order_rest_status_created_idx"),
+            models.Index(fields=["user", "-created_at"], name="order_user_created_idx"),
+            models.Index(fields=["delivered_at"], name="order_delivered_at_idx"),
+        ]
         constraints = [
             models.UniqueConstraint(
                 fields=["user", "idempotency_key"],
@@ -183,6 +189,7 @@ class ChatMessage(models.Model):
 
     class Meta:
         ordering = ["created_at"]
+        indexes = [models.Index(fields=["order", "created_at"], name="chat_order_created_idx")]
 
 
 class Refund(models.Model):

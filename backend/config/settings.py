@@ -206,4 +206,9 @@ LOGGING = {
     "root": {"handlers": ["console"], "level": env("LOG_LEVEL", default="INFO")},
 }
 
+# GraphQL list caps: client page size, operational order feeds, office rider/merchant lists
+MAX_PAGE_SIZE = env.int("MAX_PAGE_SIZE", default=100)
+MAX_FEED_SIZE = env.int("MAX_FEED_SIZE", default=200)
+OFFICE_LIST_CAP = env.int("OFFICE_LIST_CAP", default=500)
+
 from .unfold import UNFOLD  # noqa: E402,F401

@@ -194,7 +194,7 @@ def resolve_office_riders(obj, info, search=None, onlineOnly=None):
     if search and search.strip():
         s = search.strip()
         qs = qs.filter(Q(user__name__icontains=s) | Q(user__username__icontains=s) | Q(user__phone__icontains=s))
-    return [_office_rider(rd) for rd in qs.order_by("-available", "user__name", "pk")]
+    return [_office_rider(rd) for rd in qs.order_by("-available", "user__name", "pk")[:settings.OFFICE_LIST_CAP]]
 
 
 @query.field("officeRider")
@@ -330,7 +330,7 @@ def resolve_office_merchants(obj, info, search=None):
     if search and search.strip():
         s = search.strip()
         qs = qs.filter(Q(name__icontains=s) | Q(phone__icontains=s) | Q(address__icontains=s))
-    return [S.office_merchant(r) for r in qs]
+    return [S.office_merchant(r) for r in qs.order_by("name", "pk")[:settings.OFFICE_LIST_CAP]]
 
 
 @query.field("officeMerchant")
