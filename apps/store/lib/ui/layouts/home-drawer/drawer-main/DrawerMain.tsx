@@ -1,4 +1,4 @@
-import { useDastras } from "@/lib/ui/dastras";
+import { Icon, useDastras } from "@/lib/ui/dastras";
 import CustomDrawerContent from "@/lib/ui/screen-components/home/drawer/drawer-content";
 import {
   CardIcon,
@@ -6,7 +6,6 @@ import {
   HomeIcon,
   LanguageIcon,
 } from "@/lib/ui/useable-components/svg";
-import ScheduleIcon from "@/lib/ui/useable-components/svg/schedule";
 import { Ionicons } from "@expo/vector-icons";
 import { DrawerActions } from "@react-navigation/native";
 import { Drawer } from "expo-router/drawer";
@@ -74,7 +73,7 @@ export default function DrawerMain() {
           drawerLabel: t("Work Schedule"),
           title: t("Work Schedule"),
           drawerIcon: ({ color, size }) => (
-            <ScheduleIcon color={color} height={size + 20} width={size + 20} />
+            <Icon name="clock" color={color} size={size} />
           ),
         }}
       />

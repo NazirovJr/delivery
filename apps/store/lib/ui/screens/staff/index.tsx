@@ -81,7 +81,7 @@ export default function StaffScreen() {
 
         <Card style={{ gap: 12, marginTop: 8 }}>
           <DText variant="h2">{t("New staff login")}</DText>
-          <TextField placeholder={t("Login")} autoCapitalize="none" autoCorrect={false} value={form.username}
+          <TextField placeholder={t("Staff login")} autoCapitalize="none" autoCorrect={false} value={form.username}
             onChangeText={(username) => setForm((f) => ({ ...f, username }))} />
           <TextField placeholder={t("Name")} value={form.name}
             onChangeText={(name) => setForm((f) => ({ ...f, name }))} />

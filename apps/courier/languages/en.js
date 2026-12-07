@@ -173,6 +173,7 @@ export const en = {
   "See More": "See More",
   Status: "Status",
   ACCEPTED: "ACCEPTED",
+  "ASSIGNED": "ASSIGNED",
   PICKED: "PICKED",
   DELIVERED: "DELIVERED",
   "DELIVERY TIME": "DELIVERY TIME",
