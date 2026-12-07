@@ -678,6 +678,7 @@ def test_images_can_be_removed_and_menu_ids_are_strings(api, restaurant, menu, s
     assert str(addon.pk) in ids and all(isinstance(i, str) and i.isdigit() for i in ids)
 
 
+@pytest.mark.django_db(transaction=True)  # subscription DB reads run in pool threads
 def test_office_subscriptions_check_who_listens(rider, staff, customer, support, monkeypatch):
     from types import SimpleNamespace
 
