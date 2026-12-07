@@ -773,5 +773,11 @@ export const tg = {
   dsLocPickCity: 'Интихоби шаҳр',
   dsOutOfStockTitle: 'Айни замон дастнорас',
   dsOutOfStockText: 'Маҳсулот дар анбор нест',
-  dsOk: 'Фаҳмидам'
+  dsOk: 'Фаҳмидам',
+  dsFindWhat: 'Ёфтани чизи даркорӣ',
+  dsOutOfStock: 'Дар анбор нест',
+  dsDeliveryIn: 'Таҳвил дар {{time}} дақ.',
+  dsNoReviews: 'Ҳанӯз тақриз нест',
+  dsDeliveryShort: 'Таҳвил',
+  dsMinOrder: 'Ҳадди ақали фармоиш'
 }

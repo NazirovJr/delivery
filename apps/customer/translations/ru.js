@@ -941,5 +941,11 @@ export const ru ={
   dsLocPickCity: 'Выбрать город',
   dsOutOfStockTitle: 'Сейчас недоступно',
   dsOutOfStockText: 'Товара нет в наличии',
-  dsOk: 'Понятно'
+  dsOk: 'Понятно',
+  dsFindWhat: 'Найдите нужное',
+  dsOutOfStock: 'Нет в наличии',
+  dsDeliveryIn: 'Доставка за {{time}} мин',
+  dsNoReviews: 'Пока нет отзывов',
+  dsDeliveryShort: 'Доставка',
+  dsMinOrder: 'Мин. заказ'
 };

@@ -865,5 +865,11 @@ export const en = {
   dsLocPickCity: 'Choose a city',
   dsOutOfStockTitle: 'Currently unavailable',
   dsOutOfStockText: 'This item is out of stock',
-  dsOk: 'OK'
+  dsOk: 'OK',
+  dsFindWhat: 'Find what you want',
+  dsOutOfStock: 'Out of stock',
+  dsDeliveryIn: 'Delivery in {{time}} min',
+  dsNoReviews: 'No reviews yet',
+  dsDeliveryShort: 'Delivery',
+  dsMinOrder: 'Min. order'
 }
