@@ -858,7 +858,8 @@ const styles = StyleSheet.create({
   tabsSkeleton: { flexDirection: 'row', gap: space[2], paddingHorizontal: space[4], paddingVertical: space[2] },
   gridSkeleton: { flexDirection: 'row', flexWrap: 'wrap', gap: space[3], padding: space[4] },
   foodList: { flexGrow: 1, gap: space[3], padding: space[4], paddingBottom: scale(120) },
-  foodItemContainer: { flex: 1 },
+  // Fixed half width so a lone last item does not stretch across the row.
+  foodItemContainer: { width: (SCREEN_WIDTH - space[4] * 2 - space[3]) / 2 },
   emptyContainer: { flex: 1, justifyContent: 'center', alignItems: 'center', paddingVertical: space[5] },
   lottie: { width: 250, height: 250 },
   cartBar: { position: 'absolute', left: space[4], right: space[4], bottom: space[4] }

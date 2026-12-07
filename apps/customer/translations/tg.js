@@ -683,7 +683,7 @@ export const tg = {
   dsAddToCart: 'Ба сабад',
   dsPortion: 'Порсия',
   dsClear: 'Тоза кардан',
-  dsSearchIn: 'Ҷустуҷӯ дар «{{name}}»',
+  dsSearchIn: 'Ҷустуҷӯ: {{name}}',
   dsClearCartAsk: 'Ҳамаи таомҳоро аз сабад тоза мекунед?',
   dsWhere: 'Ба куҷо',
   dsChange: 'тағйир додан',

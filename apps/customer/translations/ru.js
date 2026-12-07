@@ -851,7 +851,7 @@ export const ru ={
   dsAddToCart: 'В корзину',
   dsPortion: 'Порция',
   dsClear: 'Очистить',
-  dsSearchIn: 'Поиск в «{{name}}»',
+  dsSearchIn: 'Поиск: {{name}}',
   dsClearCartAsk: 'Убрать все блюда из корзины?',
   dsWhere: 'Куда',
   dsChange: 'изменить',
