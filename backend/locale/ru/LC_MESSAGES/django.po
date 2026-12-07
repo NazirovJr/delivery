@@ -1653,3 +1653,11 @@ msgstr "Курьер уже взял этот заказ. Для отмены с
 
 msgid "A delivery order needs a courier before it can be picked up"
 msgstr "Для заказа с доставкой сначала нужен курьер"
+
+#: apps/orders/services.py
+msgid "This courier is not active"
+msgstr "Этот курьер не активен"
+
+#: apps/orders/services.py
+msgid "Go online to take orders"
+msgstr "Выйдите на линию, чтобы брать заказы"

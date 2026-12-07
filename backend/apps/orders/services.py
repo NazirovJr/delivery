@@ -326,6 +326,8 @@ def rider_take(order_id, rider, actor) -> Order:
         raise OrderError(_("This is a pickup order"))
     if order.zone_id != rider.zone_id:
         raise OrderError(_("This order is outside your zone"))
+    if not rider.available:
+        raise OrderError(_("Go online to take orders"))
     _guard(order.assign, rider)
     order.is_rider_ringed = False
     order.save()
@@ -335,7 +337,10 @@ def rider_take(order_id, rider, actor) -> Order:
 
 @transaction.atomic
 def staff_assign(order_id, rider, actor, note="") -> Order:
+    """Office or auto-assign gives the order to a courier. Offline or busy ones are the caller's call."""
     order = _locked(order_id)
+    if not rider.is_active:
+        raise OrderError(_("This courier is not active"))
     previous = order.rider
     if order.order_status == OrderStatus.ASSIGNED:
         order.rider = rider

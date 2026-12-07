@@ -222,7 +222,7 @@ class Command(BaseCommand):
                 continue
             rider = rnd.choice(riders)
             services.merchant_accept(o.pk, m, None, 15)
-            services.rider_take(o.pk, rider, rider.user)
+            services.staff_assign(o.pk, rider, None)
             services.rider_set_status(o.pk, rider, rider.user, "PICKED")
             services.rider_set_status(o.pk, rider, rider.user, "DELIVERED")
             Order.objects.filter(pk=o.pk).update(

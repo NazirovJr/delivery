@@ -1655,3 +1655,11 @@ msgstr "Курьер аллакай ин фармоишро гирифтааст
 
 msgid "A delivery order needs a courier before it can be picked up"
 msgstr "Барои фармоиши таҳвилӣ аввал курьер лозим аст"
+
+#: apps/orders/services.py
+msgid "This courier is not active"
+msgstr "Ин курер фаъол нест"
+
+#: apps/orders/services.py
+msgid "Go online to take orders"
+msgstr "Барои қабули фармоишҳо онлайн шавед"
