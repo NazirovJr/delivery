@@ -1,22 +1,16 @@
 import { STORE_EARNINGS_GRAPH } from "@/lib/apollo/queries/earnings.query";
 import { useUserContext } from "@/lib/context/global/user.context";
-import { useApptheme } from "@/lib/context/theme.context";
-import SpinnerComponent from "@/lib/ui/useable-components/spinner";
+import { Card, DText, Spinner, formatPrice, space, useDastras } from "@/lib/ui/dastras";
 import { IStoreEarningsResponse } from "@/lib/utils/interfaces/rider-earnings.interface";
-import { formatPrice } from "@/lib/ui/dastras";
 import { QueryResult, useQuery } from "@apollo/client";
-import { Ionicons } from "@expo/vector-icons";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { Text, View } from "react-native";
-import { LinearGradient } from "expo-linear-gradient";
-import { useEarningsTheme } from "../../earnings/theme";
+import { View } from "react-native";
 
 export default function EarningDetailsHeader() {
-  const { appTheme } = useApptheme();
+  const { c } = useDastras();
   const { t } = useTranslation();
   const { userId } = useUserContext();
-  const earningsTheme = useEarningsTheme();
 
   const { loading: isStoreEarningsLoading, data: storeEarningsData } = useQuery(
     STORE_EARNINGS_GRAPH,
@@ -38,90 +32,40 @@ export default function EarningDetailsHeader() {
     [storeEarningsData?.storeEarningsGraph?.earnings],
   );
 
-  if (isStoreEarningsLoading) return <SpinnerComponent />;
+  if (isStoreEarningsLoading) return <Spinner />;
 
-  const summaryItems = [
-    {
-      icon: "wallet-outline" as const,
-      label: t("Total Earnings"),
-      value: formatPrice(totals.earnings),
-    },
-    {
-      icon: "bag-check-outline" as const,
-      label: t("Total Deliveries"),
-      value: String(totals.totalDeliveries),
-    },
+  const items = [
+    { label: t("Total Earnings"), value: formatPrice(totals.earnings) },
+    { label: t("Total Deliveries"), value: String(totals.totalDeliveries) },
   ];
 
   return (
-    <View style={{ paddingHorizontal: 16, paddingBottom: 22 }}>
-      <Text
-        style={{
-          color: earningsTheme.primaryText,
-          fontSize: 20,
-          fontFamily: "Onest-Bold",
-          marginBottom: 12,
-        }}
-      >
+    <View style={{ paddingHorizontal: space[4], paddingBottom: space[3] }}>
+      <DText variant="h3" style={{ marginBottom: space[3] }}>
         {t("Summary")}
-      </Text>
-      <LinearGradient
-        colors={[earningsTheme.surfaceRaised, earningsTheme.surfaceEnd]}
-        end={{ x: 1, y: 1 }}
-        start={{ x: 0, y: 0 }}
-        style={{
-          borderRadius: 12,
-          flexDirection: "row",
-          padding: 18,
-        }}
-      >
-        {summaryItems.map((item, index) => (
+      </DText>
+      <Card style={{ flexDirection: "row" }}>
+        {items.map((item, index) => (
           <View
             key={item.label}
             style={{
               flex: 1,
-              paddingEnd: index === 0 ? 10 : 0,
-              paddingStart: index === 0 ? 0 : 10,
+              gap: space[1],
+              paddingStart: index === 0 ? 0 : space[3],
+              paddingEnd: index === items.length - 1 ? 0 : space[3],
+              borderStartWidth: index === 0 ? 0 : 1,
+              borderStartColor: c.line,
             }}
           >
-            <View
-              style={{
-                alignItems: "center",
-                backgroundColor: earningsTheme.accentSoft,
-                borderRadius: 9,
-                height: 34,
-                justifyContent: "center",
-                marginBottom: 12,
-                width: 34,
-              }}
-            >
-              <Ionicons color={earningsTheme.accent} name={item.icon} size={18} />
-            </View>
-            <Text
-              numberOfLines={1}
-              style={{
-                color: earningsTheme.mutedText,
-                fontSize: 13,
-              }}
-            >
+            <DText variant="caption" color="inkMuted" numberOfLines={2}>
               {item.label}
-            </Text>
-            <Text
-              adjustsFontSizeToFit
-              numberOfLines={1}
-              style={{
-                color: earningsTheme.primaryText,
-                fontSize: 22,
-                fontFamily: "Onest-Bold",
-                fontVariant: ["tabular-nums"],
-                marginTop: 6,
-              }}
-            >
+            </DText>
+            <DText variant="price" adjustsFontSizeToFit numberOfLines={1}>
               {item.value}
-            </Text>
+            </DText>
           </View>
         ))}
-      </LinearGradient>
+      </Card>
     </View>
   );
 }

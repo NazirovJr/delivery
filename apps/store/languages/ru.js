@@ -313,4 +313,5 @@ export const ru = {
   "Hide": "Скрыть",
   "mins": "мин",
   "Out of stock": "Нет в наличии",
+  "Close": "Закрыть",
 };

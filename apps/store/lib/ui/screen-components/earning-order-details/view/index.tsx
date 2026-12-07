@@ -5,13 +5,12 @@ import { useUserContext } from "@/lib/context/global/user.context";
 import { IStoreEarningsArray } from "@/lib/utils/interfaces/rider-earnings.interface";
 
 // Components
+import { space, useDastras } from "@/lib/ui/dastras";
 import { NoRecordFound } from "@/lib/ui/useable-components";
-import { useBottomTabBarHeight } from "@react-navigation/bottom-tabs";
 import { FlatList, View } from "react-native";
 import OrderStack from "../order-stack";
 
 // Hooks
-import { useApptheme } from "@/lib/context/theme.context";
 import { useEffect, useState } from "react";
 
 export default function EarningsOrderDetailsMain() {
@@ -21,9 +20,8 @@ export default function EarningsOrderDetailsMain() {
   >([] as IStoreEarningsArray[]);
 
   // Hooks
-  const { appTheme } = useApptheme();
+  const { c } = useDastras();
   const { storeOrdersEarnings } = useUserContext();
-  const tabBarHeight = useBottomTabBarHeight();
 
   // UseEffects
   useEffect(() => {
@@ -54,11 +52,10 @@ export default function EarningsOrderDetailsMain() {
 
   if (!recentOrderEarnings.length) return <NoRecordFound />;
   return (
-    <View style={{ backgroundColor: appTheme.themeBackground, flex: 1 }}>
+    <View style={{ backgroundColor: c.surface, flex: 1 }}>
       <FlatList
         data={recentOrderEarnings}
-        contentContainerClassName="scroll-smooth"
-        contentContainerStyle={{ paddingBottom: tabBarHeight + 24 }}
+        contentContainerStyle={{ padding: space[4], gap: space[3] }}
         keyExtractor={(item, index) =>
           `${item.orderDetails.orderId}-${item.date}-${index}`
         }
