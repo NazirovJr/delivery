@@ -27,7 +27,7 @@ from graphql.language import (
 )
 
 UPSTREAM_APPS = ["enatega-multivendor-app/src", "enatega-multivendor-rider", "enatega-multivendor-store"]
-REPO_APPS = ["customer/src", "courier", "store"]  # our copies in apps/
+REPO_APPS = ["customer/src", "courier", "store", "admin"]  # our copies in apps/
 TPL = re.compile(r"`([^`]*)`", re.S)
 OPSTART = re.compile(r"^\s*(query|mutation|subscription|fragment)\b", re.S)
 

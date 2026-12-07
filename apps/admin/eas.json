@@ -1,0 +1,17 @@
+{
+  "build": {
+    "development": {
+      "developmentClient": true,
+      "channel": "development",
+      "distribution": "internal",
+      "android": { "buildType": "apk" }
+    },
+    "staging": {
+      "channel": "staging",
+      "distribution": "internal",
+      "android": { "buildType": "apk" }
+    },
+    "production": { "channel": "production" }
+  },
+  "cli": { "version": ">= 0.43.0" }
+}

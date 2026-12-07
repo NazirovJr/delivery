@@ -1,0 +1,259 @@
+import { ApolloError, useMutation, useQuery } from "@apollo/client";
+import { router, useLocalSearchParams } from "expo-router";
+import { ReactNode, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { Alert, ScrollView, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+
+import {
+  OFFICE_ACCEPT_ORDER,
+  OFFICE_ASSIGN_RIDER,
+  OFFICE_CANCEL_ORDER,
+  OFFICE_HANDED_OVER,
+  OFFICE_ORDER,
+  OFFICE_REJECT_ORDER,
+  RIDER_SUGGESTIONS,
+} from "@/lib/apollo/documents";
+import { useAuth } from "@/lib/context/auth";
+import { useOrderEvents } from "@/lib/hooks/useOffice";
+import { Empty, ErrorState, Loading, Screen, Sheet, TextField } from "@/lib/ui/common";
+import {
+  AppBar, Button, Card, Chip, ChipRow, DText, formatDistance, formatPrice, Icon, IconButton, OptionRow, space, useDastras,
+} from "@/lib/ui/dastras";
+import { isClosed, OfficeOrder, OfficeRunPill, OrderStatusPill } from "@/lib/ui/order-parts";
+import { callNumber } from "@/lib/utils/call-number";
+import { fmtDateTime, itemTotal } from "@/lib/utils/format";
+
+type Suggestion = {
+  distanceKm?: number | null;
+  activeOrders: number;
+  rider: { _id: string; name?: string | null; phone?: string | null; vehicleType?: string | null };
+};
+
+const ACCEPT_MINUTES = [10, 15, 20, 30, 45, 60];
+
+export default function OrderScreen() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const { t } = useTranslation();
+  const { c } = useDastras();
+  const { can } = useAuth();
+  const insets = useSafeAreaInsets();
+  const { data, loading, error, refetch } = useQuery<{ officeOrder: OfficeOrder | null }>(OFFICE_ORDER, {
+    variables: { id },
+    fetchPolicy: "cache-and-network",
+  });
+  useOrderEvents(() => void refetch());
+
+  const [sheet, setSheet] = useState<null | "accept" | "reject" | "assign" | "cancel">(null);
+  const [minutes, setMinutes] = useState(20);
+  const [reason, setReason] = useState("");
+
+  const fail = (e: ApolloError) => Alert.alert(e.graphQLErrors?.[0]?.message || t("common.error"));
+  const done = () => { setSheet(null); setReason(""); };
+  const [accept, accepting] = useMutation(OFFICE_ACCEPT_ORDER, { onCompleted: done, onError: fail });
+  const [reject, rejecting] = useMutation(OFFICE_REJECT_ORDER, { onCompleted: done, onError: fail });
+  const [cancel, cancelling] = useMutation(OFFICE_CANCEL_ORDER, { onCompleted: done, onError: fail });
+  const [handOver, handingOver] = useMutation(OFFICE_HANDED_OVER, { onError: fail });
+  const [assign, assigning] = useMutation(OFFICE_ASSIGN_RIDER, { onCompleted: done, onError: fail });
+  const suggestions = useQuery<{ riderSuggestions: Suggestion[] }>(RIDER_SUGGESTIONS, {
+    variables: { orderId: id },
+    skip: sheet !== "assign",
+    fetchPolicy: "network-only",
+  });
+
+  const order = data?.officeOrder;
+  if (!order) {
+    return (
+      <Screen>
+        <AppBar title={t("order.title")} onBack={() => router.back()} backLabel={t("common.back")} style={{ paddingHorizontal: space[4] }} />
+        {loading ? <Loading /> : error ? <ErrorState label={t("common.error")} retry={t("common.retry")} onRetry={() => void refetch()} /> : <Empty text={t("order.notFound")} />}
+      </Screen>
+    );
+  }
+
+  const status = order.orderStatus ?? "";
+  const cur = t("common.currency");
+  const canDispatch = can("dispatch");
+  const canAssign = canDispatch && (status === "ACCEPTED" || status === "ASSIGNED") && !order.isPickedUp;
+  const canHandOver = canDispatch && !!order.isPickedUp && status === "ACCEPTED";
+  const canCancel = canDispatch && !isClosed(status) && status !== "PENDING";
+  const reasonOk = reason.trim().length > 0;
+  const orderId = order._id;
+  const presets = [t("order.reasonOutOfStock"), t("order.reasonClosed"), t("order.reasonCustomer")];
+
+  const confirmAssign = (s: Suggestion) =>
+    Alert.alert(t("order.assignConfirm", { name: s.rider.name ?? "" }), undefined, [
+      { text: t("common.cancel"), style: "cancel" },
+      { text: t("order.assign"), onPress: () => void assign({ variables: { orderId, riderId: s.rider._id } }) },
+    ]);
+
+  const Row = ({ title, name, phone, sub, chat, extra }: { title: string; name?: string | null; phone?: string | null; sub?: string | null; chat?: boolean; extra?: ReactNode }) => (
+    <Card>
+      <DText variant="label" color="inkMuted">{title.toUpperCase()}</DText>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: space[2], marginTop: space[2] }}>
+        <View style={{ flex: 1 }}>
+          <DText variant="bodyStrong">{name || t("common.unknown")}</DText>
+          {phone ? <DText variant="caption" color="inkMuted">{phone}</DText> : null}
+          {sub ? <DText variant="caption" color="inkMuted">{sub}</DText> : null}
+        </View>
+        {chat && order.rider ? <IconButton icon="chat" label={t("order.chat")} onPress={() => router.push({ pathname: "/chat/[riderId]", params: { riderId: order.rider!._id } })} /> : null}
+        <IconButton icon="phone" label={t("common.call")} variant="blue" onPress={() => callNumber(phone)} />
+      </View>
+      {extra}
+    </Card>
+  );
+
+  return (
+    <Screen>
+      <AppBar
+        title={`${t("orders.numberPrefix")} ${order.orderId ?? ""}`}
+        subtitle={fmtDateTime(order.createdAt)}
+        onBack={() => router.back()}
+        backLabel={t("common.back")}
+        style={{ paddingHorizontal: space[4] }}
+      />
+      <ScrollView contentContainerStyle={{ padding: space[4], gap: space[3], paddingBottom: space[6] }}>
+        <View style={{ flexDirection: "row", gap: space[2], flexWrap: "wrap" }}>
+          <OrderStatusPill status={status} />
+          <OfficeRunPill restaurant={order.restaurant} />
+        </View>
+        {order.reason ? <DText variant="caption" color="danger">{order.reason}</DText> : null}
+
+        <Card>
+          <DText variant="label" color="inkMuted">{t("order.items").toUpperCase()}</DText>
+          {(order.items ?? []).map((it) => (
+            <View key={it._id} style={{ marginTop: space[3] }}>
+              <View style={{ flexDirection: "row", justifyContent: "space-between", gap: space[3] }}>
+                <DText variant="bodyStrong" style={{ flex: 1 }}>{`${it.quantity ?? 1} × ${it.title ?? ""}`}</DText>
+                <DText variant="body">{formatPrice(itemTotal(it), cur)}</DText>
+              </View>
+              {it.variation?.title ? <DText variant="caption" color="inkMuted">{it.variation.title}</DText> : null}
+              {(it.addons ?? []).flatMap((a) => a.options ?? []).map((o) => (
+                <DText key={o._id} variant="caption" color="inkMuted">{`+ ${o.title}`}</DText>
+              ))}
+              {it.specialInstructions ? <DText variant="caption" color="inkMuted">{it.specialInstructions}</DText> : null}
+            </View>
+          ))}
+          <View style={{ height: 1, backgroundColor: c.line, marginVertical: space[3] }} />
+          {([
+            ["order.delivery", order.deliveryCharges, 1],
+            ["order.tip", order.tipping, 1],
+            ["order.tax", order.taxationAmount, 1],
+            ["order.discount", order.discountAmount, -1],
+          ] as const).filter(([, v]) => !!v).map(([k, v, sign]) => (
+            <View key={k} style={{ flexDirection: "row", justifyContent: "space-between" }}>
+              <DText color="inkMuted">{t(k)}</DText>
+              <DText color="inkMuted">{`${sign < 0 ? "−" : ""}${formatPrice(v ?? 0, cur)}`}</DText>
+            </View>
+          ))}
+          <View style={{ flexDirection: "row", justifyContent: "space-between", marginTop: space[2] }}>
+            <DText variant="h3">{t("order.total")}</DText>
+            <DText variant="price">{formatPrice(order.orderAmount ?? 0, cur)}</DText>
+          </View>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: space[2], marginTop: space[2] }}>
+            <Icon name="cash" size={18} color={c.inkMuted} />
+            <DText variant="caption" color="inkMuted">{t("order.cash")}</DText>
+          </View>
+        </Card>
+
+        <Row
+          title={t("order.customer")}
+          name={order.user?.name}
+          phone={order.user?.phone}
+          sub={[order.deliveryAddress?.deliveryAddress, order.deliveryAddress?.details].filter(Boolean).join(", ")}
+          extra={order.instructions ? <DText variant="caption" style={{ marginTop: space[2] }}>{`${t("order.instructions")}: ${order.instructions}`}</DText> : null}
+        />
+        <Row title={t("order.merchant")} name={order.restaurant?.name} phone={order.restaurant?.phone} sub={order.restaurant?.address} />
+        {order.rider ? (
+          <Row title={t("order.courier")} name={order.rider.name} phone={order.rider.phone} chat />
+        ) : (
+          <Card>
+            <DText variant="label" color="inkMuted">{t("order.courier").toUpperCase()}</DText>
+            <DText color="inkMuted" style={{ marginTop: space[2] }}>{t("order.noCourier")}</DText>
+          </Card>
+        )}
+      </ScrollView>
+
+      {canDispatch && !isClosed(status) ? (
+        <View style={{ padding: space[4], paddingBottom: Math.max(insets.bottom, space[4]), gap: space[2], backgroundColor: c.surfaceRaised, borderTopWidth: 1, borderTopColor: c.line }}>
+          {status === "PENDING" ? (
+            <>
+              <Button label={t("order.accept")} variant="primary" size="lg" block onPress={() => setSheet("accept")} />
+              <Button label={t("order.reject")} variant="danger" block onPress={() => setSheet("reject")} />
+            </>
+          ) : null}
+          {canHandOver ? (
+            <Button
+              label={t("order.handedOver")}
+              variant="primary"
+              size="lg"
+              block
+              loading={handingOver.loading}
+              onPress={() =>
+                Alert.alert(t("order.handedOverConfirm"), undefined, [
+                  { text: t("common.cancel"), style: "cancel" },
+                  { text: t("order.handedOver"), onPress: () => void handOver({ variables: { orderId } }) },
+                ])
+              }
+            />
+          ) : null}
+          {canAssign ? <Button label={order.rider ? t("order.reassign") : t("order.assign")} variant="primary" size="lg" icon="scooter" block onPress={() => setSheet("assign")} /> : null}
+          {canCancel ? <Button label={t("order.cancel")} variant="danger" block onPress={() => setSheet("cancel")} /> : null}
+        </View>
+      ) : null}
+
+      <Sheet visible={sheet === "accept"} title={t("order.acceptTitle")} onClose={() => setSheet(null)}>
+        <ChipRow style={{ flexWrap: "wrap", marginBottom: space[4] }}>
+          {ACCEPT_MINUTES.map((m) => (
+            <Chip key={m} label={`${m} ${t("common.min")}`} selected={minutes === m} onPress={() => setMinutes(m)} />
+          ))}
+        </ChipRow>
+        <Button label={t("order.acceptConfirm")} variant="primary" size="lg" block loading={accepting.loading} onPress={() => void accept({ variables: { orderId, minutes } })} />
+      </Sheet>
+
+      {(["reject", "cancel"] as const).map((kind) => (
+        <Sheet key={kind} visible={sheet === kind} title={t(kind === "reject" ? "order.rejectTitle" : "order.cancelTitle")} onClose={() => setSheet(null)}>
+          <ChipRow style={{ flexWrap: "wrap", marginBottom: space[3] }}>
+            {presets.map((p) => <Chip key={p} label={p} selected={reason === p} onPress={() => setReason(p)} />)}
+          </ChipRow>
+          <TextField value={reason} onChangeText={setReason} placeholder={t("order.reasonPlaceholder")} multiline style={{ minHeight: 72, textAlignVertical: "top", marginBottom: space[4] }} />
+          <Button
+            label={t(kind === "reject" ? "order.rejectConfirm" : "order.cancelConfirm")}
+            variant="danger"
+            size="lg"
+            block
+            disabled={!reasonOk}
+            loading={kind === "reject" ? rejecting.loading : cancelling.loading}
+            onPress={() => void (kind === "reject" ? reject : cancel)({ variables: { orderId, reason: reason.trim() } })}
+          />
+        </Sheet>
+      ))}
+
+      <Sheet visible={sheet === "assign"} title={t("order.assignTitle")} onClose={() => setSheet(null)}>
+        {suggestions.loading && !suggestions.data ? (
+          <Loading />
+        ) : (suggestions.data?.riderSuggestions ?? []).length === 0 ? (
+          <Empty text={suggestions.error ? t("common.error") : t("order.assignEmpty")} />
+        ) : (
+          <View style={{ gap: space[2] }}>
+            {suggestions.data!.riderSuggestions.map((s, i) => (
+              <OptionRow
+                key={s.rider._id}
+                icon="scooter"
+                hideControl
+                checked={i === 0}
+                title={s.rider.name ?? t("common.unknown")}
+                sub={[
+                  t("order.load", { n: s.activeOrders }),
+                  s.distanceKm == null ? t("order.distanceUnknown") : t("order.distance", { value: formatDistance(s.distanceKm, { m: t("common.m"), km: t("common.km") }) }),
+                ].join(" · ")}
+                trailing={i === 0 ? t("order.recommended") : undefined}
+                onPress={assigning.loading ? undefined : () => confirmAssign(s)}
+              />
+            ))}
+          </View>
+        )}
+      </Sheet>
+    </Screen>
+  );
+}

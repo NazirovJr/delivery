@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
 const kit = join(root, "design", "kit");
-const targets = ["apps/customer/src/ui/dastras", "apps/courier/lib/ui/dastras", "apps/store/lib/ui/dastras"];
+const targets = ["apps/customer/src/ui/dastras", "apps/courier/lib/ui/dastras", "apps/store/lib/ui/dastras", "apps/admin/lib/ui/dastras"];
 const check = process.argv.includes("--check");
 
 const files = (dir, base = dir) =>
