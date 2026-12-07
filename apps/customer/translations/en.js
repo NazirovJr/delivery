@@ -858,5 +858,8 @@ export const en = {
   dsLocTitle: 'Turn on location',
   dsLocText: 'We need your location to show nearby restaurants and deliver to the right door.',
   dsLocAllow: 'Allow location access',
-  dsLocPickCity: 'Choose a city'
+  dsLocPickCity: 'Choose a city',
+  dsOutOfStockTitle: 'Currently unavailable',
+  dsOutOfStockText: 'This item is out of stock',
+  dsOk: 'OK'
 }
