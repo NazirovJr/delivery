@@ -1,14 +1,11 @@
 import React, { useContext } from 'react'
-import { Platform, StyleSheet, View } from 'react-native'
+import { StyleSheet, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
-import { useTranslation } from 'react-i18next'
 
 import OrdersContext from '../../context/Orders'
 import UserContext from '../../context/User'
 import VendorModeToggle from './VendorModeToggle'
-import ThemeContext from '../../ui/ThemeContext/ThemeContext'
-import { theme } from '../../utils/themeColors'
-import { scale } from '../../utils/scaling'
+import { useDastras } from '../../ui/dastras'
 import { useAppMode } from '../../mode/AppModeContext'
 
 const ModeProfileTab = ({
@@ -17,12 +14,7 @@ const ModeProfileTab = ({
   hasCartItemsOverride,
   ...screenProps
 }) => {
-  const { i18n } = useTranslation()
-  const themeContext = useContext(ThemeContext)
-  const currentTheme = {
-    isRTL: i18n.dir() === 'rtl',
-    ...theme[themeContext.ThemeValue]
-  }
+  const { c } = useDastras()
   const { cart, isLoggedIn } = useContext(UserContext)
   const { orders = [] } = useContext(OrdersContext) || {}
   const { isModeToggleEnabled } = useAppMode()
@@ -33,10 +25,10 @@ const ModeProfileTab = ({
   const Screen = isLoggedIn ? AuthenticatedComponent : GuestComponent
 
   return (
-    <SafeAreaView edges={['top']} style={[styles.safeArea, { backgroundColor: currentTheme.themeBackground }]}>
+    <SafeAreaView edges={['top']} style={[styles.safeArea, { backgroundColor: c.surface }]}>
       {isModeToggleEnabled
         ? (
-          <View style={[styles.toggleRegion, { borderBottomColor: currentTheme.newBorderColor2 || currentTheme.colorBorder }] }>
+          <View style={[styles.toggleRegion, { borderBottomColor: c.line }]}>
             <VendorModeToggle
               hasActiveOrder={hasActiveOrder}
               hasCartItems={
@@ -57,7 +49,6 @@ const ModeProfileTab = ({
 const styles = StyleSheet.create({
   safeArea: { flex: 1 },
   toggleRegion: {
-    paddingTop: Platform.OS === 'android' ? scale(2) : 0,
     borderBottomWidth: StyleSheet.hairlineWidth
   }
 })
