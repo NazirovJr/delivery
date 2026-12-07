@@ -1,114 +1,75 @@
 import React, { useState, useContext } from 'react'
-import {
-  Ionicons,
-  EvilIcons,
-  MaterialIcons,
-  MaterialCommunityIcons,
-  AntDesign,
-  Feather,
-  SimpleLineIcons
-} from '@expo/vector-icons'
-import { scale } from '../../../utils/scaling'
-import styles from './styles'
-import { TouchableOpacity, View } from 'react-native'
-import TextDefault from '../../Text/TextDefault/TextDefault'
-import { FlashMessage } from '../../../ui/FlashMessage/FlashMessage'
-import {
-  useNavigation,
-  CommonActions,
-  useRoute
-} from '@react-navigation/native'
-import navigationService from '../../../routes/navigationService'
-import ThemeContext from '../../../ui/ThemeContext/ThemeContext'
-import { theme } from '../../../utils/themeColors'
+import { View, StyleSheet } from 'react-native'
+import { useNavigation, CommonActions, useRoute } from '@react-navigation/native'
 import { HeaderBackButton } from '@react-navigation/elements'
+import { FlashMessage } from '../../../ui/FlashMessage/FlashMessage'
+import navigationService from '../../../routes/navigationService'
 import UserContext from '../../../context/User'
+import { DText, Icon, Press, radius, space, useDastras } from '../../../ui/dastras'
 
-const rippleColor = '#1C3FB7'
+// Icons are called as plain functions from screenOptions, so hooks must run in a fixed order.
 function BackButton(props) {
   const navigation = useNavigation()
+  const { c } = useDastras()
   if (props?.icon === 'leftArrow') {
     return (
-      <Ionicons
-        name='arrow-back'
-        size={20}
-        style={styles().leftIconPadding}
-        color={props?.iconColor}
+      <Press
+        accessibilityRole='button'
+        style={ds.leftPad}
         onPress={() => {
-          if (props?.prevScreen) {
-            navigation.navigate(props?.prevScreen)
-          } else {
-            console.warn('No prevScreen prop provided')
-          }
+          if (props?.prevScreen) navigation.navigate(props?.prevScreen)
+          else console.warn('No prevScreen prop provided')
         }}
-      />
+      >
+        <Icon name='chevron-left' size={24} color={c.ink} />
+      </Press>
     )
   } else if (props?.icon === 'menu') {
     return (
-      <SimpleLineIcons
-        name='menu'
-        size={20}
-        color={props?.iconColorDark}
-        style={styles().leftIconPadding}
-      />
+      <View style={[ds.leftPad, ds.bars]}>
+        {[0, 1, 2].map((i) => <View key={i} style={[ds.bar, { backgroundColor: c.ink }]} />)}
+      </View>
     )
   } else if (props?.icon === 'dots') {
     return (
-      <MaterialCommunityIcons
-        name='dots-vertical'
-        size={25}
-        color={props?.iconColor}
-      />
+      <View style={ds.dots}>
+        {[0, 1, 2].map((i) => <View key={i} style={[ds.dot, { backgroundColor: c.ink }]} />)}
+      </View>
     )
   } else if (props?.icon === 'target') {
-    return (
-      <MaterialIcons name='my-location' size={16} color={props?.iconColor} />
-    )
+    return <Icon name='pin' size={20} color={c.ink} />
   } else if (props?.icon === 'fav') {
-    return <AntDesign name='hearto' size={20} color={props?.iconColorDark} />
-  } else {
-    return (
-      <EvilIcons
-        name='close'
-        size={16}
-        style={styles().leftIconPadding}
-        color={props?.newIconColor}
-      />
-    )
+    return <Icon name='heart' size={20} color={c.ink} />
   }
+  return (
+    <View style={ds.leftPad}>
+      <Icon name='close' size={20} color={c.ink} />
+    </View>
+  )
 }
 
 function LeftButton(props) {
   const navigation = useNavigation()
+  const { c } = useDastras()
   if (props?.icon === 'back') {
     return (
       <HeaderBackButton
         truncatedLabel=''
-        backImage={() =>
-          BackButton({ iconColor: props?.newIconColor, icon: 'leftArrow' })
-        }
-        onPress={() => {
-          navigationService.goBack()
-        }}
+        backImage={() => BackButton({ icon: 'leftArrow' })}
+        onPress={() => navigationService.goBack()}
       />
     )
   } else if (props?.icon === 'close') {
     return (
       <HeaderBackButton
         truncatedLabel=''
-        pressColorAndroid={rippleColor}
+        pressColorAndroid={c.blue}
         labelVisible={false}
-        backImage={() =>
-          BackButton({ iconColor: props?.newIconColor, icon: 'close' })
-        }
+        backImage={() => BackButton({ icon: 'close' })}
         onPress={() => {
           navigation.dispatch((state) => {
             const routes = state.routes.filter((r) => r.name === 'Main')
-            return CommonActions.reset({
-              ...state,
-              routes,
-              index: 0
-            })
+            return CommonActions.reset({ ...state, routes, index: 0 })
           })
         }}
       />
@@ -118,32 +79,20 @@ function LeftButton(props) {
       <HeaderBackButton
         truncatedLabel=''
         labelVisible={false}
-        backImage={() =>
-          BackButton({
-            iconColor: props?.newIconColor,
-            icon: props?.toggleValue ? 'leftArrow' : 'close'
-          })
-        }
-        onPress={() =>
-          props?.toggleValue
-            ? navigation.goBack()
-            : props?.toggleView((prev) => !prev)
-        }
-      />
-    )
-  } else {
-    return (
-      <HeaderBackButton
-        truncatedLabel=''
-        pressColorAndroid={rippleColor}
-        labelVisible={false}
-        backImage={() =>
-          BackButton({ iconColor: props?.newIconColor, icon: 'menu' })
-        }
-        onPress={() => navigation.toggleDrawer()}
+        backImage={() => BackButton({ icon: props?.toggleValue ? 'leftArrow' : 'close' })}
+        onPress={() => (props?.toggleValue ? navigation.goBack() : props?.toggleView((prev) => !prev))}
       />
     )
   }
+  return (
+    <HeaderBackButton
+      truncatedLabel=''
+      pressColorAndroid={c.blue}
+      labelVisible={false}
+      backImage={() => BackButton({ icon: 'menu' })}
+      onPress={() => navigation.toggleDrawer()}
+    />
+  )
 }
 
 function RightButton(props) {
@@ -151,111 +100,64 @@ function RightButton(props) {
   const [password, setPassword] = useState(false)
   const navigation = useNavigation()
   const route = useRoute()
-  const themeContext = useContext(ThemeContext)
-  const currentTheme = theme[themeContext.ThemeValue]
-  const { cartCount, isLoggedIn, profile } = useContext(UserContext)
+  const { c } = useDastras()
+  const { cartCount } = useContext(UserContext)
+
   function showPasswordButton() {
     props?.titlePosition((prev) => !prev)
     setPassword((prev) => !prev)
   }
   function clickPasswordButton() {
-    props?.titlePosition((prev) => !prev)
-    setPassword((prev) => !prev)
+    showPasswordButton()
     props?.modalVisible((prev) => !prev)
   }
 
   function cartIcon() {
     return (
-      <View style={styles().rightContainer}>
-        <MaterialCommunityIcons name="cart-outline" size={28} color={currentTheme.iconColor} />
-        {
-          cartCount > 0 && (
-            <View
-              style={
-                styles(route.name === 'Main' ? 'black' : currentTheme.white)
-                  .absoluteContainer
-              }
-            >
-              <TextDefault
-                textColor={currentTheme.white}
-                style={{ fontSize: scale(10) }}
-                center
-                bolder
-              >
-                {cartCount}
-              </TextDefault>
-            </View>
-          )
-        }
+      <View style={ds.right}>
+        <Icon name='cart' size={26} color={c.ink} />
+        {cartCount > 0 && (
+          <View style={[ds.badge, { backgroundColor: c.saffron }]}>
+            <DText variant='label' style={{ color: c.onSaffron, fontSize: 10, lineHeight: 12 }}>{cartCount}</DText>
+          </View>
+        )}
       </View>
     )
   }
 
   function navigateCart() {
-    if (cartCount > 0) {
-      navigation.navigate('Cart')
-    } else {
-      FlashMessage({
-        message: t('cartIsEmpty')
-      })
-    }
+    if (cartCount > 0) navigation.navigate('Cart')
+    else FlashMessage({ message: t('cartIsEmpty') })
   }
+
   if (props?.icon === 'dots') {
     return (
       <View>
-        {password ? (
-          <TouchableOpacity
-            activeOpacity={0.7}
-            style={[styles().rightContainer, styles().passwordContainer]}
-            onPress={clickPasswordButton}
-          >
-            <View style={styles(currentTheme.cartContainer).titlePasswordText}>
-              <TextDefault
-                style={{ fontSize: scale(11) }}
-                textColor={currentTheme.fontMainColor}
-                bold
-              >
-                {t('changePassword')}
-              </TextDefault>
+        {password
+          ? (
+          <Press onPress={clickPasswordButton} style={[ds.right, ds.password]}>
+            <View style={[ds.passwordText, { backgroundColor: c.surfaceRaised }]}>
+              <DText variant='caption'>{t('changePassword')}</DText>
             </View>
-          </TouchableOpacity>
-        ) : (
+          </Press>
+            )
+          : (
           <HeaderBackButton
             truncatedLabel=''
             labelVisible={false}
-            backImage={() => (
-              <View style={styles().rightContainer}>
-                {BackButton({ iconColor: props?.textColor, icon: 'dots' })}
-              </View>
-            )}
+            backImage={() => <View style={ds.right}>{BackButton({ icon: 'dots' })}</View>}
             onPress={showPasswordButton}
           />
-        )}
+            )}
       </View>
     )
   } else if (props?.icon === 'cart') {
     return (
       <View style={{ flexDirection: 'row' }}>
-        {/* <HeaderBackButton
-          truncatedLabel=''
-          pressColorAndroid={route.name === 'Main' && rippleColor}
-          labelVisible={false}
-          backImage={() => (
-            <View style={styles().favContainer}>
-              {BackButton({ iconColor: currentTheme.darkBgFont, icon: 'fav' })}
-            </View>
-          )}
-          bolder
-          onPress={() =>
-            isLoggedIn && profile
-              ? navigation.navigate('Favourite')
-              : navigation.navigate('CreateAccount')
-          }
-        /> */}
         {cartCount >= 0 && (
           <HeaderBackButton
             truncatedLabel=''
-            pressColorAndroid={route.name === 'Main' && rippleColor}
+            pressColorAndroid={route.name === 'Main' ? c.blue : undefined}
             labelVisible={false}
             backImage={cartIcon}
             onPress={navigateCart}
@@ -267,55 +169,51 @@ function RightButton(props) {
     return (
       <HeaderBackButton
         truncatedLabel=''
-        pressColorAndroid={rippleColor}
+        pressColorAndroid={c.blue}
         labelVisible={false}
-        backImage={() => (
-          <View style={[styles().rightContainer]}>
-            {BackButton({ iconColor: props?.iconColor, icon: 'target' })}
-          </View>
-        )}
+        backImage={() => <View style={ds.right}>{BackButton({ icon: 'target' })}</View>}
         onPress={props?.onPressRight}
       />
     )
-  } else {
-    return null
   }
+  return null
 }
-function DarkBackButton(props) {
-  const themeContext = useContext(ThemeContext)
-  const currentTheme = theme[themeContext.ThemeValue]
+
+function DarkBackButton() {
+  const { c } = useDastras()
   return (
-    <View
-      style={{
-        backgroundColor: props?.themeBackground,
-        borderRadius: 5,
-    
-      }}
-    >
-      <Ionicons
-        name='close-circle-outline'
-        size={20}
-        style={styles().darkBackArrow}
-        color={currentTheme.newIconColor}
-      />
+    <View style={ds.darkBack}>
+      <Icon name='close' size={20} color={c.ink} />
     </View>
   )
 }
+
 function HelpButton(props) {
   const { t } = props
+  const { c } = useDastras()
   return (
-    <TouchableOpacity
-      style={{
-        backgroundColor: props?.iconBackground,
-        borderRadius: scale(10),
-        margin: scale(5)
-      }}
+    <Press
+      accessibilityRole='button'
+      style={[ds.help, { backgroundColor: c.blueSoft }]}
       onPress={() => props?.navigation.navigate('Help')}
     >
-      <TextDefault style={styles().rightButtonContainer} center small bold>
-        {t('help')}
-      </TextDefault>
-    </TouchableOpacity>
+      <DText variant='label' color='blue'>{t('help')}</DText>
+    </Press>
   )
 }
+
+const ds = StyleSheet.create({
+  leftPad: { marginLeft: space[2] },
+  bars: { gap: 4, justifyContent: 'center' },
+  bar: { width: 20, height: 2, borderRadius: 1 },
+  dots: { gap: 3, alignItems: 'center' },
+  dot: { width: 4, height: 4, borderRadius: 2 },
+  right: { position: 'relative', height: '100%', justifyContent: 'center', alignItems: 'center', paddingRight: space[2] },
+  badge: { position: 'absolute', right: 0, bottom: 4, minWidth: 16, height: 16, paddingHorizontal: 3, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
+  password: { width: 150 },
+  passwordText: { height: '75%', width: '100%', justifyContent: 'center', borderRadius: radius.sm, paddingLeft: space[3] },
+  darkBack: { borderRadius: radius.xs, padding: space[1] },
+  help: { margin: space[1], paddingVertical: space[2], paddingHorizontal: space[3], borderRadius: radius.sm }
+})
+
 export { BackButton, LeftButton, RightButton, DarkBackButton, HelpButton }
