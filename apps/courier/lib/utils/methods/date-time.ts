@@ -46,10 +46,13 @@ export const parseDayKey = (value: string): Date | null => {
 };
 
 // «07.12.2026», or «07.12» for chart axes; independent of the device locale.
-export const formatDayKey = (value: string, withYear = true): string => {
-  const date = parseDayKey(value);
-  if (!date) return value;
+export const formatDate = (date: Date, withYear = true): string => {
   const pad = (n: number) => String(n).padStart(2, "0");
   const day = `${pad(date.getDate())}.${pad(date.getMonth() + 1)}`;
   return withYear ? `${day}.${date.getFullYear()}` : day;
+};
+
+export const formatDayKey = (value: string, withYear = true): string => {
+  const date = parseDayKey(value);
+  return date ? formatDate(date, withYear) : value;
 };

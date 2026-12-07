@@ -1,6 +1,7 @@
 // Core
 import { useState } from "react";
 import { FlatList, KeyboardAvoidingView, Platform, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 // Components
 import ProfileHeader from "../../screen-components/profile/header";
@@ -20,6 +21,7 @@ export default function ComponentName() {
 
   // Hooks
   const { c, shadow } = useDastras();
+  const insets = useSafeAreaInsets();
   return (
     <View style={{ flex: 1, backgroundColor: c.surface }}>
       <FlatList
@@ -57,6 +59,7 @@ export default function ComponentName() {
                 borderTopRightRadius: radius.lg,
                 paddingHorizontal: space[4],
                 paddingTop: space[4],
+                paddingBottom: insets.bottom,
                 overflow: "hidden",
               },
               shadow.float,

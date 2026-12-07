@@ -1,6 +1,7 @@
 // Interfaces
 import { IRiderTransaction } from "@/lib/utils/interfaces/rider.interface";
 import { useTranslation } from "react-i18next";
+import { formatDate } from "@/lib/utils/methods/date-time";
 
 // Core
 import { View } from "react-native";
@@ -50,7 +51,7 @@ export default function RecentTransaction({
         <View style={{ flex: 1 }}>
           <DText variant="bodyStrong">{t(transaction.status)}</DText>
           <DText variant="caption" color="inkMuted">
-            {date.toDateString()}
+            {formatDate(date)}
           </DText>
         </View>
       </View>

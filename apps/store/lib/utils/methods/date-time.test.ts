@@ -1,4 +1,4 @@
-import { formatDayKey, formatTimestampTime, parseDayKey } from "./date-time";
+import { formatDate, formatDayKey, formatTimestampTime, parseDayKey } from "./date-time";
 
 describe("parseDayKey", () => {
   it("reads both YYYY-MM-DD and DD-MM-YYYY", () => {
@@ -9,6 +9,13 @@ describe("parseDayKey", () => {
   it("rejects malformed keys", () => {
     expect(parseDayKey("2026-12")).toBeNull();
     expect(parseDayKey("week-49")).toBeNull();
+  });
+});
+
+describe("formatDate", () => {
+  it("prints day.month.year whatever the locale", () => {
+    expect(formatDate(new Date(2026, 0, 5))).toBe("05.01.2026");
+    expect(formatDate(new Date(2026, 0, 5), false)).toBe("05.01");
   });
 });
 
