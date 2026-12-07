@@ -356,7 +356,7 @@ def resolve_place_order(obj, info, restaurant, orderInput, paymentMethod, addres
 
 def _my_order(info, order_id):
     user = ctx(info).require_user()
-    o = Order.objects.select_related("restaurant", "rider__user", "user").filter(pk=order_id, user=user).first()
+    o = S.orders_qs(Order.objects.filter(pk=order_id, user=user)).first()
     if o is None:
         raise UserError(_("Order not found"))
     return o
@@ -365,7 +365,7 @@ def _my_order(info, order_id):
 @query.field("orders")
 def resolve_orders(obj, info, offset=0):
     user = ctx(info).require_user()
-    qs = Order.objects.filter(user=user).select_related("restaurant", "rider__user", "user")
+    qs = S.orders_qs(Order.objects.filter(user=user))
     return [S.order(o) for o in page(qs, offset, 50)]
 
 
@@ -378,14 +378,14 @@ def resolve_order(obj, info, id):
 @query.field("getUsersActiveOrders")
 def resolve_active_orders(obj, info, page=None, limit=None, offset=None):
     user = ctx(info).require_user()
-    qs = Order.objects.filter(user=user, order_status__in=ACTIVE_STATUSES).select_related("restaurant")
+    qs = S.orders_qs(Order.objects.filter(user=user, order_status__in=ACTIVE_STATUSES))
     return [S.order(o) for o in _page(qs, page, limit, offset)]
 
 
 @query.field("getUsersPastOrders")
 def resolve_past_orders(obj, info, page=None, limit=None, offset=None):
     user = ctx(info).require_user()
-    qs = Order.objects.filter(user=user).exclude(order_status__in=ACTIVE_STATUSES).select_related("restaurant")
+    qs = S.orders_qs(Order.objects.filter(user=user).exclude(order_status__in=ACTIVE_STATUSES))
     return [S.order(o) for o in _page(qs, page, limit, offset)]
 
 

@@ -76,7 +76,7 @@ def resolve_rider_orders(obj, info, limit=None, offset=None):
     # RECOMMEND: the office assigns, couriers are not offered anything; AUTO: only what no courier fit is offered
     if rider.available and Configuration.get().dispatch_mode != Configuration.DispatchMode.RECOMMEND:
         cond |= Q(zone_id=rider.zone_id, order_status=OrderStatus.ACCEPTED, rider__isnull=True, is_picked_up=False)
-    qs = Order.objects.filter(cond).select_related("restaurant", "user", "rider__user").order_by("-created_at")
+    qs = S.orders_qs(Order.objects.filter(cond)).order_by("-created_at")
     off = int(offset or 0)
     return [S.order(o) for o in qs[off: off + int(limit or 100)]]
 

@@ -37,7 +37,6 @@ PERM = {
     "settings": "core.change_configuration",
 }
 SEND_PERM = "delivery.add_officemessage"
-ORDER_RELATED = ("restaurant__created_by", "user", "rider__user", "zone")
 ORDER_LIMIT = 300
 
 
@@ -114,7 +113,7 @@ def _queue(name):
 @guarded
 def resolve_office_orders(obj, info, queue):
     _need(info, "dispatch")
-    qs = Order.objects.filter(_queue(queue)).select_related(*ORDER_RELATED).prefetch_related("restaurant__staff")
+    qs = S.orders_qs(Order.objects.filter(_queue(queue)))
     return [S.order(o) for o in qs[:ORDER_LIMIT]]
 
 
@@ -122,7 +121,7 @@ def resolve_office_orders(obj, info, queue):
 @guarded
 def resolve_office_order(obj, info, id):
     _need(info, "dispatch")
-    o = Order.objects.select_related(*ORDER_RELATED).filter(pk=id).first() if str(id).isdigit() else None
+    o = S.orders_qs(Order.objects.filter(pk=id)).first() if str(id).isdigit() else None
     return S.order(o) if o else None
 
 
