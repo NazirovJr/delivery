@@ -3915,43 +3915,13 @@
     },
     "selected": {}
    },
-   "favourite": {},
-   "userType": {},
-   "stripe_plan_id": {}
+   "favourite": {}
   },
   "ops": [
-   "",
-   "SingleVendorProfile"
+   ""
   ],
   "files": [
-   "customer/src/apollo/queries.js",
-   "customer/src/context/User.js"
-  ]
- },
- "query.publicConfiguration": {
-  "apps": [
-   "customer"
-  ],
-  "args": {},
-  "selection": {
-   "_id": {},
-   "currency": {},
-   "currencySymbol": {},
-   "deliveryRate": {},
-   "twilioEnabled": {},
-   "customerAppSentryUrl": {},
-   "termsAndConditions": {},
-   "privacyPolicy": {},
-   "skipMobileVerification": {},
-   "skipEmailVerification": {},
-   "costType": {},
-   "publishableKey": {}
-  },
-  "ops": [
-   "SingleVendorConfiguration"
-  ],
-  "files": [
-   "customer/src/context/Configuration.js"
+   "customer/src/apollo/queries.js"
   ]
  },
  "query.recentOrderRestaurants": {

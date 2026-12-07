@@ -1630,53 +1630,6 @@ subscription SubscriptionNewMessage($order: ID!) {
   }
 }
 
-# customer: customer/src/context/Configuration.js
-query SingleVendorConfiguration {
-  configuration: publicConfiguration {
-    _id
-    currency
-    currencySymbol
-    deliveryRate
-    twilioEnabled
-    customerAppSentryUrl
-    termsAndConditions
-    privacyPolicy
-    skipMobileVerification
-    skipEmailVerification
-    costType
-    publishableKey
-  }
-}
-
-# customer: customer/src/context/User.js
-query SingleVendorProfile {
-  profile {
-    _id
-    name
-    phone
-    phoneIsVerified
-    email
-    emailIsVerified
-    notificationToken
-    userType
-    isActive
-    isOrderNotification
-    isOfferNotification
-    addresses {
-      _id
-      label
-      deliveryAddress
-      details
-      location {
-        coordinates
-      }
-      selected
-    }
-    favourite
-    stripe_plan_id
-  }
-}
-
 # customer: customer/src/utils/liveActivityService.js
 mutation RegisterLiveActivitySession($orderId: ID!, $activityId: String!, $platform: String!, $pushToken: String!, $schemaVersion: Int, $language: String) {
   registerLiveActivitySession(
