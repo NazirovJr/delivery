@@ -399,7 +399,7 @@ function OrderDetail(props) {
           <View style={ds.forecast}>
             <View style={{ flex: 1 }}>
               <DText variant='caption' color='inkMuted'>{isCancelled ? t('dsRCancelled') : getStatusMessage(t, order, eta, riderLocation, now)}</DText>
-              {hasEta ? <DText variant='h1'>{etaText}</DText> : null}
+              {hasEta ? <DText variant='h1' numberOfLines={1} adjustsFontSizeToFit>{etaText}</DText> : null}
             </View>
             {isCancelled ? <StatusPill tone='danger' label={t('dsRCancelled')} /> : hasEta ? <StatusPill tone='saffron' icon='scooter' label={t('estimatedDeliveryTime')} /> : null}
           </View>
