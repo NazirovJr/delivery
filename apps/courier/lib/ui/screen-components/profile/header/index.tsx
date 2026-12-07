@@ -1,70 +1,51 @@
 // Hooks
-import { useApptheme } from "@/lib/context/global/theme.context";
 import { useUserContext } from "@/lib/context/global/user.context";
-
-// Constants
 import { useTranslation } from "react-i18next";
 
 // Core
-import { Text, View } from "react-native";
+import { View } from "react-native";
+import { DText, radius, space, useDastras } from "@/lib/ui/dastras";
 
 export default function ProfileHeader() {
   // Hooks
-  const { appTheme } = useApptheme();
+  const { c } = useDastras();
   const { t } = useTranslation();
   const { dataProfile } = useUserContext();
+  const [first, second] = (dataProfile?.name ?? "").split(" ");
+  const initials = (first?.[0] ?? "").concat(second?.[0] ?? "").toUpperCase();
   return (
     <View
-      className="justify-between flex-row h-[8rem] w-full items-center p-4"
       style={{
-        backgroundColor: appTheme.screenBackground,
-        borderBottomColor: appTheme.white,
-        borderBottomWidth: 2,
+        flexDirection: "row",
+        alignItems: "center",
+        gap: space[3],
+        padding: space[4],
+        backgroundColor: c.surfaceRaised,
+        borderBottomWidth: 1,
+        borderBottomColor: c.line,
       }}
     >
-      <View className="flex flex-row gap-2 items-center">
-        <View
-          className="w-[54px] h-[54px] rounded-full items-center justify-center overflow-hidden"
-          style={{ backgroundColor: appTheme.white }}
-        >
-          <Text
-            className="text-[16px] font-semibold"
-            style={{
-              color: appTheme.primary,
-            }}
-          >
-            {dataProfile?.name
-              ?.split(" ")[0]
-              ?.substring(0, 1)
-              ?.toUpperCase()
-              ?.concat(
-                dataProfile?.name?.split(" ")[1]?.length > 0
-                  ? dataProfile?.name
-                      ?.split(" ")[1]
-                      ?.substring(0, 1)
-                      ?.toUpperCase()
-                  : "",
-              ) ?? "JS"}
-          </Text>
-        </View>
-        <View className="left-0 float-left ml-0">
-          <Text
-            className="font-semibold text-[16px]"
-            style={{
-              color: appTheme.mainTextColor,
-            }}
-          >
-            {dataProfile?.name ?? t("rider name")}
-          </Text>
-          <Text
-            className="font-medium"
-            style={{
-              color: appTheme.fontSecondColor,
-            }}
-          >
-            {dataProfile?._id.substring(0, 9).toUpperCase() ?? "rider id"}
-          </Text>
-        </View>
+      <View
+        style={{
+          width: 56,
+          height: 56,
+          borderRadius: radius.pill,
+          alignItems: "center",
+          justifyContent: "center",
+          backgroundColor: c.saffron,
+        }}
+      >
+        <DText variant="h3" color="onSaffron">
+          {initials || "JS"}
+        </DText>
+      </View>
+      <View style={{ flex: 1 }}>
+        <DText variant="h3" numberOfLines={1}>
+          {dataProfile?.name ?? t("rider name")}
+        </DText>
+        <DText variant="caption" color="inkMuted">
+          {dataProfile?._id.substring(0, 9).toUpperCase() ?? "rider id"}
+        </DText>
       </View>
     </View>
   );

@@ -2,17 +2,17 @@
 import { SafeAreaView } from "react-native-safe-area-context";
 
 // Components
-import { useApptheme } from "@/lib/context/theme.context";
+import { useDastras } from "@/lib/ui/dastras";
 import HelpMain from "../../screen-components/home/help/view/main";
 
 const HelpScreen = () => {
   // Hooks
-  const { appTheme } = useApptheme();
+  const { c } = useDastras();
   return (
     <SafeAreaView
       edges={["bottom", "right", "left"]}
       className="w-full h-full"
-      style={{ backgroundColor: appTheme.themeBackground }}
+      style={{ backgroundColor: c.surface }}
     >
       <HelpMain />
     </SafeAreaView>

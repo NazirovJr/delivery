@@ -1,21 +1,27 @@
-import { useApptheme } from "@/lib/context/global/theme.context";
-import { Text, TouchableOpacity } from "react-native";
-import { TouchableOpacityProps } from "react-native-gesture-handler";
+import { StyleProp, ViewStyle } from "react-native";
+import { Button } from "@/lib/ui/dastras";
 
 export default function CustomContinueButton({
   title,
+  onPress,
+  disabled,
   style,
-  ...props
-}: { title: string } & TouchableOpacityProps) {
-  // Hooks
-  const { appTheme } = useApptheme();
+}: {
+  title: string;
+  onPress?: () => void;
+  disabled?: boolean;
+  className?: string;
+  style?: StyleProp<ViewStyle>;
+}) {
   return (
-    <TouchableOpacity
-      {...props}
-      className={`py-5 min-w-72 lg:px-52 rounded-[80] items-center justify-center my-auto mt-8 ${props.className}`}
-      style={[{ backgroundColor: appTheme.primary }, style]}
-    >
-      <Text className="text-[16px]">{title}</Text>
-    </TouchableOpacity>
+    <Button
+      label={title}
+      variant="primary"
+      size="lg"
+      block
+      onPress={onPress}
+      disabled={disabled}
+      style={[{ marginTop: 24 }, style]}
+    />
   );
 }

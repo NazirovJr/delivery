@@ -1,5 +1,5 @@
 import { useSubscription } from "@apollo/client";
-import { Ionicons } from "@expo/vector-icons";
+import { Button, Card, DText, Icon, StatusPill, formatPrice, useDastras } from "@/lib/ui/dastras";
 import { ConfigurationContext } from "@/lib/context/global/configuration.context";
 import {
   SUBSCRIPTION_ORDER,
@@ -8,7 +8,7 @@ import {
 import { useStoreMode } from "@/lib/context/global/store-mode.context";
 import { MAX_TIME } from "@/lib/utils/constants";
 import { IOrder } from "@/lib/utils/interfaces/order.interface";
-import { formatAmount, orderSubTotal } from "@/lib/utils/methods";
+import { orderSubTotal } from "@/lib/utils/methods";
 import {
   formatTimestampTime,
   parseTimestamp,
@@ -16,21 +16,18 @@ import {
 import { getIsAcceptButtonVisible } from "@/lib/utils/methods/gloabl";
 import { ORDER_TYPE } from "@/lib/utils/types";
 import { memo, useContext, useEffect, useRef, useState } from "react";
-import { Text, TouchableOpacity, View } from "react-native";
+import { View } from "react-native";
 import CountdownTimer from "../custom-timer";
-import SpinnerComponent from "../spinner";
 import NewOrderOverview from "./new-order-overview";
 import OrderItem from "./order-item";
 import {
   AmountRow,
-  getStatusPalette,
   InstructionCard,
   styles,
 } from "./order-card-presentation";
 
 // Hooks
 import { useSoundContext } from "@/lib/context/global/sound.context";
-import { useApptheme } from "@/lib/context/theme.context";
 import useCancelOrder from "@/lib/hooks/useCancelOrder";
 import useOrderPickedUp from "@/lib/hooks/useOrderPickedUp";
 import { useTranslation } from "react-i18next";
@@ -59,14 +56,13 @@ const Order = ({
   showDetails = {},
   onToggleDetails,
 }: IOrderProps) => {
-  const { appTheme, currentTheme } = useApptheme();
+  const { c } = useDastras();
   const { silenceRing } = useSoundContext();
   const configuration = useContext(ConfigurationContext);
   const { t } = useTranslation();
   const { cancelOrder, loading: loadingCancelOrder } = useCancelOrder();
   const { pickedUp, loading: loadingPicked } = useOrderPickedUp();
   const { isSingleVendor } = useStoreMode();
-  const statusPalette = getStatusPalette(tab, currentTheme === "dark");
 
   // Keep this order's status live in real time. The subscription result is
   // written into the normalized cache (keyed by _id), so orderStatus/isPickedUp
@@ -156,57 +152,28 @@ const Order = ({
   }
 
   return (
-    <View className="w-full">
-      <View
-        style={[
-          styles.card,
-          {
-            backgroundColor: appTheme.cartContainer,
-            borderColor: `${appTheme.fontMainColor}1F`,
-          },
-        ]}
+    <View style={styles.card}>
+      <Card
+        style={
+          order.orderStatus === "PENDING"
+            ? { backgroundColor: c.saffronSoft }
+            : undefined
+        }
       >
         {/* Order identity */}
         <View style={styles.headerRow}>
           <View style={{ flex: 1, paddingEnd: 16 }}>
-            <Text
-              style={{
-                color: appTheme.fontSecondColor,
-                fontSize: 12,
-                fontWeight: "500",
-              }}
-            >
-              {t("Order ID")}
-            </Text>
-            <Text
-              selectable
-              style={{
-                color: appTheme.fontMainColor,
-                fontSize: 20,
-                fontVariant: ["tabular-nums"],
-                fontWeight: "700",
-                marginTop: 2,
-              }}
-            >
-              #{order?.orderId}
-            </Text>
+            <DText variant="h3" selectable style={{ fontVariant: ["tabular-nums"] }}>
+              {t("Order ID")}{order?.orderId}
+            </DText>
+            <DText variant="caption" color="inkMuted" style={{ marginTop: 2 }}>
+              {[formatTimestampTime(order.createdAt), `${t("Total Items")}: ${order.items?.reduce((n, i) => n + (i?.quantity ?? 0), 0) ?? 0}`]
+                .filter(Boolean)
+                .join(" · ")}
+            </DText>
           </View>
-          <View
-            accessibilityLabel={`${t("Status")}: ${t(order?.orderStatus ?? "")}`}
-            style={[
-              styles.statusBadge,
-              { backgroundColor: statusPalette.backgroundColor },
-            ]}
-          >
-            <Text
-              style={{
-                color: statusPalette.color,
-                fontSize: 12,
-                fontWeight: "700",
-              }}
-            >
-              {t(order?.orderStatus ?? "")}
-            </Text>
+          <View accessibilityLabel={`${t("Status")}: ${t(order?.orderStatus ?? "")}`}>
+            <StatusPill label={t(order?.orderStatus ?? "")} tone="blue" />
           </View>
         </View>
 
@@ -216,26 +183,12 @@ const Order = ({
 
         {/* Order Items */}
         <View style={styles.sectionHeader}>
-          <Text
-            style={{
-              color: appTheme.fontSecondColor,
-              fontSize: 12,
-              fontWeight: "700",
-              letterSpacing: 0.7,
-            }}
-          >
+          <DText variant="label" color="inkMuted">
             {t("ORDER")}
-          </Text>
-          <Text
-            style={{
-              color: appTheme.fontSecondColor,
-              fontSize: 12,
-              fontWeight: "700",
-              letterSpacing: 0.7,
-            }}
-          >
+          </DText>
+          <DText variant="label" color="inkMuted">
             {t("PRICE")}
-          </Text>
+          </DText>
         </View>
 
         <View>
@@ -244,7 +197,6 @@ const Order = ({
             .map((item, index, items) => (
               <OrderItem
                 key={item._id}
-                currencySymbol={configuration?.currencySymbol}
                 hasDivider={index < items.length - 1}
                 item={item}
                 onToggleDetails={onToggleDetails}
@@ -258,40 +210,23 @@ const Order = ({
           !order.rider?._id && (
             <View
               style={{
-                backgroundColor: appTheme.lowOpacityPrimaryColor,
+                backgroundColor: c.blueSoft,
                 borderRadius: 12,
                 marginTop: 8,
                 padding: 12,
               }}
             >
               <View style={{ flexDirection: "row", gap: 10 }}>
-                <Ionicons
-                  color={appTheme.primary}
-                  name="bicycle-outline"
-                  size={20}
-                />
+                <Icon name="scooter" size={20} color={c.blue} />
                 <View style={{ flex: 1 }}>
-                  <Text
-                    style={{
-                      color: appTheme.primary,
-                      fontSize: 14,
-                      fontWeight: "700",
-                    }}
-                  >
+                  <DText variant="bodyStrong" color="blue">
                     {t("Waiting for Rider")}
-                  </Text>
-                  <Text
-                    style={{
-                      color: appTheme.fontMainColor,
-                      fontSize: 13,
-                      lineHeight: 19,
-                      marginTop: 3,
-                    }}
-                  >
+                  </DText>
+                  <DText variant="caption" color="inkMuted" style={{ marginTop: 3 }}>
                     {t(
                       "Your order is confirmed. We're waiting for a rider to accept and deliver your order.",
                     )}
-                  </Text>
+                  </DText>
                 </View>
               </View>
             </View>
@@ -301,32 +236,32 @@ const Order = ({
         <View style={styles.amountSection}>
           <AmountRow
             label={t("Sub Total")}
-            value={`${configuration?.currencySymbol}${formatAmount(orderSubTotal(order))}`}
+            value={formatPrice(orderSubTotal(order) ?? 0)}
           />
           <AmountRow
             label={t("Tip")}
-            value={`${configuration?.currencySymbol}${formatAmount(order?.tipping)}`}
+            value={formatPrice(order?.tipping ?? 0)}
           />
           <AmountRow
             label={t("Tax")}
-            value={`${configuration?.currencySymbol}${formatAmount(order?.taxationAmount)}`}
+            value={formatPrice(order?.taxationAmount ?? 0)}
           />
           {order?.discountAmount > 0 && (
             <AmountRow
               label={t("discountAmount")}
-              value={`${configuration?.currencySymbol}${formatAmount(order?.discountAmount)}`}
+              value={formatPrice(order?.discountAmount ?? 0)}
             />
           )}
           {!order?.isPickedUp && (
             <AmountRow
               label={t("Delivery Charges")}
-              value={`${configuration?.currencySymbol}${formatAmount(order?.deliveryCharges)}`}
+              value={formatPrice(order?.deliveryCharges ?? 0)}
             />
           )}
           <AmountRow
             emphasized
             label={t("Total")}
-            value={`${configuration?.currencySymbol}${formatAmount(order?.orderAmount)}`}
+            value={formatPrice(order?.orderAmount ?? 0)}
           />
         </View>
 
@@ -334,65 +269,29 @@ const Order = ({
         {order?.orderStatus === "PENDING" && (
           <View>
             <View style={styles.actionRow}>
-              {/* Decline */}
-              <TouchableOpacity
-                accessibilityRole="button"
-                disabled={loadingCancelOrder}
+              <Button
+                label={t("Decline")}
+                variant="danger"
+                size="lg"
+                loading={loadingCancelOrder}
                 onPress={() => onCancelOrderHandler()}
-                style={[
-                  styles.secondaryButton,
-                  { borderColor: appTheme.error },
-                ]}
-              >
-                {loadingCancelOrder ? (
-                  <SpinnerComponent color={appTheme.error} />
-                ) : (
-                  <Text
-                    style={{
-                      color: appTheme.error,
-                      fontSize: 16,
-                      fontWeight: "700",
-                    }}
-                  >
-                    {t("Decline")}
-                  </Text>
-                )}
-              </TouchableOpacity>
-
-              {/* Accept */}
+                style={styles.actionButton}
+              />
               {handlePresentModalPress && (
-                <TouchableOpacity
-                  accessibilityRole="button"
+                <Button
+                  label={t("Accept")}
+                  variant="primary"
+                  size="lg"
                   onPress={() => handlePresentModalPress(order)}
-                  style={[
-                    styles.primaryButton,
-                    { backgroundColor: appTheme.primary },
-                  ]}
-                >
-                  <Text
-                    style={{
-                      color: appTheme.black,
-                      fontSize: 16,
-                      fontWeight: "700",
-                    }}
-                  >
-                    {t("Accept")}
-                  </Text>
-                </TouchableOpacity>
+                  style={styles.actionButton}
+                />
               )}
             </View>
             {remainingTime > 0 && (
               <View style={styles.autoDeclineRow}>
-                <Text
-                  style={{
-                    color: appTheme.fontSecondColor,
-                    fontSize: 13,
-                    fontWeight: "500",
-                    marginBottom: 2,
-                  }}
-                >
+                <DText variant="caption" color="inkMuted" style={{ marginBottom: 2 }}>
                   {t("Auto decline in")}
-                </Text>
+                </DText>
                 <CountdownTimer duration={remainingTime} />
               </View>
             )}
@@ -404,83 +303,40 @@ const Order = ({
           order?.orderStatus ?? "",
         ) && (
           <>
-            <View
-              style={[
-                styles.fulfillmentSection,
-                { borderColor: `${appTheme.fontMainColor}1F` },
-              ]}
-            >
-              <View
-                style={[
-                  styles.fulfillmentIcon,
-                  { backgroundColor: appTheme.lowOpacityPrimaryColor },
-                ]}
-              >
-                <Ionicons
-                  color={appTheme.primary}
-                  name="time-outline"
-                  size={22}
-                />
+            <View style={[styles.fulfillmentSection, { borderColor: c.line }]}>
+              <View style={[styles.fulfillmentIcon, { backgroundColor: c.blueSoft }]}>
+                <Icon name="clock" size={22} color={c.blue} />
               </View>
               <View style={{ flex: 1 }}>
-                <Text
-                  style={{
-                    color: appTheme.fontSecondColor,
-                    fontSize: 12,
-                    fontWeight: "600",
-                  }}
-                >
+                <DText variant="label" color="inkMuted">
                   {t("Time Left")}
-                </Text>
+                </DText>
                 <View style={styles.timerRow}>
                   <CountdownTimer duration={totalPrep} />
                 </View>
                 {etaWindow && (
-                  <Text
-                    style={{
-                      color: appTheme.fontSecondColor,
-                      fontSize: 12,
-                      fontWeight: "500",
-                      marginTop: 2,
-                    }}
-                  >
+                  <DText variant="caption" color="inkMuted" style={{ marginTop: 2 }}>
                     {t("Estimated delivery")} {etaWindow}
-                  </Text>
+                  </DText>
                 )}
               </View>
             </View>
 
             {order.orderStatus === "ACCEPTED" && order.isPickedUp && (
               <View style={styles.actionRow}>
-                {/* Hand Order to Rider */}
-                <TouchableOpacity
-                  accessibilityRole="button"
-                  disabled={loadingPicked}
+                <Button
+                  label={t("Deliver Order to Customer")}
+                  variant="primary"
+                  size="lg"
+                  loading={loadingPicked}
                   onPress={() => onPickupOrder()}
-                  style={[
-                    styles.primaryButton,
-                    { backgroundColor: appTheme.primary },
-                  ]}
-                >
-                  {loadingPicked ? (
-                    <SpinnerComponent color={appTheme.white} />
-                  ) : (
-                    <Text
-                      style={{
-                        color: appTheme.black,
-                        fontSize: 16,
-                        fontWeight: "700",
-                      }}
-                    >
-                      {t("Deliver Order to Customer")}
-                    </Text>
-                  )}
-                </TouchableOpacity>
+                  style={styles.actionButton}
+                />
               </View>
             )}
           </>
         )}
-      </View>
+      </Card>
     </View>
   );
 };

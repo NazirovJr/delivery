@@ -12,6 +12,7 @@ export default function EarningsBarChart(props: BarChartPropsType) {
         disableScroll={true}
         barBorderRadius={4}
         yAxisThickness={0}
+        overflowTop={24}
         xAxisThickness={0}
         {...props}
       />

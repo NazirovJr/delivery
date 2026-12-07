@@ -4,9 +4,6 @@ import {
   Keyboard,
   KeyboardAvoidingView,
   Platform,
-  Text,
-  TextInput,
-  TouchableOpacity,
   TouchableWithoutFeedback,
   View,
 } from "react-native";
@@ -14,19 +11,12 @@ import {
 // Components
 import { CustomContinueButton } from "@/lib/ui/useable-components";
 import FormHeader from "../form-header";
+import { DocumentSlot, FormInput } from "../form-field";
+import { space } from "@/lib/ui/dastras";
 
 // Expo
 import * as ImagePicker from "expo-image-picker";
 import * as FileSystem from "expo-file-system/legacy";
-import { Link } from "expo-router";
-
-// Icons
-import { UploadIcon } from "@/lib/assets/svg";
-import { Ionicons } from "@expo/vector-icons";
-
-// Skeletons
-import { MotiView } from "moti";
-import { Skeleton } from "moti/skeleton";
 
 // Flash Message
 import { showMessage } from "react-native-flash-message";
@@ -39,7 +29,6 @@ import { RIDER_PROFILE } from "@/lib/apollo/queries";
 import { TRiderProfileBottomBarBit } from "@/lib/utils/types/rider";
 
 // Hooks
-import { useApptheme } from "@/lib/context/global/theme.context";
 import { useUserContext } from "@/lib/context/global/user.context";
 import { useMutation } from "@apollo/client";
 import { useTranslation } from "react-i18next";
@@ -52,7 +41,6 @@ export default function VehiclePlateForm({
   // Hooks
   const { t } = useTranslation();
   const { userId, dataProfile } = useUserContext();
-  const { appTheme, currentTheme } = useApptheme();
 
   // States
   const [isLoading, setIsLoading] = useState({
@@ -181,84 +169,33 @@ export default function VehiclePlateForm({
     });
   }, [dataProfile?.vehicleDetails]);
   return (
-    <View className="w-full">
-       <KeyboardAvoidingView
-      behavior={Platform.OS === "ios" ? "padding" : "height"}
-    >
-      <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
-        <View className="flex flex-col justify-between w-full p-2 h-[90%] mt-0 ">
-          <FormHeader title={t("Vehicle Plate")} />
+    <View style={{ width: "100%", paddingBottom: space[4] }}>
+      <KeyboardAvoidingView
+        behavior={Platform.OS === "ios" ? "padding" : "height"}
+      >
+        <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
           <View>
-            <View className="flex flex-col w-full my-2">
-              <Text style={{ color: appTheme.fontMainColor }}>
-                {t("Plate No")}
-              </Text>
-              <TextInput
-                value={formData.number}
-                onChangeText={(licenseNo) =>
-                  handleInputChange("number", licenseNo)
-                }
-                style={{
-                  borderColor: appTheme.borderLineColor,
-                  color: appTheme.fontMainColor,
-                }}
-                className="w-full rounded-md border p-3 my-2"
-              />
-            </View>
-            <View className="flex flex-col w-full my-2">
-              <Text style={{ color: appTheme.fontMainColor }}>
-                {t("Add Registration Document")}
-              </Text>
-              {!uploadedImageUrl || !formData.image ? (
-                <TouchableOpacity
-                  className="w-full rounded-md border border-dashed  p-3 h-28 items-center justify-center"
-                  style={{ borderColor: appTheme.borderLineColor }}
-                  onPress={pickImage}
-                >
-                  {isLoading.isUploading ? (
-                    <MotiView>
-                      <Skeleton
-                        width={50}
-                        height={50}
-                        colorMode={currentTheme ?? "light"}
-                      />
-                    </MotiView>
-                  ) : (
-                    <UploadIcon />
-                  )}
-                </TouchableOpacity>
-              ) : (
-                <View className="flex flex-row justify-between border  rounded-md p-4 my-2">
-                  <View className="flex flex-row gap-2">
-                    <Ionicons name="image" size={20} color="#3F51B5" />
-                    <Text
-                      className="text-[#3F51B5] border-b-2 border-b-[#3F51B5]"
-                      style={{ color: appTheme.fontSecondColor }}
-                    >
-                      vehicle_image.jpg
-                    </Text>
-                  </View>
-                  <View className="flex flex-row">
-                    <Link
-                      download={uploadedImageUrl ?? formData.image}
-                      href={uploadedImageUrl ?? formData.image}
-                      className="text-[#9CA3AF] text-xs"
-                    >
-                      <Ionicons size={18} name="download" color="#6B7280" />
-                    </Link>
-                  </View>
-                </View>
-              )}
-            </View>
-            <View>
-              <CustomContinueButton
-                title={isLoading.isSubmitting ? t("Please wait") : t("Add")}
-                onPress={handleSubmit}
-              />
-            </View>
+            <FormHeader title={t("Vehicle Plate")} />
+            <FormInput
+              label={t("Plate No")}
+              value={formData.number}
+              onChangeText={(licenseNo) =>
+                handleInputChange("number", licenseNo)
+              }
+            />
+            <DocumentSlot
+              label={t("Add Registration Document")}
+              fileName="vehicle_image.jpg"
+              url={uploadedImageUrl && formData.image ? uploadedImageUrl : null}
+              uploading={isLoading.isUploading}
+              onPick={pickImage}
+            />
+            <CustomContinueButton
+              title={isLoading.isSubmitting ? t("Please wait") : t("Add")}
+              onPress={handleSubmit}
+            />
           </View>
-        </View>
-      </TouchableWithoutFeedback>
+        </TouchableWithoutFeedback>
       </KeyboardAvoidingView>
     </View>
   );

@@ -1,15 +1,5 @@
-import React, { useContext, useEffect, useState, useCallback, useRef } from 'react'
-import {
-  Modal,
-  View,
-  TouchableOpacity,
-  Keyboard,
-  Dimensions,
-  TextInput,
-  FlatList,
-  ActivityIndicator,
-  Alert
-} from 'react-native'
+import React, { useEffect, useState, useCallback, useRef } from 'react'
+import { Modal, View, Pressable, Keyboard, Dimensions, TextInput, FlatList, Alert, StyleSheet } from 'react-native'
 import Animated, {
   Easing as EasingNode,
   Extrapolation,
@@ -24,15 +14,9 @@ import {
   fetchPlaceAutocomplete,
   fetchPlaceDetails
 } from '../../api/googleMapsProxy'
-import ThemeContext from '../../ui/ThemeContext/ThemeContext'
-import { alignment } from '../../utils/alignment'
-import { scale } from '../../utils/scaling'
-import { theme } from '../../utils/themeColors'
-import TextDefault from '../Text/TextDefault/TextDefault'
-import styles from './styles'
+import { DText, Icon, Press, Spinner, radius, space, useDastras } from '../../ui/dastras'
 
 import { useTranslation } from 'react-i18next'
-import { AntDesign, Ionicons } from '@expo/vector-icons'
 
 const { height } = Dimensions.get('screen')
 
@@ -44,34 +28,32 @@ export default function SearchModal({
   const { t } = useTranslation()
   const animation = useSharedValue(0)
   const { SERVER_REST_URL } = useEnvVars()
-  
+
   const [searchText, setSearchText] = useState('')
   const [predictions, setPredictions] = useState([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState(null)
-  
+
   const debounceTimerRef = useRef(null)
   const requestCancelTokenRef = useRef(null)
 
-  const themeContext = useContext(ThemeContext)
-  const currentTheme = theme[themeContext.ThemeValue]
+  const { c, shadow } = useDastras()
 
   // Debug logging when modal becomes visible
   useEffect(() => {
     if (visible) {
       console.log('🔍 SearchModal opened - Debug Info:', {
         hasServerUrl: !!SERVER_REST_URL,
-        themeValue: themeContext.ThemeValue,
         timestamp: new Date().toISOString()
       })
-      
+
       // Reset state when modal opens
       setSearchText('')
       setPredictions([])
       setLoading(false)
       setError(null)
     }
-  }, [visible, SERVER_REST_URL, themeContext.ThemeValue])
+  }, [visible, SERVER_REST_URL])
 
   const marginTop = useAnimatedStyle(() => {
     return {
@@ -89,7 +71,7 @@ export default function SearchModal({
       borderTopLeftRadius: interpolate(
         animation.value,
         [0, 1],
-        [30, 0],
+        [radius.xl, 0],
         Extrapolation.CLAMP
       )
     }
@@ -100,7 +82,7 @@ export default function SearchModal({
       borderTopRightRadius: interpolate(
         animation.value,
         [0, 1],
-        [30, 0],
+        [radius.xl, 0],
         Extrapolation.CLAMP
       )
     }
@@ -109,11 +91,11 @@ export default function SearchModal({
   useEffect(() => {
     const keyboardShowListener = Keyboard.addListener('keyboardDidShow', _keyboardDidShow)
     const keyboardHideListener = Keyboard.addListener('keyboardDidHide', _keyboardDidHide)
-  
+
     return () => {
       keyboardShowListener.remove()
       keyboardHideListener.remove()
-      
+
       // Cleanup timers and requests
       if (debounceTimerRef.current) {
         clearTimeout(debounceTimerRef.current)
@@ -145,27 +127,27 @@ export default function SearchModal({
   const close = () => {
     console.log('🚪 SearchModal closing')
     animation.value = 0
-    
+
     // Cleanup
     setSearchText('')
     setPredictions([])
     setLoading(false)
     setError(null)
-    
+
     if (debounceTimerRef.current) {
       clearTimeout(debounceTimerRef.current)
     }
     if (requestCancelTokenRef.current) {
       requestCancelTokenRef.current.cancel('Modal closed')
     }
-    
+
     onClose()
   }
 
   // Search for places using Google Places API
-  const searchPlaces = useCallback(async (query) => {
+  const searchPlaces = useCallback(async(query) => {
     console.log('🔍 SearchModal: searchPlaces called with query:', query)
-    
+
     if (!query || query.length < 2) {
       setPredictions([])
       setLoading(false)
@@ -191,10 +173,10 @@ export default function SearchModal({
 
     setLoading(true)
     setError(null)
-    
+
     try {
       console.log('🌐 Making API request for query:', query)
-      
+
       const data = await fetchPlaceAutocomplete({
         baseUrl: SERVER_REST_URL,
         input: query,
@@ -204,7 +186,7 @@ export default function SearchModal({
       })
 
       console.log('📍 API Response status:', data.status)
-      
+
       if (data.status === 'OK') {
         console.log('✅ Found predictions:', data.predictions.length)
         setPredictions(data.predictions)
@@ -217,10 +199,10 @@ export default function SearchModal({
         console.error('❌ API Error:', data.status, data.errorMessage)
         setPredictions([])
         setError(data.errorMessage || 'Search failed')
-        
+
         if (data.status === 'REQUEST_DENIED') {
           Alert.alert(
-            'API Error', 
+            'API Error',
             'Location search access denied. Please check your backend Maps configuration.'
           )
         }
@@ -230,10 +212,10 @@ export default function SearchModal({
         console.log('🔄 Request cancelled:', error.message)
         return // Don't update state for cancelled requests
       }
-      
+
       console.error('🚨 Error searching places:', error)
       setPredictions([])
-      
+
       if (error.code === 'ECONNABORTED') {
         setError('Request timed out')
       } else {
@@ -249,9 +231,9 @@ export default function SearchModal({
   }, [SERVER_REST_URL])
 
   // Get place details
-  const getPlaceDetails = useCallback(async (placeId) => {
+  const getPlaceDetails = useCallback(async(placeId) => {
     console.log('📍 Getting place details for placeId:', placeId)
-    
+
     if (!SERVER_REST_URL) {
       console.error('❌ SERVER_REST_URL is missing!')
       return null
@@ -267,7 +249,7 @@ export default function SearchModal({
       if (data.status === 'OK' && data.result) {
         const result = data.result
         console.log('✅ Got place details successfully')
-        
+
         return {
           geometry: {
             location: {
@@ -292,12 +274,12 @@ export default function SearchModal({
   const handleTextChange = useCallback((text) => {
     console.log('⌨️ Text changed:', text)
     setSearchText(text)
-    
+
     // Clear existing timer
     if (debounceTimerRef.current) {
       clearTimeout(debounceTimerRef.current)
     }
-    
+
     // Set new timer for debounced search
     debounceTimerRef.current = setTimeout(() => {
       searchPlaces(text)
@@ -305,13 +287,13 @@ export default function SearchModal({
   }, [searchPlaces])
 
   // Handle place selection
-  const handlePlaceSelect = useCallback(async (place) => {
+  const handlePlaceSelect = useCallback(async(place) => {
     console.log('🎯 Place selected:', place.description)
     setLoading(true)
-    
+
     try {
       const details = await getPlaceDetails(place.placeId)
-      
+
       if (details && details.geometry && details.geometry.location) {
         console.log('✅ Successfully got place coordinates:', details.geometry.location)
         onSubmit(place.description, details.geometry.location)
@@ -329,23 +311,12 @@ export default function SearchModal({
   }, [getPlaceDetails, onSubmit])
 
   const renderPrediction = ({ item }) => (
-    <TouchableOpacity
-      style={styles(currentTheme).predictionRow}
-      onPress={() => handlePlaceSelect(item)}
-      disabled={loading}
-    >
-      <View style={styles(currentTheme).locationIcon}>
-        <Ionicons name="location-outline" size={16} color={currentTheme.newIconColor} />
+    <Press style={ds.row} pressedStyle={{ backgroundColor: c.surfaceSunken }} onPress={() => handlePlaceSelect(item)} disabled={loading}>
+      <View style={[ds.rowIcon, { backgroundColor: c.blueSoft }]}>
+        <Icon name='pin' size={16} color={c.blue} />
       </View>
-      <TextDefault
-        numberOfLines={1}
-        ellipsizeMode="tail"
-        textColor={currentTheme.newFontcolor}
-        style={{ flex: 1 }}
-      >
-        {item.description}
-      </TextDefault>
-    </TouchableOpacity>
+      <DText variant='body' numberOfLines={1} ellipsizeMode='tail' style={{ flex: 1 }}>{item.description}</DText>
+    </Press>
   )
 
   const clearSearch = () => {
@@ -358,74 +329,46 @@ export default function SearchModal({
   // Don't render if backend search is not configured
   if (!SERVER_REST_URL) {
     return (
-      <Modal visible={visible} transparent animationType={'slide'} onRequestClose={onClose}>
-        <View style={{ 
-          flex: 1, 
-          justifyContent: 'center', 
-          alignItems: 'center', 
-          backgroundColor: 'rgba(0,0,0,0.5)' 
-        }}>
-          <View style={{ 
-            backgroundColor: currentTheme.cardBackground, 
-            padding: 20, 
-            borderRadius: 10, 
-            margin: 20,
-            borderWidth: 1,
-            borderColor: currentTheme.customBorder
-          }}>
-            <TextDefault textColor={currentTheme.newFontcolor}>
-              Location search is not configured
-            </TextDefault>
-            <TouchableOpacity 
-              onPress={close} 
-              style={{ 
-                marginTop: 15, 
-                padding: 12, 
-                backgroundColor: currentTheme.buttonBackground, 
-                borderRadius: 6 
-              }}
-            >
-              <TextDefault textColor={currentTheme.buttonText} center>Close</TextDefault>
-            </TouchableOpacity>
+      <Modal visible={visible} transparent animationType='slide' onRequestClose={onClose}>
+        <View style={ds.center}>
+          <View style={[ds.notice, shadow.float, { backgroundColor: c.surfaceRaised, borderColor: c.line }]}>
+            <DText variant='body'>{t('dsSearchNotConfigured')}</DText>
+            <Press style={[ds.closeBtn, { backgroundColor: c.blue }]} onPress={close} accessibilityRole='button'>
+              <DText variant='bodyStrong' color='onBlue'>{t('dsClose')}</DText>
+            </Press>
           </View>
         </View>
       </Modal>
     )
   }
 
+  const showEmpty = searchText.length > 2 && !loading && predictions.length === 0 && !error
+
   return (
-    <Modal
-      visible={visible}
-      transparent
-      animationType={'slide'}
-      onRequestClose={close}
-    >
-      {/* Tap the area above the sheet (the header) to dismiss — no second back button needed */}
-      <TouchableOpacity
-        activeOpacity={1}
-        style={styles(currentTheme).dismissOverlay}
-        onPress={close}
-      />
+    <Modal visible={visible} transparent animationType='slide' onRequestClose={close}>
+      {/* Tap the area above the sheet to dismiss */}
+      <Pressable style={ds.dismissOverlay} onPress={close} accessibilityLabel={t('dsBack')} />
       <Animated.View
         style={[
-          styles(currentTheme).modalContainer,
+          ds.modalContainer,
+          shadow.float,
+          { backgroundColor: c.surfaceRaised },
           marginTop,
           borderTopLeftRadius,
-          borderTopRightRadius,
+          borderTopRightRadius
         ]}
       >
-        {/* Search input (icon + field + clear) — full width within the container margins */}
-        <View style={styles(currentTheme).searchInputRow}>
-          <Ionicons name="search" size={20} color={currentTheme.fontMainColor} />
+        <View style={[ds.searchInputRow, { backgroundColor: c.surface, borderColor: c.line }]}>
+          <Icon name='search' size={20} color={c.inkMuted} />
           <TextInput
-            style={styles(currentTheme).searchInput}
-            placeholder={t('search')}
-            placeholderTextColor={currentTheme.fontMainColor}
+            style={[ds.searchInput, { color: c.ink }]}
+            placeholder={t('dsSearch')}
+            placeholderTextColor={c.inkMuted}
             value={searchText}
             onChangeText={handleTextChange}
             autoFocus={true}
-            returnKeyType="search"
-            autoCapitalize="none"
+            returnKeyType='search'
+            autoCapitalize='none'
             autoCorrect={false}
             onSubmitEditing={() => {
               if (predictions.length > 0) {
@@ -433,83 +376,64 @@ export default function SearchModal({
               }
             }}
           />
-          {loading ? (
-            <ActivityIndicator size="small" color={currentTheme.newIconColor} />
-          ) : searchText.length > 0 ? (
-            <TouchableOpacity onPress={clearSearch} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
-              <Ionicons name="close-circle" size={20} color={currentTheme.fontMainColor} />
-            </TouchableOpacity>
-          ) : null}
+          {loading
+            ? (
+            <Spinner size='small' />
+              )
+            : searchText.length > 0
+              ? (
+            <Press onPress={clearSearch} hitSlop={8} accessibilityRole='button' accessibilityLabel={t('dsClear')}>
+              <Icon name='close' size={20} color={c.inkMuted} />
+            </Press>
+                )
+              : null}
         </View>
 
-        {/* Results List Container — same left/right boundaries as the input */}
-        {(predictions.length > 0 || error || (searchText.length > 2 && !loading)) && (
-          <View style={{
-            marginTop: 8,
-            backgroundColor: currentTheme.cardBackground,
-            borderRadius: scale(8),
-            maxHeight: height * 0.4, // Limit height to 40% of screen
-            overflow: 'hidden',
-            elevation: 3,
-            shadowColor: currentTheme.shadowColor,
-            shadowOffset: { width: 0, height: 2 },
-            shadowOpacity: 0.1,
-            shadowRadius: 4,
-          }}>
-            {error ? (
-              <View style={{
-                paddingVertical: 16,
-                paddingHorizontal: 16,
-                alignItems: 'center'
-              }}>
-                <Ionicons name="alert-circle-outline" size={24} color="#FF6B6B" />
-                <TextDefault
-                  textColor="#FF6B6B"
-                  style={{ fontSize: 14, marginTop: 8, textAlign: 'center' }}
-                >
-                  {error}
-                </TextDefault>
+        {(predictions.length > 0 || error || showEmpty) && (
+          <View style={[ds.results, { backgroundColor: c.surfaceRaised, borderColor: c.line }]}>
+            {error
+              ? (
+              <View style={ds.state}>
+                <DText variant='body' color='danger' align='center'>{error}</DText>
               </View>
-            ) : predictions.length > 0 ? (
+                )
+              : predictions.length > 0
+                ? (
               <FlatList
                 data={predictions}
                 renderItem={renderPrediction}
                 keyExtractor={(item) => item.id}
-                ItemSeparatorComponent={() => (
-                  <View style={styles(currentTheme).predictionDivider} />
-                )}
-                keyboardShouldPersistTaps="handled"
+                ItemSeparatorComponent={() => <View style={{ height: 1, backgroundColor: c.line }} />}
+                keyboardShouldPersistTaps='handled'
                 showsVerticalScrollIndicator={true}
                 nestedScrollEnabled={true}
                 style={{ flexGrow: 0 }}
               />
-            ) : searchText.length > 2 && !loading ? (
-                  <View style={{
-                    paddingVertical: 20,
-                    alignItems: 'center'
-                  }}>
-                    <Ionicons 
-                      name="search-outline" 
-                      size={32} 
-                      color={currentTheme.fontMainColor} 
-                    />
-                    <TextDefault 
-                      textColor={currentTheme.fontMainColor}
-                      style={{ marginTop: 8, fontSize: 16 }}
-                    >
-                      No places found
-                    </TextDefault>
-                    <TextDefault 
-                      textColor={currentTheme.fontMainColor}
-                      style={{ marginTop: 4, fontSize: 14 }}
-                    >
-                      Try a different search term
-                    </TextDefault>
-                  </View>
-                ) : null}
+                  )
+                : (
+              <View style={ds.state}>
+                <Icon name='search' size={32} color={c.inkMuted} />
+                <DText variant='bodyStrong'>{t('dsNoPlaces')}</DText>
+                <DText variant='caption' color='inkMuted'>{t('dsNoPlacesHint')}</DText>
               </View>
-            )}
+                  )}
+          </View>
+        )}
       </Animated.View>
     </Modal>
   )
 }
+
+const ds = StyleSheet.create({
+  dismissOverlay: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(12, 26, 79, 0.55)' },
+  modalContainer: { flex: 1, paddingTop: space[4], paddingHorizontal: space[4] },
+  searchInputRow: { flexDirection: 'row', alignItems: 'center', gap: space[2], height: 52, borderWidth: 1, borderRadius: radius.md, paddingHorizontal: space[3] },
+  searchInput: { flex: 1, height: '100%', paddingVertical: 0, fontFamily: 'Onest-Medium', fontSize: 16 },
+  results: { marginTop: space[2], maxHeight: height * 0.4, overflow: 'hidden', borderWidth: 1, borderRadius: radius.md },
+  row: { flexDirection: 'row', alignItems: 'center', gap: space[3], paddingVertical: space[3], paddingHorizontal: space[3] },
+  rowIcon: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
+  state: { alignItems: 'center', gap: space[2], padding: space[5] },
+  center: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: 'rgba(12, 26, 79, 0.55)' },
+  notice: { margin: space[5], padding: space[5], gap: space[4], borderWidth: 1, borderRadius: radius.lg },
+  closeBtn: { height: 48, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center' }
+})

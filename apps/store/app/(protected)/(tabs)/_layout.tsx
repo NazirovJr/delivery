@@ -1,25 +1,48 @@
 import { useApptheme } from "@/lib/context/theme.context";
-import { HapticTab } from "@/lib/ui/useable-components/HapticTab";
-import {
-  CurrencyIcon,
-  HomeIcon,
-  PersonIcon,
-  WalletIcon,
-} from "@/lib/ui/useable-components/svg";
+import { BottomNav, IconName } from "@/lib/ui/dastras";
+import { BottomTabBarProps } from "@react-navigation/bottom-tabs";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Tabs, usePathname } from "expo-router";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Platform, StyleSheet } from "react-native";
+import { View } from "react-native";
+
+const TAB_ICONS: Record<string, IconName> = {
+  home: "bowl",
+  wallet: "cash",
+  earnings: "document",
+  profile: "user",
+};
+
+const DastrasTabBar = ({
+  state,
+  descriptors,
+  navigation,
+  hidden,
+}: BottomTabBarProps & { hidden: boolean }) => {
+  const insets = useSafeAreaInsets();
+  if (hidden) return <View />;
+  const routes = state.routes.filter((r) => TAB_ICONS[r.name]);
+  const active = routes.findIndex((r) => r.key === state.routes[state.index]?.key);
+  return (
+    <BottomNav
+      active={active}
+      bottomInset={insets.bottom}
+      items={routes.map((r) => ({
+        label: String(descriptors[r.key].options.title ?? r.name),
+        icon: TAB_ICONS[r.name],
+      }))}
+      onChange={(i) => navigation.navigate(routes[i].name as never)}
+    />
+  );
+};
 
 const RootLayout = () => {
   const [tabKey, setTabKey] = useState(0);
   const pathName = usePathname();
   const { t } = useTranslation();
-  const { appTheme, currentTheme } = useApptheme();
-  const tabBarBorderColor =
-    currentTheme === "dark"
-      ? "rgba(214, 224, 235, 0.10)"
-      : "rgba(31, 41, 55, 0.12)";
+  const { appTheme } = useApptheme();
+  const hideBar = pathName.startsWith("/wallet/success");
 
   useEffect(() => {
     setTabKey((prev) => prev + 1);
@@ -28,66 +51,26 @@ const RootLayout = () => {
   return (
     <Tabs
       key={tabKey}
-      screenOptions={{
-        tabBarActiveTintColor: appTheme.primary,
-        headerShown: false,
-        tabBarButton: HapticTab,
-        tabBarStyle: Platform.select({
-          ios: {
-            position: "absolute",
-            backgroundColor: appTheme.tabNaviatorBackground,
-            borderTopColor: tabBarBorderColor,
-            borderTopLeftRadius: 20,
-            borderTopRightRadius: 20,
-            borderTopWidth: StyleSheet.hairlineWidth,
-            shadowColor: appTheme.black,
-            shadowOffset: { width: 0, height: -5 },
-            shadowOpacity: 0.1,
-            shadowRadius: 5,
-            zIndex: 0,
-          },
-          android: {
-            position: "absolute",
-            backgroundColor: appTheme.tabNaviatorBackground,
-            borderTopColor: tabBarBorderColor,
-            display: pathName.startsWith("/wallet/success") ? "none" : "flex",
-            borderTopLeftRadius: 20,
-            borderTopRightRadius: 20,
-            borderTopWidth: StyleSheet.hairlineWidth,
-            elevation: 5,
-            shadowOffset: { width: 0, height: -5 },
-            shadowOpacity: 0.1,
-            shadowRadius: 5,
-          },
-        }),
-      }}
+      tabBar={(props) => <DastrasTabBar {...props} hidden={hideBar} />}
+      screenOptions={{ headerShown: false }}
     >
       <Tabs.Screen
         name="home"
         options={{
           href: "/(protected)/(tabs)/home/orders",
           title: t("Home"),
-          tabBarIcon: ({ color }) => (
-            <HomeIcon color={color} width={25} height={25} />
-          ),
         }}
       />
       <Tabs.Screen
         name="wallet"
         options={{
           title: t("Wallet"),
-          tabBarIcon: ({ color }) => (
-            <WalletIcon color={color} width={25} height={25} />
-          ),
         }}
       />
       <Tabs.Screen
         name="earnings"
         options={{
           title: t("Earnings"),
-          tabBarIcon: ({ color }) => (
-            <CurrencyIcon color={color} width={25} height={25} />
-          ),
         }}
       />
       <Tabs.Screen
@@ -97,11 +80,8 @@ const RootLayout = () => {
           headerTitle: t("Profile"),
           headerTitleAlign: "center",
           headerStyle: { backgroundColor: appTheme.themeBackground },
-          headerTitleStyle: { color: appTheme.fontMainColor },
+          headerTitleStyle: { color: appTheme.fontMainColor, fontFamily: "Onest-Bold" },
           title: t("Profile"),
-          tabBarIcon: ({ color }) => (
-            <PersonIcon color={color} width={25} height={25} />
-          ),
         }}
       />
     </Tabs>

@@ -1,43 +1,33 @@
 import React from 'react'
-import { View } from 'react-native'
-import TextDefault from '../Text/TextDefault/TextDefault'
-import SmallStarIcon from '../../assets/SVG/small-star-icon'
-import { styles } from './styles'
-import { alignment } from '../../utils/alignment'
-import { useTranslation } from 'react-i18next'
+import { View, StyleSheet } from 'react-native'
+import { Card, DText, Icon, space, useDastras } from '../../ui/dastras'
 
-const ReviewCard = ({ theme, name, rating, description, date }) => {
+const RatingStars = ({ rating, size = 16 }) => {
+  const { c } = useDastras()
   return (
-    <View style={styles.cardContainer(theme)}>
-      <TextDefault bold H5 textColor={theme.gray700} isRTL>
-        {name}
-      </TextDefault>
-      <View style={styles.reviewContainer(theme)}>
-        <StarRating numberOfStars={5} rating={rating} />
-        <TextDefault textColor={theme.gray500} isRTL>
-          {date}
-          {/* {t('daysAgo')} */}
-        </TextDefault>
-      </View>
-      <TextDefault textColor={theme.gray500} numberOfLines={5} isRTL>
-        {description}
-      </TextDefault>
-    </View>
-  )
-}
-
-const StarRating = ({ numberOfStars, rating }) => {
-  const { t } = useTranslation()
-  const stars = Array.from({ length: numberOfStars }, (_, index) => index)
-  return (
-    <View style={styles.smallStarContainer}>
-      {stars.map((index) => (
-        <View key={`star-${index}`} style={{ ...alignment.MxSmall }}>
-          <SmallStarIcon isFilled={index + 1 <= rating} />
-        </View>
+    <View style={ds.stars}>
+      {[1, 2, 3, 4, 5].map((n) => (
+        <Icon key={n} name='star' size={size} color={n <= rating ? c.saffron : c.line} />
       ))}
     </View>
   )
 }
+
+const ReviewCard = ({ name, rating, description, date }) => (
+  <Card style={ds.card}>
+    <View style={ds.head}>
+      <DText variant='bodyStrong' numberOfLines={1} style={{ flexShrink: 1 }}>{name}</DText>
+      <DText variant='caption' color='inkMuted'>{date}</DText>
+    </View>
+    <RatingStars rating={rating} />
+    {!!description && <DText variant='body' color='inkMuted' numberOfLines={5}>{description}</DText>}
+  </Card>
+)
+
+const ds = StyleSheet.create({
+  card: { gap: space[2] },
+  head: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: space[3] },
+  stars: { flexDirection: 'row', gap: 2 }
+})
 
 export default ReviewCard

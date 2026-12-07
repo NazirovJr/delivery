@@ -1,32 +1,27 @@
 import React, { useState, useRef, useContext, useEffect, useMemo } from 'react'
-import { View, TouchableOpacity, KeyboardAvoidingView, Platform, StatusBar, Modal, ScrollView, AppState, Linking, Switch, ActivityIndicator } from 'react-native'
+import { View, KeyboardAvoidingView, Platform, StatusBar, Modal, Pressable, ScrollView, AppState, Linking, Switch, StyleSheet } from 'react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useMutation } from '@apollo/client'
 import gql from 'graphql-tag'
-import { scale } from '../../utils/scaling'
 import { Deactivate, pushToken, updateNotificationStatus } from '../../apollo/mutations'
 import { theme } from '../../utils/themeColors'
 import UserContext from '../../context/User'
 import ThemeContext from '../../ui/ThemeContext/ThemeContext'
-import styles from './styles'
 import { FlashMessage } from '../../ui/FlashMessage/FlashMessage'
-import TextDefault from '../../components/Text/TextDefault/TextDefault'
 import { useNavigation } from '@react-navigation/native'
 import analytics from '../../utils/analytics'
-import { Feather } from '@expo/vector-icons'
 import { useTranslation } from 'react-i18next'
-import Spinner from '../../components/Spinner/Spinner'
-import ButtonContainer from '../../components/Account/ButtonContainer/ButtonContainer'
+import NavRow from '../../components/Profile/NavRow'
 import LogoutModal from '../../components/Sidebar/LogoutModal/LogoutModal'
 import * as Notifications from 'expo-notifications'
 import * as Device from 'expo-device'
 import LanguageModal, { languageTypes } from '../../components/LanguageModalize/LanguageModal'
 import AsyncStorage from '@react-native-async-storage/async-storage'
-import * as Localization from 'expo-localization'
 import Constants from 'expo-constants'
 
 import useNetworkStatus from '../../utils/useNetworkStatus'
 import ErrorView from '../../components/ErrorView/ErrorView'
-import { Divider, ScreenHeader, useMultivendorTheme } from '../../ui/designSystem'
+import { AppBar, Button, Card, DText, Icon, IconButton, SectionHead, Spinner, StatusPill, radius, space, useDastras } from '../../ui/dastras'
 
 const PUSH_TOKEN = gql`
   ${pushToken}
@@ -72,11 +67,8 @@ function Account(props) {
     isRTL: i18n.dir() === 'rtl',
     ...theme[themeContext.ThemeValue]
   }
-  const { tokens } = useMultivendorTheme()
-  const accountTheme = useMemo(
-    () => ({ ...tokens, isRTL: currentTheme.isRTL }),
-    [currentTheme.isRTL, tokens]
-  )
+  const { c, scheme, shadow } = useDastras()
+  const insets = useSafeAreaInsets()
   const resolvedProfile = useMemo(() => {
     if (!profile) return stableProfileRef.current
     return {
@@ -89,9 +81,9 @@ function Account(props) {
 
   useEffect(() => {
     if (Platform.OS === 'android') {
-      StatusBar.setBackgroundColor(currentTheme.menuBar)
+      StatusBar.setBackgroundColor(c.surface)
     }
-    StatusBar.setBarStyle(themeContext.ThemeValue === 'Dark' ? 'light-content' : 'dark-content')
+    StatusBar.setBarStyle(scheme === 'dark' ? 'light-content' : 'dark-content')
   }, [])
 
   useEffect(() => {
@@ -165,15 +157,13 @@ function Account(props) {
 
   const fetchSelectedLanguage = async() => {
     const lang = await AsyncStorage.getItem('enatega-language-name')
-    const systemLangCode = Localization?.locale?.split('-')[0]
-
     if (lang) {
       setselectedLanguage(lang)
     } else {
-      // Find the language value based on the system language code
-      const matchedLanguage = languageTypes.find((langType) => langType.code === systemLangCode)
-      // Set to the language value if found, otherwise default to 'English'
-      setselectedLanguage(matchedLanguage ? matchedLanguage.value : 'English')
+      // No saved choice: show what i18next is actually using, not the device locale.
+      const code = (i18n.language || 'ru').split('-')[0]
+      const matchedLanguage = languageTypes.find((langType) => langType.code === code)
+      setselectedLanguage(matchedLanguage ? matchedLanguage.value : 'Русский')
     }
   }
 
@@ -372,235 +362,140 @@ function Account(props) {
   // from the cache-first refetch — but we must never blank the screen again,
   // or all the content below the toggles disappears and flickers back.
   if (resolvedProfile) hasLoadedProfileRef.current = true
-  if ((loadingProfile && !hasLoadedProfileRef.current) || spinnerLoading) return <Spinner backColor={currentTheme.CustomLoadingBG} spinnerColor={currentTheme.main} />
+  if ((loadingProfile && !hasLoadedProfileRef.current) || spinnerLoading) return <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: c.surface }}><Spinner /></View>
 
   if (!connect) return <ErrorView refetchFunctions={[]} />
 
+  const openLegal = (path) => Linking.openURL(`${(process.env.EXPO_PUBLIC_WEBSITE_URL || process.env.EXPO_PUBLIC_API_URL || '')}${path}`)
+
   return (
-    <>
-      <View style={styles(currentTheme).formContainer}>
-        <ScreenHeader title={t('Account')} border />
-        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : null} style={styles(currentTheme).flex}>
-          <ScrollView
-            style={styles().flex}
-            contentContainerStyle={styles(accountTheme).screenContent}
-            showsVerticalScrollIndicator={false}
-            alwaysBounceVertical={false}
-          >
-            <View style={styles(currentTheme).mainContainer}>
-              <View style={styles(currentTheme).subContainer}>
-                <View>
-                  <ButtonContainer title={t('email')} detail={resolvedProfile?.email} status={resolvedProfile?.emailIsVerified ? 'verified' : 'notVerified'} onPress='null' />
-                  <Divider insetStart={tokens.spacing.lg} insetEnd={tokens.spacing.lg} />
-                  <ButtonContainer
-                    title={t('phone')}
-                    detail={resolvedProfile?.phone}
-                    status={resolvedProfile?.phoneIsVerified ? 'verified' : 'notVerified'}
-                    onPress={() =>
-                      navigation.navigate('PhoneNumber', {
-                        prevScreen: 'Account'
-                      })
-                    }
-                  />
-                  <Divider insetStart={tokens.spacing.lg} insetEnd={tokens.spacing.lg} />
-                  <ButtonContainer
-                    title={t('name')}
-                    detail={resolvedProfile?.name}
-                    status='null'
-                    onPress={() =>
-                      navigation.navigate('EditName', {
-                        name: resolvedProfile?.name,
-                        phone: resolvedProfile?.phone
-                      })
-                    }
-                  />
-                  <Divider insetStart={tokens.spacing.lg} insetEnd={tokens.spacing.lg} />
-                  <ButtonContainer
-                    title={t('language')}
-                    detail={selectedLanguage}
-                    status='null'
-                    onPress={() => setLngModalVisible(true)}
-                  />
-                  <Divider insetStart={tokens.spacing.lg} insetEnd={tokens.spacing.lg} />
-                  <ButtonContainer title={t('DeleteAccount')} detail={''} status='null' onPress={() => setDeleteModalVisible(true)} />
-                </View>
+    <View style={{ flex: 1, backgroundColor: c.surface, paddingTop: insets.top }}>
+      <AppBar title={t('Account')} onBack={() => navigation.goBack()} backLabel={t('dsBack')} />
+      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : null} style={{ flex: 1 }}>
+        <ScrollView
+          contentContainerStyle={[ds.body, { paddingBottom: Math.max(insets.bottom, space[4]) + space[4] }]}
+          showsVerticalScrollIndicator={false}
+          alwaysBounceVertical={false}
+        >
+          <View style={ds.group}>
+            <InfoRow icon='chat' title={t('email')} detail={resolvedProfile?.email} verified={resolvedProfile?.emailIsVerified} />
+            <InfoRow
+              icon='phone'
+              title={t('phone')}
+              detail={resolvedProfile?.phone}
+              verified={resolvedProfile?.phoneIsVerified}
+              onPress={() => navigation.navigate('PhoneNumber', { prevScreen: 'Account' })}
+            />
+            <InfoRow
+              icon='user'
+              title={t('name')}
+              detail={resolvedProfile?.name}
+              onPress={() => navigation.navigate('EditName', { name: resolvedProfile?.name, phone: resolvedProfile?.phone })}
+            />
+            <InfoRow icon='document' title={t('language')} detail={selectedLanguage} onPress={() => setLngModalVisible(true)} />
+          </View>
 
-                <View style={styles(currentTheme).mainContainerArea}>
-                  <TextDefault
-                    bolder
-                    textColor={tokens.colors.textPrimary}
-                    style={styles(accountTheme).sectionTitle}
-                    isRTL
-                  >
-                    {t('titleSettings')}
-                  </TextDefault>
-                  <TouchableOpacity
-                    activeOpacity={0.7}
-                    style={styles(accountTheme).preferenceRow}
-                    onPress={() => {
-                      updateNotificationStatus('order')
-                      setBtnText('order')
-                    }}
-                  >
-                    <TextDefault textColor={tokens.colors.textSecondary} style={styles(accountTheme).preferenceText} isRTL>
-                      {t('receivePushNotification')}
-                    </TextDefault>
-                    {loading && btnText === 'order'
-                      ? <ActivityIndicator size='small' color={tokens.colors.accent} />
-                      : (
-                        <Switch
-                          trackColor={{ false: tokens.colors.surfaceElevated, true: tokens.colors.accent }}
-                          thumbColor={tokens.isDark ? tokens.colors.textPrimary : '#ffffff'}
-                          ios_backgroundColor={tokens.colors.surfaceElevated}
-                          onValueChange={() => {
-                            updateNotificationStatus('order')
-                            setBtnText('order')
-                          }}
-                          value={safeOrderNotification}
-                        />
-                        )}
-                  </TouchableOpacity>
-                  <Divider insetStart={tokens.spacing.lg} insetEnd={tokens.spacing.lg} />
-                  <TouchableOpacity
-                    activeOpacity={0.7}
-                    style={styles(accountTheme).preferenceRow}
-                    onPress={() => {
-                      updateNotificationStatus('offer')
-                      setBtnText('offer')
-                    }}
-                  >
-                    <TextDefault textColor={tokens.colors.textSecondary} style={styles(accountTheme).preferenceText} isRTL>
-                      {t('receiveOfferByEmail')}
-                    </TextDefault>
-                    <View style={styles(accountTheme).controlRow}>
-                      {loading && btnText === 'offer' && <ActivityIndicator size='small' color={tokens.colors.accent} />}
-                      <Switch
-                        trackColor={{ false: tokens.colors.surfaceElevated, true: tokens.colors.accent }}
-                        thumbColor={tokens.isDark ? tokens.colors.textPrimary : '#ffffff'}
-                        ios_backgroundColor={tokens.colors.surfaceElevated}
-                        onValueChange={() => {
-                          updateNotificationStatus('offer')
-                          setBtnText('offer')
-                        }}
-                        value={safeOfferNotification}
-                      />
-                    </View>
-                  </TouchableOpacity>
-                  <Divider insetStart={tokens.spacing.lg} insetEnd={tokens.spacing.lg} />
-                  <TouchableOpacity activeOpacity={0.7} style={styles(accountTheme).preferenceRow} onPress={toggleTheme}>
-                    <TextDefault textColor={tokens.colors.textSecondary} style={styles(accountTheme).preferenceText} isRTL>
-                      {t('turnOnDarkTheme')}
-                    </TextDefault>
-                    <Switch
-                      trackColor={{ false: tokens.colors.surfaceElevated, true: tokens.colors.accent }}
-                      thumbColor={tokens.isDark ? tokens.colors.textPrimary : '#ffffff'}
-                      ios_backgroundColor={tokens.colors.surfaceElevated}
-                      onValueChange={toggleTheme}
-                      value={themeContext.ThemeValue === 'Dark'}
-                    />
-                  </TouchableOpacity>
-                </View>
-
-                <View style={styles(accountTheme).sectionBlock}>
-                  <TextDefault bolder textColor={tokens.colors.textPrimary} style={styles(accountTheme).sectionTitle} isRTL>
-                    {t('legal')}
-                  </TextDefault>
-                  <ButtonContainer
-                    title={t('serviceTerms')}
-                    detail={''}
-                    status='null'
-                    onPress={() => {
-                      Linking.openURL(`${(process.env.EXPO_PUBLIC_WEBSITE_URL || process.env.EXPO_PUBLIC_API_URL || "")}/terms`)
-                    }}
-                  />
-                  <Divider insetStart={tokens.spacing.lg} insetEnd={tokens.spacing.lg} />
-
-                  <ButtonContainer
-                    title={t('privacyPolicy')}
-                    detail={''}
-                    status='null'
-                    onPress={() => {
-                      Linking.openURL(`${(process.env.EXPO_PUBLIC_WEBSITE_URL || process.env.EXPO_PUBLIC_API_URL || "")}/privacy`)
-                    }}
-                  />
-                </View>
-
-                {/* <View style={styles().padding}>
-                  <TextDefault
-                    H2
-                    bolder
-                    textColor={currentTheme.fontThirdColor}
-                  >
-                    {t('legal')}
-                  </TextDefault>
-                </View> */}
-
-                <View style={styles(accountTheme).containerButton}>
-                  <TouchableOpacity activeOpacity={0.5} style={styles(accountTheme).addButton} onPress={logoutClick}>
-                    <View style={styles(currentTheme).contentContainer}>
-                      <TextDefault bold H5 textColor={tokens.colors.danger}>
-                        {t('Logout')}
-                      </TextDefault>
-                    </View>
-                  </TouchableOpacity>
-                </View>
-              </View>
+          <View style={ds.section}>
+            <SectionHead title={t('titleSettings')} />
+            <View style={ds.group}>
+              <SwitchRow
+                title={t('receivePushNotification')}
+                value={safeOrderNotification}
+                busy={loading && btnText === 'order'}
+                onToggle={() => {
+                  updateNotificationStatus('order')
+                  setBtnText('order')
+                }}
+              />
+              <SwitchRow
+                title={t('receiveOfferByEmail')}
+                value={safeOfferNotification}
+                busy={loading && btnText === 'offer'}
+                onToggle={() => {
+                  updateNotificationStatus('offer')
+                  setBtnText('offer')
+                }}
+              />
+              <SwitchRow title={t('turnOnDarkTheme')} value={themeContext.ThemeValue === 'Dark'} onToggle={toggleTheme} />
             </View>
-          </ScrollView>
+          </View>
 
-          <Modal
-            onBackdropPress={() => setDeleteModalVisible(false)}
-            onBackButtonPress={() => setDeleteModalVisible(false)}
-            visible={deleteModalVisible}
-            onRequestClose={() => {
-              setDeleteModalVisible(false)
-            }}
-          >
-            <View style={styles().centeredView}>
-              <View style={styles(currentTheme).modalView}>
-                <View
-                  style={{
-                    flexDirection: 'row',
-                    gap: 24,
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    paddingHorizontal: scale(10)
-                  }}
-                >
-                  <TextDefault bolder H3 textColor={currentTheme.newFontcolor} isRTL>
-                    {t('DeleteConfirmation')}
-                  </TextDefault>
-                  <Feather name='x-circle' size={24} color={currentTheme.newFontcolor} onPress={() => setDeleteModalVisible(!deleteModalVisible)} />
-                </View>
-                <TextDefault H5 textColor={currentTheme.newFontcolor} isRTL>
-                  {t('permanentDeleteMessage')}
-                </TextDefault>
-                <TouchableOpacity style={[styles(currentTheme).btn, styles().btnDelete, { opacity: deactivateLoading ? 0.5 : 1 }]} onPress={deactivatewithemail} disabled={deactivateLoading}>
-                  {deactivateLoading
-                    ? (
-                    <Spinner backColor='transparent' size='small' />
-                      )
-                    : (
-                    <TextDefault bolder H4 textColor={currentTheme.white}>
-                      {t('yesSure')}
-                    </TextDefault>
-                      )}
-                </TouchableOpacity>
-                <TouchableOpacity style={[styles(currentTheme).btn, styles().btnCancel]} onPress={() => setDeleteModalVisible(false)} disabled={deactivateLoading}>
-                  <TextDefault bolder H4 textColor={currentTheme.black}>
-                    {t('noDelete')}
-                  </TextDefault>
-                </TouchableOpacity>
-              </View>
+          <View style={ds.section}>
+            <SectionHead title={t('legal')} />
+            <View style={ds.group}>
+              <NavRow icon='document' title={t('serviceTerms')} onPress={() => openLegal('/terms')} />
+              <NavRow icon='document' title={t('privacyPolicy')} onPress={() => openLegal('/privacy')} />
             </View>
-          </Modal>
+          </View>
 
-          <LogoutModal visible={modalVisible} onCancel={handleCancel} onLogout={handleLogout} showCrossButton />
-          <LanguageModal currentTheme={currentTheme} modalVisible={lngModalVisible} setModalVisible={setLngModalVisible} setselectedLanguage={setselectedLanguage} showCrossButton />
-        </KeyboardAvoidingView>
-      </View>
-    </>
+          <View style={[ds.section, ds.group]}>
+            <Button variant='danger' block label={t('Logout')} onPress={logoutClick} />
+            <Button variant='quiet' block label={t('DeleteAccount')} onPress={() => setDeleteModalVisible(true)} />
+          </View>
+        </ScrollView>
+
+        <Modal transparent animationType='slide' visible={deleteModalVisible} onRequestClose={() => setDeleteModalVisible(false)}>
+          <View style={ds.layout}>
+            <Pressable style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(14,22,51,0.45)' }]} onPress={() => setDeleteModalVisible(false)} />
+            <View style={[ds.sheet, { backgroundColor: c.surfaceRaised, paddingBottom: Math.max(insets.bottom, space[4]) }, shadow.float]}>
+              <View style={ds.sheetHead}>
+                <DText variant='h3' style={{ flex: 1 }}>{t('DeleteConfirmation')}</DText>
+                <IconButton icon='close' variant='ghost' label={t('noDelete')} onPress={() => setDeleteModalVisible(false)} />
+              </View>
+              <DText variant='body' color='inkMuted'>{t('permanentDeleteMessage')}</DText>
+              <Button variant='danger' size='lg' block label={t('yesSure')} loading={deactivateLoading} disabled={deactivateLoading} onPress={deactivatewithemail} />
+              <Button variant='quiet' size='lg' block label={t('noDelete')} disabled={deactivateLoading} onPress={() => setDeleteModalVisible(false)} />
+            </View>
+          </View>
+        </Modal>
+
+        <LogoutModal visible={modalVisible} onCancel={handleCancel} onLogout={handleLogout} showCrossButton />
+        <LanguageModal currentTheme={currentTheme} modalVisible={lngModalVisible} setModalVisible={setLngModalVisible} setselectedLanguage={setselectedLanguage} showCrossButton />
+      </KeyboardAvoidingView>
+    </View>
   )
 }
+
+// Profile field with an optional verified badge; tappable when onPress is given.
+function InfoRow({ icon, title, detail, verified, onPress }) {
+  const { c } = useDastras()
+  const { t } = useTranslation()
+  return (
+    <Card onPress={onPress} style={ds.row}>
+      <View style={[ds.tile, { backgroundColor: c.blueSoft }]}>
+        <Icon name={icon} size={22} color={c.blue} />
+      </View>
+      <View style={{ flex: 1 }}>
+        <DText variant='caption' color='inkMuted'>{title}</DText>
+        <DText variant='bodyStrong' numberOfLines={1}>{detail || '—'}</DText>
+      </View>
+      {verified !== undefined && detail ? <StatusPill tone={verified ? 'blue' : 'danger'} label={verified ? t('dsVerified') : t('dsUnverified')} /> : null}
+      {onPress ? <Icon name='chevron-right' size={20} color={c.inkMuted} /> : null}
+    </Card>
+  )
+}
+
+function SwitchRow({ title, value, onToggle, busy }) {
+  const { c } = useDastras()
+  return (
+    <Card onPress={onToggle} style={ds.row}>
+      <DText variant='bodyStrong' style={{ flex: 1 }}>{title}</DText>
+      {busy
+        ? <Spinner size='small' />
+        : <Switch trackColor={{ false: c.line, true: c.blue }} thumbColor='#ffffff' ios_backgroundColor={c.line} onValueChange={onToggle} value={value} />}
+    </Card>
+  )
+}
+
+const ds = StyleSheet.create({
+  body: { padding: space[4] },
+  group: { gap: space[2] },
+  section: { marginTop: space[6] },
+  row: { flexDirection: 'row', alignItems: 'center', gap: space[3], paddingVertical: space[3] },
+  tile: { width: 40, height: 40, borderRadius: radius.sm, alignItems: 'center', justifyContent: 'center' },
+  layout: { flex: 1, justifyContent: 'flex-end' },
+  sheet: { padding: space[4], gap: space[3], borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg },
+  sheetHead: { flexDirection: 'row', alignItems: 'center', gap: space[2] }
+})
 
 export default Account

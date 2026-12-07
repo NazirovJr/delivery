@@ -1,77 +1,38 @@
-import React, { useContext } from 'react'
-import { View, TouchableOpacity, Modal, Pressable } from 'react-native'
+import React from 'react'
+import { View, Modal, Pressable, StyleSheet } from 'react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useTranslation } from 'react-i18next'
-import ThemeContext from '../../../ui/ThemeContext/ThemeContext'
-import { theme } from '../../../utils/themeColors'
-import TextDefault from '../../Text/TextDefault/TextDefault'
-import styles from './styles'
-import { Feather } from '@expo/vector-icons'
+import { Button, DText, IconButton, SheetRibbon, radius, space, useDastras } from '../../../ui/dastras'
 
 const LogoutModal = ({ visible, onCancel, onLogout, showCrossButton }) => {
-  const { t, i18n } = useTranslation()
-  const themeContext = useContext(ThemeContext)
-  const currentTheme = {isRTL: i18n.dir() === 'rtl', ...theme[themeContext.ThemeValue]}
+  const { t } = useTranslation()
+  const { c, shadow } = useDastras()
+  const insets = useSafeAreaInsets()
 
   return (
-    <Modal visible={visible} animationType='slide' transparent>
-      <View style={styles().layout}>
-        <Pressable style={styles().backdrop} onPress={onCancel} />
-        <View style={styles(currentTheme).modalContainer}>
-          <View style={styles(currentTheme).flexRow}>
-            <TextDefault
-              textColor={currentTheme.fontMainColor}
-              bolder
-              H3
-              style={styles().modalHeader}
-              isRTL
-            >
-              {t('LoggingOut')}
-            </TextDefault>
-            {showCrossButton && (
-              <Feather
-                name='x-circle'
-                size={24}
-                color={currentTheme.newFontcolor}
-                onPress={onCancel}
-              />
-            )}
+    <Modal visible={visible} animationType='slide' transparent onRequestClose={onCancel}>
+      <View style={ds.layout}>
+        <Pressable style={[StyleSheet.absoluteFill, ds.backdrop]} onPress={onCancel} />
+        <View style={[ds.sheet, { backgroundColor: c.surfaceRaised, paddingBottom: Math.max(insets.bottom, space[4]) }, shadow.float]}>
+          <SheetRibbon />
+          <View style={ds.head}>
+            <DText variant='h2' style={{ flex: 1 }}>{t('LoggingOut')}</DText>
+            {showCrossButton && <IconButton icon='close' variant='ghost' label={t('dsBack')} onPress={onCancel} />}
           </View>
-
-          <TextDefault
-            textColor={currentTheme.fontMainColor}
-            style={styles().modalText}
-            isRTL
-          >
-            {t('SeeYouAgainSoon')}
-          </TextDefault>
-
-          <TouchableOpacity
-            style={[
-              styles(currentTheme).btn,
-              styles(currentTheme).btnLogout,
-            ]}
-            onPress={onLogout}
-          >
-            <TextDefault bolder H4 textColor={currentTheme.red600}>
-              {t('Logout')}
-            </TextDefault>
-          </TouchableOpacity>
-          
-          <TouchableOpacity
-            style={[
-              styles(currentTheme).btn,
-              styles(currentTheme).btnCancel,
-            ]}
-            onPress={onCancel}
-          >
-            <TextDefault bolder H4 textColor={currentTheme.linkColor}>
-              {t('Cancel')}
-            </TextDefault>
-          </TouchableOpacity>
+          <DText color='inkMuted'>{t('SeeYouAgainSoon')}</DText>
+          <Button variant='danger' size='lg' block label={t('Logout')} onPress={onLogout} />
+          <Button variant='quiet' size='lg' block label={t('Cancel')} onPress={onCancel} />
         </View>
       </View>
     </Modal>
   )
 }
+
+const ds = StyleSheet.create({
+  layout: { flex: 1, justifyContent: 'flex-end' },
+  backdrop: { backgroundColor: 'rgba(12, 26, 79, 0.55)' },
+  sheet: { padding: space[4], paddingTop: space[6], gap: space[3], borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl },
+  head: { flexDirection: 'row', alignItems: 'center', gap: space[2] }
+})
 
 export default LogoutModal

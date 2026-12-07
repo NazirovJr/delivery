@@ -38,7 +38,7 @@ const styles = (props = null) =>
     },
     placeOrderButton: {
       flexDirection: 'row',
-      backgroundColor: props !== null ? props.brand : '#90E36D',
+      backgroundColor: props !== null ? props.brand : '#FFC400',
       minHeight: scale(50),
       paddingHorizontal: scale(8),
       borderRadius: scale(16),

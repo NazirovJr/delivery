@@ -3,6 +3,7 @@
 // app-wide (e.g. device nonce generation). Must be imported before first use.
 import "react-native-get-random-values";
 import { useFonts } from "expo-font";
+import { dastrasFonts, useDastras } from "@/lib/ui/dastras";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import "react-native-reanimated";
@@ -37,6 +38,11 @@ import { requestMediaLibraryPermissionsAsync } from "expo-image-picker";
 import { useEffect, useState } from "react";
 
 import "../global.css";
+
+function ThemedStatusBar() {
+  const { scheme } = useDastras();
+  return <StatusBar style={scheme === "dark" ? "light" : "dark"} />;
+}
 import PublicAccessTokenService from "@/lib/services/public-access-token.service";
 import {
   RiderModeProvider,
@@ -103,7 +109,7 @@ function ModeAwareApp({ fontsLoaded }: { fontsLoaded: boolean }) {
                           <RootStackLayout />
                           <UnavailableStatus />
                         </LocationPermissionComp>
-                        <StatusBar style="inverted" />
+                        <ThemedStatusBar />
                         <FlashMessage position="bottom" />
                       </SoundProvider>
                     </LocationProvider>
@@ -119,9 +125,7 @@ function ModeAwareApp({ fontsLoaded }: { fontsLoaded: boolean }) {
 }
 
 function RootLayout() {
-  const [loaded] = useFonts({
-    Inter: require("../lib/assets/fonts/Inter.ttf"),
-  });
+  const [loaded] = useFonts(dastrasFonts);
 
   useEffect(() => {
     void requestMediaLibraryPermissionsAsync();

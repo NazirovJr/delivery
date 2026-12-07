@@ -395,7 +395,7 @@ const styles = (tokens) => {
         accent: colors.accent,
         chip: colors.accentSubtle,
         text: colors.accentForeground,
-        wash: isDark ? 'rgba(144, 227, 109, 0.08)' : 'rgba(144, 227, 109, 0.12)'
+        wash: isDark ? 'rgba(28, 63, 183, 0.08)' : 'rgba(28, 63, 183, 0.12)'
       },
       danger: {
         accent: colors.danger,

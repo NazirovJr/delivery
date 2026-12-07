@@ -1,93 +1,35 @@
-import React, { useContext, useState, useEffect } from 'react'
-import ThemeContext from '../../ui/ThemeContext/ThemeContext'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { theme } from '../../utils/themeColors'
-import { View, TouchableOpacity, ScrollView, StatusBar, Platform } from 'react-native'
-import CheckboxBtn from '../../ui/FdCheckbox/CheckboxBtn'
-import { alignment } from '../../utils/alignment'
-import TextDefault from '../../components/Text/TextDefault/TextDefault'
+import React, { useContext, useState, useEffect, useLayoutEffect } from 'react'
+import { View, ScrollView, StatusBar, Platform, StyleSheet } from 'react-native'
+import { SafeAreaView } from 'react-native-safe-area-context'
 import { useFocusEffect } from '@react-navigation/native'
-import styles from './styles'
 import UserContext from '../../context/User'
 import Analytics from '../../utils/analytics'
-import { textStyles } from '../../utils/textStyles'
-
-import { scale } from '../../utils/scaling'
-import { HeaderBackButton } from '@react-navigation/elements'
 import navigationService from '../../routes/navigationService'
-import {  AntDesign } from '@expo/vector-icons'
 import { useTranslation } from 'react-i18next'
 import { useRestaurant } from '../../ui/hooks'
 import ReorderItem from '../../components/ReorderItem/ReorderItem'
+import { AppBar, Button, DText, space, useDastras } from '../../ui/dastras'
 
 function Reorder(props) {
   const analytics = Analytics()
 
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
+  const { c, scheme } = useDastras()
   const order = props?.route.params.item
-  const themeContext = useContext(ThemeContext)
   const { setCartRestaurant, addCartItem } = useContext(UserContext)
-  const currentTheme = {isRTL : i18n.dir() === 'rtl', ...theme[themeContext.ThemeValue]}
   const { data } = useRestaurant(order.restaurant._id)
 
-  const inset = useSafeAreaInsets()
   useFocusEffect(() => {
     if (Platform.OS === 'android') {
-      StatusBar.setBackgroundColor(currentTheme.menuBar)
+      StatusBar.setBackgroundColor(c.surface)
     }
-    StatusBar.setBarStyle(
-      themeContext.ThemeValue === 'Dark' ? 'light-content' : 'dark-content'
-    )
+    StatusBar.setBarStyle(scheme === 'dark' ? 'light-content' : 'dark-content')
   })
   const [selectedItems, setItems] = useState([])
 
-  useFocusEffect(() => {
-    props?.navigation.setOptions({
-      headerTitle: () => (
-        <View style={{ alignItems: 'center', gap: scale(2) }}>
-          <TextDefault
-            style={{
-              color: currentTheme.newFontcolor,
-              ...textStyles.H4,
-              ...textStyles.Bolder
-            }}
-          >
-            {t('previousOrder')}
-          </TextDefault>
-        </View>
-      ),
-      headerRight: null,
-      headerTitleAlign: 'center',
-      headerTitleStyle: {
-        color: currentTheme.newFontcolor,
-        ...textStyles.H4,
-        ...textStyles.Bolder
-      },
-      headerTitleContainerStyle: {
-        backgroundColor: currentTheme.newheaderBG
-      },
-      headerStyle: {
-        backgroundColor: currentTheme.themeBackground
-      },
-      headerLeft: () => (
-        <HeaderBackButton
-          truncatedLabel=''
-          backImage={() => (
-            <View style={{ ...alignment.PLxSmall }}>
-              <AntDesign
-                name='arrowleft'
-                size={22}
-                color={currentTheme.fontFourthColor}
-              />
-            </View>
-          )}
-          onPress={() => {
-            navigationService.goBack()
-          }}
-        />
-      )
-    })
-  })
+  useLayoutEffect(() => {
+    props?.navigation.setOptions({ headerShown: false })
+  }, [props?.navigation])
   useEffect(() => {
     async function Track() {
       await analytics.track(analytics.events.NAVIGATE_TO_REORDER)
@@ -169,66 +111,41 @@ function Reorder(props) {
   }
 
   return (
-    <>
-      <ScrollView
-        showsVerticalScrollIndicator={false}
-        alwaysBounceVertical={false}
-        contentContainerStyle={styles(currentTheme).scrollViewStyle}
-      >
-        <View style={styles(currentTheme).mainContainer}>
-          <TextDefault bolder H4 textColor={currentTheme.fontMainColor} isRTL>
-            {t('ItemsOrderAgain')}
-          </TextDefault>
-          {order.items.map((item, index) => {
-            const food = populateFood(item)
-            if(!food){
-              return null
-            }
-            return (
-              <ReorderItem
+    <SafeAreaView edges={['top', 'bottom', 'left', 'right']} style={{ flex: 1, backgroundColor: c.surface }}>
+      <AppBar title={t('titleReorder')} onBack={() => navigationService.goBack()} backLabel={t('dsBack')} />
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={ds.body}>
+        <DText variant='h3'>{t('ItemsOrderAgain')}</DText>
+        {order.items.map((item, index) => {
+          const food = populateFood(item)
+          if (!food) {
+            return null
+          }
+          return (
+            <ReorderItem
               key={food?._id}
-                quantity={food?.quantity}
-                dealName={food?.title}
-                optionsTitle={food?.optionsTitle}
-                itemImage={food?.image}
-                itemAddons={food?.addons}
-                dealPrice={(
-                  parseFloat(food?.price) * food?.quantity
-                ).toFixed(2)}
-                checked={selectedItems.includes(index)}
-                        onPress={() => onSelect(index)}
-              
-              />
-            )
-          })}
-        </View>
-        <View style={styles(currentTheme).buttonContainer}>
-          <TouchableOpacity
-            disabled={selectedItems.length === 0}
-            style={
-              selectedItems.length > 0
-                ? styles(currentTheme).buttonStyles
-                : {
-                    ...styles(currentTheme).buttonStyles,
-                    backgroundColor: currentTheme.lightHorizontalLine
-                  }
-            }
-            onPress={onAddToCart}
-          >
-            <TextDefault bolder textColor={selectedItems.length > 0 ? currentTheme.black : currentTheme.newFontcolor}>
-              {t('addToCart')}
-            </TextDefault>
-          </TouchableOpacity>
-        </View>
+              quantity={food?.quantity}
+              dealName={food?.title}
+              optionsTitle={food?.optionsTitle}
+              itemImage={food?.image}
+              dealPrice={(
+                parseFloat(food?.price) * food?.quantity
+              ).toFixed(2)}
+              checked={selectedItems.includes(index)}
+              onPress={() => onSelect(index)}
+            />
+          )
+        })}
       </ScrollView>
-      <View
-        style={{
-          paddingBottom: inset.bottom,
-          backgroundColor: currentTheme.themeBackground
-        }}
-      />
-    </>
+      <View style={ds.footer}>
+        <Button variant='primary' size='lg' block label={t('addToCart')} disabled={selectedItems.length === 0} onPress={onAddToCart} />
+      </View>
+    </SafeAreaView>
   )
 }
+
+const ds = StyleSheet.create({
+  body: { padding: space[4], paddingTop: space[2], gap: space[3] },
+  footer: { padding: space[4] }
+})
 
 export default Reorder

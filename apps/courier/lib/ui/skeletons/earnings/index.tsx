@@ -7,15 +7,15 @@ import EarningStackSkeleton from "./earning-stack";
 import EarningTopChartSkeleton from "./earning-top-chart";
 
 // Hooks
-import { useApptheme } from "@/lib/context/global/theme.context";
+import { useDastras } from "@/lib/ui/dastras";
 
 export default function EarningScreenMainLoading() {
   // Hooks
-  const { appTheme } = useApptheme();
+  const { c } = useDastras();
   return (
     <MotiView
       className="flex flex-col justify-between items-center"
-      style={{ backgroundColor: appTheme.screenBackground }}
+      style={{ backgroundColor: c.surface }}
     >
       <EarningTopChartSkeleton />
       <EarningHeadingSkeleton />

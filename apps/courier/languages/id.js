@@ -361,4 +361,5 @@ export const id = {
   "has overlapping slots": "memiliki slot yang tumpang tindih",
   "Loading...": "Memuat...",
   "Oops!": "Ups!",
+  "Close": "Close",
 };

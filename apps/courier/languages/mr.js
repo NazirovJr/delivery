@@ -350,4 +350,5 @@ export const mr = {
   "has overlapping slots": "ओव्हरलॅपिंग स्लॉट आहेत",
   "Loading...": "लोड करत आहे...",
   "Oops!": "अरेरे!",
+  "Close": "Close",
 };

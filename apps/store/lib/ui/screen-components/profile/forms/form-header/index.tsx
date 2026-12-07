@@ -1,23 +1,26 @@
-import { useApptheme } from "@/lib/context/theme.context";
+import { DText, space, useDastras } from "@/lib/ui/dastras";
 import { useTranslation } from "react-i18next";
-import { Text, View } from "react-native";
+import { View } from "react-native";
 
 export default function FormHeader({ title }: { title: string }) {
   // Hooks
   const { t } = useTranslation();
-  const { appTheme } = useApptheme();
+  const { c } = useDastras();
 
   return (
     <View
-      className="w-full h-auto items-start self-start p-3"
       style={{
-        borderBottomWidth: 2,
-        borderBottomColor: appTheme.borderLineColor,
+        alignSelf: "flex-start",
+        alignItems: "flex-start",
+        width: "100%",
+        padding: space[3],
+        borderBottomWidth: 1,
+        borderBottomColor: c.line,
       }}
     >
-      <Text style={{ fontSize: 18, color: appTheme.fontSecondColor }}>
+      <DText variant="h3" color="inkMuted">
         {t(title)}
-      </Text>
+      </DText>
     </View>
   );
 }

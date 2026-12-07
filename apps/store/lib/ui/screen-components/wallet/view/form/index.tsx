@@ -2,14 +2,14 @@
 import { IWithdrawModalProps } from "@/lib/utils/interfaces/withdraw.interface";
 
 // Core
-import { Text, TextInput, View } from "react-native";
+import { View } from "react-native";
 import { ReactNativeModal } from "react-native-modal";
 
 // Components
-import { CustomContinueButton } from "@/lib/ui/useable-components";
+import { CustomContinueButton, TextField } from "@/lib/ui/useable-components";
+import { DText, formatPrice, radius, useDastras } from "@/lib/ui/dastras";
 
 // Hooks
-import { useApptheme } from "@/lib/context/theme.context";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -23,7 +23,7 @@ export default function WithdrawModal({
   withdrawRequestLoading,
 }: IWithdrawModalProps) {
   // Hooks
-  const { appTheme } = useApptheme();
+  const { c } = useDastras();
   const { t } = useTranslation();
 
   // States
@@ -48,8 +48,9 @@ export default function WithdrawModal({
         maxHeight: 400,
         width: "100%",
         height: "100%",
-        backgroundColor: appTheme.themeBackground,
-        borderRadius: 20,
+        backgroundColor: c.surfaceRaised,
+        borderTopLeftRadius: radius.lg,
+        borderTopRightRadius: radius.lg,
         padding: 5,
         alignItems: "center",
         shadowColor: "#000",
@@ -63,61 +64,49 @@ export default function WithdrawModal({
         shadowRadius: 4,
       }}
     >
-      <View className="flex flex-col justify-between h-[75%] p-2 items-center w-full">
+      <View style={{ flex: 1, width: "100%", padding: 16, gap: 16 }}>
         <View
-          className="flex flex-row justify-between w-full border-b"
-          style={{ borderBottomColor: appTheme.borderLineColor }}
+          style={{
+            flexDirection: "row",
+            justifyContent: "space-between",
+            alignItems: "center",
+            borderBottomWidth: 1,
+            borderBottomColor: c.line,
+            paddingBottom: 12,
+          }}
         >
-          <Text
-            className="font-bold text-lg py-2"
-            style={{ color: appTheme.fontMainColor }}
-          >
-            {t("Available Amount")}
-          </Text>
-          <Text
-            className="font-bold text-lg"
-            style={{ color: appTheme.fontMainColor }}
-          >
-            ${currentTotal?.toFixed(2)}
-          </Text>
+          <DText variant="h3">{t("Available Amount")}</DText>
+          <DText variant="price">{formatPrice(currentTotal ?? 0)}</DText>
         </View>
-        <View className=" flex flex-col gap-3 w-full">
-          <Text
-            className="font-bold text-lg"
-            style={{ color: appTheme.fontMainColor }}
-          >
-            {t("Enter Amount")}
-          </Text>
-          <TextInput
+        <View style={{ gap: 8 }}>
+          <DText variant="h3">{t("Enter Amount")}</DText>
+          <TextField
             value={withdrawAmount}
             onChangeText={(val) => handleTextChange(val)}
-            maxLength={9999999}
             onFocus={() => setModalMargintTop(100)}
             onBlur={() => setModalMargintTop(40)}
-            placeholder="$0.00"
+            placeholder="0"
             keyboardType="number-pad"
             returnKeyType="done"
-            style={{ color: appTheme.fontMainColor }}
-            className={`${amountErrMsg ? "border-red-600" : "border-gray-300"} border w-full h-12 rounded p-3  placeholder:text-gray-500`}
+            style={amountErrMsg ? { borderColor: c.danger } : undefined}
           />
-          {amountErrMsg && (
-            <Text className="text-red-500 text-sm">{amountErrMsg}</Text>
-          )}
+          {amountErrMsg ? (
+            <DText variant="caption" color="danger">
+              {amountErrMsg}
+            </DText>
+          ) : null}
         </View>
-        <View>
-          <CustomContinueButton
-            title={
-              !withdrawRequestLoading ? t("Confirm Withdraw") : t("Please wait")
-            }
-            disabled={withdrawRequestLoading}
-            onPress={() =>
-              handleFormSubmission(Number(withdrawAmount)).then(() =>
-                setWithdrawAmount(""),
-              )
-            }
-            style={{ marginTop: 20 }}
-          />
-        </View>
+        <CustomContinueButton
+          title={
+            !withdrawRequestLoading ? t("Confirm Withdraw") : t("Please wait")
+          }
+          disabled={withdrawRequestLoading}
+          onPress={() =>
+            handleFormSubmission(Number(withdrawAmount)).then(() =>
+              setWithdrawAmount(""),
+            )
+          }
+        />
       </View>
     </ReactNativeModal>
   );

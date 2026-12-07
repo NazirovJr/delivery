@@ -1,5 +1,5 @@
 // Hooks
-import { useApptheme } from "@/lib/context/global/theme.context";
+import { useDastras } from "@/lib/ui/dastras";
 
 // Core
 import { SafeAreaView } from "react-native";
@@ -9,9 +9,9 @@ import EarningsMain from "../../screen-components/earnings/view/main";
 
 export default function EarningsScreen() {
   // Hooks
-  const { appTheme } = useApptheme();
+  const { c } = useDastras();
   return (
-    <SafeAreaView style={{ backgroundColor: appTheme.screenBackground }}>
+    <SafeAreaView style={{ backgroundColor: c.surface }}>
       <EarningsMain />
     </SafeAreaView>
   );

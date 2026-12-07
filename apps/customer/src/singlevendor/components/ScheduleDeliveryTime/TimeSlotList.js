@@ -63,8 +63,8 @@ const styles = (props = null) =>
       justifyContent: 'center'
     },
     timeSlotButtonSelected: {
-      backgroundColor: props !== null ? props.singleVendorBrandSubtle : '#F3FFEE',
-      borderColor: props !== null ? props.singleVendorBrand : '#90E36D',
+      backgroundColor: props !== null ? props.singleVendorBrandSubtle : '#E6ECFC',
+      borderColor: props !== null ? props.singleVendorBrand : '#FFC400',
       borderWidth: 1
     }
   });

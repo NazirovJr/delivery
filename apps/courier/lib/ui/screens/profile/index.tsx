@@ -1,13 +1,14 @@
 // Core
 import { useState } from "react";
-import { FlatList, KeyboardAvoidingView, Platform, SafeAreaView } from "react-native";
+import { FlatList, KeyboardAvoidingView, Platform, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 // Components
 import ProfileHeader from "../../screen-components/profile/header";
 import ProfileMain from "../../screen-components/profile/view/main";
 
 // Types & Interfaces
-import { useApptheme } from "@/lib/context/global/theme.context";
+import { SheetRibbon, radius, space, useDastras } from "@/lib/ui/dastras";
 import { TRiderProfileBottomBarBit } from "@/lib/utils/types/rider";
 import ReactNativeModal from "react-native-modal";
 import DrivingLicenseForm from "../../screen-components/profile/forms/liecense";
@@ -19,13 +20,12 @@ export default function ComponentName() {
     useState<TRiderProfileBottomBarBit>(null);
 
   // Hooks
-  const { appTheme } = useApptheme();
+  const { c, shadow } = useDastras();
+  const insets = useSafeAreaInsets();
   return (
-    <SafeAreaView
-      style={{ flex: 1, backgroundColor: appTheme.screenBackground }}
-    >
+    <View style={{ flex: 1, backgroundColor: c.surface }}>
       <FlatList
-        style={{ flex: 1, backgroundColor: appTheme.screenBackground }}
+        style={{ flex: 1, backgroundColor: c.surface }}
         contentContainerStyle={{ flexGrow: 1 }}
         data={[
           <ProfileHeader />,
@@ -50,35 +50,31 @@ export default function ComponentName() {
         >
           <KeyboardAvoidingView
             behavior={Platform.OS === "ios" ? "padding" : undefined}
-            style={{
-              width: "100%",
-              maxHeight: "70%",
-              backgroundColor: appTheme.themeBackground,
-              borderWidth: 1,
-              borderColor: appTheme.borderLineColor,
-              borderTopLeftRadius: 20,
-              borderTopRightRadius: 20,
-              padding: 2,
-              alignItems: "center",
-              shadowColor: "#000",
-              shadowOffset: {
-                width: 0,
-                height: 2,
+            style={[
+              {
+                width: "100%",
+                maxHeight: "80%",
+                backgroundColor: c.surfaceRaised,
+                borderTopLeftRadius: radius.lg,
+                borderTopRightRadius: radius.lg,
+                paddingHorizontal: space[4],
+                paddingTop: space[4],
+                paddingBottom: insets.bottom,
+                overflow: "hidden",
               },
-              shadowOpacity: 0.25,
-              shadowRadius: 4,
-            }}
+              shadow.float,
+            ]}
           >
+            <SheetRibbon />
             {isFormOpened === "LICENSE_FORM" && (
               <DrivingLicenseForm setIsFormOpened={setIsFormOpened} />
             )}
             {isFormOpened === "VEHICLE_FORM" && (
               <VehiclePlateForm setIsFormOpened={setIsFormOpened} />
             )}
-            {isFormOpened === null && <></>}
           </KeyboardAvoidingView>
         </ReactNativeModal>
       )}
-    </SafeAreaView>
+    </View>
   );
 }

@@ -367,4 +367,5 @@ export const fr = {
   "has overlapping slots": "a des fentes qui se chevauchent",
   "Loading...": "Chargement...",
   "Oops!": "Oups !",
+  "Close": "Close",
 };

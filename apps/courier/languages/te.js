@@ -363,4 +363,5 @@ export const te = {
   "has overlapping slots": "అతివ్యాప్తి చెందుతున్న స్లాట్‌లను కలిగి ఉంది",
   "Loading...": "లోడ్ అవుతోంది...",
   "Oops!": "అయ్యో!",
+  "Close": "Close",
 };

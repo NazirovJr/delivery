@@ -1,28 +1,31 @@
-// Icons
-import { useApptheme } from "@/lib/context/theme.context";
-import { Ionicons } from "@expo/vector-icons";
+import { DText, Icon, useDastras } from "@/lib/ui/dastras";
 import { useTranslation } from "react-i18next";
-
-// Core
-import { Text, View } from "react-native";
+import { View } from "react-native";
 
 export default function NoRecordFound({
   msg = "No record found",
 }: {
   msg?: string;
 }) {
-  // Hooks
-  const { appTheme } = useApptheme();
+  const { c } = useDastras();
   const { t } = useTranslation();
   return (
-    <View className="items-center flex flex-row my-24 justify-center">
-      <Text
-        className="font-bold text-center"
-        style={{ color: appTheme.fontMainColor }}
+    <View style={{ alignItems: "center", gap: 12, marginVertical: 64 }}>
+      <View
+        style={{
+          width: 64,
+          height: 64,
+          borderRadius: 32,
+          backgroundColor: c.blueSoft,
+          alignItems: "center",
+          justifyContent: "center",
+        }}
       >
+        <Icon name="document" size={28} color={c.blue} />
+      </View>
+      <DText variant="bodyStrong" color="inkMuted" align="center">
         {t(msg)}
-      </Text>
-      <Ionicons name="sad-outline" color={appTheme.primary} size={20} />
+      </DText>
     </View>
   );
 }

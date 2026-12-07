@@ -1,37 +1,31 @@
 import React, { useContext, useEffect, useMemo, useState } from 'react'
-import { Pressable, StyleSheet, View } from 'react-native'
-import { Feather, Ionicons } from '@expo/vector-icons'
-import { LinearGradient } from 'expo-linear-gradient'
+import { StyleSheet, View } from 'react-native'
 import { useIsFocused, useNavigation } from '@react-navigation/native'
 import { useTranslation } from 'react-i18next'
 
 import ConfigurationContext from '../../../context/Configuration'
 import OrdersContext from '../../../context/Orders'
-import useMultivendorTheme from '../../../ui/designSystem/useMultivendorTheme'
 import { calulateRemainingTime } from '../../../utils/customFunctions'
-import { scale } from '../../../utils/scaling'
-import TextDefault from '../../Text/TextDefault/TextDefault'
 import { LiveDot } from '../../../singlevendor/screens/Checkout/HomeCart'
-import styles from './styles'
+import { Card, DText, Icon, radius, space, useDastras } from '../../../ui/dastras'
 
 const ACTIVE_STATUSES = ['PENDING', 'ACCEPTED', 'ASSIGNED', 'PICKED']
-const DELIVERY_PROGRESS = { PENDING: 1, ACCEPTED: 2, ASSIGNED: 3, PICKED: 4 }
-const PICKUP_PROGRESS = { PENDING: 1, ACCEPTED: 2, ASSIGNED: 2, PICKED: 2 }
-const DELIVERY_SEGMENTS = 6
+// Same four stages as the tracker on the order screen; pickup only has "placed" and "preparing".
+const DELIVERY_PROGRESS = { PENDING: 1, ACCEPTED: 2, ASSIGNED: 2, PICKED: 3 }
+const DELIVERY_SEGMENTS = 4
 const PICKUP_SEGMENTS = 2
 
-const getTitle = (status, isPickup) => {
-  if (status === 'PICKED') return isPickup ? 'Your order is ready for collection' : 'Your order is on the way'
-  if (status === 'ASSIGNED' && !isPickup) return 'Rider assigned to your order'
-  if (status === 'ACCEPTED') return isPickup ? 'Your order is being prepared for collection' : 'Your order is being prepared'
-  return 'Order placed'
+const getTitleKey = (status, isPickup) => {
+  if (status === 'PICKED') return isPickup ? 'dsLiveReady' : 'dsROnWay'
+  if (status === 'ASSIGNED' && !isPickup) return 'dsLiveRider'
+  if (status === 'ACCEPTED' || status === 'ASSIGNED') return 'dsRPreparing'
+  return 'dsRPlaced'
 }
 
 const getIcon = (status, isPickup) => {
-  if (status === 'PICKED') return isPickup ? 'bag-check-outline' : 'bicycle'
-  if (status === 'ASSIGNED' && !isPickup) return 'person-outline'
-  if (status === 'ACCEPTED') return 'restaurant-outline'
-  return 'receipt-outline'
+  if (status === 'PICKED') return isPickup ? 'bag' : 'scooter'
+  if (status === 'ACCEPTED' || status === 'ASSIGNED') return 'bowl'
+  return 'document'
 }
 
 const getItemCount = (items = []) =>
@@ -44,17 +38,14 @@ const getRemainingTime = (order, currentTime) => {
   return Math.max(0, Math.ceil((targetDate.getTime() - currentTime.getTime()) / 60000))
 }
 
-// Mirrors the single-vendor Home "live activity" card (HomeCart) in a tighter
-// footprint, fed by the multivendor orders context.
+// Home "live" card for the newest active order; opens the tracking screen.
 const ActiveOrders = ({ onActiveOrdersChange }) => {
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
+  const { c } = useDastras()
   const { loadingOrders, orders = [] } = useContext(OrdersContext)
   const configuration = useContext(ConfigurationContext)
   const navigation = useNavigation()
   const isFocused = useIsFocused()
-  const { tokens } = useMultivendorTheme()
-  const isRTL = i18n.dir() === 'rtl'
-  const themedStyles = useMemo(() => styles({ ...tokens, isRTL }), [tokens, isRTL])
   const [currentTime, setCurrentTime] = useState(new Date())
 
   const activeOrders = useMemo(
@@ -81,20 +72,19 @@ const ActiveOrders = ({ onActiveOrdersChange }) => {
   const status = order?.orderStatus
   const isPickup = !!order?.isPickedUp
   const segments = isPickup ? PICKUP_SEGMENTS : DELIVERY_SEGMENTS
-  const progressCount = (isPickup ? PICKUP_PROGRESS : DELIVERY_PROGRESS)[status] ?? 1
+  const progressCount = isPickup ? (status === 'PENDING' ? 1 : 2) : DELIVERY_PROGRESS[status] ?? 1
   const remainingTime = getRemainingTime(order, currentTime)
   const showEta = remainingTime > 0
-  const title = getTitle(status, isPickup)
+  const title = t(getTitleKey(status, isPickup))
   const subtitle = showEta
-    ? t(isPickup ? 'Ready for collection in' : 'Estimated arrival in')
-    : order?.restaurant?.name || t('Tracking your order')
+    ? t(isPickup ? 'dsLiveReadyIn' : 'dsLiveEta')
+    : order?.restaurant?.name || t('dsLiveTrack')
   const orderNumber = order?.orderId || order?._id?.slice(-6)
   const address = isPickup
     ? order?.restaurant?.address
     : order?.deliveryAddress?.deliveryAddress || order?.restaurant?.address
   const itemCount = getItemCount(order?.items)
   const extraOrders = activeOrders.length - 1
-  const { colors } = tokens
 
   const openOrder = () => {
     navigation.navigate('OrderDetail', {
@@ -105,92 +95,78 @@ const ActiveOrders = ({ onActiveOrdersChange }) => {
   }
 
   return (
-    <Pressable
-      accessibilityRole='button'
-      accessibilityLabel={`${t(title)}. ${subtitle}${showEta ? ` ${remainingTime} ${t('min')}` : ''}`}
-      onPress={openOrder}
-      style={({ pressed }) => [themedStyles.card, pressed && themedStyles.cardPressed]}
-    >
-      <LinearGradient
-        pointerEvents='none'
-        colors={[colors.accentSubtle, colors.surface]}
-        locations={[0, 0.62]}
-        style={StyleSheet.absoluteFill}
-      />
-
-      <View style={themedStyles.topRow}>
-        <View style={themedStyles.statusChip}>
-          <LiveDot color={colors.accent} animate={isFocused} />
-          <TextDefault bold style={themedStyles.statusChipText} numberOfLines={1}>
-            {t('Live', { defaultValue: 'Live' })}
-          </TextDefault>
+    <Card onPress={openOrder} style={styles.card}>
+      <View style={styles.row}>
+        <View style={[styles.liveChip, { backgroundColor: c.blueSoft }]}>
+          <LiveDot color={c.saffron} animate={isFocused} />
+          <DText variant='label' style={{ color: c.blue }}>{t('dsLive')}</DText>
         </View>
         {!!orderNumber && (
-          <TextDefault style={themedStyles.orderNumber} numberOfLines={1}>
+          <DText variant='caption' color='inkMuted' numberOfLines={1}>
             #{orderNumber}{extraOrders > 0 ? `  ·  +${extraOrders}` : ''}
-          </TextDefault>
+          </DText>
         )}
       </View>
 
-      <View style={themedStyles.mainRow}>
-        <View style={themedStyles.iconTile}>
-          <Ionicons name={getIcon(status, isPickup)} size={scale(19)} color={colors.accentForeground} />
+      <View style={[styles.row, styles.main]}>
+        <View style={[styles.iconTile, { backgroundColor: c.blueSoft }]}>
+          <Icon name={getIcon(status, isPickup)} size={24} color={c.blue} />
         </View>
-
-        <View style={themedStyles.titleWrap}>
-          <TextDefault bold style={themedStyles.title} numberOfLines={2}>
-            {t(title)}
-          </TextDefault>
-          <TextDefault style={themedStyles.subtitle} numberOfLines={1}>
-            {subtitle}
-          </TextDefault>
+        <View style={styles.titleWrap}>
+          <DText variant='h3' numberOfLines={2}>{title}</DText>
+          <DText variant='caption' color='inkMuted' numberOfLines={1}>{subtitle}</DText>
         </View>
-
         {showEta
           ? (
-            <View style={themedStyles.etaBlock}>
-              <TextDefault bold style={themedStyles.etaValue}>{remainingTime}</TextDefault>
-              <TextDefault style={themedStyles.etaUnit}>{t('min', { defaultValue: 'min' })}</TextDefault>
+            <View style={[styles.eta, { backgroundColor: c.saffron }]}>
+              <DText variant='price' style={{ color: c.onSaffron, fontSize: 22, lineHeight: 26 }}>{remainingTime}</DText>
+              <DText variant='label' style={{ color: c.onSaffron }}>{t('dsMin')}</DText>
             </View>
             )
-          : (
-            <View style={themedStyles.chevron}>
-              <Feather name={isRTL ? 'chevron-left' : 'chevron-right'} size={scale(16)} color={colors.textPrimary} />
-            </View>
-            )}
+          : <Icon name='chevron-right' size={20} color={c.inkMuted} />}
       </View>
 
-      <View style={themedStyles.progressRow}>
+      <View style={styles.progress}>
         {Array.from({ length: segments }).map((_, index) => (
           <View
             key={index}
-            style={[themedStyles.progressSegment, index < progressCount && themedStyles.progressActive]}
+            style={[styles.segment, { backgroundColor: index < progressCount ? c.saffron : c.line }]}
           />
         ))}
       </View>
 
-      <View style={themedStyles.footer}>
-        <View style={themedStyles.addressWrap}>
-          <Ionicons
-            name={isPickup ? 'storefront-outline' : 'location-outline'}
-            size={scale(13)}
-            color={colors.textMuted}
-          />
-          <TextDefault numberOfLines={1} style={themedStyles.addressText}>
-            {address || t('Tracking your order')}
-          </TextDefault>
+      <View style={[styles.row, styles.footer, { borderTopColor: c.line }]}>
+        <View style={styles.address}>
+          <Icon name='pin' size={16} color={c.inkMuted} />
+          <DText variant='caption' color='inkMuted' numberOfLines={1} style={styles.addressText}>
+            {address || t('dsLiveTrack')}
+          </DText>
         </View>
         {itemCount > 0 && (
-          <View style={themedStyles.itemsPill}>
-            <Feather name='shopping-bag' size={scale(10)} color={colors.textPrimary} />
-            <TextDefault bold style={themedStyles.itemsText}>
-              {itemCount} {itemCount === 1 ? t('item', { defaultValue: 'item' }) : t('items', { defaultValue: 'items' })}
-            </TextDefault>
+          <View style={[styles.items, { backgroundColor: c.surfaceSunken }]}>
+            <Icon name='bag' size={14} color={c.ink} />
+            <DText variant='label'>{t('dsLiveItems', { count: itemCount })}</DText>
           </View>
         )}
       </View>
-    </Pressable>
+    </Card>
   )
 }
+
+const styles = StyleSheet.create({
+  card: { marginHorizontal: space[4], marginTop: space[4] },
+  row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space[3] },
+  liveChip: { flexDirection: 'row', alignItems: 'center', gap: space[2], paddingHorizontal: space[3], paddingVertical: space[1], borderRadius: radius.pill },
+  main: { marginTop: space[3] },
+  iconTile: { width: 48, height: 48, borderRadius: radius.sm, alignItems: 'center', justifyContent: 'center' },
+  titleWrap: { flex: 1, gap: 2 },
+  eta: { minWidth: 56, paddingVertical: space[2], paddingHorizontal: space[2], borderRadius: radius.sm, alignItems: 'center' },
+  progress: { flexDirection: 'row', gap: space[1], marginTop: space[4] },
+  segment: { flex: 1, height: 6, borderRadius: 3 },
+  footer: { marginTop: space[4], paddingTop: space[3], borderTopWidth: StyleSheet.hairlineWidth },
+  address: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: space[2] },
+  addressText: { flex: 1 },
+  items: { flexDirection: 'row', alignItems: 'center', gap: space[1], paddingHorizontal: space[2], paddingVertical: 2, borderRadius: radius.pill }
+})
 
 export default ActiveOrders

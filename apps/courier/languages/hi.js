@@ -353,4 +353,5 @@ export const hi = {
   "has overlapping slots": "ओवरलैपिंग स्लॉट हैं",
   "Loading...": "लोड हो रहा है...",
   "Oops!": "उफ़!",
+  "Close": "Close",
 };

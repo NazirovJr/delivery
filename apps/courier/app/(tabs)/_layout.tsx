@@ -1,21 +1,59 @@
 import { AuthContext } from "@/lib/context/global/auth.context";
 import SpinnerComponent from "@/lib/ui/useable-components/spinner";
 import { Redirect, Tabs, usePathname } from "expo-router";
-import { Platform } from "react-native";
+import * as Haptics from "expo-haptics";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { BottomTabBarProps } from "@react-navigation/bottom-tabs";
 
-// UI Components
-import { HapticTab } from "@/lib/ui/useable-components/HapticTab";
-import {
-  CurrencyIcon,
-  HomeIcon,
-  PersonIcon,
-  WalletIcon,
-} from "@/lib/ui/useable-components/svg";
+// Dastras kit
+import { BottomNav, IconName } from "@/lib/ui/dastras";
 
 // Hooks
-import { useApptheme } from "@/lib/context/global/theme.context";
 import { useContext, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+
+const TAB_ICONS: Record<string, IconName> = {
+  home: "home",
+  wallet: "card",
+  earnings: "cash",
+  profile: "user",
+};
+
+const TabBar = ({ state, descriptors, navigation }: BottomTabBarProps) => {
+  const { bottom } = useSafeAreaInsets();
+  const routes = state.routes.filter(
+    (r) => (descriptors[r.key].options as { href?: unknown }).href !== null,
+  );
+  const active = routes.findIndex((r) => r.key === state.routes[state.index].key);
+
+  const onChange = (i: number) => {
+    const route = routes[i];
+    const focused = route.key === state.routes[state.index].key;
+    const event = navigation.emit({
+      type: "tabPress",
+      target: route.key,
+      canPreventDefault: true,
+    });
+    if (!focused && !event.defaultPrevented) {
+      if (process?.env?.EXPO_OS === "ios") {
+        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+      }
+      navigation.navigate(route.name, route.params);
+    }
+  };
+
+  return (
+    <BottomNav
+      active={active}
+      onChange={onChange}
+      bottomInset={bottom}
+      items={routes.map((r) => ({
+        icon: TAB_ICONS[r.name] ?? "home",
+        label: String(descriptors[r.key].options.title ?? r.name),
+      }))}
+    />
+  );
+};
 
 const RootLayout = () => {
   // States
@@ -24,7 +62,6 @@ const RootLayout = () => {
   // Hooks
   const pathName = usePathname();
   const { t } = useTranslation();
-  const { appTheme } = useApptheme();
   const { token, isAuthReady } = useContext(AuthContext);
 
   useEffect(() => {
@@ -44,94 +81,18 @@ const RootLayout = () => {
   return (
     <Tabs
       key={tabKey}
-      screenOptions={{
-        tabBarActiveTintColor: appTheme.primary,
-        headerShown: false,
-        tabBarButton: HapticTab,
-        tabBarStyle: Platform.select({
-          ios: {
-            position: "absolute",
-            backgroundColor: "#1F2937",
-            borderTopLeftRadius: 20,
-            borderTopRightRadius: 20,
-            borderTopWidth: 0.5, // Optional border at the top
-            shadowColor: "#000", // Shadow for iOS
-            shadowOffset: { width: 0, height: -5 },
-            shadowOpacity: 0.1,
-            shadowRadius: 5,
-            // display: isDrawerOpen === 'open' ? 'none' : 'flex',
-          },
-          android: {
-            position: "absolute",
-            backgroundColor: "#1F2937",
-            // display: (isDrawerOpen === 'open'||pathName.startsWith('/wallet/success') )? 'none' : 'flex',
-
-            borderTopLeftRadius: 20,
-            borderTopRightRadius: 20,
-            borderTopWidth: 0.5, // Optional border at the top
-            elevation: 5, // Shadow for Android
-            shadowOffset: { width: 0, height: -5 },
-            shadowOpacity: 0.1,
-            shadowRadius: 5,
-          },
-        }),
-      }}
+      tabBar={(props) => <TabBar {...props} />}
+      screenOptions={{ headerShown: false }}
     >
       <Tabs.Screen
         name="home"
-        options={{
-          href: "/(tabs)/home/orders",
-
-          title: t("Home"),
-          tabBarIcon: ({ color }) => (
-            // <IconSymbol size={28} name="home" color={color} />
-            <HomeIcon
-              color={color}
-              width={25}
-              height={25}
-            />
-          ),
-        }}
+        options={{ href: "/(tabs)/home/orders", title: t("Home") }}
       />
-      <Tabs.Screen
-        name="wallet"
-        options={{
-          title: t("Wallet"),
-          tabBarIcon: ({ color }) => (
-            <WalletIcon
-              color={color}
-              width={25}
-              height={25}
-            />
-          ),
-        }}
-      />
-      <Tabs.Screen
-        name="earnings"
-        options={{
-          title: t("Earnings"),
-          tabBarIcon: ({ color }) => (
-            <CurrencyIcon
-              color={color}
-              width={25}
-              height={25}
-            />
-          ),
-        }}
-      />
+      <Tabs.Screen name="wallet" options={{ title: t("Wallet") }} />
+      <Tabs.Screen name="earnings" options={{ title: t("Earnings") }} />
       <Tabs.Screen
         name="profile"
-        options={{
-          title: t("Profile"),
-          headerShown: false,
-          tabBarIcon: ({ color }) => (
-            <PersonIcon
-              color={color}
-              width={25}
-              height={25}
-            />
-          ),
-        }}
+        options={{ title: t("Profile"), headerShown: false }}
       />
     </Tabs>
   );

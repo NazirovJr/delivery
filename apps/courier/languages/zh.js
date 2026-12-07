@@ -299,4 +299,5 @@ export const zh = {
   "has overlapping slots": "有重叠的插槽",
   "Loading...": "正在加载...",
   "Oops!": "糟糕！",
+  "Close": "Close",
 };

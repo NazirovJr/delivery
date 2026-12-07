@@ -1,4 +1,5 @@
 import { scale } from '../../utils/scaling'
+import { space } from '../../ui/dastras'
 import { StyleSheet } from 'react-native'
 import { alignment } from '../../utils/alignment'
 
@@ -41,7 +42,7 @@ const styles = (props = null) =>
       justifyContent: 'center'
     },
     checkoutContent: {
-      paddingHorizontal: scale(8),
+      paddingHorizontal: space[4],
       paddingTop: scale(8),
       paddingBottom: scale(112)
     },
@@ -100,28 +101,6 @@ const styles = (props = null) =>
       paddingHorizontal: 0,
       marginTop: props?.spacing?.lg ?? scale(16),
       marginBottom: scale(8)
-    },
-    modal: {
-      backgroundColor: props != null ? props?.cardBackground : '#FFF',
-      borderTopEndRadius: scale(20),
-      borderTopStartRadius: scale(20),
-      shadowOpacity: 0,
-      paddingTop: 24,
-      paddingBottom: 24,
-      paddingLeft: 16,
-      paddingRight: 16,
-      borderTopWidth: 1,
-      borderLeftWidth: 1,
-      borderRightWidth: 1,
-      borderColor: props !== null ? props?.customBorder : '#717171',
-      justifyContent: 'space-between'
-    },
-    overlay: {
-      backgroundColor: props !== null ? props?.backgroundColor2 : 'transparent'
-    },
-    handle: {
-      width: 150,
-      backgroundColor: props !== null ? props?.hex : '#b0afbc'
     },
     floatView: {
       width: '100%',
@@ -214,19 +193,6 @@ const styles = (props = null) =>
       flexDirection: props?.isRTL ? 'row-reverse' : 'row',
       alignItems: 'center',
       gap: 5
-    },
-    button: {
-      backgroundColor: props?.colors?.accent ?? props?.main ?? 'gray',
-      justifyContent: 'center',
-      alignItems: 'center',
-      flexDirection: props?.isRTL ? 'row-reverse' : 'row',
-      height: scale(52),
-      borderRadius: scale(14)
-    },
-    buttonDisabled: {
-      backgroundColor: props !== null ? props?.white : 'white',
-      borderWidth: 1,
-      borderColor: props !== null ? props?.black : 'black'
     },
 
     // totalBill:{
@@ -327,7 +293,7 @@ const styles = (props = null) =>
       height: scale(42)
     },
     headerContainer: {
-      backgroundColor: props !== null ? props?.themeBackground : '#6FCF97'
+      backgroundColor: props !== null ? props?.themeBackground : '#1C3FB7'
     },
     mapView: {
       height: scale(132)
@@ -456,33 +422,6 @@ const styles = (props = null) =>
       display: 'flex',
       alignItems: 'flex-end'
     },
-    modalContainer: {
-      display: 'flex',
-      flexDirection: 'column',
-      justifyContent: 'space-between',
-      gap: 24
-    },
-    modalHeader: {
-      display: 'flex',
-      flexDirection: props?.isRTL ? 'row-reverse' : 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between'
-    },
-    modalheading: {
-      display: 'flex',
-      flexDirection: props?.isRTL ? 'row-reverse' : 'row',
-      alignItems: 'center',
-      gap: 5
-    },
-    modalInput: {
-      height: scale(40),
-      borderWidth: StyleSheet.hairlineWidth,
-      borderColor: props?.colors?.borderSubtle ?? '#B8B8B8',
-      padding: 10,
-      borderRadius: 6,
-      color: props !== null ? props?.newFontcolor : '#f9f9f9',
-      textAlign: props?.isRTL ? 'right' : 'left'
-    },
     labelContainer: {
       width: '80%'
     },
@@ -497,18 +436,6 @@ const styles = (props = null) =>
       borderRadius: scale(24),
       justifyContent: 'center',
       alignItems: 'center'
-    },
-    pickupButton: {
-      backgroundColor: props !== null ? props?.color3 : 'transparent',
-      justifyContent: 'center',
-      alignItems: 'center',
-      flexDirection: props?.isRTL ? 'row-reverse' : 'row',
-      height: scale(40),
-      borderRadius: 40,
-      borderWidth: StyleSheet.hairlineWidth,
-      borderColor: props?.colors?.borderStandard ?? '#717171',
-      width: '70%',
-      alignSelf: 'center'
     }
   })
 export default styles

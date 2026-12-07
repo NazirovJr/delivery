@@ -357,4 +357,5 @@ export const pt = {
   "has overlapping slots": "tem slots sobrepostos",
   "Loading...": "Carregando...",
   "Oops!": "Ops!",
+  "Close": "Close",
 };

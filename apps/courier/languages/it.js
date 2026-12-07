@@ -353,4 +353,5 @@ export const it = {
   "has overlapping slots": "ha slot sovrapposti",
   "Loading...": "Caricamento...",
   "Oops!": "Ops!",
+  "Close": "Close",
 };

@@ -1,13 +1,8 @@
-import React, { useContext, useMemo } from 'react'
-import { ScrollView, View, TouchableOpacity } from 'react-native'
-import { Feather } from '@expo/vector-icons'
-import TextDefault from '../Text/TextDefault/TextDefault'
-import ThemeContext from '../../ui/ThemeContext/ThemeContext'
-import { theme } from '../../utils/themeColors'
-import { FILTER_TYPE } from '../../utils/enums'
-import styles from './styles'
+import React, { useMemo } from 'react'
+import { ScrollView, View, StyleSheet } from 'react-native'
 import { useTranslation } from 'react-i18next'
-import useMultivendorTheme from '../../ui/designSystem/useMultivendorTheme'
+import { Button, Chip, ChipRow, DText, IconButton, OptionRow, space } from '../../ui/dastras'
+import { FILTER_TYPE } from '../../utils/enums'
 
 const cloneFiltersState = (filters = {}) =>
   Object.keys(filters).reduce((acc, key) => {
@@ -21,18 +16,9 @@ const cloneFiltersState = (filters = {}) =>
   }, {})
 
 const Filters = ({ filters, setFilters, applyFilters, onClose }) => {
-  const { t, i18n } = useTranslation()
-  const themeContext = useContext(ThemeContext)
-  const { tokens } = useMultivendorTheme()
-  const currentTheme = {
-    isRTL: i18n.dir() === 'rtl',
-    ...theme[themeContext.ThemeValue],
-    ...tokens
-  }
+  const { t } = useTranslation()
 
-  const safeFilters = useMemo(() => {
-    return cloneFiltersState(filters)
-  }, [filters])
+  const safeFilters = useMemo(() => cloneFiltersState(filters), [filters])
 
   const handleValueSelection = (filterTitle, filterValue) => {
     const nextFilters = cloneFiltersState(safeFilters)
@@ -42,9 +28,7 @@ const Filters = ({ filters, setFilters, applyFilters, onClose }) => {
     } else {
       const index = selectedFilter.selected.indexOf(filterValue)
       if (index > -1) {
-        selectedFilter.selected = selectedFilter.selected.filter(
-          (a) => a !== filterValue
-        )
+        selectedFilter.selected = selectedFilter.selected.filter((a) => a !== filterValue)
       } else selectedFilter.selected = [...selectedFilter.selected, filterValue]
     }
     setFilters(nextFilters)
@@ -62,93 +46,51 @@ const Filters = ({ filters, setFilters, applyFilters, onClose }) => {
   const anySelected = Object.values(safeFilters).some((f) => (f.selected || []).length > 0)
 
   return (
-    <ScrollView
-      style={styles(currentTheme).container}
-      contentContainerStyle={styles(currentTheme).contentContainer}
-      showsVerticalScrollIndicator={false}
-    >
-      <View style={styles(currentTheme).headerRow}>
-        <TextDefault H3 bold textColor={currentTheme.colors.textPrimary} isRTL>
-          {t('filters')}
-        </TextDefault>
-        <TouchableOpacity
-          accessibilityRole='button'
-          accessibilityLabel={t('close')}
-          activeOpacity={0.7}
-          style={styles(currentTheme).closeBtn}
-          onPress={onClose}
-        >
-          <Feather name='x' size={20} color={currentTheme.colors.textPrimary} />
-        </TouchableOpacity>
+    <ScrollView contentContainerStyle={ds.content} showsVerticalScrollIndicator={false}>
+      <View style={ds.head}>
+        <DText variant='h2' style={{ flex: 1 }}>{t('filters')}</DText>
+        <IconButton icon='close' variant='ghost' label={t('close')} onPress={onClose} />
       </View>
 
-      {Object.keys(safeFilters).map((filter, index) => (
-        <View style={styles(currentTheme).filterSection} key={'filters-' + filter + index}>
-          <TextDefault H5 bold textColor={currentTheme.colors.textPrimary} style={styles(currentTheme).sectionTitle} isRTL>
-            {t(filter)}
-          </TextDefault>
+      {Object.keys(safeFilters).map((filter) => {
+        const { type, values, selected } = safeFilters[filter]
+        return (
+          <View style={ds.section} key={filter}>
+            <DText variant='h3' style={ds.pad}>{t(filter)}</DText>
+            {type === FILTER_TYPE.RADIO
+              ? (
+              <View style={[ds.pad, ds.options]}>
+                {values.map((item, idx) => (
+                  <OptionRow key={item + idx} title={t(item)} checked={selected.includes(item)} onPress={() => handleValueSelection(filter, item)} />
+                ))}
+              </View>
+                )
+              : (
+              <ChipRow>
+                {values.map((item, idx) => (
+                  <Chip key={item + idx} label={t(item)} selected={selected.includes(item)} onPress={() => handleValueSelection(filter, item)} />
+                ))}
+              </ChipRow>
+                )}
+          </View>
+        )
+      })}
 
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles(currentTheme).flatlist}
-          >
-            {safeFilters[filter].values.map((item, idx) => (
-              <TouchableOpacity
-                key={item + idx}
-                activeOpacity={0.8}
-                onPress={() => handleValueSelection(filter, item)}
-                style={[
-                  styles(currentTheme).filterBtn,
-                  safeFilters[filter].selected.includes(item) && styles(currentTheme).filterBtnSelected
-                ]}
-              >
-                <TextDefault
-                  Normal
-                  bold
-                  textColor={
-                    safeFilters[filter].selected.includes(item)
-                      ? currentTheme.colors.accent
-                      : currentTheme.colors.textSecondary
-                  }
-                >
-                  {t(item)}
-                </TextDefault>
-              </TouchableOpacity>
-            ))}
-          </ScrollView>
-
-          {index < Object.keys(safeFilters).length - 1 && (
-            <View style={styles(currentTheme).divider} />
-          )}
-        </View>
-      ))}
-
-      <View style={styles(currentTheme).actions}>
-        {anySelected && (
-          <TouchableOpacity
-            style={styles(currentTheme).clearBtn}
-            activeOpacity={0.7}
-            onPress={clearFilters}
-          >
-            <TextDefault center bold textColor={currentTheme.colors.accent}>
-              {t('clearAll', 'Clear all')}
-            </TextDefault>
-          </TouchableOpacity>
-        )}
-
-        <TouchableOpacity
-          style={styles(currentTheme).applyBtn}
-          activeOpacity={0.8}
-          onPress={() => applyFilters(safeFilters)}
-        >
-          <TextDefault center bold H4 textColor={currentTheme.colors.textOnAccent}>
-            {t('apply')}
-          </TextDefault>
-        </TouchableOpacity>
+      <View style={[ds.pad, ds.actions]}>
+        {anySelected && <Button variant='quiet' size='lg' block label={t('clearAll')} onPress={clearFilters} />}
+        <Button variant='primary' size='lg' block label={t('apply')} onPress={() => applyFilters(safeFilters)} />
       </View>
     </ScrollView>
   )
 }
+
+const ds = StyleSheet.create({
+  content: { paddingTop: space[4], paddingBottom: space[6], gap: space[5] },
+  head: { flexDirection: 'row', alignItems: 'center', gap: space[2], paddingHorizontal: space[4] },
+  section: { gap: space[3] },
+  pad: { paddingHorizontal: space[4] },
+  options: { gap: space[2] },
+  actions: { gap: space[2] }
+})
 
 export default Filters

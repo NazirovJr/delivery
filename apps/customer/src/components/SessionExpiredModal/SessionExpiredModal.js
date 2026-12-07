@@ -1,81 +1,33 @@
-import React, { useContext } from 'react'
-import { Modal, Pressable, StyleSheet, TouchableOpacity, View } from 'react-native'
-import ThemeContext from '../../ui/ThemeContext/ThemeContext'
-import { theme } from '../../utils/themeColors'
-import TextDefault from '../Text/TextDefault/TextDefault'
+import React from 'react'
+import { Modal, StyleSheet, View } from 'react-native'
+import { useTranslation } from 'react-i18next'
+import { Button, DText, Icon, radius, space, useDastras } from '../../ui/dastras'
 
 const SessionExpiredModal = ({ visible, onLogin }) => {
-  const themeContext = useContext(ThemeContext)
-  const currentTheme = theme[themeContext.ThemeValue]
+  const { t } = useTranslation()
+  const { c, shadow } = useDastras()
 
   return (
     <Modal visible={visible} animationType='fade' transparent>
-      <View style={styles.overlay}>
-        <Pressable style={styles.backdrop} />
-        <View
-          style={[
-            styles.container,
-            {
-              backgroundColor: currentTheme.cardBackground
-            }
-          ]}
-        >
-          <TextDefault H3 bolder textColor={currentTheme.fontMainColor} center>
-            Session Expired
-          </TextDefault>
-          <TextDefault
-            textColor={currentTheme.fontSecondColor || currentTheme.fontMainColor}
-            center
-            style={styles.message}
-          >
-            Your session has expired. Please login again.
-          </TextDefault>
-          <TouchableOpacity
-            activeOpacity={0.8}
-            onPress={onLogin}
-            style={[
-              styles.button,
-              {
-                backgroundColor: currentTheme.primary
-              }
-            ]}
-          >
-            <TextDefault H4 bolder textColor={currentTheme.white} center>
-              Login
-            </TextDefault>
-          </TouchableOpacity>
+      <View style={ds.overlay}>
+        <View style={[ds.card, { backgroundColor: c.surfaceRaised }, shadow.float]}>
+          <View style={[ds.tile, { backgroundColor: c.blueSoft }]}>
+            <Icon name='user' size={28} color={c.blue} />
+          </View>
+          <DText variant='h2' style={ds.center}>{t('dsSessionTitle')}</DText>
+          <DText color='inkMuted' style={ds.center}>{t('dsSessionText')}</DText>
+          <Button variant='primary' size='lg' block label={t('loginBtn')} onPress={onLogin} />
         </View>
       </View>
     </Modal>
   )
 }
 
-const styles = StyleSheet.create({
-  overlay: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center'
-  },
-  backdrop: {
-    ...StyleSheet.absoluteFillObject,
-    backgroundColor: 'rgba(0, 0, 0, 0.45)'
-  },
-  container: {
-    width: '86%',
-    borderRadius: 20,
-    paddingHorizontal: 24,
-    paddingVertical: 28
-  },
-  message: {
-    marginTop: 12,
-    marginBottom: 24,
-    lineHeight: 22
-  },
-  button: {
-    borderRadius: 14,
-    paddingVertical: 14,
-    alignItems: 'center'
-  }
+const ds = StyleSheet.create({
+  overlay: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: space[5], backgroundColor: 'rgba(12, 26, 79, 0.55)' },
+  card: { width: '100%', maxWidth: 420, padding: space[5], gap: space[3], borderRadius: radius.xl, alignItems: 'center' },
+  tile: { width: 64, height: 64, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center' },
+  center: { textAlign: 'center' }
 })
 
 export default SessionExpiredModal

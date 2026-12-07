@@ -1,46 +1,13 @@
-import React, { useContext, useLayoutEffect } from 'react'
-import { View, FlatList, Animated, TouchableOpacity } from 'react-native'
-import TextDefault from '../../components/Text/TextDefault/TextDefault'
-import ThemeContext from '../../ui/ThemeContext/ThemeContext'
-import { theme } from '../../utils/themeColors'
-import navigationOptions from './navigationOptions'
-import styles from './styles'
+import React, { useLayoutEffect } from 'react'
+import { View, FlatList, StatusBar, StyleSheet } from 'react-native'
+import { SafeAreaView } from 'react-native-safe-area-context'
 import { useTranslation } from 'react-i18next'
-import Ripple from 'react-native-material-ripple'
-
 import useNetworkStatus from '../../utils/useNetworkStatus'
 import ErrorView from '../../components/ErrorView/ErrorView'
-import CachedImage from '../../components/CachedImage'
-
-// CustomItem component to handle animation
-const CustomItem = ({ index, children }) => {
-  const scaleValue = new Animated.Value(0)
-
-  React.useEffect(() => {
-    Animated.timing(scaleValue, {
-      toValue: 1,
-      delay: index * 130,
-      useNativeDriver: true // Use native driver for better performance
-    }).start()
-  }, [index])
-
-  return (
-    <Animated.View
-      style={{
-        opacity: 1,
-        flex: 1 / 2,
-        marginHorizontal: 5,
-        marginVertical: 2
-      }}
-    >
-      {children}
-    </Animated.View>
-  )
-}
+import { AppBar, Card, DText, PhotoSlot, space, useDastras } from '../../ui/dastras'
 
 const Collection = ({ navigation, route }) => {
-  const themeContext = useContext(ThemeContext)
-  const currentTheme = theme[themeContext.ThemeValue]
+  const { c, scheme } = useDastras()
   const data = route?.params?.data ?? []
   const collectionType = route?.params?.collectionType ?? 'default'
   const pageTitle = route?.params?.title || 'Browse Cuisines'
@@ -48,49 +15,31 @@ const Collection = ({ navigation, route }) => {
   const { t } = useTranslation()
 
   useLayoutEffect(() => {
-    navigation.setOptions(
-      navigationOptions({
-        navigation,
-        headerMenuBackground: currentTheme.headerMenuBackground,
-        backIconColor: currentTheme.newIconColor
-      })
-    )
-  }, [navigation, currentTheme])
+    navigation.setOptions({ headerShown: false })
+  }, [navigation])
 
-  const { isConnected: connect, setIsConnected: setConnect } =
-    useNetworkStatus()
+  const { isConnected: connect } = useNetworkStatus()
   if (!connect) return <ErrorView refetchFunctions={[]} />
 
   const renderEmptyState = () => (
-    <View style={styles(currentTheme).emptyStateContainer}>
-      <View style={styles(currentTheme).emptyStateCard}>
-        <TextDefault bold H4 center textColor={currentTheme.fontMainColor} style={styles(currentTheme).emptyStateTitle}>
-          {t('No cuisines available')}
-        </TextDefault>
-        <TextDefault center textColor={currentTheme.fontNewColor} style={styles(currentTheme).emptyStateDescription}>
-          {t('There are no cuisines in this section right now. Please try another category or check back later.')}
-        </TextDefault>
-      </View>
-    </View>
+    <Card style={ds.empty}>
+      <DText variant='h3' align='center'>{t('dsNoCuisines')}</DText>
+      <DText variant='body' color='inkMuted' align='center'>{t('dsNoCuisinesText')}</DText>
+    </Card>
   )
 
   return (
-    <View style={styles(currentTheme).container}>
-      {showHeader ? (
-        <View style={styles(currentTheme).headingContainer}>
-          <TextDefault bolder H2 isRTL style={styles(currentTheme).headingTitle}>
-            {t(pageTitle)}
-          </TextDefault>
-        </View>
-      ) : null}
+    <SafeAreaView edges={['top', 'bottom', 'left', 'right']} style={{ flex: 1, backgroundColor: c.surface }}>
+      <StatusBar backgroundColor={c.surface} barStyle={scheme === 'dark' ? 'light-content' : 'dark-content'} />
+      <AppBar title={showHeader ? t(pageTitle) : ''} onBack={() => navigation.goBack()} backLabel={t('dsBack')} />
       <FlatList
         numColumns={2}
         data={data ?? []}
-        renderItem={({ item, index }) => (
-          <CustomItem index={index}>
-            <Ripple
-              activeOpacity={0.7}
-              style={styles(currentTheme).collectionCard}
+        renderItem={({ item }) => (
+          <View style={ds.cell}>
+            <Card
+              padded={false}
+              style={{ overflow: 'hidden' }}
               onPress={() => {
                 const selectedType = collectionType === 'Store' ? 'grocery' : 'restaurant'
                 navigation.navigate('Menu', {
@@ -101,28 +50,26 @@ const Collection = ({ navigation, route }) => {
                 })
               }}
             >
-              <View style={styles().brandImgContainer}>
-                <CachedImage
-                  source={{ uri: item?.image }}
-                  style={styles().collectionImage}
-                  resizeMode='cover'
-                />
-              </View>
-              <TextDefault Normal bold style={{ padding: 8 }} isRTL>
-                {item.name}
-              </TextDefault>
-            </Ripple>
-          </CustomItem>
+              <PhotoSlot uri={item?.image || null} ratio={4 / 3} rounded={false} icon='bowl' />
+              <DText variant='bodyStrong' numberOfLines={2} style={{ padding: space[3] }}>{item.name}</DText>
+            </Card>
+          </View>
         )}
-        ItemSeparatorComponent={() => <View style={{ width: 20 }} />}
         keyExtractor={(item) => item?._id}
-        contentContainerStyle={styles().contentContainerStyle}
+        contentContainerStyle={ds.list}
         showsVerticalScrollIndicator={false}
-        columnWrapperStyle={styles().columnWrapperStyle}
+        columnWrapperStyle={ds.columns}
         ListEmptyComponent={renderEmptyState}
       />
-    </View>
+    </SafeAreaView>
   )
 }
+
+const ds = StyleSheet.create({
+  list: { padding: space[4], paddingTop: space[2], gap: space[3], flexGrow: 1 },
+  columns: { gap: space[3] },
+  cell: { flex: 1 / 2 },
+  empty: { alignItems: 'center', gap: space[2] }
+})
 
 export default Collection

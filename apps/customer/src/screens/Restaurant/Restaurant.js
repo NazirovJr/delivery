@@ -1,14 +1,12 @@
 import { useFocusEffect, useNavigation, useRoute } from '@react-navigation/native'
 import React, { useState, useContext, useEffect, useRef, useMemo, useCallback, useDeferredValue } from 'react'
-import { View, TouchableOpacity, Alert, StatusBar, Platform, Dimensions, FlatList, Pressable, StyleSheet } from 'react-native'
-import Animated, { useSharedValue, withTiming, withRepeat, useAnimatedStyle, useAnimatedScrollHandler } from 'react-native-reanimated'
+import { View, Alert, StatusBar, Platform, Dimensions, FlatList, StyleSheet } from 'react-native'
+import Animated, { useSharedValue, useAnimatedScrollHandler } from 'react-native-reanimated'
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { gql, useApolloClient, useQuery } from '@apollo/client'
-import { MaterialIcons } from '@expo/vector-icons'
 import { useTranslation } from 'react-i18next'
 import ImageHeader, { CategoryTabsRow } from '../../components/Restaurant/ImageHeader'
 import RestaurantHero from '../../components/Restaurant/RestaurantHero'
-import TextDefault from '../../components/Text/TextDefault/TextDefault'
 import TextError from '../../components/Text/TextError/TextError'
 import ConfigurationContext from '../../context/Configuration'
 import UserContext from '../../context/User'
@@ -19,15 +17,14 @@ import { theme } from '../../utils/themeColors'
 import styles from './styles'
 import analytics from '../../utils/analytics'
 import { popularItems, food } from '../../apollo/queries'
-import ItemCard from '../../components/ItemCards/ItemCards'
 import { IMAGE_LINK } from '../../utils/constants'
-import PopularIcon from '../../assets/SVG/popular'
 import { escapeRegExp } from '../../utils/regex'
 import { isOpen } from '../../utils/customFunctions'
-import ShimmerImage from '../../components/ShimmerImage/ShimmerImage'
 import { resolveRestaurantImage as resolveResolvedRestaurantImage } from '../../utils/resolveImageUrl'
 import OutOfStockModal from '../../components/OutOfStockModal/OutOfStockModal'
 import { SkeletonBlock, useMultivendorTheme } from '../../ui/designSystem'
+import { CartBar, DText, ProductCard, StatusPill, space, useDastras } from '../../ui/dastras'
+import { populateCart } from '../../utils/populateCart'
 
 const { height } = Dimensions.get('screen')
 
@@ -55,17 +52,6 @@ const FOOD = gql`
   ${food}
 `
 
-function wrapContentAfterWords(content = '', numWords = 5) {
-  const words = content.split(' ')
-  const wrappedContent = []
-
-  for (let i = 0; i < words.length; i += numWords) {
-    wrappedContent.push(words.slice(i, i + numWords).join(' '))
-  }
-
-  return wrappedContent.join('\n')
-}
-
 function Restaurant(props) {
   const { _id: restaurantId } = props.route.params
   const Analytics = analytics()
@@ -83,6 +69,7 @@ function Restaurant(props) {
   const propsData = route.params
   const scrollY = useSharedValue(0)
   const themeContext = useContext(ThemeContext)
+  const { c } = useDastras()
   const { tokens } = useMultivendorTheme()
   const currentTheme = useMemo(
     () => ({
@@ -98,7 +85,7 @@ function Restaurant(props) {
   const [search, setSearch] = useState('')
   const [outOfStockVisible, setOutOfStockVisible] = useState(false)
   const deferredSearch = useDeferredValue(search)
-  const { restaurant: restaurantCart, setCartRestaurant, cartCount, addCartItem, addQuantity, clearCart, checkItemCart } = useContext(UserContext)
+  const { restaurant: restaurantCart, cart, setCartRestaurant, cartCount, addCartItem, addQuantity, clearCart, checkItemCart } = useContext(UserContext)
   const { data, refetch, networkStatus, loading, error } = useRestaurant(propsData._id)
   const client = useApolloClient()
   const { data: popularItemsData } = useQuery(POPULAR_ITEMS, {
@@ -322,20 +309,6 @@ function Restaurant(props) {
     return indexMap
   }, [flatRows])
 
-  const circleSize = scale(18)
-  const radiusSize = scale(9)
-  const scaleValue = useSharedValue(1)
-
-  const scaleStyles = useAnimatedStyle(() => ({
-    transform: [{ scale: Math.max(0.1, scaleValue.value) }]
-  }))
-
-  const animate = useCallback(() => {
-    scaleValue.value = withRepeat(withTiming(1.5, { duration: 250 }), 2, true, () => {
-      scaleValue.value = 1
-    })
-  }, [scaleValue])
-
   const onPressItem = useCallback(
     async(foodItem) => {
       if (!restaurant?.isAvailable || !isOpen(restaurant)) {
@@ -385,7 +358,6 @@ function Restaurant(props) {
         const result = checkItemCart(foodItem._id)
         if (result.exist) await addQuantity(result.key)
         else await addCartItem(foodItem._id, foodItem.variations[0]._id, 1, [], clearFlag)
-        animate()
         return
       }
 
@@ -397,31 +369,16 @@ function Restaurant(props) {
         options: restaurant.options,
         restaurant: restaurant._id
       })
-
-      animate()
     },
-    [addCartItem, addQuantity, animate, clearCart, checkItemCart, navigation, restaurant, setCartRestaurant]
+    [addCartItem, addQuantity, clearCart, checkItemCart, navigation, restaurant, setCartRestaurant]
   )
 
-  const tagCart = useCallback(
-    (itemId) => {
-      if (checkItemCart) {
-        const cartValue = checkItemCart(itemId)
-        if (cartValue.exist) {
-          return (
-            <>
-              <View style={styles(currentTheme).triangleCorner} />
-              <TextDefault style={styles(currentTheme).tagText} numberOfLines={1} textColor={currentTheme.fontWhite} bold small center>
-                {cartValue.quantity}
-              </TextDefault>
-            </>
-          )
-        }
-      }
-      return null
-    },
-    [checkItemCart, currentTheme]
+  const cartTotal = useMemo(
+    () => populateCart(restaurant, cart).reduce((sum, item) => sum + Number(item.price) * item.quantity, 0),
+    [cart, restaurant]
   )
+
+  const tagCart = useCallback((itemId) => (checkItemCart ? checkItemCart(itemId).quantity : 0), [checkItemCart])
 
   const handleScrollToIndexFailed = useCallback(
     ({ averageItemLength, index }) => {
@@ -505,13 +462,13 @@ function Restaurant(props) {
   )
 
   const renderSearchItem = useCallback(
-    ({ item }) => <FoodRow configuration={configuration} currentTheme={currentTheme} item={item} onPressItem={renderFoodPress} tagCart={tagCart} />,
-    [configuration, currentTheme, renderFoodPress, tagCart]
+    ({ item }) => <FoodRow item={item} onPressItem={renderFoodPress} tagCart={tagCart} />,
+    [renderFoodPress, tagCart]
   )
 
   if (loading) {
     return (
-      <SafeAreaView edges={['left', 'right', 'bottom']} style={styles(currentTheme).flex}>
+      <SafeAreaView edges={['left', 'right', 'bottom']} style={[styles(currentTheme).flex, { backgroundColor: c.surface }]}>
         <View style={styles(currentTheme).flex}>
           <ImageHeader
             aboutObject={{
@@ -563,7 +520,7 @@ function Restaurant(props) {
   if (error) return <TextError text={JSON.stringify(error)} />
 
   return (
-    <SafeAreaView edges={['left', 'right', 'bottom']} style={styles(currentTheme).flex}>
+    <SafeAreaView edges={['left', 'right', 'bottom']} style={[styles(currentTheme).flex, { backgroundColor: c.surface }]}>
       <View style={styles(currentTheme).flex}>
         {searchOpen
           ? (
@@ -645,29 +602,15 @@ function Restaurant(props) {
           </>
             )}
 
-        {cartCount > 0 && (
-          <View style={styles(currentTheme).buttonContainer}>
-            <TouchableOpacity activeOpacity={0.7} style={styles(currentTheme).button} onPress={() => navigation.navigate('Cart')}>
-              <View style={styles().buttontLeft}>
-                <Animated.View
-                  style={[
-                    styles(currentTheme).buttonLeftCircle,
-                    {
-                      width: circleSize,
-                      height: circleSize,
-                      borderRadius: radiusSize
-                    },
-                    scaleStyles
-                  ]}
-                >
-                  <Animated.Text style={styles(currentTheme).buttonTextLeft}>{cartCount}</Animated.Text>
-                </Animated.View>
-              </View>
-              <TextDefault style={styles().buttonText} textColor={currentTheme.buttonTextPink} uppercase center bolder small>
-                {t('viewCart')}
-              </TextDefault>
-              <View style={styles().buttonTextRight} />
-            </TouchableOpacity>
+        {cartCount > 0 && restaurantCart === restaurant?._id && (
+          <View pointerEvents='box-none' style={[dsStyles.cartBar, { bottom: Math.max(insets.bottom, space[4]) }]}>
+            <CartBar
+              count={cartCount}
+              total={cartTotal}
+              eta={`${displayedDeliveryMinutes} ${t('dsMin')}`}
+              label={t('dsCart')}
+              onPress={() => navigation.navigate('Cart')}
+            />
           </View>
         )}
         <OutOfStockModal
@@ -679,12 +622,11 @@ function Restaurant(props) {
   )
 }
 
-const SectionTitleRow = React.memo(function SectionTitleRow({ currentTheme, title }) {
+const SectionTitleRow = React.memo(function SectionTitleRow({ title }) {
+  const { t } = useTranslation()
   return (
-    <View style={[styles(currentTheme).sectionHeader, { marginBottom: scale(20) }]}>
-      <TextDefault style={styles(currentTheme).sectionHeaderText} textColor={currentTheme.fontFourthColor} bolder isRTL>
-        {title}
-      </TextDefault>
+    <View style={dsStyles.sectionTitle}>
+      <DText variant='h2'>{t(title)}</DText>
     </View>
   )
 })
@@ -699,11 +641,11 @@ const RestaurantRow = React.memo(
       case 'section-anchor':
         return <View style={{ height: 1, opacity: 0 }} />
       case 'popular-grid':
-        return <PopularGridRow currentTheme={currentTheme} items={row.items} onPressItem={onFoodPress} restaurant={restaurant} tagCart={tagCart} title={row.title} />
+        return <PopularGridRow items={row.items} onPressItem={onFoodPress} tagCart={tagCart} title={row.title} />
       case 'section-title':
-        return <SectionTitleRow currentTheme={currentTheme} title={row.title} />
+        return <SectionTitleRow title={row.title} />
       case 'food-item':
-        return <FoodRow configuration={configuration} currentTheme={currentTheme} item={row.item} onPressItem={onFoodPress} tagCart={tagCart} />
+        return <FoodRow item={row.item} onPressItem={onFoodPress} tagCart={tagCart} />
       default:
         return null
     }
@@ -725,103 +667,63 @@ const RestaurantRow = React.memo(
   }
 )
 
-const PopularGridRow = React.memo(function PopularGridRow({ currentTheme, items, onPressItem, restaurant, tagCart, title }) {
+function foodCardProps(item, tagCart, t) {
+  const variation = item?.variations?.[0]
+  const qty = tagCart(item?._id)
+  return {
+    title: item?.title,
+    price: Number(variation?.price ?? 0),
+    oldPrice: variation?.discounted > 0 ? Number(variation.price) + Number(variation.discounted) : null,
+    image: item?.image && item.image.trim() !== '' ? item.image : null,
+    badge: qty > 0 ? <StatusPill tone='blue' label={String(qty)} /> : null,
+    addLabel: t('dsAdd')
+  }
+}
+
+const PopularGridRow = React.memo(function PopularGridRow({ items, onPressItem, tagCart, title }) {
   const { t } = useTranslation()
 
   return (
-    <View style={styles(currentTheme).restaurantItems}>
-      <View style={styles(currentTheme).popularHeading}>
-        <PopularIcon color={currentTheme.iconColorDark} />
-        <TextDefault style={styles(currentTheme).popularText} textColor={currentTheme.fontFourthColor} bolder>
-          {t(title)}
-        </TextDefault>
-      </View>
-      <TextDefault
-        textColor={currentTheme.colors.textMuted}
-        style={styles(currentTheme).popularSubtitle}
-        isRTL
-      >
-        {t('mostOrderedNow')}
-      </TextDefault>
-      <View style={styles(currentTheme).popularItemCards}>
+    <View style={dsStyles.popular}>
+      <DText variant='h2'>{t(title)}</DText>
+      <DText variant='caption' color='inkMuted'>{t('mostOrderedNow')}</DText>
+      <View style={dsStyles.grid}>
         {items.map((item) => (
-          <ItemCard key={item?._id} item={item} onPressItem={onPressItem} restaurant={restaurant} tagCart={tagCart} />
+          <ProductCard
+            key={item?._id}
+            layout='grid'
+            style={dsStyles.gridCell}
+            {...foodCardProps(item, tagCart, t)}
+            onPress={() => onPressItem(item)}
+            onAdd={() => onPressItem(item)}
+          />
         ))}
       </View>
     </View>
   )
 })
 
-const FoodRow = React.memo(function FoodRow({ configuration, currentTheme, item, onPressItem, tagCart }) {
-  const imageUrl = item?.image && item?.image.trim() !== '' ? item?.image : IMAGE_LINK
-
+const FoodRow = React.memo(function FoodRow({ item, onPressItem, tagCart }) {
+  const { t } = useTranslation()
   return (
-    <Pressable
-      android_disableSound
+    <ProductCard
+      layout='row'
+      style={[dsStyles.foodRow, item?.isOutOfStock ? { opacity: 0.5 } : null]}
+      {...foodCardProps(item, tagCart, t)}
+      meta={item?.description?.trim() || undefined}
       onPress={() => onPressItem(item)}
-      style={({ pressed }) => ({
-        paddingHorizontal: scale(12),
-        paddingVertical: scale(10),
-        marginBottom: scale(10),
-        opacity: item?.isOutOfStock ? 0.5 : 1,
-        overflow: 'hidden',
-        backgroundColor: pressed ? currentTheme.main : 'transparent'
-      })}
-    >
-      {({ pressed }) => (
-        <>
-          <View
-            style={{
-              flexDirection: currentTheme?.isRTL ? 'row-reverse' : 'row',
-              justifyContent: 'space-between',
-              alignItems: 'center'
-            }}
-          >
-            <View style={[styles(currentTheme).deal, { backgroundColor: 'transparent' }]}>
-              <ShimmerImage
-                imageUrl={imageUrl}
-                style={{
-                  height: scale(60),
-                  width: scale(60),
-                  borderRadius: 30
-                }}
-                resizeMode='cover'
-                defaultSource={require('../../assets/images/food_placeholder.png')}
-              />
-              <View style={[styles(currentTheme).flex, { backgroundColor: 'transparent' }]}>
-                <View style={[styles(currentTheme).dealDescription, { backgroundColor: 'transparent' }]}>
-                  <TextDefault textColor={currentTheme.fontMainColor} style={[styles(currentTheme).headerText, { backgroundColor: 'transparent' }]} numberOfLines={1} bolder isRTL>
-                    {item?.title}
-                  </TextDefault>
-                  {item?.description
-                    ? (
-                    <TextDefault style={styles(currentTheme).priceText} small isRTL>
-                      {wrapContentAfterWords(item?.description, 5)}
-                    </TextDefault>
-                      )
-                    : null}
-                  <View style={styles(currentTheme).dealPrice}>
-                    <TextDefault numberOfLines={1} textColor={currentTheme.fontMainColor} style={styles(currentTheme).priceText} bolder small isRTL>
-                      {configuration.currencySymbol} {parseFloat(item?.variations?.[0]?.price ?? 0).toFixed(2)}
-                    </TextDefault>
-                    {item?.variations?.[0]?.discounted > 0 && (
-                      <TextDefault numberOfLines={1} textColor={pressed ? currentTheme.themeBackground : currentTheme.fontSecondColor} style={styles(currentTheme).priceText} small lineOver isRTL>
-                        {configuration.currencySymbol} {(item?.variations?.[0]?.price + item?.variations?.[0]?.discounted).toFixed(2)}
-                      </TextDefault>
-                    )}
-                  </View>
-                </View>
-              </View>
-            </View>
-            <View style={[styles(currentTheme).addToCart, pressed ? { backgroundColor: currentTheme.newButtonBackground } : null]}>
-              <MaterialIcons name='add' size={scale(20)} color={pressed ? currentTheme.main : currentTheme.themeBackground} />
-            </View>
-          </View>
-          {tagCart(item?._id)}
-        </>
-      )}
-    </Pressable>
+      onAdd={() => onPressItem(item)}
+    />
   )
+})
+
+const dsStyles = StyleSheet.create({
+  cartBar: { position: 'absolute', left: space[4], right: space[4] },
+  sectionTitle: { paddingHorizontal: space[4], paddingTop: space[4], paddingBottom: space[3] },
+  popular: { paddingHorizontal: space[4], paddingTop: space[4], gap: space[1] },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: space[3], marginTop: space[2] },
+  gridCell: { width: '47.5%', flexGrow: 1 },
+  foodRow: { marginHorizontal: space[4], marginBottom: space[3] }
 })
 
 export default Restaurant

@@ -1,129 +1,92 @@
 import React, { useLayoutEffect } from 'react'
-import { View, TouchableOpacity, KeyboardAvoidingView, ScrollView, Platform, Image, TextInput, StatusBar } from 'react-native'
+import { View, KeyboardAvoidingView, ScrollView, Platform, TextInput, StatusBar, StyleSheet } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
-import styles from './styles'
-import Spinner from '../../components/Spinner/Spinner'
-import TextDefault from '../../components/Text/TextDefault/TextDefault'
-import { alignment } from '../../utils/alignment'
-import { FontAwesome, SimpleLineIcons } from '@expo/vector-icons'
-import { useLogin } from './useLogin'
-import screenOptions from './screenOptions'
 import { useTranslation } from 'react-i18next'
-import { scale } from '../../utils/scaling'
-import SignUpSvg from '../../assets/SVG/imageComponents/SignUpSvg'
-import { useHeaderHeight } from '@react-navigation/elements'
-
+import { useLogin } from './useLogin'
 import useNetworkStatus from '../../utils/useNetworkStatus'
 import ErrorView from '../../components/ErrorView/ErrorView'
+import { AppBar, Button, DText, radius, space, useDastras } from '../../ui/dastras'
 
 function Login(props) {
-  const { email, password, setPassword, emailError, passwordError, registeredEmail, loading, loginLoading, loginAction, currentTheme, showPassword, setShowPassword, checkEmailExist, emailRef, themeContext, handleSetEmail } = useLogin()
+  const { email, password, setPassword, emailError, passwordError, registeredEmail, loading, loginLoading, loginAction, showPassword, setShowPassword, checkEmailExist, emailRef, handleSetEmail } = useLogin()
   const { t } = useTranslation()
-  const headerHeight = useHeaderHeight()
+  const { c, scheme } = useDastras()
+
   useLayoutEffect(() => {
-    props?.navigation.setOptions(
-      screenOptions({
-        backColor: currentTheme.themeBackground,
-        fontColor: currentTheme.newFontcolor,
-        iconColor: currentTheme.newIconColor,
-        navigation: props?.navigation
-      })
-    )
+    props?.navigation.setOptions({ headerShown: false })
   }, [props?.navigation])
 
-  const { isConnected: connect, setIsConnected: setConnect } = useNetworkStatus()
+  const { isConnected: connect } = useNetworkStatus()
   if (!connect) return <ErrorView />
 
+  const input = (err) => [ds.input, { backgroundColor: c.surfaceRaised, color: c.ink, borderColor: err ? c.danger : c.line }]
+
   return (
-    <SafeAreaView edges={['bottom', 'left', 'right']} style={styles(currentTheme).safeAreaViewStyles}>
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={styles().flex} keyboardVerticalOffset={headerHeight}>
-        <StatusBar backgroundColor={currentTheme.themeBackground} barStyle={themeContext.ThemeValue === 'Dark' ? 'light-content' : 'dark-content'} />
-        <ScrollView style={styles().flex} contentContainerStyle={{ flexGrow: 1 }} showsVerticalScrollIndicator={false} alwaysBounceVertical={false}>
-          <View style={styles(currentTheme).mainContainer}>
-            <View style={styles().subContainer}>
-              <View>
-                <SignUpSvg fillColor={currentTheme.svgFill} strokeColor={currentTheme.newIconColor} />
-              </View>
-              <View>
-                <TextDefault
-                  H2
-                  bolder
-                  textColor={currentTheme.newFontcolor}
-                  style={{
-                    ...alignment.MTlarge,
-                    ...alignment.MBmedium
-                  }}
-                  isRTL
-                >
-                  {registeredEmail ? t('yourEmailPassword') : t('yourEmail')}
-                </TextDefault>
-
-                <TextDefault H5 bold textColor={currentTheme.horizontalLine} style={{ ...alignment.MBmedium }} isRTL>
-                  {registeredEmail ? t('emailExists') : t('checkAccount')}
-                </TextDefault>
-              </View>
-              <View style={styles().form}>
-                <View>
-                  {!registeredEmail && (
-                    <View>
-                      <TextInput
-                        placeholder={t('email')}
-                        style={[styles(currentTheme).textField, emailError !== null ? styles(currentTheme).errorInput : {}]}
-                        placeholderTextColor={currentTheme.fontSecondColor}
-                        value={email}
-                        onChangeText={(e) => handleSetEmail(e.toLowerCase().trim())}
-                      />
-                      {emailError !== null && (
-                        <TextDefault style={styles().error} bold textColor={currentTheme.textErrorColor} isRTL>
-                          {emailError}
-                        </TextDefault>
-                      )}
-                    </View>
-                  )}
-                  {registeredEmail && (
-                    <>
-                      <View style={styles(currentTheme).passwordField}>
-                        <TextInput secureTextEntry={showPassword} placeholder={t('password')} style={[styles(currentTheme).textField, styles().passwordInput, passwordError !== null ? styles(currentTheme).errorInput : {}]} placeholderTextColor={currentTheme.fontSecondColor} value={password} onChangeText={(e) => setPassword(e)} />
-                        <FontAwesome onPress={() => setShowPassword(!showPassword)} name={showPassword ? 'eye-slash' : 'eye'} size={24} color={passwordError === null ? currentTheme.newFontcolor : currentTheme.textErrorColor} style={[styles(currentTheme).eyeBtn]} />
-                      </View>
-                      {passwordError !== null && (
-                        <View>
-                          <TextDefault style={styles().error} bold textColor={currentTheme.textErrorColor} isRTL>
-                            {passwordError}
-                          </TextDefault>
-                        </View>
-                      )}
-                      <TouchableOpacity
-                        style={alignment.MBsmall}
-                        activeOpacity={0.7}
-                        onPress={() =>
-                          props?.navigation.navigate('ForgotPassword', {
-                            email: emailRef.current
-                          })
-                        }
-                      >
-                        <TextDefault textColor={currentTheme.linkColor} style={alignment.MTsmall} bolder isRTL>
-                          {t('forgotPassword')}
-                        </TextDefault>
-                      </TouchableOpacity>
-                    </>
-                  )}
-                </View>
-              </View>
-
-              <View>
-                <TouchableOpacity onPress={() => (registeredEmail ? loginAction(emailRef.current, password) : checkEmailExist())} activeOpacity={0.7} style={styles(currentTheme).btn} disabled={loading || loginLoading}>
-                  <TextDefault H4 textColor={currentTheme.black} bold>
-                    {loading || loginLoading ? <Spinner backColor='transparent' spinnerColor={currentTheme.white} size='small' /> : registeredEmail ? t('loginBtn') : t('continueBtn')}
-                  </TextDefault>
-                </TouchableOpacity>
-              </View>
-            </View>
+    <SafeAreaView edges={['top', 'bottom', 'left', 'right']} style={{ flex: 1, backgroundColor: c.surface }}>
+      <StatusBar backgroundColor={c.surface} barStyle={scheme === 'dark' ? 'light-content' : 'dark-content'} />
+      <AppBar title='' onBack={() => props?.navigation.goBack()} backLabel={t('dsBack')} />
+      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
+        <ScrollView contentContainerStyle={ds.body} keyboardShouldPersistTaps='handled' showsVerticalScrollIndicator={false}>
+          <DText variant='h1'>{registeredEmail ? t('yourEmailPassword') : t('yourEmail')}</DText>
+          <DText variant='bodyLg' color='inkMuted' style={{ marginTop: space[2] }}>
+            {registeredEmail ? t('emailExists') : t('checkAccount')}
+          </DText>
+          <View style={{ marginTop: space[6] }}>
+            {!registeredEmail
+              ? (
+                <>
+                  <TextInput
+                    placeholder={t('email')}
+                    style={input(emailError !== null)}
+                    placeholderTextColor={c.inkMuted}
+                    autoCapitalize='none'
+                    keyboardType='email-address'
+                    value={email}
+                    onChangeText={(e) => handleSetEmail(e.toLowerCase().trim())}
+                  />
+                  {emailError !== null ? <DText variant='caption' color='danger' style={ds.error}>{emailError}</DText> : null}
+                </>
+                )
+              : (
+                <>
+                  <TextInput
+                    secureTextEntry={showPassword}
+                    placeholder={t('password')}
+                    style={input(passwordError !== null)}
+                    placeholderTextColor={c.inkMuted}
+                    value={password}
+                    onChangeText={(e) => setPassword(e)}
+                  />
+                  {passwordError !== null ? <DText variant='caption' color='danger' style={ds.error}>{passwordError}</DText> : null}
+                  <View style={ds.links}>
+                    <Button variant='ghost' size='sm' label={showPassword ? t('dsRShow') : t('dsRHide')} onPress={() => setShowPassword(!showPassword)} />
+                    <Button variant='ghost' size='sm' label={t('forgotPassword')} onPress={() => props?.navigation.navigate('ForgotPassword', { email: emailRef.current })} />
+                  </View>
+                </>
+                )}
           </View>
         </ScrollView>
+        <View style={ds.footer}>
+          <Button
+            variant='primary'
+            size='lg'
+            block
+            loading={loading || loginLoading}
+            label={registeredEmail ? t('loginBtn') : t('continueBtn')}
+            onPress={() => (registeredEmail ? loginAction(emailRef.current, password) : checkEmailExist())}
+          />
+        </View>
       </KeyboardAvoidingView>
     </SafeAreaView>
   )
 }
+
+const ds = StyleSheet.create({
+  body: { padding: space[4], paddingTop: space[2] },
+  input: { height: 56, borderWidth: 1, borderRadius: radius.md, paddingHorizontal: space[4], fontFamily: 'Onest-Medium', fontSize: 17 },
+  error: { marginTop: space[2] },
+  links: { flexDirection: 'row', justifyContent: 'space-between', marginTop: space[2] },
+  footer: { padding: space[4] }
+})
 
 export default Login

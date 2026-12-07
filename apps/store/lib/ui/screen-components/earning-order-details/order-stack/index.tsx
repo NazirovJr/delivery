@@ -1,37 +1,36 @@
 // Interfaces
-import { useApptheme } from "@/lib/context/theme.context";
 import { IStoreEarningsOrderProps } from "@/lib/utils/interfaces/rider-earnings.interface";
 import { useTranslation } from "react-i18next";
 
 // Core
-import { Text, View } from "react-native";
+import { View } from "react-native";
+
+// Kit
+import { Card, DText, StatusPill, formatPrice } from "@/lib/ui/dastras";
 
 export default function OrderStack({
   orderId,
   amount,
+  isLast,
 }: IStoreEarningsOrderProps) {
-  // Hooks
-  const { appTheme } = useApptheme();
   const { t } = useTranslation();
-
   return (
-    <View className="border-b-2 border-b-gray-200 flex flex-row items-center justify-between p-3">
-      <View className="flex flex-col gap-3 p-1 justify-center  float-start">
-        <Text style={{ color: appTheme.fontSecondColor }}>
-          {t("Order ID")}
-          {orderId.substring(0, orderId.length - (orderId.length - 8))}
-        </Text>
-        <Text style={{ color: appTheme.fontMainColor }}>{t("Payment")}</Text>
+    <Card style={{ marginBottom: isLast ? 100 : 0 }}>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+        <View style={{ flex: 1, gap: 4 }}>
+          <DText variant="bodyStrong" numberOfLines={1}>
+            {t("Order ID")}
+            {orderId}
+          </DText>
+          <DText variant="caption" color="inkMuted">
+            {t("Payment")}
+          </DText>
+        </View>
+        <View style={{ alignItems: "flex-end", gap: 6 }}>
+          <StatusPill label={t("Completed")} tone="blue" icon="check" />
+          <DText variant="price">{formatPrice(amount)}</DText>
+        </View>
       </View>
-
-      <View className="flex flex-col gap-3 p-1 justify-center  items-end">
-        <Text className="bg-[#D1FAE5] rounded-xl p-1 text-[#065F46]">
-          {t("Completed")}
-        </Text>
-        <Text className="font-bold" style={{ color: appTheme.fontMainColor }}>
-          ${amount}
-        </Text>
-      </View>
-    </View>
+    </Card>
   );
 }

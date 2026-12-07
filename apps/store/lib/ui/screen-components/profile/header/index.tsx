@@ -1,99 +1,45 @@
-// Hooks
 import { useUserContext } from "@/lib/context/global/user.context";
 import { useTranslation } from "react-i18next";
+import { Image, View } from "react-native";
+import { Card, DText, useDastras } from "@/lib/ui/dastras";
 
-// Constants
-
-// Core
-import { useApptheme } from "@/lib/context/theme.context";
-import { Image, ImageBackground, Text, View } from "react-native";
+const initials = (name?: string) => {
+  if (!name || typeof name !== "string") return "JS";
+  const [a, b] = name.split(" ");
+  return `${a?.[0] ?? ""}${b?.[0] ?? ""}`.toUpperCase() || "JS";
+};
 
 export default function ProfileHeader() {
-  // Hooks
-  const { appTheme } = useApptheme();
+  const { c } = useDastras();
   const { t } = useTranslation();
   const { dataProfile } = useUserContext();
 
   return (
-    <ImageBackground
-      source={{ uri: dataProfile?.image as string }}
-      width={100}
-      height={100}
-      resizeMode="cover"
-      className="backdrop-blur-3xl"
-    >
-      <View
-        className={`justify-between flex-row h-[130px] w-[40%] items-center p-4 shadow-xl sticky top-5`}
-      >
+    <View style={{ padding: 16 }}>
+      <Card style={{ flexDirection: "row", alignItems: "center", gap: 16 }}>
         <View
-          className="p-1 rounded-[100px]"
-          style={{ backgroundColor: appTheme.themeBackground }}
+          style={{
+            width: 64,
+            height: 64,
+            borderRadius: 32,
+            overflow: "hidden",
+            alignItems: "center",
+            justifyContent: "center",
+            backgroundColor: c.blueSoft,
+          }}
         >
-          <View
-            className="w-[54px] h-[54px] rounded-full items-center justify-center overflow-hidden"
-            style={{ backgroundColor: appTheme.white }}
-          >
-            {dataProfile?.logo ? (
-              <Image
-                source={{ uri: dataProfile.logo }}
-                width={100}
-                height={100}
-                resizeMode="cover"
-                style={{ backgroundColor: "white" }}
-              />
-            ) : (
-              <Text
-                className="text-[16px] font-semibold"
-                style={{
-                  color: appTheme.primary,
-                  textShadowColor: appTheme.black,
-                  textShadowOffset: { width: 24, height: 22 },
-                  textShadowRadius: 40,
-                }}
-              >
-                {(() => {
-                  const name = dataProfile?.name;
-                  if (!name || typeof name !== "string") return "JS";
-
-                  const nameParts = name.split(" ");
-                  const firstInitial =
-                    nameParts[0]?.substring(0, 1)?.toUpperCase() || "";
-                  const secondInitial =
-                    nameParts[1]?.substring(0, 1)?.toUpperCase() || "";
-
-                  return firstInitial + secondInitial || "JS";
-                })()}
-              </Text>
-            )}
-          </View>
+          {dataProfile?.logo ? (
+            <Image source={{ uri: dataProfile.logo }} style={{ width: 64, height: 64 }} resizeMode="cover" />
+          ) : (
+            <DText variant="h2" color="blue">
+              {initials(dataProfile?.name)}
+            </DText>
+          )}
         </View>
-        <View className="left-1">
-          <Text
-            className={`font-semibold xs`}
-            style={{
-              color: appTheme.fontMainColor,
-              fontWeight: "semibold",
-              padding: 3,
-              borderRadius: 70,
-              backgroundColor: appTheme.themeBackground,
-            }}
-          >
-            {dataProfile?.name ?? t("store name")}
-          </Text>
-          {/* <Text
-            className="font-medium my-1"
-            style={{
-              color: appTheme.fontMainColor,
-              fontWeight: "semibold",
-              padding: 3,
-              borderRadius: 70,
-              backgroundColor: appTheme.themeBackground,
-            }}
-          >
-            {dataProfile?._id.substring(0, 9).toUpperCase() ?? t("store id")}
-          </Text> */}
-        </View>
-      </View>
-    </ImageBackground>
+        <DText variant="h2" numberOfLines={2} style={{ flex: 1 }}>
+          {dataProfile?.name ?? t("store name")}
+        </DText>
+      </Card>
+    </View>
   );
 }

@@ -1,5 +1,5 @@
 // Components
-import { useApptheme } from "@/lib/context/theme.context";
+import { useDastras } from "@/lib/ui/dastras";
 import EarningDetailsMain from "@/lib/ui/screen-components/earning-details/view";
 
 // Interfaces
@@ -8,12 +8,12 @@ import { IDateFilter } from "@/lib/utils/interfaces/rider-earnings.interface";
 // Hooks
 import { useState } from "react";
 
-// Safe Area
-import { SafeAreaView } from "react-native";
+// Core
+import { View } from "react-native";
 
 export default function EarningsDetailScreen() {
   // Hooks
-  const { appTheme } = useApptheme();
+  const { c } = useDastras();
 
   // States
   const [dateFilter, setDateFilter] = useState<IDateFilter>({
@@ -21,14 +21,11 @@ export default function EarningsDetailScreen() {
     endDate: "",
   });
   return (
-    <SafeAreaView
-      style={{ backgroundColor: appTheme.themeBackground }}
-      className="h-full w-full"
-    >
+    <View style={{ flex: 1, backgroundColor: c.surface }}>
       <EarningDetailsMain
         dateFilter={dateFilter}
         setDateFilter={setDateFilter}
       />
-    </SafeAreaView>
+    </View>
   );
 }
