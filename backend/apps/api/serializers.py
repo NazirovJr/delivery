@@ -110,6 +110,11 @@ def category(c):
     }
 
 
+def menu_category(c):
+    """A category with all its foods, hidden ones included (for merchant apps)."""
+    return {**category(c), "foods": [food(f) for f in c.foods.all()]}
+
+
 def review(r, with_order=True):
     d = {
         "_id": str(r.pk),
