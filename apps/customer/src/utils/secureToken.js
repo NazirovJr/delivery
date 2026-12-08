@@ -13,6 +13,7 @@ import { logger } from '@dastras/core'
 const LEGACY_TOKEN_KEY = 'token'
 // Key name kept from the two-mode app so existing sessions survive.
 const TOKEN_KEY = 'customer-token-multi'
+const REFRESH_TOKEN_KEY = 'customer-refresh-token'
 
 const warnDev = (message, error) => {
   if (process.env.NODE_ENV !== 'production') {
@@ -20,13 +21,16 @@ const warnDev = (message, error) => {
   }
 }
 
-export const setToken = async token => {
+export const setToken = async (token, refreshToken) => {
   if (token === null || token === undefined) {
     await deleteToken()
     return
   }
   try {
     await SecureStore.setItemAsync(TOKEN_KEY, token)
+    // undefined keeps the stored one (re-saving the same access token); a login without one (null) drops the previous account's.
+    if (refreshToken) await SecureStore.setItemAsync(REFRESH_TOKEN_KEY, refreshToken)
+    else if (refreshToken !== undefined) await SecureStore.deleteItemAsync(REFRESH_TOKEN_KEY).catch(() => {})
     // Drop any legacy plaintext copy once the secure copy is written.
     await AsyncStorage.removeItem(TOKEN_KEY).catch(() => {})
     await AsyncStorage.removeItem(LEGACY_TOKEN_KEY).catch(() => {})
@@ -58,7 +62,11 @@ export const getToken = async () => {
   }
 }
 
+export const getRefreshToken = () =>
+  SecureStore.getItemAsync(REFRESH_TOKEN_KEY).catch(() => null)
+
 export const deleteToken = async () => {
+  await SecureStore.deleteItemAsync(REFRESH_TOKEN_KEY).catch(() => {})
   try {
     await SecureStore.deleteItemAsync(TOKEN_KEY)
   } catch (error) {

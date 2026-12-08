@@ -5,6 +5,7 @@ import { ru } from './ru'
 
 export const tg = {
   ...ru,
+  dsNoConnection: 'Пайвастшавӣ нест',
   welcomeText: 'Хуш омадед ба Dastras',
   createAccountDesc: 'Аз беҳтарин тарабхонаҳо ва мағозаҳои наздик фармоиш диҳед, мо ба дари хонаатон мерасонем',
   continueWithPhone: 'Бо рақами телефон ворид шавед',

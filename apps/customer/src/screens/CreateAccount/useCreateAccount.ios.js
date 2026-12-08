@@ -299,7 +299,7 @@ export const useCreateAccount = () => {
         loginButton === 'Apple' &&
         !data?.login?.name?.trim()
 
-      await setTokenAsync(data.login.token)
+      await setTokenAsync(data.login.token, data.login.refreshToken ?? null)
       FlashMessage({ message: 'Successfully logged in' })
 
       if (needsName) {

@@ -124,7 +124,7 @@ export const useLogin = () => {
           name: data.login.name,
           email: data.login.email
         })
-        await setTokenAsync(data.login.token)
+        await setTokenAsync(data.login.token, data.login.refreshToken ?? null)
         navigation.reset({
           index: 0,
           routes: [

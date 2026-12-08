@@ -1,4 +1,5 @@
 export const en = {
+  dsNoConnection: 'No connection',
   title0: 'Selected Language',
   subtitle0: 'English',
   description0:
