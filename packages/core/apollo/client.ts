@@ -11,11 +11,11 @@ import {
 } from "@apollo/client";
 import { ErrorResponse, onError } from "@apollo/client/link/error";
 import { RetryLink } from "@apollo/client/link/retry";
-import { WebSocketLink } from "@apollo/client/link/ws";
+import { GraphQLWsLink } from "@apollo/client/link/subscriptions";
 import { getMainDefinition } from "@apollo/client/utilities";
 import type { GraphQLFormattedError } from "graphql";
 import { Platform } from "react-native";
-import { SubscriptionClient } from "subscriptions-transport-ws";
+import { createClient } from "graphql-ws";
 
 import { logger } from "../logger";
 import { AuthSession, createAuthSession, isSessionErrorCode } from "./session";
@@ -55,9 +55,9 @@ export interface CreateApolloClientOptions {
 export interface ApolloRuntime {
   client: ApolloClient<NormalizedCacheObject>;
   session: AuthSession;
-  // Reopens the socket (fresh token, same subscriptions).
+  // Drops the socket and opens a new one with the current token; live subscriptions resume on it.
   reconnectSocket: () => void;
-  // Closes the socket (lazy: it reopens on the next subscription).
+  // Ends the socket and its subscriptions quietly (logout); the next subscription opens a new one.
   closeSocket: () => void;
   // Closes the socket for good and stops the client; the cache is left alone.
   dispose: () => void;
@@ -65,8 +65,19 @@ export interface ApolloRuntime {
 
 const QUERY_TIMEOUT_MS = 15_000;
 const MUTATION_TIMEOUT_MS = 30_000;
-const SOCKET_READY_WAIT_MS = 15_000;
-const WS_OPEN = 1;
+const WS_BACKOFF_BASE_MS = 500;
+const WS_BACKOFF_MAX_MS = 30_000;
+const WS_KEEP_ALIVE_MS = 25_000;
+const WS_ACK_TIMEOUT_MS = 15_000;
+// Close codes of the graphql-transport-ws protocol: the server refused the token in connection_init.
+const WS_UNAUTHORIZED = 4401;
+const WS_FORBIDDEN = 4403;
+
+// Exponential backoff with a cap and 50..100% jitter; the first retry comes after ~0.5 s.
+export const wsBackoffMs = (retries: number, random = Math.random) => {
+  const cap = Math.min(WS_BACKOFF_MAX_MS, WS_BACKOFF_BASE_MS * 2 ** Math.min(retries, 16));
+  return Math.round(cap / 2 + (random() * cap) / 2);
+};
 
 const operationType = (operation: Operation) => {
   const def = getMainDefinition(operation.query);
@@ -153,45 +164,68 @@ export const createApolloClient = (options: CreateApolloClientOptions): ApolloRu
       }),
   );
 
-  const wsClient = new SubscriptionClient(
-    options.wsUri,
-    {
-      reconnect: true,
-      lazy: true,
-      // The library backs off 100 ms .. 10 s with jitter between attempts.
-      reconnectionAttempts: Infinity,
-      timeout: 30_000,
-      // Runs on every (re)connect, so the handshake always carries the current token.
-      connectionParams: async () => {
-        const token = await session.getAccessToken();
+  // `rejected` is the token the server refused with 4401/4403; the next handshake refreshes before reusing it.
+  let rejected: string | null = null;
+  let lastSent: string | null = null;
+  let handshaking = 0;
+  let ending = false;
+  const wsClient = createClient({
+    url: options.wsUri,
+    lazy: true,
+    webSocketImpl: (options.WebSocketImpl ?? WebSocket) as typeof WebSocket,
+    keepAlive: WS_KEEP_ALIVE_MS,
+    connectionAckWaitTimeout: WS_ACK_TIMEOUT_MS,
+    retryAttempts: Infinity,
+    retryWait: (retries) => new Promise((resolve) => setTimeout(resolve, wsBackoffMs(retries))),
+    // Every failure is retried (the library treats a plain socket error as fatal by default), except after closeSocket.
+    shouldRetry: () => !ending,
+    // Runs on every (re)connect, so the handshake always carries the current token.
+    connectionParams: async () => {
+      handshaking++;
+      try {
+        let token = await session.getAccessToken();
+        if (rejected && token === rejected) {
+          await session.refresh(rejected);
+          token = await session.getAccessToken();
+        }
+        rejected = null;
+        lastSent = token;
         return { ...(await baseHeaders(undefined, false)), authorization: token ? `Bearer ${token}` : "" };
+      } finally {
+        handshaking--;
+      }
+    },
+    on: {
+      connecting: () => {
+        ending = false;
       },
-      connectionCallback: (error) => {
-        if (error) logger.debug("WebSocket connection error");
+      closed: (event) => {
+        const code = (event as { code?: number } | null)?.code;
+        if (code === WS_FORBIDDEN || code === WS_UNAUTHORIZED) rejected = lastSent;
       },
     },
-    (options.WebSocketImpl ?? WebSocket) as typeof WebSocket,
+  });
+  const wsLink = new GraphQLWsLink(wsClient);
+
+  // terminate() makes every live subscription reconnect (through connectionParams, so with the new token) and resubscribe.
+  const reconnectSocket = () => wsClient.terminate();
+  // A refresh inside the handshake itself is already picked up by it.
+  session.onRefreshed(() => {
+    if (!handshaking) reconnectSocket();
+  });
+
+  // After closeSocket the subscriptions end without an error: the user is gone.
+  const quietWsLink = new ApolloLink(
+    (operation) =>
+      new Observable<FetchResult>((observer) => {
+        const handle = wsLink.request(operation).subscribe({
+          next: (value) => observer.next(value),
+          error: (error) => (ending ? observer.complete() : observer.error(error)),
+          complete: () => observer.complete(),
+        });
+        return () => handle.unsubscribe();
+      }),
   );
-  const wsLink = new WebSocketLink(wsClient);
-
-  const reconnectSocket = () => {
-    // Not forced: the library resubscribes every live subscription after reconnecting.
-    if (wsClient.status === WS_OPEN) wsClient.close(false, false);
-  };
-  session.onRefreshed(reconnectSocket);
-
-  const waitForSocket = () =>
-    new Promise<void>((resolve) => {
-      if (wsClient.status === WS_OPEN) return resolve();
-      const offs: (() => void)[] = [];
-      const done = () => {
-        offs.forEach((off) => off());
-        clearTimeout(timer);
-        resolve();
-      };
-      const timer = setTimeout(done, SOCKET_READY_WAIT_MS);
-      offs.push(wsClient.onConnected(done) as () => void, wsClient.onReconnected(done) as () => void);
-    });
 
   const isSessionError = options.isSessionError ?? ((e: GraphQLFormattedError) => isSessionErrorCode(e.extensions?.code));
 
@@ -201,7 +235,6 @@ export const createApolloClient = (options: CreateApolloClientOptions): ApolloRu
     const rejectedBy = (errors: readonly GraphQLFormattedError[] | undefined, error?: unknown) =>
       statusOf(error) === 401 || (errors ?? []).some((e) => isSessionError(e, operation));
     if (!failedToken || !rejectedBy(graphQLErrors, networkError)) return options.onOtherError?.(response);
-    const isSubscription = operationType(operation) === "subscription";
 
     return new Observable<FetchResult>((observer) => {
       let handle: { unsubscribe(): void } | undefined;
@@ -218,7 +251,6 @@ export const createApolloClient = (options: CreateApolloClientOptions): ApolloRu
           }
           return;
         }
-        if (isSubscription) await waitForSocket();
         if (closed) return;
         // The retry is not seen by this error link again: rejected once more means the session is over.
         handle = forward(operation).subscribe({
@@ -266,7 +298,7 @@ export const createApolloClient = (options: CreateApolloClientOptions): ApolloRu
           const def = getMainDefinition(query);
           return def.kind === "OperationDefinition" && def.operation === "subscription";
         },
-        wsLink,
+        quietWsLink,
         ApolloLink.from([
           retryLink,
           createTimeoutLink(options.queryTimeoutMs ?? QUERY_TIMEOUT_MS, options.mutationTimeoutMs ?? MUTATION_TIMEOUT_MS),
@@ -281,13 +313,13 @@ export const createApolloClient = (options: CreateApolloClientOptions): ApolloRu
     client,
     session,
     reconnectSocket,
-    closeSocket: () => wsClient.close(true, true),
+    closeSocket: () => {
+      ending = true;
+      wsClient.terminate();
+    },
     dispose: () => {
-      try {
-        wsClient.close(true, true);
-      } catch (error) {
-        logger.warn("Failed to close the WebSocket", error);
-      }
+      ending = true;
+      Promise.resolve(wsClient.dispose()).catch((error) => logger.warn("Failed to close the WebSocket", error));
       client.stop();
     },
   };

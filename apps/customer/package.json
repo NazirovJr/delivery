@@ -93,6 +93,7 @@
     "expo-web-browser": "~15.0.11",
     "google-libphonenumber": "^3.2.49",
     "graphql": "^16.8.1",
+    "graphql-ws": "^6.0.6",
     "graphql-tag": "^2.10.1",
     "i18next": "^23.7.6",
     "jwt-decode": "^4.0.0",
@@ -117,7 +118,6 @@
     "react-native-svg": "15.12.1",
     "react-native-webview": "13.15.0",
     "react-native-worklets": "0.5.1",
-    "subscriptions-transport-ws": "^0.11.0",
     "uuid": "^11.0.2"
   },
   "devDependencies": {
