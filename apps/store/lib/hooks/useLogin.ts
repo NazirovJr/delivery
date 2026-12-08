@@ -10,7 +10,7 @@ import { AuthContext } from "../context/global/auth.context";
 import { setItem } from "../services";
 import { FlashMessageComponent } from "../ui/useable-components";
 import { ROUTES } from "../utils/constants";
-import { IStoreLoginCompleteResponse } from "../utils/interfaces/auth.interface";
+import type { RestaurantLoginMutation } from "@/lib/gql/graphql";
 import { useStoreMode } from "@/lib/context/global/store-mode.context";
 import PublicAccessTokenService from "@/lib/services/public-access-token.service";
 import * as SecureStore from "expo-secure-store";
@@ -67,12 +67,12 @@ const useLogin = () => {
   }
 
   // Handlers
-  async function onCompleted({ restaurantLogin }: IStoreLoginCompleteResponse) {
+  async function onCompleted({ restaurantLogin }: RestaurantLoginMutation) {
     setIsLoading(false);
 
-    if (restaurantLogin) {
+    if (restaurantLogin?.restaurantId && restaurantLogin.token) {
       await setItem(storeIdKey, restaurantLogin.restaurantId);
-      await setTokenAsync(restaurantLogin?.token);
+      await setTokenAsync(restaurantLogin.token);
       router.replace(ROUTES.home);
     }
   }

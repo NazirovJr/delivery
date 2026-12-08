@@ -20,7 +20,7 @@ function Merchants() {
     const id = setTimeout(() => setQuery(search.trim()), 300);
     return () => clearTimeout(id);
   }, [search]);
-  const { data, loading, error, refetch, networkStatus } = useQuery<{ officeMerchants: Merchant[] }>(OFFICE_MERCHANTS, {
+  const { data, loading, error, refetch, networkStatus } = useQuery(OFFICE_MERCHANTS, {
     variables: { search: query || undefined },
     fetchPolicy: "cache-and-network",
   });

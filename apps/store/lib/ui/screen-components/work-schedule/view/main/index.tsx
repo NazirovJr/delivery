@@ -26,6 +26,8 @@ import WorkScheduleStack from "../work-schedule";
 
 const { width } = Dimensions.get("window");
 
+const asTimePair = (v: unknown): string[] => (Array.isArray(v) ? v.map(String) : []);
+
 const daysOfWeek: TWeekDays[] = [
   "MON",
   "TUE",
@@ -155,12 +157,12 @@ export default function WorkScheduleMain() {
   };
 
   function transformSchedule(schedule: WorkSchedule[] | undefined) {
-    if (!schedule) return { updateTimingsId: null, openingTimes: [] };
+    if (!schedule) return { updateTimingsId: "", openingTimes: [] };
 
     return {
-      updateTimingsId: dataProfile?._id || null,
+      updateTimingsId: dataProfile?._id ?? "",
       openingTimes: schedule.map((daySchedule) => ({
-        day: daySchedule.day.toUpperCase().substring(0, 3) || null,
+        day: daySchedule.day.toUpperCase().substring(0, 3),
         times:
           daySchedule.times.length === 0
             ? []
@@ -355,13 +357,13 @@ export default function WorkScheduleMain() {
       const timings = dataProfile.openingTimes;
 
       setSchedule(
-        timings.map((daySchedule) => ({
-          day: daySchedule.day || null,
+        timings.filter((daySchedule) => daySchedule.day).map((daySchedule) => ({
+          day: daySchedule.day as TWeekDays,
           times: daySchedule.times?.length
             ? daySchedule.times.map((slot) => {
-                const [startHours = "09", startMinutes = "00"] =
-                  slot.startTime || [];
-                const [endHours = "17", endMinutes = "00"] = slot.endTime || [];
+                // startTime and endTime are JSON [HH, MM] pairs
+                const [startHours = "09", startMinutes = "00"] = asTimePair(slot.startTime);
+                const [endHours = "17", endMinutes = "00"] = asTimePair(slot.endTime);
 
                 return {
                   startTime: [startHours, startMinutes],

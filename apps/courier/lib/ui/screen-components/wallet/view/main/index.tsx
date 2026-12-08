@@ -71,10 +71,7 @@ export default function WalletMain() {
     RIDER_TRANSACTIONS_HISTORY,
     {},
     {},
-  ) as ILazyQueryResult<
-    IRiderTransactionHistoryResponse | undefined,
-    Record<string, never>
-  >;
+  );
   const {
     data: riderProfileData,
     fetch: fetchRiderProfile,
@@ -83,9 +80,9 @@ export default function WalletMain() {
     RIDER_BY_ID,
     { enabled: !!userId },
     {
-      id: userId,
+      id: userId ?? "",
     },
-  ) as ILazyQueryResult<IRiderByIdResponse | undefined, { id: string }>;
+  );
 
   const {
     data: riderCurrentWithdrawRequestData,
@@ -95,12 +92,7 @@ export default function WalletMain() {
     RIDER_CURRENT_WITHDRAW_REQUEST,
     {},
     { riderId: userId },
-  ) as ILazyQueryResult<
-    IRiderCurrentWithdrawRequestResponse | undefined,
-    {
-      riderId: string;
-    }
-  >;
+  );
 
   // Mutaions
   const [createWithDrawRequest, { loading: createWithDrawRequestLoading }] =
@@ -134,7 +126,7 @@ export default function WalletMain() {
       refetchQueries: [
         {
           query: RIDER_BY_ID,
-          variables: { riderId: userId },
+          variables: { id: userId ?? "" },
         },
         {
           query: RIDER_TRANSACTIONS_HISTORY,
@@ -149,7 +141,7 @@ export default function WalletMain() {
 
   // Handlers
   async function handleFormSubmission(withdrawAmount: number) {
-    const currentAmount = riderProfileData?.rider.currentWalletAmount || 0;
+    const currentAmount = riderProfileData?.rider?.currentWalletAmount || 0;
     if (withdrawAmount > (currentAmount || 0)) {
       return setAmountErrMsg(
         `${t("Please enter a valid amount, You have $")}${currentAmount} ${t("available")}.`,
@@ -210,7 +202,7 @@ export default function WalletMain() {
           {t("Current Balance")}
         </DText>
         <DText variant="h1">
-          {formatPrice(Number(riderProfileData?.rider.currentWalletAmount ?? 0))}
+          {formatPrice(Number(riderProfileData?.rider?.currentWalletAmount ?? 0))}
         </DText>
         <Button
           label={t("Withdraw Now")}
@@ -261,7 +253,7 @@ export default function WalletMain() {
             {transactions.map((transaction, index) => (
               <RecentTransaction
                 transaction={transaction}
-                key={transaction._id ?? `${transaction.createdAt}-${index}`}
+                key={`${transaction.createdAt}-${index}`}
                 isLast={transactions.length - 1 === index}
               />
             ))}

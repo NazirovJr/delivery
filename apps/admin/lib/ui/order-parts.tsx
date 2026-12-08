@@ -1,36 +1,11 @@
 import { useTranslation } from "react-i18next";
 
+import type { OfficeOrderQuery } from "@/lib/gql/graphql";
+import type { Strict } from "@/lib/gql/strict";
 import { StatusPill } from "@/lib/ui/dastras";
 
-export type OrderItem = {
-  _id: string;
-  title?: string | null;
-  quantity?: number | null;
-  specialInstructions?: string | null;
-  variation?: { _id: string; title?: string | null; price?: number | null; discounted?: number | null } | null;
-  addons?: { _id: string; title?: string | null; options?: { _id: string; title?: string | null; price?: number | null }[] | null }[] | null;
-};
-
-export type OfficeOrder = {
-  _id: string;
-  orderId?: string | null;
-  orderStatus?: string | null;
-  orderAmount?: number | null;
-  deliveryCharges?: number | null;
-  tipping?: number | null;
-  taxationAmount?: number | null;
-  discountAmount?: number | null;
-  deliveryType?: string | null;
-  isPickedUp?: boolean | null;
-  instructions?: string | null;
-  reason?: string | null;
-  createdAt?: string | null;
-  restaurant?: { _id: string; name?: string | null; phone?: string | null; address?: string | null; officeRun?: boolean | null; createdByName?: string | null } | null;
-  deliveryAddress?: { deliveryAddress?: string | null; details?: string | null } | null;
-  items?: OrderItem[] | null;
-  user?: { _id: string; name?: string | null; phone?: string | null } | null;
-  rider?: { _id: string; name?: string | null; phone?: string | null } | null;
-};
+export type OfficeOrder = NonNullable<OfficeOrderQuery["officeOrder"]>;
+export type OrderItem = NonNullable<NonNullable<OfficeOrder["items"]>[number]>;
 
 // «Нет аккаунта · создан офисом: Имя» for merchants without a staff account.
 export function OfficeRunPill({ restaurant }: { restaurant?: OfficeOrder["restaurant"] }) {

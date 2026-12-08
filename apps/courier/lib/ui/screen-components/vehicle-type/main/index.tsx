@@ -39,7 +39,7 @@ export default function VehicleTypeMainScreen() {
           name: dataProfile?.name, //
           username: dataProfile?.username,
           phone: dataProfile?.phone?.toString(),
-          zone: dataProfile?.zone._id,
+          zone: dataProfile?.zone?._id,
           vehicleType: selectedCode,
           available: dataProfile?.available,
         },

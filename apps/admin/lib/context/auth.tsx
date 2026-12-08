@@ -4,12 +4,14 @@ import * as SecureStore from "expo-secure-store";
 import { createContext, ReactNode, useCallback, useContext, useEffect, useMemo, useState } from "react";
 
 import { OFFICE_ME, OFFICE_SAVE_TOKEN } from "@/lib/apollo/documents";
+import type { OfficeMeQuery } from "@/lib/gql/graphql";
+import type { Strict } from "@/lib/gql/strict";
 import { closeSocket, setOnSessionExpired, TOKEN_KEY } from "@/lib/apollo";
 import { Capability } from "@/lib/utils/capability";
 import { registerForPush } from "@/lib/utils/push";
 
 export type { Capability };
-export type OfficeMe = { _id: string; username: string; name?: string | null; capabilities: string[] };
+export type OfficeMe = NonNullable<OfficeMeQuery["officeMe"]>;
 type Status = "loading" | "out" | "in" | "error";
 
 type AuthValue = {

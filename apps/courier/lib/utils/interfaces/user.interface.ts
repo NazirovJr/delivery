@@ -7,6 +7,7 @@ import {
 } from "./rider-earnings.interface";
 import { ApolloError, NetworkStatus } from "@apollo/client";
 import { IOrder } from "./order.interface";
+import type { RiderQuery } from "@/lib/gql/graphql";
 
 export interface IUserContextProps {
   loadingProfile: boolean;
@@ -47,51 +48,9 @@ export interface TimeSlot {
   __typename: string;
 }
 
-export interface IRiderProfile {
-  __typename: string;
-  _id: string;
-  accountNumber: string | null;
-  available: boolean;
-  currentWalletAmount: number;
-  email: string | null;
-  name: string;
-  totalWalletAmount: number;
-  username: string;
-  withdrawnWalletAmount: number;
-  zone: Zone;
-  vehicleType: string;
-  image: string | null;
-  phone: string;
-  licenseDetails: {
-    expiryDate: string;
-    image: string;
-    number: number;
-  };
-  vehicleDetails: {
-    image: string;
-    number: string;
-  };
-  location: {
-    coordinates: string[];
-  };
-  isAvailable: boolean;
-  isActive: boolean;
-  createdAt: string;
-  updatedAt: string;
-  assigned: string[];
-  bussinessDetails: {
-    bankName: string;
-    accountName: string;
-    accountCode: string;
-    accountNumber: string;
-  };
-  timeZone: string;
-  workSchedule: WorkSchedule[];
-}
-
-export interface IRiderProfileResponse {
-  rider: IRiderProfile;
-}
+// Generated from the query: RIDER_PROFILE (rider.query.ts).
+export type IRiderProfile = NonNullable<RiderQuery["rider"]>;
+export type IRiderProfileResponse = RiderQuery;
 
 export interface Order {
   _id: string;

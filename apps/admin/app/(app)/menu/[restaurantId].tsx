@@ -20,7 +20,7 @@ function MenuScreen() {
   const { restaurantId } = useLocalSearchParams<{ restaurantId: string }>();
   const { t } = useTranslation();
   const { c } = useDastras();
-  const merchant = useQuery<{ officeMerchant: Merchant | null }>(OFFICE_MERCHANT, { variables: { id: restaurantId } });
+  const merchant = useQuery(OFFICE_MERCHANT, { variables: { id: restaurantId } });
   const { data, loading, error, refetch, networkStatus } = useMenu(restaurantId);
   const [editing, setEditing] = useState<Category | "new" | null>(null);
   const [title, setTitle] = useState("");

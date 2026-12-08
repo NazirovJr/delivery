@@ -12,7 +12,7 @@ import { RIDER_LOGIN } from "../api/graphql/mutation/login";
 import { FlashMessageComponent } from "../ui/useable-components";
 
 // Interfaces
-import { IRiderLoginResponse } from "../utils/interfaces/auth.interface";
+import type { RiderLoginMutation } from "@/lib/gql/graphql";
 
 // Constants
 import { ROUTES } from "../utils/constants";
@@ -47,13 +47,9 @@ const useLogin = () => {
 
   // Handlers
   // For login mutation
-  async function onLoginCompleted({
-    riderLogin,
-  }: {
-    riderLogin: IRiderLoginResponse;
-  }) {
+  async function onLoginCompleted({ riderLogin }: RiderLoginMutation) {
     setIsLoading(false);
-    if (riderLogin) {
+    if (riderLogin?.userId && riderLogin.token) {
       // Persist the rider id first and the token last so the token remains the
       // commit marker for a complete session. Keep setUserId until after the
       // Apollo cache clear so profile/order queries cannot start too early.

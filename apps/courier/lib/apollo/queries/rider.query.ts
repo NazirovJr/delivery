@@ -1,7 +1,9 @@
-import { gql } from "@apollo/client";
+import { gql, type TypedDocumentNode } from "@apollo/client";
+import type * as G from "@/lib/gql/graphql";
+import type { Strict } from "@/lib/gql/strict";
 
-export const RIDER_BY_ID = gql`
-  query Rider($id: String!) {
+export const RIDER_BY_ID: TypedDocumentNode<Strict<G.RiderWalletQuery>, G.RiderWalletQueryVariables> = gql`
+  query RiderWallet($id: String!) {
     rider(id: $id) {
       _id
       location {
@@ -17,7 +19,7 @@ export const RIDER_BY_ID = gql`
   }
 `;
 
-export const RIDER_TRANSACTIONS_HISTORY = gql`
+export const RIDER_TRANSACTIONS_HISTORY: TypedDocumentNode<Strict<G.TransactionHistoryQuery>, G.TransactionHistoryQueryVariables> = gql`
   query TransactionHistory {
     transactionHistory {
       data {
@@ -29,7 +31,7 @@ export const RIDER_TRANSACTIONS_HISTORY = gql`
   }
 `;
 
-export const RIDER_CURRENT_WITHDRAW_REQUEST = gql`
+export const RIDER_CURRENT_WITHDRAW_REQUEST: TypedDocumentNode<Strict<G.RiderCurrentWithdrawRequestQuery>, G.RiderCurrentWithdrawRequestQueryVariables> = gql`
   query RiderCurrentWithdrawRequest($riderId: String) {
     riderCurrentWithdrawRequest(riderId: $riderId) {
       _id
@@ -40,7 +42,7 @@ export const RIDER_CURRENT_WITHDRAW_REQUEST = gql`
   }
 `;
 
-export const RIDER_PROFILE = gql`
+export const RIDER_PROFILE: TypedDocumentNode<G.RiderQuery, G.RiderQueryVariables> = gql`
   query rider($id: String!) {
     rider(id: $id) {
       accountNumber
@@ -92,17 +94,6 @@ export const RIDER_PROFILE = gql`
           startTime
           endTime
         }
-      }
-    }
-  }
-`;
-
-export const rider = gql`
-  query Rider($id: String!) {
-    rider(id: $id) {
-      _id
-      location {
-        coordinates
       }
     }
   }
@@ -207,7 +198,7 @@ export const RIDER_ORDERS = gql`
 // Keep the production multivendor document above unchanged. The single-vendor
 // backend uses orderState as the authoritative lifecycle field, while retaining
 // orderStatus only as a legacy compatibility field.
-export const SINGLE_VENDOR_RIDER_ORDERS = gql`
+export const SINGLE_VENDOR_RIDER_ORDERS: TypedDocumentNode<G.SingleVendorRiderOrdersQuery, G.SingleVendorRiderOrdersQueryVariables> = gql`
   query SingleVendorRiderOrders($limit: Int, $offset: Int) {
     riderOrders(limit: $limit, offset: $offset) {
       _id

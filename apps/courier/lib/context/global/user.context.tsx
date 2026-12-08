@@ -88,7 +88,7 @@ export const UserProvider = ({ children }: IUserProviderProps) => {
     variables: {
       id: userId,
     },
-  }) as QueryResult<IRiderProfileResponse | undefined, { id: string }>;
+  });
 
   const {
     loading: loadingAssigned,

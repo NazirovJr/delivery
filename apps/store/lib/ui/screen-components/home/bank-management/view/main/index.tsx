@@ -109,7 +109,7 @@ export default function BankManagementMain() {
       }
       await mutateBankDetails({
         variables: {
-          updateRestaurantBussinessDetailsId: userId,
+          updateRestaurantBussinessDetailsId: userId ?? "",
           bussinessDetails: {
             bankName: formData.bankName,
             accountName: formData.accountName,

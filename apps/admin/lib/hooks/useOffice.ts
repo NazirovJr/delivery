@@ -6,29 +6,11 @@ import {
   SUBSCRIPTION_OFFICE_INBOX,
   SUBSCRIPTION_OFFICE_ORDERS,
 } from "@/lib/apollo/documents";
+import type { OfficeChatQuery, OfficeRidersQuery } from "@/lib/gql/graphql";
+import type { Strict } from "@/lib/gql/strict";
 
-export type Message = {
-  _id: string;
-  riderId: string;
-  message: string;
-  fromOffice: boolean;
-  senderName?: string | null;
-  isRead: boolean;
-  createdAt: string;
-};
-
-export type OfficeRider = {
-  _id: string;
-  name?: string | null;
-  phone?: string | null;
-  vehicleType?: string | null;
-  available: boolean;
-  isActive: boolean;
-  locationUpdatedAt?: string | null;
-  activeOrders: number;
-  unread: number;
-  lastMessage?: Message | null;
-};
+export type Message = Strict<OfficeChatQuery>["officeChat"][number];
+export type OfficeRider = Strict<OfficeRidersQuery>["officeRiders"][number];
 
 // Runs `fn` when any order changes; bursts of events collapse into one call.
 export function useOrderEvents(fn: () => void) {
@@ -46,7 +28,7 @@ export function useOrderEvents(fn: () => void) {
 
 // Couriers with unread counts and last messages; refreshed when a courier writes.
 export function useRiders(search = "", onlineOnly = false, skip = false) {
-  const q = useQuery<{ officeRiders: OfficeRider[] }>(OFFICE_RIDERS, {
+  const q = useQuery(OFFICE_RIDERS, {
     variables: { search: search || undefined, onlineOnly: onlineOnly || undefined },
     skip,
     fetchPolicy: "cache-and-network",

@@ -1,7 +1,6 @@
 import {
-  DocumentNode,
-  LazyQueryHookOptions,
   OperationVariables,
+  TypedDocumentNode,
   useLazyQuery,
 } from "@apollo/client";
 import { WatchQueryFetchPolicy } from "@apollo/client/core/watchQueryOptions";
@@ -10,10 +9,10 @@ import { useCallback } from "react";
 import { retryQuery } from "@/lib/utils/methods/global";
 
 export const useLazyQueryQL = <
-  T extends DocumentNode,
-  V extends OperationVariables | LazyQueryHookOptions,
+  T,
+  V extends OperationVariables = OperationVariables,
 >(
-  query: DocumentNode,
+  query: TypedDocumentNode<T, V>,
   options: {
     enabled?: boolean;
     debounceMs?: number;
