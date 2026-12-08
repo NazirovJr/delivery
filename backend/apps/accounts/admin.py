@@ -40,6 +40,23 @@ class UserAdmin(BaseUserAdmin, ModelAdmin):
     add_fieldsets = [(None, {"classes": ["wide"], "fields": ["username", "name", "phone", "role", "password1", "password2"]})]
     inlines = [AddressInline]
 
+    # fields that grant access or identify the person: only a superuser edits them
+    superuser_only_fields = ("is_staff", "is_superuser", "groups", "user_permissions", "phone", "phone_is_verified")
+
+    def get_readonly_fields(self, request, obj=None):
+        fields = super().get_readonly_fields(request, obj)
+        return fields if request.user.is_superuser else [*fields, *self.superuser_only_fields]
+
+    def _guarded(self, request, obj):
+        """Office accounts are off-limits (password reset included) to anyone but a superuser."""
+        return obj is not None and (obj.is_staff or obj.is_superuser) and not request.user.is_superuser
+
+    def has_change_permission(self, request, obj=None):
+        return super().has_change_permission(request, obj) and not self._guarded(request, obj)
+
+    def has_delete_permission(self, request, obj=None):
+        return super().has_delete_permission(request, obj) and not self._guarded(request, obj)
+
 
 @admin.register(OtpCode)
 class OtpCodeAdmin(ModelAdmin):
