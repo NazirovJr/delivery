@@ -16,8 +16,8 @@ import { AppBar, Button, DText, Icon, IconButton, Press, SheetRibbon, radius, sp
 import { logger } from '@dastras/core'
 
 // Default location if current location can't be retrieved
-const DEFAULT_LATITUDE = 33.95
-const DEFAULT_LONGITUDE = 73.56
+const DEFAULT_LATITUDE = 39.496
+const DEFAULT_LONGITUDE = 67.61
 const LATITUDE_DELTA = 0.035
 const LONGITUDE_DELTA = 0.035
 
@@ -28,16 +28,27 @@ export default function AddNewAddress(props) {
   const [cityModalVisible, setCityModalVisible] = useState(false)
   const [mapReady, setMapReady] = useState(false)
 
-  const { longitude, latitude, id, prevScreen } = props?.route.params || {}
+  const { longitude, latitude, id, prevScreen, deliveryAddress: savedAddress, details: savedDetails } = props?.route.params || {}
 
   const [initialLocation, setInitialLocation] = useState({
     latitude: latitude || DEFAULT_LATITUDE,
     longitude: longitude || DEFAULT_LONGITUDE
   })
 
+  // Weak geocoding (ZERO_RESULTS, no network) must not block the pin: the address is typed on the next screen
+  const resolveAddress = async (lat, lng) => {
+    try {
+      const response = await getAddress(lat, lng)
+      return { city: response.city || '', address: response.formattedAddress || '' }
+    } catch (error) {
+      logger.error('Error fetching address', error)
+      return { city: '', address: '' }
+    }
+  }
+
   const [selectedValue, setSelectedValue] = useState({
     city: '',
-    address: '',
+    address: savedAddress || '',
     latitude: initialLocation.latitude,
     longitude: initialLocation.longitude
   })
@@ -64,10 +75,10 @@ export default function AddNewAddress(props) {
         setInitialLocation(newLocation)
         
         // Update selected value with geocoded address
-        const response = await getAddress(coords.latitude, coords.longitude)
+        const response = await resolveAddress(coords.latitude, coords.longitude)
         setSelectedValue({
           city: response.city,
-          address: response.formattedAddress,
+          address: response.address,
           latitude: coords.latitude,
           longitude: coords.longitude
         })
@@ -117,20 +128,15 @@ export default function AddNewAddress(props) {
   }
 
   const onRegionChangeComplete = useCallback(async (coordinates) => {
-    try {
-      const response = await getAddress(
-        coordinates.latitude,
-        coordinates.longitude
-      )
-      setSelectedValue({
-        city: response.city,
-        address: response.formattedAddress,
-        latitude: coordinates.latitude,
-        longitude: coordinates.longitude
-      })
-    } catch (error) {
-      logger.error('Error fetching address', error)
-    }
+    // Editing: while the pin stays on the saved point, keep the customer's own address text
+    const onSavedPoint = savedAddress && Math.abs(coordinates.latitude - latitude) < 1e-4 && Math.abs(coordinates.longitude - longitude) < 1e-4
+    const response = onSavedPoint ? { city: '', address: savedAddress } : await resolveAddress(coordinates.latitude, coordinates.longitude)
+    setSelectedValue({
+      city: response.city,
+      address: response.address,
+      latitude: coordinates.latitude,
+      longitude: coordinates.longitude
+    })
   }, [])
 
   const setCoordinates = useCallback((location, shouldTilt = false) => {
@@ -174,6 +180,7 @@ export default function AddNewAddress(props) {
           id,
           label: 'Location',
           deliveryAddress: selectedValue.address,
+          details: savedDetails || '',
           latitude: selectedValue.latitude,
           longitude: selectedValue.longitude,
           city: selectedValue.city,
@@ -283,7 +290,6 @@ export default function AddNewAddress(props) {
           size='lg'
           block
           label={t('saveBtn')}
-          disabled={!selectedValue.address || !selectedValue.city}
           onPress={onSelectLocation}
         />
         <SearchModal

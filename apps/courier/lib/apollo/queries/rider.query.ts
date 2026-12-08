@@ -169,6 +169,7 @@ export const RIDER_ORDERS = gql`
       tipping
       taxationAmount
       reason
+      instructions
       isRiderRinged
       preparationTime
       eta {
@@ -269,6 +270,7 @@ export const SINGLE_VENDOR_RIDER_ORDERS: TypedDocumentNode<G.SingleVendorRiderOr
       tipping
       taxationAmount
       reason
+      instructions
       isRiderRinged
       preparationTime
       eta {

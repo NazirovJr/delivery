@@ -55,7 +55,7 @@ def _coord(request, name, limit):
     try:
         value = Decimal(request.GET.get(name, ""))
     except InvalidOperation:
-        raise ValueError(f"{name} must be a number")
+        raise ValueError(f"{name} must be a number") from None
     if not value.is_finite() or abs(value) > limit:
         raise ValueError(f"{name} is out of range")
     return value

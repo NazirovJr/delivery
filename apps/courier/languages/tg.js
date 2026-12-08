@@ -212,6 +212,8 @@ export const tg = {
   "This is rider's location": "Ин ҷойгиршавии хаткашон аст",
   "Restaurant": "Муассиса",
   "Delivery Address": "Суроғаи расонидан",
+  "Landmark": "Нишона",
+  "Order comment": "Шарҳ ба фармоиш",
   "Order marked as": "Фармоиш қайд шуд ҳамчун",
   "Enable Location For Better Experience": "Барои кори беҳтар ҷойгиршавиро фаъол кунед",
   "We need your location to find nearby restaurants, ensure accurate delivery, and provide the best service possible": "Ҷойгиршавии шумо барои ёфтани муассисаҳои наздик ва расонидани дақиқ лозим аст",

@@ -714,7 +714,7 @@ function Checkout(props) {
                     onPress={() => onModalOpen(calenderModalRef)}
                   />
 
-                  <Instructions theme={currentTheme} title={'Instruction for the restaurant'} message={instructions} />
+                  <Instructions theme={currentTheme} title={t('orderComment')} message={instructions} />
 
                   {isLoggedIn && profile && (
                     <View style={ds.block}>

@@ -230,6 +230,8 @@ export const ru = {
   "This is rider's location": "Это местоположение курьера",
   Restaurant: "Ресторан",
   "Delivery Address": "Адрес доставки",
+  "Landmark": "Ориентир",
+  "Order comment": "Комментарий к заказу",
   "Order marked as": "Заказ отмечен как",
   "Enable Location For Better Experience":
     "Включите местоположение для лучшего опыта",

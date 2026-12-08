@@ -24,6 +24,7 @@ import {
   IOrderComponentProps,
 } from "@/lib/utils/interfaces/order.interface";
 import { calculateDistance } from "@/lib/utils/methods/custom-functions";
+import { orderLandmark } from "@/lib/utils/methods";
 import { fmtTime } from "@dastras/core";
 
 const AVERAGE_SPEED_KMH = 25;
@@ -97,6 +98,7 @@ const Order = ({
   orderStatus,
   restaurant,
   deliveryAddress,
+  instructions,
   paymentMethod,
   orderAmount,
   paymentStatus,
@@ -113,6 +115,7 @@ const Order = ({
   } as IOrder);
   const router = useRouter();
   const { location: riderLocation } = useLocationValue();
+  const landmark = orderLandmark(deliveryAddress);
 
   const riderLat = Number(riderLocation?.latitude);
   const riderLng = Number(riderLocation?.longitude);
@@ -227,6 +230,16 @@ const Order = ({
               <DText variant="caption" numberOfLines={2}>
                 {deliveryAddress.deliveryAddress || "—"}
               </DText>
+              {!!landmark && (
+                <DText variant="caption" color="inkMuted" numberOfLines={2}>
+                  {t("Landmark")}: {landmark}
+                </DText>
+              )}
+              {!!instructions?.trim() && (
+                <DText variant="caption" color="inkMuted" numberOfLines={2}>
+                  {t("Order comment")}: {instructions}
+                </DText>
+              )}
             </View>
           </View>
         </View>
