@@ -139,7 +139,7 @@ are cancelled; if an order is already on its way the request is refused until it
 name, phone, email, push token, addresses, favourites, support tickets, notifications and SMS codes are removed, the
 sign-in is blocked and old tokens stop working, and the phone number and email become free for a new sign-up. Orders
 stay (the courier and merchant ledgers need them) with the delivery address text, notes, chat messages and review
-text scrubbed; the user row remains as `deleted-<id>` without personal data. Courier, merchant and staff accounts are
+text scrubbed and the delivery point rounded to about 1 km; the user row remains as `deleted-<id>` without personal data. Courier, merchant and staff accounts are
 only blocked, not anonymised.
 
 ## Releases: images, staging, production

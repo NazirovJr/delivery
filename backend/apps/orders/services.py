@@ -373,6 +373,9 @@ def deactivate_account(user):
     if phone:
         OtpCode.objects.filter(phone=phone).delete()
     Order.objects.filter(user=user).update(delivery_address="", delivery_details="", delivery_label="", instructions="")
+    for order in Order.objects.filter(user=user).only("pk", "delivery_location"):
+        p = order.delivery_location  # keep the area for reports (~1 km), drop the exact door
+        Order.objects.filter(pk=order.pk).update(delivery_location=Point(round(p.x, 2), round(p.y, 2), srid=p.srid))
     ChatMessage.objects.filter(sender=user).update(message="", image="")
     Review.objects.filter(order__user=user).update(description="")
     SupportTicket.objects.filter(user=user).delete()

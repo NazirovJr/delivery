@@ -123,7 +123,7 @@ def test_deactivate_anonymises_frees_phone_and_cancels_open_orders(api, zone, re
     OtpCode.objects.create(phone=customer.phone, code_hash="x", expires_at=timezone.now())
     pending, assigned = place(customer, restaurant), accepted(customer, restaurant, store_user)
     done = place(customer, restaurant)
-    Order.objects.filter(pk=done.pk).update(order_status=OrderStatus.DELIVERED)
+    Order.objects.filter(pk=done.pk).update(order_status=OrderStatus.DELIVERED, delivery_location="SRID=4326;POINT(67.61234 39.49876)")
     version = customer.token_version
 
     assert api(MUTATION, token=token_for(customer))["Deactivate"] == {"isActive": False, "email": "", "phone": ""}
@@ -138,6 +138,7 @@ def test_deactivate_anonymises_frees_phone_and_cancels_open_orders(api, zone, re
     assert Order.objects.get(pk=assigned.pk).order_status == OrderStatus.CANCELLED
     kept = Order.objects.get(pk=done.pk)
     assert kept.order_status == OrderStatus.DELIVERED and kept.delivery_address == "" and kept.order_amount > 0
+    assert (kept.delivery_location.x, kept.delivery_location.y) == (67.61, 39.5)
     # the number is free: a new account can sign up with it
     assert User.objects.create_customer("+992900000030").pk != customer.pk
 
