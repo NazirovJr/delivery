@@ -28,6 +28,7 @@
     },
     "production": {
       "channel": "production",
+      "autoIncrement": true,
       "environment": "production",
       "env": {
         "EXPO_PUBLIC_VENDOR_MODE": "MULTI"
@@ -46,6 +47,7 @@
     }
   },
   "cli": {
-    "version": ">= 0.43.0"
+    "version": ">= 13.0.0",
+    "appVersionSource": "remote"
   }
 }

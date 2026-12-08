@@ -49,6 +49,7 @@ const config = {
     ios: {
       supportsTablet: true,
       bundleIdentifier: 'tj.dastras.office',
+      buildNumber: '1',
       infoPlist: {
         UIBackgroundModes: ['remote-notification'],
         ITSAppUsesNonExemptEncryption: false,
@@ -57,6 +58,13 @@ const config = {
     android: {
       versionCode: 1,
       package: 'tj.dastras.office',
+      // No feature records audio, draws over other apps or takes photos with the camera;
+      // libraries and the Expo template add these to the merged manifest.
+      blockedPermissions: [
+        'android.permission.RECORD_AUDIO',
+        'android.permission.SYSTEM_ALERT_WINDOW',
+        'android.permission.CAMERA'
+      ],
       config: { googleMaps: { ...(googleMapsApiKey ? { apiKey: googleMapsApiKey } : {}) } },
       adaptiveIcon: {
         foregroundImage: './lib/assets/images/appIcon.png',

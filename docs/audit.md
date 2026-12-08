@@ -70,9 +70,9 @@
 | I5 | 🟡 | Деплой через `git pull` на сервере, нет staging и registry | Сборка образа в CI → registry → деплой по тегу; staging-окружение |
 | I6 | 🟡 | Экстрактор контракта (`operations.graphql`) не гоняется в CI — проверяется только закоммиченный файл | В CI извлекать заново и сравнивать (`--check`), в перспективе — codegen типов для TS-приложений |
 | I7 | 🟡 | Actions не закреплены по SHA, нет `permissions:`, нет Dependabot | Pin по SHA, `permissions: contents: read`, dependabot для pip/npm/actions |
-| I8 | 🟡 | Версии приложений — унаследованные от Enatega, нет EAS `autoIncrement` и процесса релиза; разные Expo SDK (53/54) | Свои версии, `autoIncrement`, единый SDK 54 |
+| I8 ✅ | 🟡 | Версии приложений — унаследованные от Enatega, нет EAS `autoIncrement` и процесса релиза; разные Expo SDK (53/54) | Свои версии, `autoIncrement`, единый SDK 54 |
 | I9 | 🟡 | Дизайн-кит копируется в 4 приложения (`sync.mjs`) вместо общего пакета | npm workspaces / локальный пакет `@dastras/kit` — тогда `sync --check` не нужен |
-| I10 | ⚪ | Нет `.gitattributes` при смешанных CRLF/LF; дубли документации (`backend/docs/docs`, устаревший `plan.md`, `apps/README`); нет LICENSE и OFL для шрифтов; тяжёлые бинарники в репо (`grocery-new.png` 10 МБ, `login.gif` 8.8 МБ, `splash-old.png`) | `.gitattributes` с `eol`, чистка доков, лицензии, удалить/сжать ассеты |
+| I10 ✅ | ⚪ | Нет `.gitattributes` при смешанных CRLF/LF; дубли документации (`backend/docs/docs`, устаревший `plan.md`, `apps/README`); нет LICENSE и OFL для шрифтов; тяжёлые бинарники в репо (`grocery-new.png` 10 МБ, `login.gif` 8.8 МБ, `splash-old.png`) | `.gitattributes` с `eol`, чистка доков, лицензии, удалить/сжать ассеты |
 
 ---
 
@@ -114,8 +114,8 @@
 - A22. `atob` для base64url-JWT в admin/store: один нестандартный символ в claims → «просрочен» → выкидывает на каждом запросе. Использовать `jwt-decode`.
 - A23. Доступность вне кита слабая (мало `accessibilityLabel/Role`), проверить 44pt у маленьких `IconButton`.
 - A24. Старая система тем в customer рядом с китом — легаси-экраны могут быть не готовы к тёмной теме; в админке нет ручного переключателя.
-- A25. `versionCode: 86` от Enatega в store; нет `blockedPermissions` в courier/store/admin; три разных конфига линта, `lint` в courier делает `prettier --write`; в админке инлайн-стили при настроенном NativeWind.
-- A26. CI ставит зависимости с `--ignore-scripts` → `patch-package` не применяется, CI-бандл не равен реальной сборке.
+- A25 (версии и `blockedPermissions` ✅, остальное — APP-12). `versionCode: 86` от Enatega в store; нет `blockedPermissions` в courier/store/admin; три разных конфига линта, `lint` в courier делает `prettier --write`; в админке инлайн-стили при настроенном NativeWind.
+- A26 ✅. CI ставит зависимости с `--ignore-scripts` → `patch-package` не применяется, CI-бандл не равен реальной сборке.
 
 ---
 
@@ -211,7 +211,7 @@
 | OPS-2 ✅ | I2: бэкапы off-site, `pipefail`, media, тест восстановления |
 | OPS-3 ✅ | I4 + I5: отдельный шаг миграций, образ в registry, staging |
 | OPS-4 ✅ | I7 + B27 (ruff `B,S,DJ`, coverage): pin actions, permissions, Dependabot |
-| OPS-5 | I8 + I9 + I10: версии/EAS, единый SDK, кит как пакет, `.gitattributes`, чистка доков и ассетов |
+| OPS-5 ✅ | I8 + I9 + I10: версии/EAS, единый SDK, кит как пакет, `.gitattributes`, чистка доков и ассетов |
 
 ### Рекомендуемый порядок
 

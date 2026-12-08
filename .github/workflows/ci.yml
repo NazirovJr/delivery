@@ -161,6 +161,9 @@ jobs:
       - name: Kit tokens.ts matches design/tokens.json
         run: node ../../design/gen-tokens.mjs --check
       - run: npm ci --ignore-scripts --no-audit --no-fund
+      # Scripts stay off for the install; patches are applied explicitly so the bundle matches a real build.
+      - name: Apply patch-package patches
+        run: if [ -d patches ]; then npx patch-package --error-on-fail; fi
       - name: Type check
         if: matrix.app != 'customer'
         run: npx tsc --noEmit
