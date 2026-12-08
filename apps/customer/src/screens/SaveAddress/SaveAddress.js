@@ -46,15 +46,18 @@ function SaveAddress(props) {
       message: t('addressUpdated')
     })
 
-    const address = (createAddress || editAddress)?.addresses.find(a => a.selected) ||
-      setLocation({
-        _id: address._id,
-        label: selectedLabel,
-        deliveryAddress: locationData.deliveryAddress,
-        latitude: locationData.latitude,
-        longitude: locationData.longitude,
-        city: locationData.city
-      })
+    const saved = (createAddress || editAddress)?.addresses || []
+    const address = saved.find(a => locationData.id && a._id === locationData.id) || saved.find(a => a.selected)
+    // Checkout sends the selected location as the order address, so it must carry the text and landmark just saved
+    setLocation({
+      _id: address?._id,
+      label: selectedLabel,
+      deliveryAddress: addressText.trim(),
+      details: landmark.trim(),
+      latitude: locationData.latitude,
+      longitude: locationData.longitude,
+      city: locationData.city
+    })
     if (locationData.prevScreen) {
       navigation.navigate(locationData.prevScreen)
     } else {
