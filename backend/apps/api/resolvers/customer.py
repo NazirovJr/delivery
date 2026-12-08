@@ -22,7 +22,17 @@ from apps.orders import services
 from apps.orders.models import ACTIVE_STATUSES, ChatMessage, Order, OrderStatus
 from apps.support.models import SupportTicket, TicketMessage
 
-from .common import EXIST_LIMIT_PER_IP, OTP_VERIFY_LIMITS, UserError, as_dict, ctx, guarded, page, rate_limit, window
+from .common import (
+    EXIST_LIMIT_PER_IP,
+    OTP_VERIFY_LIMITS,
+    UserError,
+    as_dict,
+    ctx,
+    guarded,
+    paginate,
+    rate_limit,
+    window,
+)
 from .config import mutation, query
 
 User = get_user_model()
@@ -371,7 +381,7 @@ def _my_order(info, order_id):
 def resolve_orders(obj, info, offset=0):
     user = ctx(info).require_user()
     qs = S.orders_qs(Order.objects.filter(user=user))
-    return [S.order(o) for o in page(qs, offset, 50)]
+    return [S.order(o) for o in paginate(qs, offset=offset, limit=50)]
 
 
 @query.field("order")
@@ -385,7 +395,7 @@ def resolve_order(obj, info, id):
 def resolve_active_orders(obj, info, page=None, limit=None, offset=None):
     user = ctx(info).require_user()
     qs = S.orders_qs(Order.objects.filter(user=user, order_status__in=ACTIVE_STATUSES))
-    return [S.order(o) for o in _page(qs, page, limit, offset)]
+    return [S.order(o) for o in paginate(qs, page, limit, offset, default=10)]
 
 
 @query.field("getUsersPastOrders")
@@ -393,11 +403,7 @@ def resolve_active_orders(obj, info, page=None, limit=None, offset=None):
 def resolve_past_orders(obj, info, page=None, limit=None, offset=None):
     user = ctx(info).require_user()
     qs = S.orders_qs(Order.objects.filter(user=user).exclude(order_status__in=ACTIVE_STATUSES))
-    return [S.order(o) for o in _page(qs, page, limit, offset)]
-
-
-def _page(qs, page_no, limit, offset):
-    return page(qs, offset, limit, default=10, page_no=page_no)
+    return [S.order(o) for o in paginate(qs, page, limit, offset, default=10)]
 
 
 @query.field("orderTracking")

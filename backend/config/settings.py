@@ -29,7 +29,7 @@ def _require_secret(name, default_in_debug=None):
 
 SECRET_KEY = _require_secret("DJANGO_SECRET_KEY", "dev-insecure-change-me")
 ALLOWED_HOSTS = env.list("DJANGO_ALLOWED_HOSTS", default=["localhost", "127.0.0.1"])
-# The container health check calls http://localhost:8000/health from inside.
+# The container health check calls http://localhost:8000/livez from inside.
 ALLOWED_HOSTS += [h for h in ("localhost", "127.0.0.1") if h not in ALLOWED_HOSTS]
 CSRF_TRUSTED_ORIGINS = env.list("DJANGO_CSRF_TRUSTED_ORIGINS", default=[])
 # Behind Caddy (HTTPS). Cookies only over HTTPS unless running in debug.
@@ -44,7 +44,7 @@ SECURE_HSTS_SECONDS = env.int("SECURE_HSTS_SECONDS", default=0)
 SECURE_HSTS_INCLUDE_SUBDOMAINS = env.bool("SECURE_HSTS_INCLUDE_SUBDOMAINS", default=False)
 SECURE_HSTS_PRELOAD = env.bool("SECURE_HSTS_PRELOAD", default=False)
 SECURE_SSL_REDIRECT = env.bool("SECURE_SSL_REDIRECT", default=False)
-SECURE_REDIRECT_EXEMPT = [r"^health$"]  # the container health check speaks plain http
+SECURE_REDIRECT_EXEMPT = [r"^health$", r"^livez$"]  # the container health check speaks plain http
 
 INSTALLED_APPS = [
     # unfold must come before django.contrib.admin
@@ -73,6 +73,7 @@ INSTALLED_APPS = [
 ]
 
 MIDDLEWARE = [
+    "config.observability.RequestIdMiddleware",
     "django.middleware.security.SecurityMiddleware",
     "whitenoise.middleware.WhiteNoiseMiddleware",
     "corsheaders.middleware.CorsMiddleware",
@@ -214,12 +215,41 @@ EXPO_ACCESS_TOKEN = env("EXPO_ACCESS_TOKEN", default="")
 
 PHONENUMBER_DEFAULT_REGION = "TJ"
 
+# LOG_FORMAT: json (one object per line, with the request id) | text (readable, for a terminal)
 LOGGING = {
     "version": 1,
     "disable_existing_loggers": False,
-    "handlers": {"console": {"class": "logging.StreamHandler"}},
+    "filters": {"request_id": {"()": "config.observability.RequestIdFilter"}},
+    "formatters": {
+        "json": {"()": "config.observability.JsonFormatter"},
+        "text": {"format": "%(asctime)s %(levelname)s [%(request_id)s] %(name)s: %(message)s"},
+    },
+    "handlers": {
+        "console": {
+            "class": "logging.StreamHandler",
+            "filters": ["request_id"],
+            "formatter": env("LOG_FORMAT", default="text" if DEBUG else "json"),
+        }
+    },
     "root": {"handlers": ["console"], "level": env("LOG_LEVEL", default="INFO")},
+    # uvicorn sets up its own plain handlers; take them over so every line is in one format
+    "loggers": {
+        name: {"handlers": ["console"], "level": "INFO", "propagate": False}
+        for name in ("uvicorn", "uvicorn.error", "uvicorn.access")
+    },
 }
+
+# Error reporting: off unless SENTRY_DSN is set; request bodies, cookies and user data are not sent
+SENTRY_DSN = env("SENTRY_DSN", default="")
+if SENTRY_DSN:
+    from config.observability import init_sentry
+
+    init_sentry(
+        SENTRY_DSN,
+        environment=env("SENTRY_ENVIRONMENT", default=""),
+        release=env("SENTRY_RELEASE", default=""),
+        traces_sample_rate=env.float("SENTRY_TRACES_SAMPLE_RATE", default=0.0),
+    )
 
 # GraphQL list caps: client page size, operational order feeds, office rider/merchant lists
 MAX_PAGE_SIZE = env.int("MAX_PAGE_SIZE", default=100)

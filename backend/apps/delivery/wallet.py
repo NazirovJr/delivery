@@ -25,9 +25,8 @@ from django.utils.dateparse import parse_date
 from django.utils.translation import gettext as _
 
 from apps.core.models import Configuration
+from apps.core.utils import TWO
 from apps.orders.models import PaymentMethod
-
-TWO = Decimal("0.01")
 
 
 def rider_earning(order, config=None):

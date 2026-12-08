@@ -2,8 +2,10 @@
 import json
 import logging
 
+import redis
 from ariadne import graphql_sync
 from django.conf import settings
+from django.db import connection
 from django.http import HttpResponse, JsonResponse
 from django.utils import translation
 from django.utils.decorators import method_decorator
@@ -72,5 +74,30 @@ class GraphQLView(View):
         return JsonResponse(result, status=200 if success else 400)
 
 
+def livez(request):
+    """Cheap liveness: the process answers. The container health check uses this."""
+    return JsonResponse({"ok": True})
+
+
+def _check_db():
+    with connection.cursor() as cur:
+        cur.execute("SELECT 1")
+
+
+def _check_redis():
+    if settings.REDIS_URL:
+        redis.Redis.from_url(settings.REDIS_URL, socket_connect_timeout=2, socket_timeout=2).ping()
+
+
 def health(request):
+    """Readiness: database and (when configured) Redis answer; 503 names what failed."""
+    failed = []
+    for name, check in (("db", _check_db), ("redis", _check_redis)):
+        try:
+            check()
+        except Exception:
+            log.exception("Health check failed: %s", name)
+            failed.append(name)
+    if failed:
+        return JsonResponse({"ok": False, "failed": failed}, status=503)
     return JsonResponse({"ok": True})

@@ -18,7 +18,7 @@ from apps.delivery.wallet import earning_days
 from apps.orders import services
 from apps.orders.models import ACTIVE_STATUSES, Order, OrderStatus
 
-from .common import UserError, as_dict, authenticate_throttled, ctx, guarded, window
+from .common import UserError, as_dict, authenticate_throttled, ctx, guarded, paginate, window
 from .config import mutation, query
 
 User = get_user_model()
@@ -76,8 +76,7 @@ def resolve_rider_orders(obj, info, limit=None, offset=None):
     if rider.available and Configuration.get().dispatch_mode != Configuration.DispatchMode.RECOMMEND:
         cond |= Q(zone_id=rider.zone_id, order_status=OrderStatus.ACCEPTED, rider__isnull=True, is_picked_up=False)
     qs = S.orders_qs(Order.objects.filter(cond)).order_by("-created_at")
-    off, size = window(None, limit, offset, default=100, maximum=settings.MAX_FEED_SIZE)
-    return [S.order(o) for o in qs[off: off + size]]
+    return [S.order(o) for o in paginate(qs, limit=limit, offset=offset, default=100, maximum=settings.MAX_FEED_SIZE)]
 
 
 @mutation.field("toggleAvailablity")

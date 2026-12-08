@@ -123,6 +123,7 @@ def window(page=None, limit=None, offset=None, default=50, maximum=None):
     return min(max(_int(offset, 0), 0), MAX_OFFSET), limit
 
 
-def page(qs, offset=None, limit=None, default=50, maximum=None, page_no=None):
-    offset, limit = window(page_no, limit, offset, default, maximum)
-    return qs[offset: offset + limit]
+def paginate(items, page=None, limit=None, offset=None, default=50, maximum=None):
+    """A queryset or list sliced by the client's page/limit or offset/limit (see window)."""
+    start, size = window(page, limit, offset, default, maximum)
+    return items[start: start + size]

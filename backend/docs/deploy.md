@@ -93,6 +93,19 @@ Cancel or ignore that order afterwards in the admin. (On a test server,
 `docker compose exec web python manage.py seed_demo` (needs `DASTRAS_DEMO=1`) creates a demo merchant
 and the default demo users.)
 
+## Logs, request ids, Sentry and health
+
+- Logs are JSON, one object per line (`ts`, `level`, `logger`, `msg`, `request_id`, `exc`) in `web`, `worker` and
+  `beat`; `LOG_FORMAT=text` gives a readable format for a terminal. Every HTTP response carries `X-Request-ID`
+  (the caller's own is kept if it is 8-64 letters, digits, `.`, `_` or `-`); tasks queued during a request log the
+  same id in the worker, so `docker compose logs | grep <id>` follows one request through both.
+- Sentry: set `SENTRY_DSN` in `.env` (optionally `SENTRY_ENVIRONMENT`, `SENTRY_RELEASE`,
+  `SENTRY_TRACES_SAMPLE_RATE`) and restart `web`, `worker` and `beat`. Empty means off. Personal data is not sent
+  (`send_default_pii` is off); events carry the `request_id` tag.
+- `GET /health` checks the database (`SELECT 1`) and, when `REDIS_URL` is set, Redis: `200 {"ok": true}` or
+  `503 {"ok": false, "failed": ["db"|"redis"]}` (point an uptime monitor here). `GET /livez` only says the process
+  answers; the container health check uses it, so a Redis outage does not mark `web` unhealthy.
+
 ## Every day
 
 - **Logs:** `docker compose logs -f web worker beat`

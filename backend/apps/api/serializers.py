@@ -8,7 +8,10 @@ from django.db.models import Avg, Count, OuterRef, Prefetch, Subquery
 from django.db.models.functions import Coalesce
 from django.utils import timezone
 
+from apps.core.utils import haversine_km
 from apps.orders.models import ACTIVE_STATUSES
+
+from . import compat
 
 
 def money(v):
@@ -220,14 +223,14 @@ def restaurant(r, here=None):
 
     distance = None
     if here is not None:
-        distance = round(_haversine_km(here, r.location), 2)
+        distance = round(haversine_km(here, r.location), 2)
     bd = r.business_details or {}
     return {
         "_id": str(r.pk),
         # lazy: queried only when selected; prefetched staff / created_by make it free
         "officeRun": lambda *_a, **_k: len(r.staff.all()) == 0,
         "createdByName": lambda *_a, **_k: (r.created_by.name or r.created_by.username) if r.created_by_id else None,
-        "orderId": 0,
+        **compat.RESTAURANT,
         "orderPrefix": r.order_prefix,
         "name": r.name,
         "slug": r.slug,
@@ -236,7 +239,6 @@ def restaurant(r, here=None):
         "address": r.address,
         "location": point(r.location),
         "phone": r.phone,
-        "restaurantUrl": "",
         "username": r.slug,
         "unique_restaurant_id": str(r.pk),
         "deliveryTime": r.delivery_time,
@@ -258,9 +260,6 @@ def restaurant(r, here=None):
         "zone": lambda *_a, **_k: zone(r.zone),
         "openingTimes": opening_times(r),
         "distanceWithCurrentLocation": distance,
-        "freeDelivery": False,
-        "acceptVouchers": True,
-        "stripeDetailsSubmitted": False,
         "enableNotification": r.enable_notification,
         "notificationToken": _gated(own, lambda: r.notification_token),
         "bussinessDetails": _gated(own, lambda: {
@@ -304,14 +303,6 @@ def orders_qs(qs):
         "items", Prefetch("restaurant", queryset=restaurant_qs()))
 
 
-def _haversine_km(a, b):
-    from math import asin, cos, radians, sin, sqrt
-
-    lon1, lat1, lon2, lat2 = map(radians, [a.x, a.y, b.x, b.y])
-    h = sin((lat2 - lat1) / 2) ** 2 + cos(lat1) * cos(lat2) * sin((lon2 - lon1) / 2) ** 2
-    return 2 * 6371 * asin(sqrt(h))
-
-
 # ---------- users ----------
 
 def address(a):
@@ -342,7 +333,7 @@ def user(u):
         "addresses": lambda *_a, **_k: [address(a) for a in u.addresses.all()],
         "favourite": lambda *_a, **_k: [str(pk) for pk in u.favourites.values_list("pk", flat=True)],
         "userType": u.role,
-        "stripe_plan_id": None,
+        **compat.USER,
     }
 
 
@@ -452,7 +443,7 @@ def eta(o):
         "windowStartAt": iso(arrival - timezone.timedelta(minutes=5)) if arrival else None,
         "windowEndAt": iso(arrival + timezone.timedelta(minutes=10)) if arrival else None,
         "durationSeconds": max(int((arrival - now).total_seconds()), 0) if arrival else None,
-        "distanceMeters": round(_haversine_km(o.restaurant.location, o.delivery_location) * 1000),
+        "distanceMeters": round(haversine_km(o.restaurant.location, o.delivery_location) * 1000),
         "encodedPolyline": None,
         "origin": origin,
         "destination": dest,

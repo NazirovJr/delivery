@@ -15,12 +15,12 @@ from django.utils.translation import gettext as _
 
 from apps.catalog.models import Addon, Coupon, Food, Option, Restaurant, Variation
 from apps.core.models import Configuration, Zone
+from apps.core.utils import TWO, haversine_km  # noqa: F401  (haversine_km is re-exported to dispatch)
 from apps.core.validators import is_id, parse_point
 
 from . import events
 from .models import ACTIVE_STATUSES, ChatMessage, Order, OrderItem, OrderStatus
 
-TWO = Decimal("0.01")
 MAX_TIP = Decimal(1000)  # TJS
 DAYS = ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"]
 
@@ -31,14 +31,6 @@ class OrderError(Exception):
 
 def q(v) -> Decimal:
     return Decimal(str(v)).quantize(TWO, rounding=ROUND_HALF_UP)
-
-
-def haversine_km(a: Point, b: Point) -> float:
-    from math import asin, cos, radians, sin, sqrt
-
-    lon1, lat1, lon2, lat2 = map(radians, [a.x, a.y, b.x, b.y])
-    h = sin((lat2 - lat1) / 2) ** 2 + cos(lat1) * cos(lat2) * sin((lon2 - lon1) / 2) ** 2
-    return 2 * 6371 * asin(sqrt(h))
 
 
 def delivery_fee(restaurant: Restaurant, dest: Point, config: Configuration | None = None) -> Decimal:

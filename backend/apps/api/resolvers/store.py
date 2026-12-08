@@ -15,7 +15,7 @@ from apps.delivery.wallet import earning_days, total_earned
 from apps.orders import services
 from apps.orders.models import ACTIVE_STATUSES, Order
 
-from .common import UserError, as_dict, authenticate_throttled, ctx, guarded, window
+from .common import UserError, as_dict, authenticate_throttled, ctx, guarded, paginate, window
 from .config import mutation, query
 
 
@@ -68,8 +68,7 @@ def resolve_restaurant_orders(obj, info, offset=None, limit=None):
     qs = S.orders_qs(
         Order.objects.filter(restaurant=r).filter(Q(order_status__in=ACTIVE_STATUSES) | Q(updated_at__gte=since))
     )
-    off, size = window(None, limit, offset, default=200, maximum=settings.MAX_FEED_SIZE)
-    return [S.order(o) for o in qs[off: off + size]]
+    return [S.order(o) for o in paginate(qs, limit=limit, offset=offset, default=200, maximum=settings.MAX_FEED_SIZE)]
 
 
 @mutation.field("acceptOrder")
