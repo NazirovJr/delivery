@@ -4,20 +4,16 @@ from decimal import Decimal
 
 from django.conf import settings
 from django.contrib.auth import get_user_model
-from django.contrib.gis.geos import Point
-from django.db import IntegrityError, transaction
-from django.db.models import Count, Q
-from django.db.models.functions import Coalesce, TruncDate
+from django.db.models import Q
 from django.utils import timezone
-from django.utils.dateparse import parse_date
 from django.utils.translation import gettext as _
 
-from apps.api import pubsub
 from apps.api import serializers as S
 from apps.api.auth import MONEY_PERMS, issue_token
 from apps.core.models import Configuration
-from apps.delivery.models import Rider, WalletEntry, WithdrawRequest
-from apps.delivery.wallet import restaurant_wallet, rider_wallet
+from apps.delivery import services as wallet_services
+from apps.delivery.models import Rider, WithdrawRequest
+from apps.delivery.wallet import earning_days
 from apps.orders import services
 from apps.orders.models import ACTIVE_STATUSES, Order, OrderStatus
 
@@ -109,19 +105,7 @@ def resolve_rider_status(obj, info, id, status):
 @guarded
 def resolve_location(obj, info, latitude, longitude, accuracy=None, heading=None, speed=None, deviceTimestamp=None):
     rider = ctx(info).require_rider()
-    try:
-        p = Point(float(longitude), float(latitude), srid=4326)
-    except (TypeError, ValueError):
-        raise UserError("Bad coordinates") from None
-    rider.location = p
-    rider.location_accuracy, rider.location_heading, rider.location_speed = accuracy, heading, speed
-    rider.location_updated_at = timezone.now()
-    rider.save(update_fields=["location", "location_accuracy", "location_heading", "location_speed",
-                              "location_updated_at"])
-    payload = {"rider": rider.pk}
-    transaction.on_commit(lambda: pubsub.publish(pubsub.ch_rider_location(rider.pk), payload))
-    for oid in rider.orders.filter(order_status__in=[OrderStatus.ASSIGNED, OrderStatus.PICKED]).values_list("pk", flat=True):
-        transaction.on_commit(lambda oid=oid: pubsub.publish(pubsub.ch_order(oid), {"order": oid, "origin": "location"}))
+    wallet_services.update_location(rider, latitude, longitude, accuracy, heading, speed)
     return {"_id": str(rider.pk)}
 
 
@@ -180,35 +164,10 @@ mutation.set_field("updateRiderVehicleDetails", _json_update("vehicle_details", 
 
 # ---------------- money ----------------
 
-def _range(startDate, endDate):
-    start = parse_date(startDate[:10]) if startDate else None
-    end = parse_date(endDate[:10]) if endDate else None
-    return start, end
-
-
-def _earning_days(entries, startDate, endDate, page, limit, entry):
-    """Delivery EARNING rows grouped by local day, newest first. Counts and pages the days in SQL."""
-    start, end = _range(startDate, endDate)
-    if start:
-        entries = entries.filter(order__delivered_at__date__gte=start)
-    if end:
-        entries = entries.filter(order__delivered_at__date__lte=end)
-    entries = entries.annotate(day=TruncDate(Coalesce("order__delivered_at", "order__updated_at")))
-    days = entries.order_by().values("day").annotate(n=Count("id")).order_by("-day")
-    start_i, size = window(page, limit, default=10)
-    page_days = [d["day"] for d in days[start_i: start_i + size]]
-    out = {d.isoformat(): [] for d in page_days}
-    rows = entries.filter(day__in=page_days).select_related("order").order_by("-day", "-order__delivered_at", "-id")
-    for e in rows:
-        out[e.day.isoformat()].append(entry(e))
-    return days.count(), out
-
-
 @query.field("riderEarningsGraph")
 @guarded
 def resolve_rider_earnings(obj, info, riderId, page=None, limit=None, startDate=None, endDate=None):
     rider = _me(info, riderId)
-    qs = WalletEntry.objects.filter(rider=rider, kind=WalletEntry.Kind.EARNING)
 
     def entry(e):
         o = e.order
@@ -221,9 +180,11 @@ def resolve_rider_earnings(obj, info, riderId, page=None, limit=None, startDate=
                              "paymentMethod": o.payment_method},
         }
 
-    total_days, days = _earning_days(qs, startDate, endDate, page, limit, entry)
+    offset, size = window(page, limit, default=10)
+    total_days, days = earning_days({"rider": rider}, startDate, endDate, offset, size)
     out = []
-    for day, items in days.items():
+    for day, rows in days.items():
+        items = [entry(e) for e in rows]
         out.append({
             "_id": day, "date": day,
             "totalEarningsSum": round(sum(i["totalEarnings"] for i in items), 2),
@@ -251,23 +212,10 @@ def resolve_create_withdraw(obj, info, requestAmount, userId=None):
         raise UserError(_("Enter an amount"))
     rider = getattr(user, "rider", None)
     if rider is not None:
-        owner, wallet_fn = {"rider": rider}, rider_wallet
+        owner = rider
     else:
-        r = ctx(info).require_restaurant(userId if userId and str(userId).isdigit() else None, MONEY_PERMS)
-        owner, wallet_fn = {"restaurant": r}, restaurant_wallet
-    # Lock the owner row so parallel requests queue up; the unique constraint is the backstop.
-    try:
-        with transaction.atomic():
-            obj = next(iter(owner.values()))
-            type(obj).objects.select_for_update().get(pk=obj.pk)
-            if WithdrawRequest.objects.filter(status=WithdrawRequest.Status.REQUESTED, **owner).exists():
-                raise UserError(_("You already have a payout request in progress"))
-            if amount > Decimal(str(wallet_fn(obj)["current"])):
-                raise UserError(_("The amount is more than your balance"))
-            w = WithdrawRequest.objects.create(request_amount=amount, **owner)
-    except IntegrityError:
-        raise UserError(_("You already have a payout request in progress")) from None
-    return S.withdraw_request(w)
+        owner = ctx(info).require_restaurant(userId if userId and str(userId).isdigit() else None, MONEY_PERMS)
+    return S.withdraw_request(wallet_services.request_withdraw(owner, amount))
 
 
 @query.field("transactionHistory")

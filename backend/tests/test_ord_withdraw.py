@@ -12,7 +12,7 @@ OPEN = WithdrawRequest.Status.REQUESTED
 
 @pytest.fixture
 def balance(monkeypatch):
-    monkeypatch.setattr("apps.api.resolvers.rider.rider_wallet", lambda r: {"current": 100.0})
+    monkeypatch.setattr("apps.delivery.services.rider_wallet", lambda r: {"current": 100.0})
 
 
 def request(api, rider, amount):

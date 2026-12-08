@@ -17,8 +17,10 @@ rewrite past earnings.
 """
 from decimal import Decimal
 
-from django.db.models import Q, Sum
+from django.db.models import Count, Q, Sum
+from django.db.models.functions import Coalesce, TruncDate
 from django.utils import timezone
+from django.utils.dateparse import parse_date
 
 from apps.core.models import Configuration
 from apps.orders.models import PaymentMethod
@@ -32,10 +34,12 @@ def rider_earning(order, config=None):
     return share + order.tipping
 
 
+def store_commission(order):
+    return ((order.items_total - order.discount_amount) * order.commission_rate / 100).quantize(TWO)
+
+
 def store_earning(order):
-    base = order.items_total - order.discount_amount
-    commission = (base * order.commission_rate / 100).quantize(TWO)
-    return base + order.taxation_amount - commission
+    return order.items_total - order.discount_amount + order.taxation_amount - store_commission(order)
 
 
 def _entry(lookup, **fields):
@@ -121,3 +125,33 @@ def cash_held_by_rider():
     rows = (E.objects.filter(rider__isnull=False, kind__in=[E.Kind.CASH_COLLECTED, E.Kind.CASH_HANDIN])
             .order_by().values("rider").annotate(held=Sum("amount")))
     return {r["rider"]: r["held"] for r in rows}
+
+
+def total_earned(**owner):
+    """Sum of EARNING rows of one courier or merchant: total_earned(restaurant=r)."""
+    from .models import WalletEntry as E
+
+    return E.objects.filter(kind=E.Kind.EARNING, **owner).aggregate(s=Sum("amount"))["s"] or Decimal(0)
+
+
+def earning_days(owner, start_date, end_date, offset, size):
+    """(day count, {iso day: [EARNING rows]}) of one courier or merchant, newest day first.
+
+    Dates are 'YYYY-MM-DD...' strings; counts and pages the days in SQL."""
+    from .models import WalletEntry as E
+
+    entries = E.objects.filter(kind=E.Kind.EARNING, **owner)
+    start = parse_date(start_date[:10]) if start_date else None
+    end = parse_date(end_date[:10]) if end_date else None
+    if start:
+        entries = entries.filter(order__delivered_at__date__gte=start)
+    if end:
+        entries = entries.filter(order__delivered_at__date__lte=end)
+    entries = entries.annotate(day=TruncDate(Coalesce("order__delivered_at", "order__updated_at")))
+    days = entries.order_by().values("day").annotate(n=Count("id")).order_by("-day")
+    page_days = [d["day"] for d in days[offset: offset + size]]
+    out = {d.isoformat(): [] for d in page_days}
+    rows = entries.filter(day__in=page_days).select_related("order").order_by("-day", "-order__delivered_at", "-id")
+    for e in rows:
+        out[e.day.isoformat()].append(e)
+    return days.count(), out
