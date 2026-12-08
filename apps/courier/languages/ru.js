@@ -398,4 +398,6 @@ export const ru = {
   "Sharing your location for active deliveries": "Передача геопозиции для активных заказов",
   "Unit m": "м",
   "Unit km": "км",
+  "Rider app logo": "Логотип приложения курьера",
+  "View order details": "Посмотреть детали заказа",
 };

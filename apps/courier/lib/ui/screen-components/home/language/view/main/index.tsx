@@ -26,7 +26,7 @@ export default function LanguageMain() {
   const handleSetCurrentLanguage = async () => {
     try {
       const lng = await AsyncStorage.getItem("enatega-language");
-      if (lng) {
+      if (lng && LANGUAGES.some((l) => l.code === lng)) {
         setIsSelected(lng);
       }
     } catch (error) {

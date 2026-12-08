@@ -39,10 +39,10 @@ const LanguageModal = ({ modalVisible, setModalVisible, showCrossButton, dontClo
       const availableLanguageCodes = languageTypes.map((lang) => lang.code)
 
       // Determine which language to use
-      let languageToUse = 'en' // Default to English
+      let languageToUse = 'ru'
 
-      if (storedLanguageCode) {
-        // Use stored language if it's valid
+      if (availableLanguageCodes.includes(storedLanguageCode)) {
+        // Stored language, if still supported
         languageToUse = storedLanguageCode
       } else if (availableLanguageCodes.includes(systemLanguageCode)) {
         // Use system language if it's available

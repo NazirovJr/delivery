@@ -5,13 +5,6 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 
 const LANGUAGE_LOADERS = {
   en: () => import("./languages/en").then((module) => module.en),
-  zh: () => import("./languages/zh").then((module) => module.zh),
-  de: () => import("./languages/de").then((module) => module.de),
-  fr: () => import("./languages/fr").then((module) => module.fr),
-  km: () => import("./languages/km").then((module) => module.km),
-  ar: () => import("./languages/ar").then((module) => module.ar),
-  he: () => import("./languages/he").then((module) => module.he),
-  kk: () => import("./languages/kk").then((module) => module.kk),
   ru: () => import("./languages/ru").then((module) => module.ru),
   tg: () => import("./languages/tg").then((module) => module.tg),
 };

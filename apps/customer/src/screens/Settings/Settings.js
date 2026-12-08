@@ -154,8 +154,8 @@ function Settings(props) {
 
   async function selectLanguage() {
     const lang = await AsyncStorage.getItem('enatega-language')
-    if (lang) {
-      const defLang = languageTypes.findIndex((el) => el.code === lang)
+    const defLang = languageTypes.findIndex((el) => el.code === lang)
+    if (defLang >= 0) {
       const langName = languageTypes[defLang].value
       activeRadioSetter(defLang)
       languageNameSetter(langName)
