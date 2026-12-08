@@ -1,7 +1,9 @@
 """Service-level tests: payout requests, courier location, earnings by day."""
+import re
 from decimal import Decimal
 
 import pytest
+from django.utils.translation import gettext as _
 
 from apps.delivery import services as ds
 from apps.delivery.models import WithdrawRequest
@@ -16,11 +18,11 @@ def test_withdraw_checks_balance_and_single_open_request(customer, restaurant, m
     deliver(customer, restaurant, menu, rider)
     current = Decimal(str(ds.rider_wallet(rider)["current"]))
     assert current > 0
-    with pytest.raises(OrderError, match="more than your balance"):
+    with pytest.raises(OrderError, match=re.escape(_("The amount is more than your balance"))):
         ds.request_withdraw(rider, current + 1)
     w = ds.request_withdraw(rider, current)
     assert w.status == WithdrawRequest.Status.REQUESTED and w.rider_id == rider.pk
-    with pytest.raises(OrderError, match="already have a payout"):
+    with pytest.raises(OrderError, match=re.escape(_("You already have a payout request in progress"))):
         ds.request_withdraw(rider, Decimal("0.01"))
 
 

@@ -87,8 +87,8 @@ def test_staff_assign_against_rider_take_is_consistent(zone, restaurant, custome
 
 @pytest.fixture
 def balance(monkeypatch):
-    monkeypatch.setattr("apps.api.resolvers.rider.rider_wallet", lambda r: {"current": 100.0})
-    monkeypatch.setattr("apps.api.resolvers.rider.restaurant_wallet", lambda r: {"current": 100.0})
+    monkeypatch.setattr("apps.delivery.services.rider_wallet", lambda r: {"current": 100.0})
+    monkeypatch.setattr("apps.delivery.services.restaurant_wallet", lambda r: {"current": 100.0})
 
 
 def withdraw_race(token):
