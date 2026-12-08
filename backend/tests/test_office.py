@@ -200,6 +200,7 @@ def test_unassigned_alert_retries_auto_first(zone, restaurant, customer, store_u
     order = accepted(customer, restaurant, store_user)  # nobody online yet
     assert order.rider_id is None
     rd = make_rider(zone, "late-shift")
+    Order.objects.filter(pk=order.pk).update(accepted_at=timezone.now() - timedelta(minutes=10))
     assert tasks.unassigned_alert_task(order.pk) == "assigned"
     assert Order.objects.get(pk=order.pk).rider_id == rd.pk
 
@@ -211,6 +212,7 @@ def test_recommend_alert_reminds_office_not_couriers(zone, restaurant, customer,
     make_rider(zone, "r1", token="ExponentPushToken[r1]")
     order = accepted(customer, restaurant, store_user)
     push.console_outbox.clear()
+    Order.objects.filter(pk=order.pk).update(accepted_at=timezone.now() - timedelta(minutes=10))
     tasks.unassigned_alert_task(order.pk)
     assert not pushes("zone_order") and len(pushes("office_order")) == 1
 

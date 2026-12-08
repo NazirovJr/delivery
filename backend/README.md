@@ -39,6 +39,7 @@ python manage.py compilemessages --ignore=.venv
 python manage.py seed_demo    # demo zone, merchant, courier, logins
 uvicorn config.asgi:application --reload --port 8000
 celery -A config worker -l info   # timed jobs (merchant SMS reminder)
+celery -A config beat -l info     # schedule: lost-reminder sweep, daily cleanup
 ```
 
 - API and websocket: `http://localhost:8000/graphql`

@@ -6,6 +6,7 @@ from datetime import timedelta
 from pathlib import Path
 
 import environ
+from celery.schedules import crontab
 from django.core.exceptions import ImproperlyConfigured
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -157,6 +158,20 @@ CELERY_TASK_ALWAYS_EAGER = env.bool("CELERY_TASK_ALWAYS_EAGER", default=not REDI
 if CELERY_TASK_ALWAYS_EAGER and not (DEBUG or env.bool("ALLOW_CELERY_EAGER", default=False)):
     raise ImproperlyConfigured("Celery tasks would run inline in the web process: set REDIS_URL (or ALLOW_CELERY_EAGER=1)")
 CELERY_TIMEZONE = TIME_ZONE
+# A task is acknowledged after it ran, so a worker killed mid-task hands it back to the queue; the limits stop a hung one.
+CELERY_TASK_ACKS_LATE = True
+CELERY_TASK_REJECT_ON_WORKER_LOST = True
+CELERY_TASK_SOFT_TIME_LIMIT = 60
+CELERY_TASK_TIME_LIMIT = 90
+CELERY_BROKER_CONNECTION_RETRY_ON_STARTUP = True
+UNASSIGNED_ALERT_MAX = env.int("UNASSIGNED_ALERT_MAX", default=6)  # reminders per order, one every `unassigned_alert_minutes`
+OTP_RETENTION_DAYS = env.int("OTP_RETENTION_DAYS", default=7)
+NOTIFICATION_RETENTION_DAYS = env.int("NOTIFICATION_RETENTION_DAYS", default=90)
+# Static schedule for `celery -A config beat` (the `beat` service); a lost countdown task is recovered by the sweep.
+CELERY_BEAT_SCHEDULE = {
+    "sweep-order-reminders": {"task": "apps.orders.tasks.sweep_reminders_task", "schedule": 60.0},
+    "cleanup-old-rows": {"task": "apps.accounts.tasks.cleanup_task", "schedule": crontab(hour=3, minute=30)},
+}
 
 # --- Auth tokens (JWT, as the Enatega apps expect: they read the `exp` claim) ---
 JWT_SECRET = _require_secret("JWT_SECRET", SECRET_KEY)
