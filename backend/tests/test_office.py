@@ -239,7 +239,9 @@ def test_office_lists_page_with_limit_and_offset(api, office_shop, customer, dis
     placed = [place(customer, office_shop) for _ in range(3)]
     tok = token_for(dispatcher)
     q = "query($l:Int,$o:Int){officeOrders(queue:\"pending\",limit:$l,offset:$o){_id}}"
-    ids = lambda **v: [o["_id"] for o in api(q, v, token=tok)["officeOrders"]]
+    def ids(**v):
+        return [o["_id"] for o in api(q, v, token=tok)["officeOrders"]]
+
     full = ids()
     assert sorted(full) == sorted(str(o.pk) for o in placed)  # no args: the old behaviour
     assert ids(l=2, o=0) == full[:2] and ids(l=2, o=2) == full[2:]
@@ -247,7 +249,9 @@ def test_office_lists_page_with_limit_and_offset(api, office_shop, customer, dis
 
     make_rider(zone, "a", LAT, LNG)
     make_rider(zone, "b", LAT, LNG)
-    names = lambda f, a: [r["name"] for r in api("{ %s(%s) { name } }" % (f, a), token=tok)[f]]
+    def names(f, a):
+        return [r["name"] for r in api("{ %s(%s) { name } }" % (f, a), token=tok)[f]]
+
     assert names("officeRiders", "limit:1") == ["a"] and names("officeRiders", "limit:1,offset:1") == ["b"]
     assert len(names("officeMerchants", "limit:1,offset:0")) == 1 and names("officeMerchants", "offset:9") == []
 
