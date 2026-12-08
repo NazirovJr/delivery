@@ -1712,6 +1712,22 @@ mutation RiderMarkOfficeChatRead {
   riderMarkOfficeChatRead
 }
 
+# courier: courier/lib/apollo/mutations/metrics/index.ts
+mutation MetricsGeneralFull {
+  metricsGeneral {
+    excellence
+    topgun
+    experience
+    skydiver
+    rider
+    haha
+    hehe
+    huhu
+    yoyo
+    turu
+  }
+}
+
 # courier: courier/lib/apollo/mutations/order.mutation.ts
 mutation AssignOrder($id: String!) {
   assignOrder(id: $id) {
@@ -1976,7 +1992,7 @@ query Configuration {
 }
 
 # courier: courier/lib/apollo/queries/rider.query.ts
-query Rider($id: String!) {
+query RiderWallet($id: String!) {
   rider(id: $id) {
     _id
     location {
@@ -2064,16 +2080,6 @@ query rider($id: String!) {
         startTime
         endTime
       }
-    }
-  }
-}
-
-# courier: courier/lib/apollo/queries/rider.query.ts
-query Rider($id: String!) {
-  rider(id: $id) {
-    _id
-    location {
-      coordinates
     }
   }
 }
@@ -3126,7 +3132,7 @@ query StoreStaff {
 }
 
 # store: store/lib/apollo/queries/store.query.ts
-query Restaurant($restaurantId: String) {
+query StoreById($restaurantId: String) {
   restaurant(id: $restaurantId) {
     zone {
       _id
@@ -3173,7 +3179,7 @@ query StoreCurrentWithdrawRequest($storeId: String) {
 }
 
 # store: store/lib/apollo/queries/store.query.ts
-query Restaurant($restaurantId: String!) {
+query StoreProfile($restaurantId: String!) {
   restaurant(id: $restaurantId) {
     _id
     unique_restaurant_id
@@ -3244,7 +3250,7 @@ query SingleVendorStoreProfile($restaurantId: String!) {
 }
 
 # store: store/lib/apollo/queries/store.query.ts
-query Restaurant($id: String) {
+query RestaurantById($id: String) {
   restaurant(id: $id) {
     _id
     orderId

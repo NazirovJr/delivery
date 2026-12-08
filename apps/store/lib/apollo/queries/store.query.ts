@@ -1,7 +1,9 @@
-import { gql } from "@apollo/client";
+import { gql, type TypedDocumentNode } from "@apollo/client";
+import type * as G from "@/lib/gql/graphql";
+import type { Strict } from "@/lib/gql/strict";
 
-export const STORE_BY_ID = gql`
-  query Restaurant($restaurantId: String) {
+export const STORE_BY_ID: TypedDocumentNode<G.StoreByIdQuery, G.StoreByIdQueryVariables> = gql`
+  query StoreById($restaurantId: String) {
     restaurant(id: $restaurantId) {
       zone {
         _id
@@ -22,7 +24,7 @@ export const STORE_BY_ID = gql`
   }
 `;
 
-export const STORE_EARNINGS = gql`
+export const STORE_EARNINGS: TypedDocumentNode<G.StoreEarningsQuery, G.StoreEarningsQueryVariables> = gql`
   query StoreEarnings {
     earnings {
       data {
@@ -39,7 +41,7 @@ export const STORE_EARNINGS = gql`
   }
 `;
 
-export const STORE_TRANSACTIONS_HISTORY = gql`
+export const STORE_TRANSACTIONS_HISTORY: TypedDocumentNode<G.TransactionHistoryQuery, G.TransactionHistoryQueryVariables> = gql`
   query TransactionHistory {
     transactionHistory {
       data {
@@ -51,7 +53,7 @@ export const STORE_TRANSACTIONS_HISTORY = gql`
   }
 `;
 
-export const STORE_CURRENT_WITHDRAW_REQUEST = gql`
+export const STORE_CURRENT_WITHDRAW_REQUEST: TypedDocumentNode<G.StoreCurrentWithdrawRequestQuery, G.StoreCurrentWithdrawRequestQueryVariables> = gql`
   query StoreCurrentWithdrawRequest($storeId: String) {
     storeCurrentWithdrawRequest(storeId: $storeId) {
       _id
@@ -62,10 +64,10 @@ export const STORE_CURRENT_WITHDRAW_REQUEST = gql`
   }
 `;
 
-export const STORE_PROFILE =
+export const STORE_PROFILE: TypedDocumentNode<Strict<G.StoreProfileQuery>, G.StoreProfileQueryVariables> =
   // @multi-vendor-only
   gql`
-    query Restaurant($restaurantId: String!) {
+    query StoreProfile($restaurantId: String!) {
       restaurant(id: $restaurantId) {
         _id
         unique_restaurant_id
@@ -98,7 +100,7 @@ export const STORE_PROFILE =
     }
   `;
 
-export const STORE_PROFILE_SINGLE_VENDOR = gql`
+export const STORE_PROFILE_SINGLE_VENDOR: TypedDocumentNode<Strict<G.SingleVendorStoreProfileQuery>, G.SingleVendorStoreProfileQueryVariables> = gql`
   query SingleVendorStoreProfile($restaurantId: String!) {
     restaurant(id: $restaurantId) {
       _id
@@ -137,8 +139,8 @@ export const STORE_PROFILE_SINGLE_VENDOR = gql`
   }
 `;
 
-export const GET_RESTAURANT_BY_ID = gql`
-  query Restaurant($id: String) {
+export const GET_RESTAURANT_BY_ID: TypedDocumentNode<G.RestaurantByIdQuery, G.RestaurantByIdQueryVariables> = gql`
+  query RestaurantById($id: String) {
     restaurant(id: $id) {
       _id
       orderId

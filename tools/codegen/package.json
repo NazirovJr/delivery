@@ -1,0 +1,17 @@
+{
+  "name": "dastras-codegen",
+  "private": true,
+  "description": "GraphQL types for the apps, generated from backend/apps/api/schema.graphql",
+  "scripts": {
+    "generate": "graphql-codegen --config codegen.ts",
+    "check": "graphql-codegen --config codegen.ts --check"
+  },
+  "devDependencies": {
+    "@graphql-codegen/add": "^8.0.0",
+    "@graphql-codegen/cli": "^5.0.7",
+    "@graphql-codegen/typescript": "^4.1.6",
+    "@graphql-codegen/typescript-operations": "^4.6.1",
+    "graphql": "^16.10.0",
+    "typescript": "~5.9.2"
+  }
+}

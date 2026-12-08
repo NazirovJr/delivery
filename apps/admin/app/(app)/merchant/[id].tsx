@@ -49,7 +49,7 @@ function MerchantScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { t } = useTranslation();
   const isNew = id === "new";
-  const { data, loading, error, refetch } = useQuery<{ officeMerchant: Merchant | null }>(OFFICE_MERCHANT, {
+  const { data, loading, error, refetch } = useQuery(OFFICE_MERCHANT, {
     variables: { id },
     skip: isNew,
     fetchPolicy: "cache-and-network",
@@ -71,16 +71,17 @@ function MerchantForm({ merchant }: { merchant: Merchant | null }) {
   const { t } = useTranslation();
   const { c } = useDastras();
   const insets = useSafeAreaInsets();
-  const types = useQuery<{ officeShopTypes: { _id: string; name?: string | null }[] }>(OFFICE_SHOP_TYPES);
-  const zones = useQuery<{ officeZones: { _id: string; title?: string | null }[] }>(OFFICE_ZONES);
+  const types = useQuery(OFFICE_SHOP_TYPES);
+  const zones = useQuery(OFFICE_ZONES);
 
   const [name, setName] = useState(merchant?.name ?? "");
   const [phone, setPhone] = useState(merchant?.phone ?? "");
   const [address, setAddress] = useState(merchant?.address ?? "");
   const [typeId, setTypeId] = useState<string | null>(merchant?.shopType?._id ?? null);
   const [zoneId, setZoneId] = useState<string | null>(merchant?.zone?._id ?? null);
-  const hasPin = !!merchant && (merchant.location.latitude !== 0 || merchant.location.longitude !== 0);
-  const [pin, setPin] = useState(hasPin ? merchant!.location : PENJIKENT);
+  const { latitude, longitude } = merchant?.location ?? {};
+  const hasPin = latitude != null && longitude != null && (latitude !== 0 || longitude !== 0);
+  const [pin, setPin] = useState(hasPin ? { latitude, longitude } : PENJIKENT);
   const [hours, setHours] = useState(() => toHours(merchant));
   const [hoursTouched, setHoursTouched] = useState(false);
   const [deliveryTime, setDeliveryTime] = useState(merchant ? String(merchant.deliveryTime) : "30");

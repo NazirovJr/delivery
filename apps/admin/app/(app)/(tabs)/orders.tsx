@@ -24,9 +24,9 @@ function Orders() {
 
   // All three lists are loaded so the chips can show counts.
   const lists = {
-    officeQueue: useQuery<{ officeOrders: OfficeOrder[] }>(OFFICE_ORDERS, { variables: { queue: "officeQueue" }, fetchPolicy: "cache-and-network" }),
-    unassigned: useQuery<{ officeOrders: OfficeOrder[] }>(OFFICE_ORDERS, { variables: { queue: "unassigned" }, fetchPolicy: "cache-and-network" }),
-    active: useQuery<{ officeOrders: OfficeOrder[] }>(OFFICE_ORDERS, { variables: { queue: "active" }, fetchPolicy: "cache-and-network" }),
+    officeQueue: useQuery(OFFICE_ORDERS, { variables: { queue: "officeQueue" }, fetchPolicy: "cache-and-network" }),
+    unassigned: useQuery(OFFICE_ORDERS, { variables: { queue: "unassigned" }, fetchPolicy: "cache-and-network" }),
+    active: useQuery(OFFICE_ORDERS, { variables: { queue: "active" }, fetchPolicy: "cache-and-network" }),
   };
   useOrderEvents(() => SEGMENTS.forEach((s) => void lists[s].refetch()));
 

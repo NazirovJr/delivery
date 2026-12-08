@@ -1,4 +1,4 @@
-import { IStoreProfile } from "./user.interface";
+import type { StoreByIdQuery } from "@/lib/gql/graphql";
 
 export interface IStoreEarningsResponse {
   earnings: {
@@ -29,9 +29,7 @@ export interface IStoreTransactionHistoryResponse {
   };
 }
 
-export interface IStoreByIdResponse {
-  restaurant: IStoreProfile;
-}
+export type IStoreByIdResponse = StoreByIdQuery;
 
 export interface IStoreCurrentWithdrawRequestResponse {
   storeCurrentWithdrawRequest: {

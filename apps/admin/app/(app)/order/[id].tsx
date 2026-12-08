@@ -22,14 +22,12 @@ import {
 } from "@/lib/ui/dastras";
 import { isClosed, OfficeOrder, OfficeRunPill, OrderStatusPill } from "@/lib/ui/order-parts";
 import { callNumber } from "@/lib/utils/call-number";
+import type { RiderSuggestionsQuery } from "@/lib/gql/graphql";
+import type { Strict } from "@/lib/gql/strict";
 import { fmtDateTime, itemTotal } from "@/lib/utils/format";
 import { withCapability } from "@/lib/ui/RequireCapability";
 
-type Suggestion = {
-  distanceKm?: number | null;
-  activeOrders: number;
-  rider: { _id: string; name?: string | null; phone?: string | null; vehicleType?: string | null };
-};
+type Suggestion = Strict<RiderSuggestionsQuery>["riderSuggestions"][number];
 
 const ACCEPT_MINUTES = [10, 15, 20, 30, 45, 60];
 
@@ -39,7 +37,7 @@ function OrderScreen() {
   const { c } = useDastras();
   const { can } = useAuth();
   const insets = useSafeAreaInsets();
-  const { data, loading, error, refetch } = useQuery<{ officeOrder: OfficeOrder | null }>(OFFICE_ORDER, {
+  const { data, loading, error, refetch } = useQuery(OFFICE_ORDER, {
     variables: { id },
     fetchPolicy: "cache-and-network",
   });
@@ -56,7 +54,7 @@ function OrderScreen() {
   const [cancel, cancelling] = useMutation(OFFICE_CANCEL_ORDER, { onCompleted: done, onError: fail });
   const [handOver, handingOver] = useMutation(OFFICE_HANDED_OVER, { onError: fail });
   const [assign, assigning] = useMutation(OFFICE_ASSIGN_RIDER, { onCompleted: done, onError: fail });
-  const suggestions = useQuery<{ riderSuggestions: Suggestion[] }>(RIDER_SUGGESTIONS, {
+  const suggestions = useQuery(RIDER_SUGGESTIONS, {
     variables: { orderId: id },
     skip: sheet !== "assign",
     fetchPolicy: "network-only",

@@ -6,7 +6,7 @@ import { Alert, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { OFFICE_DELETE_ADDON, OFFICE_SAVE_ADDON } from "@/lib/apollo/documents";
-import { Addon, AddonOption, alertError, numText, parseNumber, useAddons } from "@/lib/hooks/useMerchants";
+import { Addon, AddonOption, alertError, idList, numText, parseNumber, useAddons } from "@/lib/hooks/useMerchants";
 import { Empty, ErrorState, Loading, Screen, TextField } from "@/lib/ui/common";
 import { AppBar, Button, Card, DText, SectionHead, space, useDastras } from "@/lib/ui/dastras";
 import { Field } from "@/lib/ui/form";
@@ -47,7 +47,7 @@ function AddonForm({ addon, options, restaurantId }: { addon: Addon | null; opti
   const [max, setMax] = useState(String(addon?.quantityMaximum ?? 1));
   const [opts, setOpts] = useState<OptState[]>(() => {
     const byId = new Map(options.map((o) => [o._id, o]));
-    const own = (addon?.options ?? []).map((oid) => byId.get(String(oid))).filter((o): o is AddonOption => !!o);
+    const own = idList(addon?.options).map((oid) => byId.get(String(oid))).filter((o): o is AddonOption => !!o);
     return own.length ? own.map((o) => ({ key: keys.current++, id: o._id, title: o.title ?? "", description: o.description ?? "", price: numText(o.price) })) : [blank()];
   });
 
@@ -74,7 +74,7 @@ function AddonForm({ addon, options, restaurantId }: { addon: Addon | null; opti
           description: description.trim() || null,
           quantityMinimum: Math.round(lo),
           quantityMaximum: Math.round(hi),
-          options: parsed.map(({ o, price }) => ({ id: o.id, title: o.title.trim(), description: o.description.trim() || null, price })),
+          options: parsed.map(({ o, price }) => ({ id: o.id, title: o.title.trim(), description: o.description.trim() || null, price: price! })), // price validated above
         },
       },
     });

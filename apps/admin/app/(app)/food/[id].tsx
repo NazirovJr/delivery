@@ -6,7 +6,7 @@ import { Alert, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { OFFICE_DELETE_FOOD, OFFICE_SAVE_FOOD } from "@/lib/apollo/documents";
-import { alertError, Food, numText, parseNumber, useAddons, useMenu } from "@/lib/hooks/useMerchants";
+import { alertError, Food, idList, numText, parseNumber, useAddons, useMenu } from "@/lib/hooks/useMerchants";
 import { Empty, ErrorState, Loading, Screen, TextField } from "@/lib/ui/common";
 import { AppBar, Button, Card, Chip, ChipRow, DText, SectionHead, space, useDastras } from "@/lib/ui/dastras";
 import { Field, PhotoField, Toggle } from "@/lib/ui/form";
@@ -54,7 +54,7 @@ function FoodForm({ food, restaurantId, categoryId }: { food: Food | null; resta
           price: numText(v.price),
           discounted: v.discounted ? numText(v.discounted) : "",
           isOutOfStock: !!v.isOutOfStock,
-          addonIds: (v.addons ?? []).map(String),
+          addonIds: idList(v.addons),
         }))
       : [{ ...blank(), title: t("food.defaultVariation") }],
   );
@@ -86,7 +86,7 @@ function FoodForm({ food, restaurantId, categoryId }: { food: Food | null; resta
           variations: parsed.map(({ v, price, discounted }) => ({
             id: v.id,
             title: v.title.trim(),
-            price,
+            price: price!, // validated above
             discounted: discounted || null,
             isOutOfStock: v.isOutOfStock,
             addonIds: v.addonIds,

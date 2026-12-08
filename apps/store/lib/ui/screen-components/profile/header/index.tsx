@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Image, View } from "react-native";
 import { Card, DText, useDastras } from "@/lib/ui/dastras";
 
-const initials = (name?: string) => {
+const initials = (name?: string | null) => {
   if (!name || typeof name !== "string") return "JS";
   const [a, b] = name.split(" ");
   return `${a?.[0] ?? ""}${b?.[0] ?? ""}`.toUpperCase() || "JS";

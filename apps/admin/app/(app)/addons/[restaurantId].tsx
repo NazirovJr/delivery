@@ -2,7 +2,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { RefreshControl, ScrollView } from "react-native";
 
-import { useAddons } from "@/lib/hooks/useMerchants";
+import { idList, useAddons } from "@/lib/hooks/useMerchants";
 import { Empty, ErrorState, Loading, Screen } from "@/lib/ui/common";
 import { AppBar, Button, Card, DText, space, useDastras } from "@/lib/ui/dastras";
 import { withCapability } from "@/lib/ui/RequireCapability";
@@ -34,7 +34,7 @@ function AddonsScreen() {
               <DText variant="h3">{a.title}</DText>
               <DText variant="caption" color="inkMuted">{t("addon.range", { min: a.quantityMinimum ?? 0, max: a.quantityMaximum ?? 0 })}</DText>
               <DText variant="caption" color="inkMuted" numberOfLines={2} style={{ marginTop: space[1] }}>
-                {(a.options ?? []).map((id) => byId.get(String(id))?.title).filter(Boolean).join(", ")}
+                {idList(a.options).map((id) => byId.get(String(id))?.title).filter(Boolean).join(", ")}
               </DText>
             </Card>
           ))}

@@ -170,6 +170,13 @@ jobs:
           cache-dependency-path: apps/${{ matrix.app }}/package-lock.json
       - name: Kit tokens.ts matches design/tokens.json
         run: node ../../design/gen-tokens.mjs --check
+      - name: GraphQL types are up to date (tools/codegen)
+        if: matrix.app == 'admin'
+        working-directory: tools/codegen
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm run generate
+          git diff --exit-code -- ../../apps/admin/lib/gql ../../apps/courier/lib/gql ../../apps/store/lib/gql
       - run: npm ci --ignore-scripts --no-audit --no-fund
       # Scripts stay off for the install; patches are applied explicitly so the bundle matches a real build.
       - name: Apply patch-package patches
