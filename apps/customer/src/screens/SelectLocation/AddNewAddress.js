@@ -118,9 +118,9 @@ export default function AddNewAddress(props) {
     navigation.setOptions({ headerShown: false })
   }, [navigation])
 
-  // Fetch current location on component mount
+  // A new address starts at the device location; an edited one stays on its saved point
   useEffect(() => {
-    setCurrentLocation()
+    if (!id) setCurrentLocation()
   }, [])
 
   const onSelectCity = (item) => {
