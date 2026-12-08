@@ -111,8 +111,11 @@ function SaveAddress(props) {
           <View style={[ds.pinWrap, { backgroundColor: c.blueSoft }]}>
             <Icon name='pin' size={22} color={c.blue} />
           </View>
-          <View style={{ flex: 1 }}>
-            <DText variant='bodyStrong'>{locationData.city || t('address')}</DText>
+          <DText variant='bodyStrong' style={{ flex: 1 }}>{locationData.city || t('address')}</DText>
+        </Card>
+        <View style={{ gap: space[2] }}>
+          <DText variant='h3'>{t('address')}</DText>
+          <View style={[ds.field, { backgroundColor: c.surfaceRaised, borderColor: c.line }]}>
             <TextInput
               style={[ds.input, { color: c.ink }]}
               placeholder={t('addressPlaceholder')}
@@ -124,7 +127,7 @@ function SaveAddress(props) {
               accessibilityLabel={t('address')}
             />
           </View>
-        </Card>
+        </View>
         <View style={{ gap: space[2] }}>
           <DText variant='h3'>{t('landmarkTitle')}</DText>
           <View style={[ds.field, { backgroundColor: c.surfaceRaised, borderColor: c.line }]}>
