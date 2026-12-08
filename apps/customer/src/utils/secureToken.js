@@ -1,5 +1,6 @@
 import * as SecureStore from 'expo-secure-store'
 import AsyncStorage from '@react-native-async-storage/async-storage'
+import { logger } from '@dastras/core'
 
 // SEC-003: The JWT is the primary auth credential. Persist it in the
 // hardware-backed keystore (Android Keystore / iOS Keychain) via expo-secure-store
@@ -15,7 +16,7 @@ const TOKEN_KEY = 'customer-token-multi'
 
 const warnDev = (message, error) => {
   if (process.env.NODE_ENV !== 'production') {
-    console.warn(`[secureToken] ${message}`, error)
+    logger.warn(`[secureToken] ${message}`, error)
   }
 }
 

@@ -36,6 +36,7 @@ import { useRiderMode } from "@/lib/context/global/rider-mode.context";
 import { RIDER_SERVER_MODES } from "@/lib/mode/rider-mode";
 import { isNewOrderForMode } from "@/lib/utils/order-state";
 import { AuthContext } from "@/lib/context/global/auth.context";
+import { logger } from "@dastras/core";
 
 const UserContext = createContext<IUserContextProps>({} as IUserContextProps);
 
@@ -217,14 +218,14 @@ export const UserProvider = ({ children }: IUserProviderProps) => {
         unsubZoneOrder?.();
       } catch (err) {
         if (__DEV__) {
-          console.log("err in unsubZoneOrder", err);
+          logger.error("err in unsubZoneOrder", err);
         }
       }
       try {
         unsubAssignOrder();
       } catch (err) {
         if (__DEV__) {
-          console.log("err in unsubAssignOrder", err);
+          logger.error("err in unsubAssignOrder", err);
         }
       }
     };

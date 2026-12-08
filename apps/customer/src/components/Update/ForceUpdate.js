@@ -5,6 +5,7 @@ import { gql, useQuery } from '@apollo/client'
 import { getVersions } from '../../apollo/queries'
 import { useTranslation } from 'react-i18next'
 import { Button, DText, radius, space, useDastras } from '../../ui/dastras'
+import { logger } from '@dastras/core'
 
 const VERSIONS = gql`
   ${getVersions}
@@ -64,7 +65,7 @@ const ForceUpdate = () => {
 
       await Linking.openURL(storeUrl)
     } catch (err) {
-      console.error('Error opening store URL:', err)
+      logger.error('Error opening store URL', err)
     }
   }
 

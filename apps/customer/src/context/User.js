@@ -18,6 +18,7 @@ import {
   removeModeItem,
   setModeItem
 } from '../mode/storage'
+import { logger } from '@dastras/core'
 
 const v1options = {
   random: [0x10, 0x91, 0x56, 0xbe, 0xc4, 0xfb, 0xc1, 0xea, 0x71, 0xb4, 0xef, 0xe1, 0x67, 0x1c, 0x58, 0x36]
@@ -47,7 +48,7 @@ export const UserProvider = (props) => {
   const [coupon, setCoupon] = useState(null)
 
   const onError = useCallback((error) => {
-    console.log('error context user', error.message)
+    logger.error('error context user', error)
   }, [])
 
   const onCompleted = useCallback(
@@ -243,7 +244,7 @@ export const UserProvider = (props) => {
       // screen. Navigating imperatively as well caused a double transition
       // (Login flash -> Main) and a visible refresh — the logout jank.
     } catch (error) {
-      console.log('error on logout', error)
+      logger.error('error on logout', error)
     } finally {
       setLogoutInProgress(false)
     }

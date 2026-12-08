@@ -10,6 +10,7 @@ import navigationService from '../../../routes/navigationService.js'
 import { FlashMessage } from '../../../ui/FlashMessage/FlashMessage.js'
 import { getModeHomeRoute } from '../../../mode/navigation.js'
 import { AppBar, Button, DText, radius, space, useDastras } from '../../../ui/dastras'
+import { logger } from '@dastras/core'
 
 const UPDATEUSER = gql`
   ${updateUser}
@@ -64,7 +65,7 @@ const EditName = (props) => {
     try {
       await mutate({ variables: { name: trimmed } })
     } catch (error) {
-      console.error('Mutation error:', error)
+      logger.error('Mutation error', error)
     }
   }
 

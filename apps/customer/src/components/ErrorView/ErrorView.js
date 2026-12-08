@@ -2,6 +2,7 @@ import React, { useState } from 'react'
 import { ScrollView, RefreshControl, View, StyleSheet } from 'react-native'
 import { useTranslation } from 'react-i18next'
 import { DText, Icon, radius, space, useDastras } from '../../ui/dastras'
+import { logger } from '@dastras/core'
 
 const ErrorView = ({ refetchFunctions = [], errorMessage }) => {
   const { t } = useTranslation()
@@ -13,7 +14,7 @@ const ErrorView = ({ refetchFunctions = [], errorMessage }) => {
     try {
       await Promise.all(refetchFunctions.map((f) => f()))
     } catch (e) {
-      console.error('One or more queries failed:', e)
+      logger.error('One or more queries failed', e)
     } finally {
       setRefreshing(false)
     }

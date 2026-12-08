@@ -1,5 +1,6 @@
 import * as Location from 'expo-location'
 import { getLocationFromStorage } from './useWatchLocation'
+import { logger } from '@dastras/core'
 
 export default function useLocation() {
   const getLocationPermission = async() => {
@@ -48,7 +49,7 @@ export default function useLocation() {
         })
         return { ...location, error: false }
       } catch (e) {
-        console.log('location error', e)
+        logger.error('location error', e)
         return { error: true, message: e.message }
       }
     }

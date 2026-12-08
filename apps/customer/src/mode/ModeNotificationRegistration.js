@@ -6,6 +6,7 @@ import { useContext, useEffect } from 'react'
 
 import { pushToken } from '../apollo/mutations'
 import UserContext from '../context/User'
+import { logger } from '@dastras/core'
 
 const PUSH_TOKEN = gql`
   ${pushToken}
@@ -31,7 +32,7 @@ const ModeNotificationRegistration = () => {
           await registerToken({ variables: { token: token.data } })
         }
       } catch (error) {
-        console.warn('Notification registration failed:', error?.message || error)
+        logger.warn('Notification registration failed')
       }
     }
 

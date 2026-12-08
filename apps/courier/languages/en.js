@@ -395,4 +395,7 @@ export const en = {
   "Sharing your location for active deliveries": "Sharing your location for active deliveries",
   "Unit m": "m",
   "Unit km": "km",
+  Today: "Today",
+  "No phone number": "No phone number",
+  "Could not start the call": "Could not start the call",
 };

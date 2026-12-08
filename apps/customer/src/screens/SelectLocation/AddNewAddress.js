@@ -13,6 +13,7 @@ import { useLocation } from '../../ui/hooks'
 import UserContext from '../../context/User'
 import useGeocoding from '../../ui/hooks/useGeocoding'
 import { AppBar, Button, DText, Icon, IconButton, Press, SheetRibbon, radius, space, useDastras } from '../../ui/dastras'
+import { logger } from '@dastras/core'
 
 // Default location if current location can't be retrieved
 const DEFAULT_LATITUDE = 33.95
@@ -89,7 +90,7 @@ export default function AddNewAddress(props) {
         )
       }
     } catch (error) {
-      console.error('Error setting current location:', error)
+      logger.error('Error setting current location', error)
       Alert.alert(
         t('locationError'),
         t('unableToGetLocation'),
@@ -128,7 +129,7 @@ export default function AddNewAddress(props) {
         longitude: coordinates.longitude
       })
     } catch (error) {
-      console.log('Error fetching address:', error)
+      logger.error('Error fetching address', error)
     }
   }, [])
 

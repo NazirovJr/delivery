@@ -10,6 +10,7 @@
     "web": "expo start --web",
     "test": "jest",
     "lint": "eslint . && prettier --check .",
+    "lint:console": "eslint --quiet -c eslint.no-console.config.mjs .",
     "check:single-vendor-schema": "node scripts/check-single-vendor-schema.js",
     "check:single-vendor-auth": "node scripts/check-single-vendor-store-auth.js"
   },
@@ -18,6 +19,7 @@
   },
   "dependencies": {
     "@apollo/client": "^3.14.0",
+    "@dastras/core": "file:../../packages/core",
     "@dastras/kit": "file:../../design/kit",
     "@expo/vector-icons": "^15.0.3",
     "@gorhom/bottom-sheet": "^5.1.1",

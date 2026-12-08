@@ -360,4 +360,6 @@ export const tg = {
   "Sharing your location for active deliveries": "Мавқеи шумо барои фармоишҳои фаъол интиқол дода мешавад",
   "Unit m": "м",
   "Unit km": "км",
+  "Rider app logo": "Логотипи барномаи курьер",
+  "View order details": "Дидани тафсилоти фармоиш",
 };

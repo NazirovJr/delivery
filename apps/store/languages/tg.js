@@ -329,4 +329,6 @@ export const tg = {
   "mins": "дақ",
   "Out of stock": "Дар анбор нест",
   "Close": "Пӯшидан",
+  "Store app logo": "Логотипи барномаи мағоза",
+  "Your order is confirmed. We're waiting for a rider to accept and deliver your order.": "Фармоиш тасдиқ шуд. Мунтазири курьер ҳастем, то онро қабул карда расонад.",
 };

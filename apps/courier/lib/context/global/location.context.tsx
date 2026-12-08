@@ -36,6 +36,7 @@ import {
   ILocationContextProps,
   ILocationProviderProps,
 } from "@/lib/utils/interfaces";
+import { logger } from "@dastras/core";
 
 const LocationContext = React.createContext<ILocationContextProps>(
   {} as ILocationContextProps,
@@ -170,7 +171,7 @@ export const LocationProvider = ({ children }: ILocationProviderProps) => {
       }
     } catch (error) {
       if (__DEV__) {
-        console.log("Error getting location: ", error);
+        logger.error("Error getting location: ", error);
       }
     }
   };
@@ -226,7 +227,7 @@ export const LocationProvider = ({ children }: ILocationProviderProps) => {
                 },
               });
             } catch (mutationError) {
-              console.log("Error updating location: ", mutationError);
+              logger.error("Error updating location: ", mutationError);
             }
           },
         );
@@ -240,7 +241,7 @@ export const LocationProvider = ({ children }: ILocationProviderProps) => {
 
         locationListener.current = listener;
       } catch (error) {
-        console.log("Error getting location: ", error);
+        logger.error("Error getting location: ", error);
         setLocationPermission(false);
       }
     },
@@ -316,7 +317,7 @@ export const LocationProvider = ({ children }: ILocationProviderProps) => {
         )
         .catch((error) => {
           if (__DEV__)
-            console.log("Unable to start background tracking", error);
+            logger.error("Unable to start background tracking", error);
         });
     } else {
       void stopBackgroundLocation();

@@ -78,6 +78,7 @@ import {
   canPickupOrderForMode,
   isNewOrderForMode,
 } from "@/lib/utils/order-state";
+import { logger } from "@dastras/core";
 
 const { height } = Dimensions.get("window");
 const MAX_ROUTE_RETRIES = 3;
@@ -211,7 +212,7 @@ export default function OrderDetailScreen() {
     // Safety check for valid coordinates before starting animation
     // This prevents trying to animate to invalid coordinates which could cause crashes
     if (!isValidCoordinate(newLocation)) {
-      console.warn("Attempted to move marker to invalid location", newLocation);
+      logger.warn("Attempted to move marker to invalid location");
       return;
     }
 
@@ -293,7 +294,7 @@ export default function OrderDetailScreen() {
   const handleRouteError = useCallback(
     (label: string) => (error: unknown) => {
       if (__DEV__) {
-        console.log(`${label} route error:`, error);
+        logger.error(`${label} route error:`, error);
       }
 
       if (String(error).includes("NOT_FOUND")) {
@@ -326,13 +327,13 @@ export default function OrderDetailScreen() {
       // Validate all required coordinates to prevent app crashes
       // when trying to construct navigation URLs with invalid data
       if (!isValidCoordinate(locationPin?.location)) {
-        console.log("Invalid rider location for maps navigation");
+        logger.warn("Invalid rider location for maps navigation");
         Alert.alert(t("Navigation Error"), t("Rider location is unavailable."));
         return;
       }
 
       if (!isValidCoordinate(restaurantAddressPin?.location)) {
-        console.log("Invalid store location for maps navigation");
+        logger.warn("Invalid store location for maps navigation");
         Alert.alert(
           t("Navigation Error"),
           t("Restaurant location is unavailable."),
@@ -341,7 +342,7 @@ export default function OrderDetailScreen() {
       }
 
       if (!isValidCoordinate(deliveryAddressPin?.location)) {
-        console.log("Invalid customer location for maps navigation");
+        logger.warn("Invalid customer location for maps navigation");
         Alert.alert(
           t("Navigation Error"),
           t("Delivery location is unavailable."),
@@ -376,7 +377,7 @@ export default function OrderDetailScreen() {
       }
     } catch (error) {
       // Added global error handling
-      console.log("Error opening maps:", error);
+      logger.error("Error opening maps:", error);
       Alert.alert(
         t("Navigation Error"),
         t("An error occurred when trying to open maps"),
@@ -388,7 +389,7 @@ export default function OrderDetailScreen() {
   useEffect(() => {
     // Added validation for Google Maps API key to catch common configuration issues
     if (__DEV__ && (!GOOGLE_MAPS_KEY || GOOGLE_MAPS_KEY === "")) {
-      console.log("Google Maps API key is missing or invalid");
+      logger.warn("Google Maps API key is missing or invalid");
     }
   }, [GOOGLE_MAPS_KEY]);
 
@@ -396,7 +397,7 @@ export default function OrderDetailScreen() {
   // instead of re-animating on a timer to often-identical positions
   useEffect(() => {
     if (!locationPin?.location || !isValidCoordinate(locationPin.location)) {
-      console.warn("Location pin is invalid or missing:", locationPin);
+      logger.warn("Location pin is invalid or missing:");
       return;
     }
 

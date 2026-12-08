@@ -1,10 +1,11 @@
 import { jwtDecode } from 'jwt-decode'
+import { logger } from '@dastras/core'
 
 export const decodeJwtToken = (token) => {
   try {
     return jwtDecode(token)
   } catch (error) {
-    console.error('Invalid token', error)
+    logger.error('Invalid token', error)
     return null
   }
 }

@@ -18,6 +18,7 @@ import { AppBar, Button, Icon, space, useDastras } from '../../ui/dastras'
 
 import useNetworkStatus from '../../utils/useNetworkStatus'
 import ErrorView from '../../components/ErrorView/ErrorView'
+import { logger } from '@dastras/core'
 
 const CREATE_ADDRESS = gql`
   ${createAddress}
@@ -83,10 +84,10 @@ function NewAddress(props) {
             .join(' ')
           setDeliveryAddress(deliveryAddress)
           setRegion(region)
-        } else console.log('location not recognized')
+        } else logger.debug('location not recognized')
       })
       .catch((error) => {
-        console.log('Error : regionChange', error)
+        logger.error('Error : regionChange', error)
       })
   }
 
@@ -107,7 +108,7 @@ function NewAddress(props) {
   }
 
   function onError(error) {
-    console.log(error)
+    logger.error('NewAddress: request failed', error)
     FlashMessage({
       message: `${t('errorOccured')} ${error}`
     })

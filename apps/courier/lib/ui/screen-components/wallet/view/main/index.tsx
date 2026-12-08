@@ -48,6 +48,7 @@ import {
   useDastras,
 } from "@/lib/ui/dastras";
 import { WalletScreenMainLoading } from "@/lib/ui/skeletons";
+import { logger } from "@dastras/core";
 
 export default function WalletMain() {
   // Hooks
@@ -174,7 +175,7 @@ export default function WalletMain() {
       //     err.message || JSON.stringify(error) || t("Something went wrong"),
       // });
 
-      console.log("error wallet", err);
+      logger.error("error wallet", err);
     }
   }
   // Loading state

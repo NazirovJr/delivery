@@ -32,6 +32,7 @@ import {
   isInvalidRiderSessionError,
   publishSessionInvalidation,
 } from "@/lib/utils/session";
+import { logger } from "@dastras/core";
 
 interface SetupApolloOptions {
   environment: RiderEnvironment;
@@ -176,7 +177,7 @@ export default function setupApollo({
       },
       connectionCallback: (error) => {
         if (error && __DEV__) {
-          console.warn("WebSocket connection error");
+          logger.debug("WebSocket connection error");
         }
       },
     },
@@ -235,7 +236,7 @@ export default function setupApollo({
     if (hasInvalidSession && hadUserAuthorization) {
       void handleInvalidSession();
     } else if (networkError && __DEV__) {
-      console.warn("Network error while processing GraphQL request");
+      logger.debug("Network error while processing GraphQL request");
     }
   });
 

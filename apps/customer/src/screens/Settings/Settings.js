@@ -36,6 +36,7 @@ import i18next from '../../../i18next'
 import { useTranslation } from 'react-i18next'
 import useNetworkStatus from '../../utils/useNetworkStatus'
 import ErrorView from '../../components/ErrorView/ErrorView'
+import { logger } from '@dastras/core'
 
 const languageTypes = [
   { value: 'Тоҷикӣ', code: 'tg', index: 0 },
@@ -154,8 +155,8 @@ function Settings(props) {
 
   async function selectLanguage() {
     const lang = await AsyncStorage.getItem('enatega-language')
-    if (lang) {
-      const defLang = languageTypes.findIndex((el) => el.code === lang)
+    const defLang = languageTypes.findIndex((el) => el.code === lang)
+    if (defLang >= 0) {
       const langName = languageTypes[defLang].value
       activeRadioSetter(defLang)
       languageNameSetter(langName)
@@ -181,7 +182,7 @@ function Settings(props) {
       i18next.changeLanguage(lang)
       modalVisibleSetter(false)
     } catch (error) {
-      console.error('Error during language selection:', error)
+      logger.error('Error during language selection', error)
     } finally {
       setLoadingLang(false)
     }

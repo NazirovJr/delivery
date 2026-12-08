@@ -6,6 +6,7 @@ import { Platform } from "react-native";
 
 import { getAppLocale } from "@/lib/utils/methods/app-locale";
 import { getSecureItem } from "@/lib/services/secure-storage";
+import { logger } from "@dastras/core";
 
 export const RIDER_LOCATION_TASK = "RIDER_LOCATION";
 const CONFIG_KEY = "rider.background-location.config.v1";
@@ -127,7 +128,7 @@ TaskManager.defineTask(RIDER_LOCATION_TASK, async ({data, error}) => {
   try {
     await transmitLocation(config, latest);
   } catch (taskError) {
-    if (__DEV__) console.log("Background location update failed", taskError);
+    logger.error("Background location update failed", taskError);
   }
 });
 

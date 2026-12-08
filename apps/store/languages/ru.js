@@ -351,4 +351,6 @@ export const ru = {
   "mins": "мин",
   "Out of stock": "Нет в наличии",
   "Close": "Закрыть",
+  "Store app logo": "Логотип приложения магазина",
+  "Your order is confirmed. We're waiting for a rider to accept and deliver your order.": "Заказ подтверждён. Ждём курьера, который примет и доставит его.",
 };

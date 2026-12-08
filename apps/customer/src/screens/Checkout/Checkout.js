@@ -41,6 +41,7 @@ import ErrorView from '../../components/ErrorView/ErrorView'
 import useMultivendorTheme from '../../ui/designSystem/useMultivendorTheme'
 import { SkeletonBlock } from '../../ui/designSystem'
 import { AppBar, Button, Card, Chip, ChipRow, DText, Icon, IconButton, OptionRow, SheetRibbon, formatPrice, radius, space, useDastras } from '../../ui/dastras'
+import { logger } from '@dastras/core'
 
 // Constants
 const PLACEORDER = gql`
@@ -362,7 +363,7 @@ function Checkout(props) {
           orderId: placedOrder._id.toString(),
           displayOrderId: placedOrder.orderId.toString()
         }).catch((error) => {
-          console.warn('Live Activity could not be started', error?.message)
+          logger.warn('Live Activity could not be started', error)
         })
       }
       // Pop the Cart/CartAddress/Checkout screens off the stack (Main is
@@ -533,7 +534,7 @@ function Checkout(props) {
       setLoadingOrder(false)
       setIsPickup(false)
     } catch (error) {
-      console.error('Error placing order:', error)
+      logger.error('Error placing order', error)
     }
   }
 

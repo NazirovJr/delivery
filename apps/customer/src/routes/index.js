@@ -321,7 +321,6 @@ function AppContainer() {
     try {
       const Location = await import('expo-location')
       const permission_state = await Location.getForegroundPermissionsAsync()
-      console.log({permission_state})
 
       setPermissionState(permission_state)
       setIsLoadingPermission(false)

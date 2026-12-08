@@ -22,6 +22,7 @@ import Constants from 'expo-constants'
 import useNetworkStatus from '../../utils/useNetworkStatus'
 import ErrorView from '../../components/ErrorView/ErrorView'
 import { AppBar, Button, Card, DText, Icon, IconButton, SectionHead, Spinner, StatusPill, radius, space, useDastras } from '../../ui/dastras'
+import { logger } from '@dastras/core'
 
 const PUSH_TOKEN = gql`
   ${pushToken}
@@ -212,7 +213,7 @@ function Account(props) {
         FlashMessage({ message: t('accountDeactivated'), duration: 5000 })
       })
       .catch((error) => {
-        console.log(error)
+        logger.error('Account: request failed', error)
       })
   }
   const onErrorDeactivate = (error) => {
@@ -252,7 +253,7 @@ function Account(props) {
       FlashMessage({ message: t('logoutMessage') })
     } catch (error) {
       setSpinnerLoading(false)
-      console.error('Error during logout:', error)
+      logger.error('Error during logout', error)
     }
   }
   const logoutClick = () => {
@@ -268,7 +269,7 @@ function Account(props) {
       await logout()
       FlashMessage({ message: t('accountDeactivated') })
     } catch (error) {
-      console.error('Error during deactivation mutation:', error)
+      logger.error('Error during deactivation mutation', error)
     }
   }
 
@@ -292,7 +293,6 @@ function Account(props) {
       FlashMessage({
         message: t('notificationNotWork')
       })
-      console.log('Device is not available, returning early')
       return
     }
 
@@ -300,7 +300,6 @@ function Account(props) {
     const permission = await requestPermission()
 
     if (permission !== 'granted') {
-      console.log('Permission not granted, opening settings')
       FlashMessage({
         message: t('notificationPermissionDenied') || 'Please enable notifications in Settings'
       })
@@ -316,7 +315,7 @@ function Account(props) {
         })
         await uploadToken({ variables: { token: token.data } })
       } catch (error) {
-        console.log('Error getting push token:', error)
+        logger.error('Error getting push token', error)
         FlashMessage({
           message: t('notificationTokenError') || 'Error setting up notifications'
         })
@@ -325,23 +324,17 @@ function Account(props) {
     }
 
     if (notificationCheck === 'offer') {
-      console.log('Updating offer notification')
       offerNotify = !safeOfferNotification
       orderNotify = safeOrderNotification
       offerNotificationSetter(offerNotify)
     }
 
     if (notificationCheck === 'order') {
-      console.log('Updating order notification')
       orderNotify = !safeOrderNotification
       offerNotify = safeOfferNotification
       orderNotificationSetter(orderNotify)
     }
 
-    console.log('Calling mutate with variables:', {
-      offerNotification: offerNotify,
-      orderNotification: orderNotify
-    })
     mutate({
       variables: {
         offerNotification: offerNotify,

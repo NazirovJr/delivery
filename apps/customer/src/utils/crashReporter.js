@@ -1,4 +1,5 @@
 import * as Sentry from '@sentry/react-native'
+import { createSentrySink, logger, setLogSink } from '@dastras/core'
 
 // QUAL-011: Centralised, defensive crash-reporting wrapper.
 //
@@ -9,6 +10,9 @@ import * as Sentry from '@sentry/react-native'
 //  - captureException is a no-op until init has succeeded.
 
 let initialized = false
+
+// warn/error from the logger reach Sentry once init has succeeded (captureMessage is a no-op before).
+setLogSink(createSentrySink(Sentry))
 
 export const initCrashReporter = (dsn) => {
   if (initialized || !dsn) return
@@ -22,7 +26,7 @@ export const initCrashReporter = (dsn) => {
     })
     initialized = true
   } catch (error) {
-    if (__DEV__) console.warn('[crashReporter] init failed', error)
+    logger.warn('[crashReporter] init failed', error)
   }
 }
 
@@ -31,7 +35,7 @@ export const captureException = (error, context) => {
   try {
     Sentry.captureException(error, context ? { extra: context } : undefined)
   } catch (e) {
-    if (__DEV__) console.warn('[crashReporter] capture failed', e)
+    logger.warn('[crashReporter] capture failed', e)
   }
 }
 

@@ -103,11 +103,11 @@
 | A14 | `subscriptions-transport-ws` (протокол заброшен) во всех приложениях; backoff без потолка | Переход на `graphql-ws` — вместе с бэкендом (Ariadne поддерживает `GraphQLTransportWSHandler`) |
 | A15 | Админка: права проверяются только видимостью вкладок; экраны `merchant/[id]`, `menu`, `food`, `chat` открываются по deep link без `can()`; после истечения сессии `AuthProvider` остаётся в `status: "in"` | Обёртка `RequireCapability` на групповой layout; error link вызывает колбэк `onSessionExpired` |
 | A16 | Админка грузит всё без пагинации, на каждое событие заказа перезапрашивает все 3 очереди; меню — `ScrollView + map` | `limit/offset` в `officeOrders`, обновление кэша событием, `SectionList/FlashList` |
-| A17 | i18n: courier/customer — по 33 языка машинного перевода Enatega; ключи-фразы (`t("No phone number")`) vs нормальные namespaced (`common.noPhone`) в админке; tg машинный и с фолбэком на ru | Оставить ru/tg/en; CI-скрипт сравнения наборов ключей; ревью tg носителем |
+| A17 ✔ | i18n: courier/customer — по 33 языка машинного перевода Enatega; ключи-фразы (`t("No phone number")`) vs нормальные namespaced (`common.noPhone`) в админке; tg машинный и с фолбэком на ru | Оставить ru/tg/en; CI-скрипт сравнения наборов ключей; ревью tg носителем |
 | A18 | Даты и деньги — 4 разных механизма; время в часовом поясе устройства, а не Asia/Dushanbe | Один модуль `format` в общем пакете, бизнес-таймзона |
 | A19 | Дубли между приложениями: `call-number`, регистрация push, чат (3 реализации на gifted-chat), upload | В общий пакет вместе с Apollo |
 | A20 | Огромные контексты и экраны: 8 вложенных провайдеров в courier; `order-details` 878 строк, `welldone.tsx` 2333 строки (инлайн SVG), `Checkout.js` 935; логика троттлинга локации продублирована в foreground и background | Разделить контексты (значения / действия), мемоизация, общий `location-throttle`, SVG в ассеты |
-| A21 | `console.*`: 281 в customer, 50 в courier; логируются целые объекты ошибок с переменными запроса | `logger` (no-op в релизе → Sentry), ESLint `no-console` |
+| A21 ✔ | `console.*`: 281 в customer, 50 в courier; логируются целые объекты ошибок с переменными запроса | `logger` (no-op в релизе → Sentry), ESLint `no-console` |
 
 ### ⚪ Низкий
 
@@ -197,11 +197,11 @@
 | APP-5 ✅ | A8: удалить single-vendor, Stripe/PayPal, мёртвые экраны и зависимости | после APP-1 |
 | APP-6 ✅ | A13: все приложения на SDK 54, чистка зависимостей | после APP-5 |
 | APP-7 ✅ | Локальный пакет `@dastras/kit` (`file:`, без workspaces — свои lock-файлы и `npm ci` остаются), генерация `tokens.ts` (A11, I9) | после APP-6 |
-| APP-8 | Пакет `@dastras/core`: Apollo-фабрика с timeout/retry/refresh (A4, A6, A7), `format` (A18), `call-number`/push/upload (A19) | после APP-7; refresh — после B6 на бэкенде |
+| APP-8 | В пакет `@dastras/core` (создан в APP-12, пока только `logger`): Apollo-фабрика с timeout/retry/refresh (A4, A6, A7), `format` (A18), `call-number`/push/upload (A19) | после APP-7; refresh — после B6 на бэкенде |
 | APP-9 | A12: graphql-codegen по схеме, типы в админке и courier/store | после APP-7 |
 | APP-10 | A16 + A20: пагинация и обновление кэша в админке, разбиение контекстов courier, общий `location-throttle` | после APP-8 |
 | APP-11 | A14: `graphql-ws` на бэкенде и в клиентах | после APP-8 |
-| APP-12 | A17 + A21: ru/tg/en, проверка ключей в CI, `logger` + `no-console` | — |
+| APP-12 ✅ | A17 + A21: ru/tg/en, проверка ключей в CI, `logger` + `no-console` | — |
 
 ### Фаза 4 — CI и эксплуатация, параллельно с фазами 1–3
 

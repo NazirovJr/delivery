@@ -12,6 +12,7 @@ import ErrorView from '../../components/ErrorView/ErrorView'
 import NewRestaurantCard from '../../components/Main/RestaurantCard/NewRestaurantCard'
 import useNetworkStatus from '../../utils/useNetworkStatus'
 import { AppBar, Button, DText, PhotoSlot, Spinner, space, useDastras } from '../../ui/dastras'
+import { logger } from '@dastras/core'
 
 const RESTAURANTS = gql`
   ${FavouriteRestaurant}
@@ -52,7 +53,7 @@ function Favourite() {
 
   useEffect(() => {
     if (error) {
-      console.error('Error fetching favourite restaurants:', error)
+      logger.error('Error fetching favourite restaurants', error)
     }
   }, [error])
 

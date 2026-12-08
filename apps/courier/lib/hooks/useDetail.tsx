@@ -162,10 +162,6 @@ const useDetails = (orderData: IOrder) => {
     } else {
       FlashMessageComponent({ message });
     }
-
-    if (__DEV__) {
-      console.log({ message });
-    }
   }
 
   async function update(cache: ApolloCache<any>, { data }: FetchResult<any>) {
