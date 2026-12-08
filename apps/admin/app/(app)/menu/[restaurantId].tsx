@@ -2,7 +2,7 @@ import { useMutation, useQuery } from "@apollo/client";
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Alert, RefreshControl, ScrollView, View } from "react-native";
+import { Alert, RefreshControl, SectionList, View } from "react-native";
 
 import { OFFICE_DELETE_CATEGORY, OFFICE_MERCHANT, OFFICE_SAVE_CATEGORY } from "@/lib/apollo/documents";
 import { alertError, Category, Food, Merchant, useMenu } from "@/lib/hooks/useMerchants";
@@ -44,7 +44,7 @@ function MenuScreen() {
   const openFood = (id: string, categoryId: string) =>
     router.push({ pathname: "/food/[id]", params: { id, restaurantId, categoryId } });
 
-  const categories = data?.officeMenu ?? [];
+  const sections = (data?.officeMenu ?? []).map((cat) => ({ cat, data: cat.foods ?? [] }));
   return (
     <Screen>
       <AppBar
@@ -60,39 +60,47 @@ function MenuScreen() {
       ) : error && !data ? (
         <ErrorState label={t("common.error")} retry={t("common.retry")} onRetry={() => void refetch()} />
       ) : (
-        <ScrollView
-          contentContainerStyle={{ padding: space[4], gap: space[3], paddingBottom: space[8], flexGrow: 1 }}
+        <SectionList
+          sections={sections}
+          keyExtractor={(f) => f._id}
+          stickySectionHeadersEnabled={false}
+          contentContainerStyle={{ padding: space[4], paddingBottom: space[8], flexGrow: 1 }}
           refreshControl={<RefreshControl refreshing={networkStatus === 4} onRefresh={() => void refetch()} tintColor={c.blue} />}
-        >
-          {categories.length === 0 ? <Empty text={t("menu.emptyCategories")} /> : null}
-          {categories.map((cat) => (
-            <Card key={cat._id} style={{ gap: space[3] }}>
+          ListEmptyComponent={<Empty text={t("menu.emptyCategories")} />}
+          ListFooterComponent={<Button label={t("menu.addCategory")} icon="plus" variant="secondary" block onPress={() => openSheet("new")} />}
+          renderSectionHeader={({ section: { cat } }) => (
+            <Card style={{ marginTop: space[3], borderBottomLeftRadius: 0, borderBottomRightRadius: 0 }}>
               <View style={{ flexDirection: "row", alignItems: "center", gap: space[2] }}>
                 <DText variant="h3" style={{ flex: 1 }} numberOfLines={2}>{cat.title}</DText>
                 <IconButton icon="edit" label={t("menu.renameCategory")} size="sm" onPress={() => openSheet(cat)} />
                 <IconButton icon="close" label={t("menu.deleteCategory")} size="sm" onPress={() => confirmDelete(cat)} />
               </View>
-              {(cat.foods ?? []).length === 0 ? <DText variant="caption" color="inkMuted">{t("menu.emptyFoods")}</DText> : null}
-              {(cat.foods ?? []).map((f) => (
-                <Press key={f._id} accessibilityRole="button" onPress={() => openFood(f._id, cat._id)} pressedStyle={{ opacity: 0.85 }} style={{ flexDirection: "row", alignItems: "center", gap: space[3] }}>
-                  <PhotoSlot uri={f.image} ratio={1} icon="bowl" style={{ width: 56 }} />
-                  <View style={{ flex: 1, gap: 2 }}>
-                    <DText variant="bodyStrong" numberOfLines={2}>{f.title}</DText>
-                    <DText variant="price">{formatPrice(fromPrice(f), t("common.currency"))}</DText>
-                    {f.isActive === false || f.isOutOfStock ? (
-                      <View style={{ flexDirection: "row", gap: space[2], flexWrap: "wrap" }}>
-                        {f.isActive === false ? <StatusPill label={t("menu.hidden")} tone="neutral" /> : null}
-                        {f.isOutOfStock ? <StatusPill label={t("menu.outOfStock")} tone="danger" /> : null}
-                      </View>
-                    ) : null}
-                  </View>
-                </Press>
-              ))}
+            </Card>
+          )}
+          renderItem={({ item: f, section: { cat } }) => (
+            <Card style={{ borderRadius: 0 }}>
+              <Press accessibilityRole="button" onPress={() => openFood(f._id, cat._id)} pressedStyle={{ opacity: 0.85 }} style={{ flexDirection: "row", alignItems: "center", gap: space[3] }}>
+                <PhotoSlot uri={f.image} ratio={1} icon="bowl" style={{ width: 56 }} />
+                <View style={{ flex: 1, gap: 2 }}>
+                  <DText variant="bodyStrong" numberOfLines={2}>{f.title}</DText>
+                  <DText variant="price">{formatPrice(fromPrice(f), t("common.currency"))}</DText>
+                  {f.isActive === false || f.isOutOfStock ? (
+                    <View style={{ flexDirection: "row", gap: space[2], flexWrap: "wrap" }}>
+                      {f.isActive === false ? <StatusPill label={t("menu.hidden")} tone="neutral" /> : null}
+                      {f.isOutOfStock ? <StatusPill label={t("menu.outOfStock")} tone="danger" /> : null}
+                    </View>
+                  ) : null}
+                </View>
+              </Press>
+            </Card>
+          )}
+          renderSectionFooter={({ section: { cat, data: foods } }) => (
+            <Card style={{ gap: space[2], borderTopLeftRadius: 0, borderTopRightRadius: 0, marginBottom: space[3] }}>
+              {foods.length === 0 ? <DText variant="caption" color="inkMuted">{t("menu.emptyFoods")}</DText> : null}
               <Button label={t("menu.addFood")} icon="plus" variant="ghost" onPress={() => openFood("new", cat._id)} />
             </Card>
-          ))}
-          <Button label={t("menu.addCategory")} icon="plus" variant="secondary" block onPress={() => openSheet("new")} />
-        </ScrollView>
+          )}
+        />
       )}
 
       <Sheet visible={editing !== null} title={editing === "new" ? t("menu.addCategory") : t("menu.renameCategory")} onClose={() => setEditing(null)}>

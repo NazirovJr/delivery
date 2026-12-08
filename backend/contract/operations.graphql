@@ -3554,8 +3554,8 @@ query OfficeMe {
 }
 
 # admin: admin/lib/apollo/documents.ts
-query OfficeOrders($queue: String!) {
-  officeOrders(queue: $queue) {
+query OfficeOrders($queue: String!, $limit: Int, $offset: Int) {
+  officeOrders(queue: $queue, limit: $limit, offset: $offset) {
     ...OfficeOrderFields
   }
 }
@@ -3610,8 +3610,13 @@ mutation OfficeCancelOrder($orderId: ID!, $reason: String!) {
 }
 
 # admin: admin/lib/apollo/documents.ts
-query OfficeRiders($search: String, $onlineOnly: Boolean) {
-  officeRiders(search: $search, onlineOnly: $onlineOnly) {
+query OfficeRiders($search: String, $onlineOnly: Boolean, $limit: Int, $offset: Int) {
+  officeRiders(
+    search: $search
+    onlineOnly: $onlineOnly
+    limit: $limit
+    offset: $offset
+  ) {
     _id
     name
     phone
@@ -3686,8 +3691,7 @@ subscription SubscriptionOfficeOrders {
   subscriptionOfficeOrders {
     origin
     order {
-      _id
-      orderStatus
+      ...OfficeOrderFields
     }
   }
 }
@@ -3714,8 +3718,8 @@ mutation OfficeHandedOver($orderId: ID!) {
 }
 
 # admin: admin/lib/apollo/documents.ts
-query OfficeMerchants($search: String) {
-  officeMerchants(search: $search) {
+query OfficeMerchants($search: String, $limit: Int, $offset: Int) {
+  officeMerchants(search: $search, limit: $limit, offset: $offset) {
     ...OfficeMerchantFields
   }
 }

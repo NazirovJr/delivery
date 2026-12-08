@@ -144,6 +144,8 @@ export type OfficeMeQuery = { __typename?: 'Query', officeMe?: { __typename?: 'O
 
 export type OfficeOrdersQueryVariables = Exact<{
   queue: Scalars['String']['input'];
+  limit?: InputMaybe<Scalars['Int']['input']>;
+  offset?: InputMaybe<Scalars['Int']['input']>;
 }>;
 
 
@@ -198,6 +200,8 @@ export type OfficeCancelOrderMutation = { __typename?: 'Mutation', officeCancelO
 export type OfficeRidersQueryVariables = Exact<{
   search?: InputMaybe<Scalars['String']['input']>;
   onlineOnly?: InputMaybe<Scalars['Boolean']['input']>;
+  limit?: InputMaybe<Scalars['Int']['input']>;
+  offset?: InputMaybe<Scalars['Int']['input']>;
 }>;
 
 
@@ -249,7 +253,7 @@ export type SetDispatchSettingsMutation = { __typename?: 'Mutation', setDispatch
 export type SubscriptionOfficeOrdersSubscriptionVariables = Exact<{ [key: string]: never; }>;
 
 
-export type SubscriptionOfficeOrdersSubscription = { __typename?: 'Subscription', subscriptionOfficeOrders?: { __typename?: 'OfficeOrderEvent', origin: string, order: { __typename?: 'Order', _id?: string | null, orderStatus?: string | null } } | null };
+export type SubscriptionOfficeOrdersSubscription = { __typename?: 'Subscription', subscriptionOfficeOrders?: { __typename?: 'OfficeOrderEvent', origin: string, order: { __typename?: 'Order', _id?: string | null, orderId?: string | null, orderStatus?: string | null, orderAmount?: number | null, deliveryCharges?: number | null, tipping?: number | null, taxationAmount?: number | null, discountAmount?: number | null, paymentMethod?: string | null, deliveryType?: string | null, isPickedUp?: boolean | null, instructions?: string | null, reason?: string | null, createdAt?: string | null, acceptedAt?: string | null, assignedAt?: string | null, pickedAt?: string | null, deliveredAt?: string | null, cancelledAt?: string | null, restaurant?: { __typename?: 'Restaurant', _id?: string | null, name?: string | null, phone?: string | null, address?: string | null, officeRun?: boolean | null, createdByName?: string | null } | null, deliveryAddress?: { __typename?: 'OrderAddress', deliveryAddress?: string | null, details?: string | null } | null, items?: Array<{ __typename?: 'Item', _id?: string | null, title?: string | null, quantity?: number | null, specialInstructions?: string | null, variation?: { __typename?: 'ItemVariation', _id?: string | null, title?: string | null, price?: number | null, discounted?: number | null } | null, addons?: Array<{ __typename?: 'ItemAddon', _id?: string | null, title?: string | null, options?: Array<{ __typename?: 'ItemOption', _id?: string | null, title?: string | null, price?: number | null } | null> | null } | null> | null } | null> | null, user?: { __typename?: 'User', _id?: string | null, name?: string | null, phone?: string | null } | null, rider?: { __typename?: 'Rider', _id?: string | null, name?: string | null, phone?: string | null } | null } } | null };
 
 export type SubscriptionOfficeChatSubscriptionVariables = Exact<{
   riderId: Scalars['ID']['input'];
@@ -272,6 +276,8 @@ export type OfficeHandedOverMutation = { __typename?: 'Mutation', officeHandedOv
 
 export type OfficeMerchantsQueryVariables = Exact<{
   search?: InputMaybe<Scalars['String']['input']>;
+  limit?: InputMaybe<Scalars['Int']['input']>;
+  offset?: InputMaybe<Scalars['Int']['input']>;
 }>;
 
 
