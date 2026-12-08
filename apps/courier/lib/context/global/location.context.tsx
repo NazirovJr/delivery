@@ -36,7 +36,7 @@ import {
   ILocationContextProps,
   ILocationProviderProps,
 } from "@/lib/utils/interfaces";
-import { logger, useOnReconnect } from "@dastras/core";
+import { logger, shouldSendFix, useOnReconnect, type LocationFix } from "@dastras/core";
 import {
   isNetworkFailure,
   LocationPoint,
@@ -55,29 +55,11 @@ const ACTIVE_TRACKING_OPTIONS: Location.LocationOptions = {
   timeInterval: 10000,
 };
 
-type LastLocationFix = ICoodinates & { recordedAt: number };
-
-const distanceMeters = (from: ICoodinates, to: ICoodinates) => {
-  const fromLatitude = Number(from.latitude);
-  const fromLongitude = Number(from.longitude);
-  const toLatitude = Number(to.latitude);
-  const toLongitude = Number(to.longitude);
-  const radians = (value: number) => (value * Math.PI) / 180;
-  const latitudeDelta = radians(toLatitude - fromLatitude);
-  const longitudeDelta = radians(toLongitude - fromLongitude);
-  const a =
-    Math.sin(latitudeDelta / 2) ** 2 +
-    Math.cos(radians(fromLatitude)) *
-      Math.cos(radians(toLatitude)) *
-      Math.sin(longitudeDelta / 2) ** 2;
-  return 6371000 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-};
-
 export const LocationProvider = ({ children }: ILocationProviderProps) => {
   const locationListener = useRef<Location.LocationSubscription | undefined>(
     undefined,
   );
-  const previousLocationRef = useRef<LastLocationFix | null>(null);
+  const previousLocationRef = useRef<LocationFix | null>(null);
   const [locationPermission, setLocationPermission] = useState(false);
   const [backgroundLocationPermission, setBackgroundLocationPermission] =
     useState(false);
@@ -212,22 +194,13 @@ export const LocationProvider = ({ children }: ILocationProviderProps) => {
 
             setLocation(nextCoordinates);
 
-            if ((nextLocation.coords.accuracy ?? Infinity) > 50) {
-              return;
-            }
-
-            const previous = previousLocationRef.current;
-            if (
-              previous &&
-              (nextLocation.timestamp - previous.recordedAt < 8000 ||
-                distanceMeters(previous, nextCoordinates) < 20)
-            )
-              return;
-
-            previousLocationRef.current = {
+            const fix: LocationFix = {
               ...nextCoordinates,
               recordedAt: nextLocation.timestamp,
+              accuracy: nextLocation.coords.accuracy,
             };
+            if (!shouldSendFix(previousLocationRef.current, fix)) return;
+            previousLocationRef.current = fix;
 
             const point: LocationPoint = {
               ...nextCoordinates,

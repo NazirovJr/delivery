@@ -6,7 +6,7 @@ import { Platform } from "react-native";
 
 import { getAppLocale } from "@/lib/utils/methods/app-locale";
 import { getSecureItem } from "@/lib/services/secure-storage";
-import { createAuthSession, isSessionErrorCode, logger } from "@dastras/core";
+import { createAuthSession, isSessionErrorCode, logger, shouldSendFix, type LocationFix } from "@dastras/core";
 
 import { isNetworkFailure, LocationPoint, locationQueue } from "@/lib/services/location-queue";
 import { createRiderTokens } from "@/lib/services/rider-tokens";
@@ -23,43 +23,19 @@ type BackgroundConfig = {
   nonce?: string | null;
 };
 
-type StoredFix = {
-  latitude: number;
-  longitude: number;
-  recordedAt: number;
-};
-
-const distanceMeters = (from: StoredFix, to: StoredFix) => {
-  const radians = (value: number) => (value * Math.PI) / 180;
-  const latitudeDelta = radians(to.latitude - from.latitude);
-  const longitudeDelta = radians(to.longitude - from.longitude);
-  const a =
-    Math.sin(latitudeDelta / 2) ** 2 +
-    Math.cos(radians(from.latitude)) *
-      Math.cos(radians(to.latitude)) *
-      Math.sin(longitudeDelta / 2) ** 2;
-  return 6371000 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-};
-
 const transmitLocation = async (
   config: BackgroundConfig,
   location: Location.LocationObject,
 ) => {
-  if ((location.coords.accuracy ?? Infinity) > 50) return;
-  const nextFix: StoredFix = {
+  const nextFix: LocationFix = {
     latitude: location.coords.latitude,
     longitude: location.coords.longitude,
     recordedAt: location.timestamp,
+    accuracy: location.coords.accuracy,
   };
   const stored = await AsyncStorage.getItem(LAST_FIX_KEY);
-  const previous = stored ? (JSON.parse(stored) as StoredFix) : null;
-  if (
-    previous &&
-    (nextFix.recordedAt - previous.recordedAt < 8000 ||
-      distanceMeters(previous, nextFix) < 20)
-  ) {
-    return;
-  }
+  const previous = stored ? (JSON.parse(stored) as LocationFix) : null;
+  if (!shouldSendFix(previous, nextFix)) return;
 
   const locale = await getAppLocale("en");
   // Same lock as the Apollo client: when the app is alive, both share one refresh exchange.
