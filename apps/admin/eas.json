@@ -12,7 +12,7 @@
       "distribution": "internal",
       "android": { "buildType": "apk" }
     },
-    "production": { "channel": "production", "environment": "production" }
+    "production": { "channel": "production", "environment": "production", "autoIncrement": true }
   },
-  "cli": { "version": ">= 0.43.0" }
+  "cli": { "version": ">= 13.0.0", "appVersionSource": "remote" }
 }

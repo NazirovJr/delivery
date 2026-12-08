@@ -11,7 +11,7 @@ const config = {
     "name": "Dastras Store",
     "slug": "dastras-store",
     "description": "Dastras store app: accept and prepare orders.",
-    "version": "1.0.86",
+    "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./lib/assets/images/icon.png",
     "assetBundlePatterns": [
@@ -56,6 +56,7 @@ const config = {
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "tj.dastras.store",
+      "buildNumber": "1",
       "infoPlist": {
         "NSLocationWhenInUseUsageDescription": "$(PRODUCT_NAME) uses your location for features like finding orders nearby and tracking customer orders!",
         "UIBackgroundModes": [
@@ -69,7 +70,7 @@ const config = {
       }
     },
     "android": {
-      "versionCode": 86,
+      "versionCode": 1,
       "permissions": [
         "BLUETOOTH",
         "BLUETOOTH_CONNECT",
@@ -78,6 +79,11 @@ const config = {
         "ACCESS_FINE_LOCATION"
       ],
       "package": "tj.dastras.store",
+      "blockedPermissions": [
+        "android.permission.RECORD_AUDIO",
+        "android.permission.SYSTEM_ALERT_WINDOW",
+        "android.permission.CAMERA"
+      ],
       "adaptiveIcon": {
         "foregroundImage": "./lib/assets/images/appIcon.png",
         "backgroundColor": "#ffffff"

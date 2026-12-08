@@ -31,7 +31,7 @@ module.exports = () => {
   return {
     name: 'Dastras',
     scheme: 'dastras',
-    version: '1.1.42',
+    version: '1.0.0',
     description: 'Dastras: food and goods delivery in Panjakent.',
     slug: 'dastras',
     ...(process.env.EAS_OWNER ? { owner: process.env.EAS_OWNER } : {}),
@@ -64,7 +64,7 @@ module.exports = () => {
       supportsTablet: true,
       userInterfaceStyle: 'automatic',
       bundleIdentifier: 'tj.dastras.customer',
-      buildNumber: '144',
+      buildNumber: '1',
       icon: './assets/icon.png',
       ...(fs.existsSync(iosFirebaseFile) ? { googleServicesFile: './GoogleService-Info.plist' } : {}),
       infoPlist: {
@@ -99,7 +99,7 @@ module.exports = () => {
       androidCollapsedTitle: 'Dastras'
     },
     android: {
-      versionCode: 145,
+      versionCode: 1,
       package: 'tj.dastras.customer',
       userInterfaceStyle: 'automatic',
       // Disable ADB/cloud backups so the AsyncStorage DB (JWT) can't be pulled
