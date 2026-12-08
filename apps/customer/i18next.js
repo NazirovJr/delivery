@@ -31,6 +31,12 @@ i18next.use(initReactI18next).init({
   }
 })
 
+// The one source of truth for the UI language code (Settings, LanguageModal, Account read it).
+export const currentLanguage = () => {
+  const code = String(i18next.language || '').slice(0, 2)
+  return code in languageResources ? code : 'ru'
+}
+
 // Async function to detect and set language
 const detectAndSetLanguage = async() => {
   try {
@@ -38,7 +44,7 @@ const detectAndSetLanguage = async() => {
     const systemLanguage = Localization?.locale?.split('-')[0]
     const availableLanguages = Object.keys(languageResources)
 
-    // Prefer stored language if available, else system language if supported, else fallback to 'en'
+    // Stored choice wins, then the system language if supported, else Russian
     let languageToUse = 'ru'
     if (storedLanguage && availableLanguages.includes(storedLanguage)) {
       languageToUse = storedLanguage
@@ -48,9 +54,6 @@ const detectAndSetLanguage = async() => {
 
     await i18next.changeLanguage(languageToUse)
 
-    // Optionally clear stored language keys if you want fresh detection next time
-    await AsyncStorage.removeItem('enatega-language')
-    await AsyncStorage.removeItem('enatega-language-name')
   } catch (error) {
     logger.error('Error detecting or setting language', error)
   }

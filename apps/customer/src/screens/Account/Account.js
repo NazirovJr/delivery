@@ -16,7 +16,7 @@ import LogoutModal from '../../components/Sidebar/LogoutModal/LogoutModal'
 import * as Notifications from 'expo-notifications'
 import * as Device from 'expo-device'
 import LanguageModal, { languageTypes } from '../../components/LanguageModalize/LanguageModal'
-import AsyncStorage from '@react-native-async-storage/async-storage'
+import { currentLanguage } from '../../../i18next'
 import Constants from 'expo-constants'
 
 import useNetworkStatus from '../../utils/useNetworkStatus'
@@ -157,15 +157,8 @@ function Account(props) {
   }
 
   const fetchSelectedLanguage = async() => {
-    const lang = await AsyncStorage.getItem('enatega-language-name')
-    if (lang) {
-      setselectedLanguage(lang)
-    } else {
-      // No saved choice: show what i18next is actually using, not the device locale.
-      const code = (i18n.language || 'ru').split('-')[0]
-      const matchedLanguage = languageTypes.find((langType) => langType.code === code)
-      setselectedLanguage(matchedLanguage ? matchedLanguage.value : 'Русский')
-    }
+    const matchedLanguage = languageTypes.find((langType) => langType.code === currentLanguage())
+    setselectedLanguage(matchedLanguage ? matchedLanguage.value : 'Русский')
   }
 
   async function checkPermission() {

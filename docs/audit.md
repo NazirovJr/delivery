@@ -85,15 +85,15 @@
 | A1 ✔ | 🔴 | **Продовый сервер Enatega зашит фолбэком** `enatega-multivendor-api-production-9b09.up.railway.app` в single-vendor режиме. Ошибка флага/режима → токены, телефоны и геопозиции наших пользователей уходят на чужой сервер | `customer/environment.config.js:29`, `courier/environment.ts:25,32`, `store/environment.ts:32`; `customer/App.js` прогревает этот клиент при `VENDOR_MODE=TOGGLE` | Удалить весь single-vendor стек (A8) и хост отовсюду |
 | A2 ✔ | 🟠 | Релизная сборка без `EXPO_PUBLIC_API_URL` молча ходит на `http://localhost:8000`; ни один `eas.json` переменную не задаёт | `*/environment.ts`, `customer/environment.config.js` | Падать при `!__DEV__` без URL; URL в `env` профилей staging/production; требовать `https/wss` вне dev |
 | A3 ✔ | 🟠 | Typecheck сломан/отсутствует: в courier и store `"module": "commonjs"` поверх `moduleResolution: bundler` (TS5095); customer без `allowJs/checkJs`. Тесты (courier 3, store 5) не запускаются в CI, а скрипт `jest --watchAll` в CI зависнет | `courier/tsconfig.json:8`, `store/tsconfig.json:7`, `package.json`, `ci.yml` | Убрать override `module`, починить ошибки; в CI-матрицу `tsc --noEmit`, `eslint`, `jest --ci` |
-| A4 | 🟠 | Нет офлайна и ретраев в courier/store/admin: нет timeout/RetryLink, локация курьера «выстрелил и забыл» (`catch → console.log`); падение подписки в админке не видно — списки молча устаревают | `courier/lib/context/global/location.context.tsx`, `background-location.ts`, `admin/lib/hooks/useOrderEvents` | Общий Apollo-фабрика (A7) с timeout и retry только для query; ограниченная очередь для координат; баннер «нет соединения» |
+| A4 ✔ | 🟠 | Нет офлайна и ретраев в courier/store/admin: нет timeout/RetryLink, локация курьера «выстрелил и забыл» (`catch → console.log`); падение подписки в админке не видно — списки молча устаревают | `courier/lib/context/global/location.context.tsx`, `background-location.ts`, `admin/lib/hooks/useOrderEvents` | Общий Apollo-фабрика (A7) с timeout и retry только для query; ограниченная очередь для координат; баннер «нет соединения» |
 | A5 | 🟠 | Админка (инструмент диспетчера) без ErrorBoundary, без Sentry, без тестов и линта — ошибка рендера = белый экран | `apps/admin` | `export function ErrorBoundary` в `app/_layout.tsx`, Sentry по DSN из env, jest для чистых функций (`fmt*`, `itemTotal`, `isExpiredJwt`) |
-| A6 ✔ бэкенд | 🟠 | Сессия — один JWT на 30 дней без refresh; на 30-й день курьера выкидывает посреди доставки | клиенты + `settings.JWT_ACCESS_TTL_DAYS` | Вместе с B6: refresh-токен в SecureStore и single-flight обновление в error link |
+| A6 ✔ | 🟠 | Сессия — один JWT на 30 дней без refresh; на 30-й день курьера выкидывает посреди доставки | клиенты + `settings.JWT_ACCESS_TTL_DAYS` | Вместе с B6: refresh-токен в SecureStore и single-flight обновление в error link |
 
 ### 🟡 Архитектура и качество
 
 | # | Проблема | Исправление |
 |---|---|---|
-| A7 | **Apollo-клиент скопирован 4 раза** с разным поведением (`isExpiredJwt`, `handleInvalidSession`, ws-link; timeout/retry только у customer; `jwt-decode` vs `atob`) | Пакет `@dastras/apollo`: auth-link, проверка срока, error/ws-link, timeout/retry, dispose; приложение передаёт ключ токена и маршрут логина |
+| A7 ✔ | **Apollo-клиент скопирован 4 раза** с разным поведением (`isExpiredJwt`, `handleInvalidSession`, ws-link; timeout/retry только у customer; `jwt-decode` vs `atob`) | Пакет `@dastras/apollo`: auth-link, проверка срока, error/ws-link, timeout/retry, dispose; приложение передаёт ключ токена и маршрут логина |
 | A8 | **Мёртвый код Enatega**: `customer/src/singlevendor/` — 295 файлов, 3 МБ, попадает в бандл; Stripe/PayPal экраны и зависимости; git-зависимость `activity-controller` с github enatega (supply chain); режимы `rider-mode`/`store-mode`; мёртвые экраны `About`, `CurrentLocation`, `MapSection`, `Reviews`; кэш-политики customer в courier | Удалить; приложение заметно похудеет |
 | A9 ✔ | **Язык курьера не доходит до сервера**: экран выбора пишет `enatega-language`, а Apollo-link, фоновая локация и public token читают `lang` (его никто не пишет) → сервер всегда получает `ru`/`en`, push и серверные тексты игнорируют выбор таджикского | Один ключ и один хелпер (или `i18next.language` в link, как в customer) |
 | A10 ✔ | Следы бренда и демо-данные: уведомление foreground-сервиса «Enatega delivery tracking» (весь день на экране курьера, не переведено), user-agent `Enatega-Rider-App`, предзаполненные `enategaRider@gmail.com / Enatega@123`, ключи хранилища `@enatega/...`, id Microsoft Clarity, Amplitude-ключ из конфига | `i18next.t` + Dastras, удалить креды и трекеры, переименовать ключи с миграцией |
@@ -104,8 +104,8 @@
 | A15 | Админка: права проверяются только видимостью вкладок; экраны `merchant/[id]`, `menu`, `food`, `chat` открываются по deep link без `can()`; после истечения сессии `AuthProvider` остаётся в `status: "in"` | Обёртка `RequireCapability` на групповой layout; error link вызывает колбэк `onSessionExpired` |
 | A16 | Админка грузит всё без пагинации, на каждое событие заказа перезапрашивает все 3 очереди; меню — `ScrollView + map` | `limit/offset` в `officeOrders`, обновление кэша событием, `SectionList/FlashList` |
 | A17 ✔ | i18n: courier/customer — по 33 языка машинного перевода Enatega; ключи-фразы (`t("No phone number")`) vs нормальные namespaced (`common.noPhone`) в админке; tg машинный и с фолбэком на ru | Оставить ru/tg/en; CI-скрипт сравнения наборов ключей; ревью tg носителем |
-| A18 | Даты и деньги — 4 разных механизма; время в часовом поясе устройства, а не Asia/Dushanbe | Один модуль `format` в общем пакете, бизнес-таймзона |
-| A19 | Дубли между приложениями: `call-number`, регистрация push, чат (3 реализации на gifted-chat), upload | В общий пакет вместе с Apollo |
+| A18 ✔ | Даты и деньги — 4 разных механизма; время в часовом поясе устройства, а не Asia/Dushanbe | Один модуль `format` в общем пакете, бизнес-таймзона |
+| A19 ✔ | Дубли между приложениями: `call-number`, регистрация push, чат (3 реализации на gifted-chat), upload | В общий пакет вместе с Apollo |
 | A20 | Огромные контексты и экраны: 8 вложенных провайдеров в courier; `order-details` 878 строк, `welldone.tsx` 2333 строки (инлайн SVG), `Checkout.js` 935; логика троттлинга локации продублирована в foreground и background | Разделить контексты (значения / действия), мемоизация, общий `location-throttle`, SVG в ассеты |
 | A21 ✔ | `console.*`: 281 в customer, 50 в courier; логируются целые объекты ошибок с переменными запроса | `logger` (no-op в релизе → Sentry), ESLint `no-console` |
 
@@ -197,7 +197,7 @@
 | APP-5 ✅ | A8: удалить single-vendor, Stripe/PayPal, мёртвые экраны и зависимости | после APP-1 |
 | APP-6 ✅ | A13: все приложения на SDK 54, чистка зависимостей | после APP-5 |
 | APP-7 ✅ | Локальный пакет `@dastras/kit` (`file:`, без workspaces — свои lock-файлы и `npm ci` остаются), генерация `tokens.ts` (A11, I9) | после APP-6 |
-| APP-8 | В пакет `@dastras/core` (создан в APP-12, пока только `logger`): Apollo-фабрика с timeout/retry/refresh (A4, A6, A7), `format` (A18), `call-number`/push/upload (A19) | после APP-7; refresh — после B6 на бэкенде |
+| APP-8 ✅ | В пакет `@dastras/core` (создан в APP-12, пока только `logger`): Apollo-фабрика с timeout/retry/refresh (A4, A6, A7), `format` (A18), `call-number`/push/upload (A19) | после APP-7; refresh — после B6 на бэкенде |
 | APP-9 | A12: graphql-codegen по схеме, типы в админке и courier/store | после APP-7 |
 | APP-10 | A16 + A20: пагинация и обновление кэша в админке, разбиение контекстов courier, общий `location-throttle` | после APP-8 |
 | APP-11 | A14: `graphql-ws` на бэкенде и в клиентах | после APP-8 |
