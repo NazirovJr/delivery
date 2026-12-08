@@ -28,7 +28,11 @@ export default function AddNewAddress(props) {
   const [cityModalVisible, setCityModalVisible] = useState(false)
   const [mapReady, setMapReady] = useState(false)
 
-  const { longitude, latitude, id, prevScreen, deliveryAddress: savedAddress, details: savedDetails } = props?.route.params || {}
+  const params = props?.route.params || {}
+  const { longitude, latitude, id, prevScreen } = params
+  // Text and landmark belong to the address being edited; "add" screens spread the current location in too
+  const savedAddress = id ? params.deliveryAddress : undefined
+  const savedDetails = id ? params.details : undefined
 
   const [initialLocation, setInitialLocation] = useState({
     latitude: latitude || DEFAULT_LATITUDE,
