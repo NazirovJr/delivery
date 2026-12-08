@@ -1,12 +1,13 @@
 from django.contrib.gis.db.models.functions import Distance
-from django.contrib.gis.geos import Point
 from django.contrib.gis.measure import D
 from django.db.models import Count, F, Q, Sum
 from django.db.models.functions import Coalesce
 
+from apps.api import inputs
 from apps.api import serializers as S
 from apps.catalog.models import Category, Food, Restaurant, SubCategory
 from apps.core.models import Cuisine, Section
+from apps.core.validators import is_id, parse_point
 from apps.orders.models import OrderItem, OrderStatus
 
 from .common import ctx, guarded, window
@@ -19,10 +20,7 @@ FALLBACK_RADIUS_KM = 15
 def _here(latitude, longitude):
     if latitude is None or longitude is None:
         return None
-    try:
-        return Point(float(longitude), float(latitude), srid=4326)
-    except (TypeError, ValueError):
-        return None
+    return parse_point(latitude, longitude)
 
 
 def nearby_qs(latitude=None, longitude=None, shop_type=None):
@@ -50,6 +48,7 @@ def _sections(restaurant_ids):
 
 @query.field("nearByRestaurants")
 @query.field("nearByRestaurantsPreview")
+@guarded
 def resolve_nearby(obj, info, latitude=None, longitude=None, shopType=None, page=None, limit=None):
     qs, here = nearby_qs(latitude, longitude, shopType)
     restaurants = list(qs)
@@ -63,6 +62,7 @@ def resolve_nearby(obj, info, latitude=None, longitude=None, shopType=None, page
 
 
 @query.field("nearByRestaurantsCuisines")
+@guarded
 def resolve_nearby_cuisines(obj, info, latitude, longitude, shopType=None):
     qs, _here_ = nearby_qs(latitude, longitude, shopType)
     cuisines = Cuisine.objects.filter(restaurant__in=qs, is_active=True).distinct().select_related("shop_type")
@@ -71,6 +71,7 @@ def resolve_nearby_cuisines(obj, info, latitude, longitude, shopType=None):
 
 @query.field("topRatedVendors")
 @query.field("topRatedVendorsPreview")
+@guarded
 def resolve_top_rated(obj, info, latitude, longitude):
     qs, here = nearby_qs(latitude, longitude)
     ids = [r.pk for r in qs]
@@ -84,6 +85,7 @@ def resolve_top_rated(obj, info, latitude, longitude):
 
 @query.field("mostOrderedRestaurants")
 @query.field("mostOrderedRestaurantsPreview")
+@guarded
 def resolve_most_ordered(obj, info, latitude, longitude, shopType=None, page=None, limit=None):
     qs, here = nearby_qs(latitude, longitude, shopType)
     ids = [r.pk for r in qs]
@@ -98,6 +100,7 @@ def resolve_most_ordered(obj, info, latitude, longitude, shopType=None, page=Non
 
 @query.field("recentOrderRestaurants")
 @query.field("recentOrderRestaurantsPreview")
+@guarded
 def resolve_recent(obj, info, latitude, longitude):
     user = ctx(info).user
     if user is None:
@@ -120,7 +123,7 @@ def resolve_restaurant(obj, info, id=None, slug=None):
     if id is None and slug is None and user is not None:
         # store app: its own restaurant
         return S.restaurant(ctx(info).require_restaurant())
-    r = qs.filter(pk=id).first() if id and str(id).isdigit() else qs.filter(slug=slug or id).first()
+    r = qs.filter(pk=id).first() if is_id(id) else qs.filter(slug=slug or id).first()
     if r is None:
         return None
     if not r.is_active and not (user and (user.is_staff or r.staff.filter(pk=user.pk).exists())):
@@ -129,6 +132,7 @@ def resolve_restaurant(obj, info, id=None, slug=None):
 
 
 @query.field("userFavourite")
+@guarded
 def resolve_favourites(obj, info, latitude=None, longitude=None):
     user = ctx(info).require_user()
     here = _here(latitude, longitude)
@@ -136,9 +140,10 @@ def resolve_favourites(obj, info, latitude=None, longitude=None):
 
 
 @query.field("fetchCategoryDetailsByStoreIdForMobile")
+@guarded
 def resolve_category_details(obj, info, storeId):
     out = []
-    for c in Category.objects.filter(restaurant_id=storeId).prefetch_related("foods"):
+    for c in Category.objects.filter(restaurant_id=inputs.pk(storeId)).prefetch_related("foods"):
         foods = [str(f.pk) for f in c.foods.all() if f.is_active]
         if foods:
             out.append({"id": str(c.pk), "category_name": c.title, "url": S.media(c.image), "food_id": foods})
@@ -147,29 +152,32 @@ def resolve_category_details(obj, info, storeId):
 
 def _popular_counts(restaurant_id, n=10):
     return (
-        OrderItem.objects.filter(order__restaurant_id=restaurant_id, order__order_status=OrderStatus.DELIVERED,
+        OrderItem.objects.filter(order__restaurant_id=inputs.pk(restaurant_id), order__order_status=OrderStatus.DELIVERED,
                                  food__isnull=False)
         .values("food_id").annotate(count=Sum("quantity")).order_by("-count")[:n]
     )
 
 
 @query.field("popularItems")
+@guarded
 def resolve_popular_items(obj, info, restaurantId):
     return [{"id": str(row["food_id"]), "count": row["count"]} for row in _popular_counts(restaurantId)]
 
 
 @query.field("popularFoodItems")
+@guarded
 def resolve_popular_food(obj, info, restaurantId):
     ids = [row["food_id"] for row in _popular_counts(restaurantId)]
-    foods = list(Food.objects.filter(Q(pk__in=ids) | Q(is_popular=True), category__restaurant_id=restaurantId,
+    foods = list(Food.objects.filter(Q(pk__in=ids) | Q(is_popular=True), category__restaurant_id=inputs.pk(restaurantId),
                                      is_active=True))
     foods.sort(key=lambda f: ids.index(f.pk) if f.pk in ids else len(ids))
     return [S.food(f) for f in foods[:10]]
 
 
 @query.field("relatedItems")
+@guarded
 def resolve_related(obj, info, itemId, restaurantId):
-    f = Food.objects.filter(pk=itemId, category__restaurant_id=restaurantId).first()
+    f = Food.objects.filter(pk=inputs.pk(itemId), category__restaurant_id=inputs.pk(restaurantId)).first()
     if f is None:
         return []
     return [str(pk) for pk in f.category.foods.filter(is_active=True).exclude(pk=f.pk).values_list("pk", flat=True)[:6]]
@@ -185,13 +193,15 @@ def resolve_sub_categories(*_):
 
 
 @query.field("subCategoriesByParentId")
+@guarded
 def resolve_sub_categories_by_parent(obj, info, parentCategoryId):
-    return [sub_category(s) for s in SubCategory.objects.filter(parent_id=parentCategoryId)]
+    return [sub_category(s) for s in SubCategory.objects.filter(parent_id=inputs.pk(parentCategoryId))]
 
 
 @query.field("reviewsByRestaurant")
+@guarded
 def resolve_reviews(obj, info, restaurant):
-    r = Restaurant.objects.filter(pk=restaurant).first()
+    r = Restaurant.objects.filter(pk=inputs.pk(restaurant)).first()
     if r is None:
         return {"total": 0, "ratings": 0, "reviews": []}
     return S.review_data(r)()

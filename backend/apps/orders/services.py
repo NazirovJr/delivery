@@ -15,6 +15,7 @@ from django.utils.translation import gettext as _
 
 from apps.catalog.models import Addon, Coupon, Food, Option, Restaurant, Variation
 from apps.core.models import Configuration, Zone
+from apps.core.validators import is_id, parse_point
 
 from . import events
 from .models import ACTIVE_STATUSES, ChatMessage, Order, OrderItem, OrderStatus
@@ -170,7 +171,8 @@ def place_order(user, *, restaurant_id, order_input, payment_method, address, is
     if tip > MAX_TIP:
         raise OrderError(_("The tip cannot be more than %(max)s") % {"max": MAX_TIP})
     config = Configuration.get()
-    restaurant = Restaurant.objects.select_for_update().filter(pk=restaurant_id, is_active=True).first()
+    restaurant = (Restaurant.objects.select_for_update().filter(pk=restaurant_id, is_active=True).first()
+                  if is_id(restaurant_id) else None)
     if restaurant is None:
         raise OrderError(_("This merchant is not available"))
     if not restaurant.is_available or not is_open(restaurant):
@@ -179,11 +181,7 @@ def place_order(user, *, restaurant_id, order_input, payment_method, address, is
         raise OrderError(_("Only cash on delivery is available"))
 
     address = address or {}
-    try:
-        lat, lng = float(address.get("latitude")), float(address.get("longitude"))
-    except (TypeError, ValueError):
-        raise OrderError(_("Choose a delivery address on the map")) from None
-    dest = Point(lng, lat, srid=4326)
+    dest = parse_point(address.get("latitude"), address.get("longitude"), _("Choose a delivery address on the map"), OrderError)
     if is_picked_up:
         zone = restaurant.zone
     else:
@@ -252,7 +250,8 @@ def place_order(user, *, restaurant_id, order_input, payment_method, address, is
 # ---------- status changes ----------
 
 def _locked(order_id) -> Order:
-    order = Order.objects.select_for_update(of=("self",)).select_related("restaurant", "rider", "user").filter(pk=order_id).first()
+    order = (Order.objects.select_for_update(of=("self",)).select_related("restaurant", "rider", "user")
+             .filter(pk=order_id).first() if is_id(order_id) else None)
     if order is None:
         raise OrderError(_("Order not found"))
     return order

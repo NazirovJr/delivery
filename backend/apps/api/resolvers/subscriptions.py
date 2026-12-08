@@ -6,9 +6,10 @@ channel; the resolver reloads the current state from the database.
 from ariadne import SubscriptionType
 from graphql import GraphQLError
 
-from apps.api import pubsub
+from apps.api import inputs, pubsub
 from apps.api import serializers as S
 from apps.api.dbasync import db_async
+from apps.core.validators import is_id
 from apps.delivery.models import OfficeMessage, Rider
 from apps.orders.models import ChatMessage, Order, OrderStatus
 
@@ -22,6 +23,14 @@ def _user(info):
     if user is None:
         raise GraphQLError("Unauthenticated", extensions={"code": "UNAUTHENTICATED"})
     return user
+
+
+def _pk(value):
+    """A clean id for a subscription argument; bad input ends the subscription with an error."""
+    try:
+        return inputs.pk(value)
+    except inputs.InputError as e:
+        raise GraphQLError(str(e), extensions={"code": "BAD_USER_INPUT"}) from e
 
 
 @db_async
@@ -95,6 +104,7 @@ def _can_see_order(user, pk):
 
 @subscription.source("subscriptionOrder")
 async def order_source(_, info, id):
+    id = _pk(id)
     if not await _can_see_order(_user(info), id):
         raise GraphQLError("Order not found")
     async for msg in pubsub.subscribe(pubsub.ch_order(id)):
@@ -109,6 +119,7 @@ async def order_resolve(msg, info, id):
 
 @subscription.source("subscriptionOrderTracking")
 async def tracking_source(_, info, id):
+    id = _pk(id)
     if not await _can_see_order(_user(info), id):
         raise GraphQLError("Order not found")
     async for msg in pubsub.subscribe(pubsub.ch_order(id)):
@@ -143,7 +154,7 @@ def _can_track_rider(user, rider_pk):
     """The courier themself, our staff, or a customer whose order this courier is carrying now."""
     if user.is_staff:
         return True
-    rider = Rider.objects.filter(pk=rider_pk).first() if str(rider_pk).isdigit() else None
+    rider = Rider.objects.filter(pk=rider_pk).first() if is_id(rider_pk) else None
     if rider is None:
         return False
     return rider.user_id == user.pk or rider.orders.filter(
@@ -152,6 +163,7 @@ def _can_track_rider(user, rider_pk):
 
 @subscription.source("subscriptionRiderLocation")
 async def rider_location_source(_, info, riderId):
+    riderId = _pk(riderId)
     user = _user(info)
     if not await _can_track_rider(user, riderId):
         raise GraphQLError("Rider not found")
@@ -177,6 +189,7 @@ async def rider_location_resolve(msg, info, riderId):
 
 @subscription.source("subscriptionNewMessage")
 async def chat_source(_, info, order):
+    order = _pk(order)
     if not await _can_see_order(_user(info), order):
         raise GraphQLError("Order not found")
     async for msg in pubsub.subscribe(pubsub.ch_chat(order)):
@@ -203,6 +216,7 @@ def _owns_restaurant(user, rid):
 
 @subscription.source("subscribePlaceOrder")
 async def place_order_source(_, info, restaurant):
+    restaurant = _pk(restaurant)
     if not await _owns_restaurant(_user(info), restaurant):
         raise GraphQLError("Forbidden")
     async for msg in pubsub.subscribe(pubsub.ch_restaurant_orders(restaurant)):

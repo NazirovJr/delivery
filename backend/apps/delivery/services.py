@@ -1,10 +1,12 @@
 """Courier and merchant actions that are not about orders: payout requests and courier location."""
-from django.contrib.gis.geos import Point
+import math
+
 from django.db import IntegrityError, transaction
 from django.utils import timezone
 from django.utils.translation import gettext as _
 
 from apps.api import pubsub
+from apps.core.validators import parse_point
 from apps.orders.models import OrderStatus
 from apps.orders.services import OrderError
 
@@ -32,11 +34,9 @@ def request_withdraw(owner, amount):
 
 
 def update_location(rider, latitude, longitude, accuracy=None, heading=None, speed=None):
-    try:
-        rider.location = Point(float(longitude), float(latitude), srid=4326)
-    except (TypeError, ValueError):
-        raise OrderError("Bad coordinates") from None
-    rider.location_accuracy, rider.location_heading, rider.location_speed = accuracy, heading, speed
+    rider.location = parse_point(latitude, longitude, _("Bad coordinates"), OrderError)
+    rider.location_accuracy, rider.location_heading, rider.location_speed = (
+        v if isinstance(v, (int, float)) and math.isfinite(v) else None for v in (accuracy, heading, speed))
     rider.location_updated_at = timezone.now()
     rider.save(update_fields=["location", "location_accuracy", "location_heading", "location_speed",
                               "location_updated_at"])

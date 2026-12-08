@@ -1,6 +1,8 @@
 """Shape checks for JSON fields and shared number validators (no schema library)."""
+import math
 import re
 
+from django.contrib.gis.geos import Point
 from django.core.exceptions import ValidationError
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.utils.translation import gettext_lazy as _
@@ -54,3 +56,26 @@ def validate_details(value):
     """Bank, licence and vehicle details: a flat object with text values."""
     if not isinstance(value, dict) or not all(isinstance(k, str) and isinstance(v, str) for k, v in value.items()):
         raise ValidationError(_("The details must be a set of text fields."))
+
+
+MAX_ID = 2**63 - 1
+
+
+def is_id(value):
+    """Can this client value be a database id (digits only, within bigint)?"""
+    if isinstance(value, int) and not isinstance(value, bool):
+        return 1 <= value <= MAX_ID
+    return isinstance(value, str) and value.isascii() and value.isdigit() and len(value) < 20 and 1 <= int(value) <= MAX_ID
+
+
+def parse_point(latitude, longitude, message=None, exc=ValidationError):
+    """A WGS84 Point from client coordinates: numbers (or numeric text), finite, within the globe."""
+    try:
+        if isinstance(latitude, bool) or isinstance(longitude, bool):
+            raise TypeError
+        lat, lng = float(latitude), float(longitude)
+        if not (math.isfinite(lat) and math.isfinite(lng) and -90 <= lat <= 90 and -180 <= lng <= 180):
+            raise ValueError
+    except (TypeError, ValueError, OverflowError):
+        raise exc(message or _("Enter valid coordinates")) from None
+    return Point(lng, lat, srid=4326)

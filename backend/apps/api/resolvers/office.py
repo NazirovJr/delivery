@@ -18,6 +18,7 @@ from apps.catalog import services as catalog
 from apps.catalog.models import Restaurant
 from apps.catalog.services import UNSET, get_object
 from apps.core.models import Configuration, ShopType, Zone
+from apps.core.validators import is_id
 from apps.delivery import office_chat
 from apps.delivery.models import Rider
 from apps.orders import dispatch, services
@@ -47,7 +48,7 @@ def _me(user):
 
 
 def _order_id(value):
-    if not str(value).isdigit():
+    if not is_id(value):
         raise UserError(_("Order not found"))
     return value
 
@@ -74,6 +75,7 @@ def resolve_office_me(obj, info):
 
 
 @mutation.field("officeSaveToken")
+@guarded
 def resolve_office_save_token(obj, info, token=None):
     user = _need(info)
     user.notification_token = token or ""
@@ -110,7 +112,7 @@ def resolve_office_orders(obj, info, queue):
 @guarded
 def resolve_office_order(obj, info, id):
     _need(info, "dispatch")
-    o = S.orders_qs(Order.objects.filter(pk=id)).first() if str(id).isdigit() else None
+    o = S.orders_qs(Order.objects.filter(pk=id)).first() if is_id(id) else None
     return S.order(o) if o else None
 
 
@@ -190,7 +192,7 @@ def resolve_office_riders(obj, info, search=None, onlineOnly=None):
 @guarded
 def resolve_office_rider(obj, info, id):
     _need(info, "couriers")
-    rd = _riders().filter(pk=id).first() if str(id).isdigit() else None
+    rd = _riders().filter(pk=id).first() if is_id(id) else None
     return _office_rider(rd) if rd else None
 
 
@@ -304,7 +306,7 @@ def resolve_office_merchants(obj, info, search=None):
 @guarded
 def resolve_office_merchant(obj, info, id):
     _need(info, "merchants")
-    r = catalog.merchants().filter(pk=id).first() if str(id).isdigit() else None
+    r = catalog.merchants().filter(pk=id).first() if is_id(id) else None
     return S.office_merchant(r) if r else None
 
 
@@ -325,7 +327,8 @@ def resolve_office_shop_types(obj, info):
 @guarded
 def resolve_office_save_merchant(obj, info, input):
     user = _need(info, "merchants")
-    opening = clean_opening_times(input["openingTimes"]) if input.get("openingTimes") is not None else UNSET
+    times = input.get("openingTimes")
+    opening = clean_opening_times(times) if times is not None else UNSET
     pk = catalog.save_merchant(user, input, opening_times=opening,
                                image=_image(input, "image"), logo=_image(input, "logo"))
     return S.office_merchant(catalog.merchants().get(pk=pk))

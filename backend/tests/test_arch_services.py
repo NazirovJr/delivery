@@ -39,7 +39,7 @@ def test_update_location_saves_and_validates(rider):
     rider.refresh_from_db()
     assert (rider.location.x, rider.location.y) == (68.8, 38.5)
     assert rider.location_accuracy == 5 and rider.location_updated_at
-    with pytest.raises(OrderError, match="Bad coordinates"):
+    with pytest.raises(OrderError, match="Bad coordinates|Неверные координаты"):
         ds.update_location(rider, "x", "68.8")
 
 

@@ -3,7 +3,6 @@ import re
 from datetime import timedelta
 
 from django.contrib.auth import get_user_model
-from django.contrib.gis.geos import Point
 from django.db import IntegrityError, transaction
 from django.db.models import Q
 from django.utils import timezone
@@ -13,11 +12,12 @@ from graphql import GraphQLError
 
 from apps.accounts import otp
 from apps.accounts.models import Address, OtpCode
-from apps.api import pubsub
+from apps.api import inputs, pubsub
 from apps.api import serializers as S
 from apps.api.auth import issue_token
 from apps.catalog.models import Restaurant, Review
 from apps.core.models import Configuration
+from apps.core.validators import is_id, parse_point
 from apps.orders import services
 from apps.orders.models import ACTIVE_STATUSES, ChatMessage, Order, OrderStatus
 from apps.support.models import SupportTicket, TicketMessage
@@ -189,6 +189,7 @@ def resolve_deactivate(obj, info, isActive, email):
 
 
 @mutation.field("pushToken")
+@guarded
 def resolve_push_token(obj, info, token=None):
     user = ctx(info).require_user()
     user.notification_token = token or ""
@@ -197,6 +198,7 @@ def resolve_push_token(obj, info, token=None):
 
 
 @mutation.field("updateNotificationStatus")
+@guarded
 def resolve_notification_status(obj, info, offerNotification, orderNotification):
     user = ctx(info).require_user()
     user.is_offer_notification = offerNotification
@@ -219,10 +221,7 @@ def resolve_users(obj, info):
 
 
 def _point_from(data):
-    try:
-        return Point(float(data.get("longitude")), float(data.get("latitude")), srid=4326)
-    except (TypeError, ValueError):
-        raise UserError(_("Choose the address on the map")) from None
+    return parse_point(data.get("latitude"), data.get("longitude"), _("Choose the address on the map"), UserError)
 
 
 def _select(user, address):
@@ -257,23 +256,25 @@ def resolve_edit_address(obj, info, addressInput):
     a.label = (data.get("label") or a.label)[:60]
     a.delivery_address = (data.get("deliveryAddress") or a.delivery_address)[:255]
     a.details = (data.get("details") if data.get("details") is not None else a.details)[:255]
-    if data.get("latitude") and data.get("longitude"):
+    if "latitude" in data:
         a.location = _point_from(data)
     a.save()
     return S.user(user)
 
 
 @mutation.field("deleteAddress")
+@guarded
 def resolve_delete_address(obj, info, id):
     user = ctx(info).require_user()
-    user.addresses.filter(pk=id).delete()
+    user.addresses.filter(pk=inputs.pk(id)).delete()
     return S.user(user)
 
 
 @mutation.field("deleteBulkAddresses")
+@guarded
 def resolve_delete_addresses(obj, info, ids):
     user = ctx(info).require_user()
-    user.addresses.filter(pk__in=[i for i in ids if str(i).isdigit()]).delete()
+    user.addresses.filter(pk__in=[inputs.pk(i) for i in inputs.items(ids, "ids", 100)]).delete()
     return S.user(user)
 
 
@@ -281,7 +282,7 @@ def resolve_delete_addresses(obj, info, ids):
 @guarded
 def resolve_select_address(obj, info, id):
     user = ctx(info).require_user()
-    a = user.addresses.filter(pk=id).first()
+    a = user.addresses.filter(pk=inputs.pk(id)).first()
     if a is None:
         raise UserError(_("Address not found"))
     _select(user, a)
@@ -289,10 +290,11 @@ def resolve_select_address(obj, info, id):
 
 
 @mutation.field("addFavourite")
+@guarded
 def resolve_add_favourite(obj, info, id):
     """Toggles, like Enatega."""
     user = ctx(info).require_user()
-    r = Restaurant.objects.filter(pk=id).first()
+    r = Restaurant.objects.filter(pk=inputs.pk(id)).first()
     if r is not None:
         if user.favourites.filter(pk=r.pk).exists():
             user.favourites.remove(r)
@@ -304,8 +306,9 @@ def resolve_add_favourite(obj, info, id):
 # ---------------- ordering ----------------
 
 @mutation.field("coupon")
+@guarded
 def resolve_coupon(obj, info, coupon, restaurantId=None):
-    r = Restaurant.objects.filter(pk=restaurantId).first() if restaurantId else None
+    r = Restaurant.objects.filter(pk=inputs.pk(restaurantId)).first() if restaurantId else None
     c = services.find_coupon(coupon, r) if r else None
     if c is None:
         return {"success": False, "message": _("This coupon is not valid"), "coupon": None}
@@ -333,7 +336,10 @@ def resolve_place_order(obj, info, restaurant, orderInput, paymentMethod, addres
     rate_limit("place-order", user.pk, PLACE_ORDER_LIMIT)
     if not user.phone_is_verified and not Configuration.get().skip_mobile_verification:
         raise UserError(_("Confirm your phone number before ordering"))
-    when = parse_datetime(orderDate) if orderDate else None
+    try:
+        when = parse_datetime(orderDate) if orderDate else None
+    except ValueError:
+        raise UserError(_("Invalid order date")) from None
     if when is not None and timezone.is_naive(when):
         when = timezone.make_aware(when)
     order = services.place_order(
@@ -354,13 +360,14 @@ def resolve_place_order(obj, info, restaurant, orderInput, paymentMethod, addres
 
 def _my_order(info, order_id):
     user = ctx(info).require_user()
-    o = S.orders_qs(Order.objects.filter(pk=order_id, user=user)).first()
+    o = S.orders_qs(Order.objects.filter(pk=inputs.pk(order_id, "order"), user=user)).first()
     if o is None:
         raise UserError(_("Order not found"))
     return o
 
 
 @query.field("orders")
+@guarded
 def resolve_orders(obj, info, offset=0):
     user = ctx(info).require_user()
     qs = S.orders_qs(Order.objects.filter(user=user))
@@ -374,6 +381,7 @@ def resolve_order(obj, info, id):
 
 
 @query.field("getUsersActiveOrders")
+@guarded
 def resolve_active_orders(obj, info, page=None, limit=None, offset=None):
     user = ctx(info).require_user()
     qs = S.orders_qs(Order.objects.filter(user=user, order_status__in=ACTIVE_STATUSES))
@@ -381,6 +389,7 @@ def resolve_active_orders(obj, info, page=None, limit=None, offset=None):
 
 
 @query.field("getUsersPastOrders")
+@guarded
 def resolve_past_orders(obj, info, page=None, limit=None, offset=None):
     user = ctx(info).require_user()
     qs = S.orders_qs(Order.objects.filter(user=user).exclude(order_status__in=ACTIVE_STATUSES))
@@ -410,12 +419,7 @@ def resolve_review(obj, info, reviewInput):
     o = _my_order(info, data.get("order"))
     if o.order_status != OrderStatus.DELIVERED:
         raise UserError(_("You can rate an order after it is delivered"))
-    try:
-        rating = int(data.get("rating"))
-    except (TypeError, ValueError):
-        rating = 0
-    if not 1 <= rating <= 5:
-        raise UserError(_("Rating must be from 1 to 5"))
+    rating = data["rating"]  # checked by ReviewInput
     Review.objects.update_or_create(
         order=o, defaults={"restaurant": o.restaurant, "rating": rating,
                            "description": (data.get("description") or "")[:2000]},
@@ -427,7 +431,7 @@ def resolve_review(obj, info, reviewInput):
 
 def _chat_order(info, order_id):
     user = ctx(info).require_user()
-    o = Order.objects.select_related("rider__user").filter(pk=order_id).first()
+    o = Order.objects.select_related("rider__user").filter(pk=inputs.pk(order_id, "order")).first()
     if o is None or not (o.user_id == user.pk or (o.rider_id and o.rider.user_id == user.pk) or user.is_staff):
         raise UserError(_("Order not found"))
     return o, user
@@ -473,7 +477,7 @@ def resolve_create_ticket(obj, info, ticketInput):
     order = None
     if data.get("orderId"):
         order = Order.objects.filter(user=user).filter(
-            Q(order_id=data["orderId"]) | Q(pk=data["orderId"] if str(data["orderId"]).isdigit() else None)
+            Q(order_id=data["orderId"]) | Q(pk=data["orderId"] if is_id(data["orderId"]) else None)
         ).first()
     t = SupportTicket.objects.create(
         user=user, title=(data.get("title") or _("Support request"))[:200],
@@ -484,6 +488,7 @@ def resolve_create_ticket(obj, info, ticketInput):
 
 
 @query.field("getSingleUserSupportTickets")
+@guarded
 def resolve_my_tickets(obj, info, input=None):
     user = ctx(info).require_user()
     data = (input or {}).get("filters") or {}

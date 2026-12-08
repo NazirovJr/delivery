@@ -7,6 +7,7 @@ from django.contrib.auth.password_validation import validate_password
 from django.utils.translation import gettext as _
 
 from apps.accounts.models import User
+from apps.api import inputs
 from apps.api import serializers as S
 from apps.catalog import services as catalog
 
@@ -84,7 +85,7 @@ def resolve_add_staff(obj, info, username, password, name=None):
 @guarded
 def resolve_remove_staff(obj, info, id):
     r, me = _mine(info), ctx(info).user
-    user = r.staff.filter(pk=id).first()
+    user = r.staff.filter(pk=inputs.pk(id)).first()
     if user is None:
         raise UserError(_("Staff member not found"))
     if user.pk == me.pk:

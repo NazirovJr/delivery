@@ -17,10 +17,12 @@ rewrite past earnings.
 """
 from decimal import Decimal
 
+from django.core.exceptions import ValidationError
 from django.db.models import Count, Q, Sum
 from django.db.models.functions import Coalesce, TruncDate
 from django.utils import timezone
 from django.utils.dateparse import parse_date
+from django.utils.translation import gettext as _
 
 from apps.core.models import Configuration
 from apps.orders.models import PaymentMethod
@@ -134,6 +136,13 @@ def total_earned(**owner):
     return E.objects.filter(kind=E.Kind.EARNING, **owner).aggregate(s=Sum("amount"))["s"] or Decimal(0)
 
 
+def _day(value):
+    try:
+        return parse_date(value[:10]) if value else None
+    except ValueError:
+        raise ValidationError(_("Enter dates as YYYY-MM-DD")) from None
+
+
 def earning_days(owner, start_date, end_date, offset, size):
     """(day count, {iso day: [EARNING rows]}) of one courier or merchant, newest day first.
 
@@ -141,8 +150,7 @@ def earning_days(owner, start_date, end_date, offset, size):
     from .models import WalletEntry as E
 
     entries = E.objects.filter(kind=E.Kind.EARNING, **owner)
-    start = parse_date(start_date[:10]) if start_date else None
-    end = parse_date(end_date[:10]) if end_date else None
+    start, end = _day(start_date), _day(end_date)
     if start:
         entries = entries.filter(order__delivered_at__date__gte=start)
     if end:

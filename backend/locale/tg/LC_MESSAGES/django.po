@@ -1699,3 +1699,79 @@ msgstr "Пардохташуда"
 #: apps/orders/services.py
 msgid "last order number"
 msgstr "рақами фармоиши охирин"
+
+#: apps/api/inputs.py
+msgid "%(name)s must be an object"
+msgstr "%(name)s бояд объект бошад"
+
+#: apps/api/inputs.py
+msgid "%(name)s must be a list"
+msgstr "%(name)s бояд рӯйхат бошад"
+
+#: apps/api/inputs.py
+msgid "%(name)s has too many entries (up to %(max)s)"
+msgstr "Дар %(name)s унсурҳо аз ҳад зиёданд (на зиёда аз %(max)s)"
+
+#: apps/api/inputs.py
+msgid "%(name)s is not a valid id"
+msgstr "%(name)s: шиносаи нодуруст"
+
+#: apps/api/inputs.py
+msgid "%(name)s must be text"
+msgstr "%(name)s бояд матн бошад"
+
+#: apps/api/inputs.py
+msgid "%(name)s is too long (up to %(max)s characters)"
+msgstr "%(name)s аз ҳад дароз аст (на зиёда аз %(max)s аломат)"
+
+#: apps/api/inputs.py
+msgid "%(name)s is required"
+msgstr "Ворид кунед: %(name)s"
+
+#: apps/api/inputs.py
+msgid "%(name)s must be a whole number from %(lo)s to %(hi)s"
+msgstr "%(name)s бояд адади бутун аз %(lo)s то %(hi)s бошад"
+
+#: apps/api/inputs.py
+msgid "%(name)s must be an amount from %(lo)s to %(hi)s"
+msgstr "%(name)s бояд маблағ аз %(lo)s то %(hi)s бошад"
+
+#: apps/api/inputs.py
+msgid "%(name)s must be true or false"
+msgstr "%(name)s бояд true ё false бошад"
+
+#: apps/api/inputs.py
+msgid "%(name)s has too many fields"
+msgstr "Дар %(name)s майдонҳо аз ҳад зиёданд"
+
+#: apps/api/inputs.py
+msgid "Enter valid coordinates"
+msgstr "Координатаҳои дурустро ворид кунед"
+
+#: apps/api/inputs.py
+msgid "Bad coordinates"
+msgstr "Координатаҳои нодуруст"
+
+#: apps/api/inputs.py
+msgid "Invalid order date"
+msgstr "Санаи фармоиш нодуруст аст"
+
+#: apps/api/inputs.py
+msgid "Enter dates as YYYY-MM-DD"
+msgstr "Санаҳоро дар шакли СССС-ММ-РР ворид кунед"
+
+#: apps/api/inputs.py
+msgid "The amount"
+msgstr "Маблағ"
+
+#: apps/api/inputs.py
+msgid "Enter a minimum order from 0 to 10,000,000"
+msgstr "Фармоиши ҳадди ақалро аз 0 то 10 000 000 ворид кунед"
+
+#: apps/api/inputs.py
+msgid "A group can have up to 100 picks"
+msgstr "Дар гурӯҳ на зиёда аз 100 интихоб мумкин аст"
+
+#: apps/api/inputs.py
+msgid "%(name)s must be a number"
+msgstr "%(name)s бояд рақам бошад"

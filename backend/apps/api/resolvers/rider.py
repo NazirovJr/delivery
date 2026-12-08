@@ -1,6 +1,5 @@
 """Courier (rider) app."""
 from datetime import timedelta
-from decimal import Decimal
 
 from django.conf import settings
 from django.contrib.auth import get_user_model
@@ -8,9 +7,11 @@ from django.db.models import Q
 from django.utils import timezone
 from django.utils.translation import gettext as _
 
+from apps.api import inputs
 from apps.api import serializers as S
 from apps.api.auth import MONEY_PERMS, issue_token
 from apps.core.models import Configuration
+from apps.core.validators import is_id
 from apps.delivery import services as wallet_services
 from apps.delivery.models import Rider, WithdrawRequest
 from apps.delivery.wallet import earning_days
@@ -59,12 +60,13 @@ def resolve_rider(obj, info, id=None):
     # customer app: the courier of one of my orders (name, phone, location)
     if user is None or not id:
         return None
-    rd = Rider.objects.select_related("user").filter(pk=id, orders__user=user,
+    rd = Rider.objects.select_related("user").filter(pk=inputs.pk(id), orders__user=user,
                                                      orders__order_status__in=ACTIVE_STATUSES).first()
     return S.rider(rd) if rd else None
 
 
 @query.field("riderOrders")
+@guarded
 def resolve_rider_orders(obj, info, limit=None, offset=None):
     """Own active and recent orders, plus unassigned orders waiting in the zone."""
     rider = ctx(info).require_rider()
@@ -130,16 +132,7 @@ def resolve_edit_rider(obj, info, riderInput):
 @guarded
 def resolve_schedule(obj, info, riderId, workSchedule, timeZone):
     rider = _me(info, riderId)
-    clean = []
-    for d in workSchedule or []:
-        d = as_dict(d, "workSchedule")
-        clean.append({
-            "day": str(d.get("day", ""))[:3].upper(),
-            "enabled": bool(d.get("enabled")),
-            "slots": [{"startTime": str(s.get("startTime", ""))[:5], "endTime": str(s.get("endTime", ""))[:5]}
-                      for s in d.get("slots") or [] if isinstance(s, dict)],
-        })
-    rider.work_schedule = clean
+    rider.work_schedule = inputs.items(workSchedule, "workSchedule", 7)  # cleaned by DayScheduleInput
     rider.time_zone = (timeZone or rider.time_zone)[:40]
     rider.save(update_fields=["work_schedule", "time_zone"])
     return S.rider(rider)
@@ -207,14 +200,14 @@ def resolve_rider_withdraw(obj, info, riderId=None):
 @guarded
 def resolve_create_withdraw(obj, info, requestAmount, userId=None):
     user = ctx(info).require_user()
-    amount = Decimal(str(requestAmount)).quantize(Decimal("0.01"))
+    amount = inputs.money(requestAmount, _("The amount"))
     if amount <= 0:
         raise UserError(_("Enter an amount"))
     rider = getattr(user, "rider", None)
     if rider is not None:
         owner = rider
     else:
-        owner = ctx(info).require_restaurant(userId if userId and str(userId).isdigit() else None, MONEY_PERMS)
+        owner = ctx(info).require_restaurant(userId if is_id(userId) else None, MONEY_PERMS)
     return S.withdraw_request(wallet_services.request_withdraw(owner, amount))
 
 

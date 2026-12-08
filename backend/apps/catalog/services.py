@@ -5,13 +5,13 @@ meant for the user. Images arrive as a storage name ("" removes the picture, UNS
 """
 from decimal import Decimal, InvalidOperation
 
-from django.contrib.gis.geos import Point
 from django.db import transaction
 from django.db.models import Count
 from django.utils.text import slugify
 from django.utils.translation import gettext as _
 
 from apps.core.models import ShopType, Zone
+from apps.core.validators import is_id, parse_point
 from apps.orders.services import zone_for
 
 from .models import Addon, Category, Food, Option, Restaurant, Variation
@@ -60,7 +60,7 @@ def decimal(value):
 def get_object(model, pk, what, **filters):
     """A row of a model (or queryset) by id, or a "not found" error."""
     qs = model if hasattr(model, "filter") else model.objects
-    obj = qs.filter(pk=pk, **filters).first() if str(pk).isdigit() else None
+    obj = qs.filter(pk=pk, **filters).first() if is_id(pk) else None
     if obj is None:
         raise CatalogError(_("%(what)s not found") % {"what": what})
     return obj
@@ -100,9 +100,7 @@ def delete_category(category_id):
 
 def add_food(restaurant, category_id, title, food_price, description=None):
     """A quick item for the merchant app: one «Portion» price."""
-    c = Category.objects.filter(pk=category_id, restaurant=restaurant).first()
-    if c is None:
-        raise CatalogError(_("Category not found"))
+    c = get_object(Category, category_id, _("Category"), restaurant=restaurant)
     title, p = text(title, _("a name")), price(food_price)
     with transaction.atomic():
         f = Food(category=c, sort_order=c.foods.count())
@@ -115,25 +113,21 @@ def add_food(restaurant, category_id, title, food_price, description=None):
 
 def set_food_flag(restaurant, food_id, field, value):
     """Flip is_out_of_stock or is_active on one of the merchant's items."""
-    f = Food.objects.filter(pk=food_id, category__restaurant=restaurant).first()
-    if f is None:
-        raise CatalogError(_("Item not found"))
+    f = get_object(Food, food_id, _("Item"), category__restaurant=restaurant)
     setattr(f, field, bool(value))
     f.save(update_fields=[field])
     return f
 
 
 def set_variation_price(restaurant, variation_id, new_price):
-    v = Variation.objects.filter(pk=variation_id, food__category__restaurant=restaurant).first()
-    if v is None:
-        raise CatalogError(_("Item not found"))
+    v = get_object(Variation, variation_id, _("Item"), food__category__restaurant=restaurant)
     v.price = price(new_price)
     v.save(update_fields=["price"])
     return v
 
 
 def _addons_of(restaurant, ids):
-    ids = {int(i) for i in ids or [] if str(i).isdigit()}
+    ids = {int(i) for i in ids or [] if is_id(i)}
     addons = list(Addon.objects.filter(pk__in=ids, restaurant=restaurant))
     if len(addons) != len(ids):
         raise CatalogError(_("Add-on group not found"))
@@ -190,6 +184,8 @@ def save_addon(restaurant, data):
     lo, hi = data.get("quantityMinimum"), data.get("quantityMaximum")
     if lo is None or hi is None or lo < 0 or hi < max(lo, 1):
         raise CatalogError(_("The most picks must be at least 1 and not less than the fewest"))
+    if hi > 100:
+        raise CatalogError(_("A group can have up to 100 picks"))
     options = data.get("options") or []
     if not options:
         raise CatalogError(_("Add at least one option"))
@@ -235,13 +231,7 @@ def merchants():
 
 
 def _point(data):
-    try:
-        lat, lng = float(data["latitude"]), float(data["longitude"])
-    except (KeyError, TypeError, ValueError):
-        raise CatalogError(_("Choose the location on the map")) from None
-    if not (-90 <= lat <= 90 and -180 <= lng <= 180):
-        raise CatalogError(_("Choose the location on the map"))
-    return Point(lng, lat, srid=4326)
+    return parse_point(data.get("latitude"), data.get("longitude"), _("Choose the location on the map"), CatalogError)
 
 
 def _unique_slug(name, exclude_pk=None):
@@ -280,8 +270,8 @@ def save_merchant(user, data, opening_times=UNSET, image=UNSET, logo=UNSET):
             raise CatalogError(_("Enter the delivery time in minutes"))
         r.delivery_time = data["deliveryTime"]
     if data.get("minimumOrder") is not None:
-        if data["minimumOrder"] < 0:
-            raise CatalogError(_("The minimum order cannot be negative"))
+        if not 0 <= data["minimumOrder"] <= 10**7:
+            raise CatalogError(_("Enter a minimum order from 0 to 10,000,000"))
         r.minimum_order = decimal(data["minimumOrder"])
     for key, attr in (("isActive", "is_active"), ("isAvailable", "is_available")):
         if data.get(key) is not None:

@@ -1697,3 +1697,79 @@ msgstr "Оплачен"
 #: apps/orders/services.py
 msgid "last order number"
 msgstr "последний номер заказа"
+
+#: apps/api/inputs.py
+msgid "%(name)s must be an object"
+msgstr "%(name)s должно быть объектом"
+
+#: apps/api/inputs.py
+msgid "%(name)s must be a list"
+msgstr "%(name)s должно быть списком"
+
+#: apps/api/inputs.py
+msgid "%(name)s has too many entries (up to %(max)s)"
+msgstr "В %(name)s слишком много элементов (не более %(max)s)"
+
+#: apps/api/inputs.py
+msgid "%(name)s is not a valid id"
+msgstr "%(name)s: неверный идентификатор"
+
+#: apps/api/inputs.py
+msgid "%(name)s must be text"
+msgstr "%(name)s должно быть текстом"
+
+#: apps/api/inputs.py
+msgid "%(name)s is too long (up to %(max)s characters)"
+msgstr "%(name)s слишком длинное (не более %(max)s символов)"
+
+#: apps/api/inputs.py
+msgid "%(name)s is required"
+msgstr "Укажите: %(name)s"
+
+#: apps/api/inputs.py
+msgid "%(name)s must be a whole number from %(lo)s to %(hi)s"
+msgstr "%(name)s должно быть целым числом от %(lo)s до %(hi)s"
+
+#: apps/api/inputs.py
+msgid "%(name)s must be an amount from %(lo)s to %(hi)s"
+msgstr "%(name)s должно быть суммой от %(lo)s до %(hi)s"
+
+#: apps/api/inputs.py
+msgid "%(name)s must be true or false"
+msgstr "%(name)s должно быть true или false"
+
+#: apps/api/inputs.py
+msgid "%(name)s has too many fields"
+msgstr "В %(name)s слишком много полей"
+
+#: apps/api/inputs.py
+msgid "Enter valid coordinates"
+msgstr "Укажите корректные координаты"
+
+#: apps/api/inputs.py
+msgid "Bad coordinates"
+msgstr "Неверные координаты"
+
+#: apps/api/inputs.py
+msgid "Invalid order date"
+msgstr "Неверная дата заказа"
+
+#: apps/api/inputs.py
+msgid "Enter dates as YYYY-MM-DD"
+msgstr "Введите даты в формате ГГГГ-ММ-ДД"
+
+#: apps/api/inputs.py
+msgid "The amount"
+msgstr "Сумма"
+
+#: apps/api/inputs.py
+msgid "Enter a minimum order from 0 to 10,000,000"
+msgstr "Укажите минимальный заказ от 0 до 10 000 000"
+
+#: apps/api/inputs.py
+msgid "A group can have up to 100 picks"
+msgstr "В группе можно выбрать не более 100 позиций"
+
+#: apps/api/inputs.py
+msgid "%(name)s must be a number"
+msgstr "%(name)s должно быть числом"

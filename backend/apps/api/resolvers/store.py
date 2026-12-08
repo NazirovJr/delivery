@@ -6,9 +6,10 @@ from django.db.models import Q
 from django.utils import timezone
 from django.utils.translation import gettext as _
 
+from apps.api import inputs
 from apps.api import serializers as S
 from apps.api.auth import MONEY_PERMS, issue_token
-from apps.catalog.models import DAYS
+from apps.core.validators import is_id
 from apps.delivery.models import WithdrawRequest
 from apps.delivery.wallet import earning_days, total_earned
 from apps.orders import services
@@ -33,7 +34,7 @@ def resolve_store_login(obj, info, username, password, notificationToken=None):
 
 
 def _mine(info, restaurant_id=None, perms=("catalog.change_restaurant",)):
-    return ctx(info).require_restaurant(restaurant_id if restaurant_id and str(restaurant_id).isdigit() else None, perms)
+    return ctx(info).require_restaurant(restaurant_id if is_id(restaurant_id) else None, perms)
 
 
 @mutation.field("saveRestaurantToken")
@@ -96,27 +97,12 @@ def resolve_picked(obj, info, _id):
 @guarded
 def resolve_mute(obj, info, orderId=None):
     r = _mine(info)
-    Order.objects.filter(restaurant=r, pk=orderId).update(is_ringed=False)
+    Order.objects.filter(restaurant=r, pk=inputs.pk(orderId)).update(is_ringed=False)
     return True
 
 
 def clean_opening_times(opening_times):
-    clean = []
-    for entry in opening_times or []:
-        entry = as_dict(entry, "openingTimes")
-        day = str(entry.get("day", "")).upper()[:3]
-        if day not in DAYS:
-            raise UserError(_("Unknown day"))
-        times = []
-        for t in entry.get("times") or []:
-            try:
-                st = [f"{int(t['startTime'][0]):02d}", f"{int(t['startTime'][1]):02d}"]
-                et = [f"{int(t['endTime'][0]):02d}", f"{int(t['endTime'][1]):02d}"]
-            except (KeyError, IndexError, TypeError, ValueError):
-                raise UserError(_("Invalid time")) from None
-            times.append({"startTime": st, "endTime": et})
-        clean.append({"day": day, "times": times})
-    return clean
+    return inputs.opening_times(opening_times)
 
 
 @mutation.field("updateTimings")
