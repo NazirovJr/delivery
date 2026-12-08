@@ -46,7 +46,7 @@ def pk(value, name="id"):
     return int(value)
 
 
-def text(value, name, max_len, *, required=False, coerce=False):
+def text(value, name, max_len, *, required=False, coerce=False, truncate=False):
     """A stripped string within max_len; None and "" count as absent (an error when required)."""
     if value is None:
         value = ""
@@ -55,6 +55,8 @@ def text(value, name, max_len, *, required=False, coerce=False):
     if not isinstance(value, str):
         raise InputError(_("%(name)s must be text") % {"name": name})
     value = value.strip()
+    if truncate:  # geocoder text the customer cannot shorten
+        value = value[:max_len]
     if len(value) > max_len:
         raise InputError(_("%(name)s is too long (up to %(max)s characters)") % {"name": name, "max": max_len})
     if required and not value:
@@ -126,8 +128,9 @@ def _id(name):
 
 def address_input(value):
     data = obj(value, "addressInput")
-    out = _pick(data, {"_id": _id("_id"), "label": _t("label", 60), "deliveryAddress": _t("deliveryAddress", 255),
-                       "details": _t("details", 255)})
+    out = _pick(data, {"_id": _id("_id"), "label": _t("label", 60, truncate=True),
+                       "deliveryAddress": _t("deliveryAddress", 255, truncate=True),
+                       "details": _t("details", 255, truncate=True)})
     point = coordinates(data)
     if point:
         out["latitude"], out["longitude"] = point

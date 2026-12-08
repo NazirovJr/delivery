@@ -57,7 +57,7 @@ SCALAR_CASES = [
     (ADDRESS, {"v": {"latitude": "nan", "longitude": 1}}),
     (ADDRESS, {"v": {"latitude": 91, "longitude": 1}}),
     (ADDRESS, {"v": {"latitude": 1}}),
-    (ADDRESS, {"v": {"latitude": 1, "longitude": 1, "label": "x" * 5000}}),
+    (ADDRESS, {"v": {"latitude": 1, "longitude": 1, "_id": "x" * 5000}}),
     (EDIT_ADDRESS, {"v": {"_id": "abc"}}),
     (EDIT_ADDRESS, {"v": {"_id": [1]}}),
     (REVIEW, {"v": {"order": "1"}}),
@@ -114,6 +114,13 @@ def test_valid_address_still_works(api, customer):
     res = api(ADDRESS, {"v": {"latitude": 39.5, "longitude": 67.6, "label": "Home", "deliveryAddress": "Rudaki 1",
                               "__typename": "Address", "selected": True}}, token=token_for(customer))
     assert res["createAddress"]
+
+
+def test_long_geocoded_address_is_cut_not_refused(api, customer):
+    res = api(ADDRESS, {"v": {"latitude": 39.5, "longitude": 67.6, "label": "Home", "deliveryAddress": "Rudaki " * 100}},
+              token=token_for(customer))
+    assert res["createAddress"]
+    assert len(customer.addresses.get().delivery_address) == 255
 
 
 # ---- ids, coordinates, amounts reaching resolvers as plain arguments ----
