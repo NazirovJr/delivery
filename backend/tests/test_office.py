@@ -235,6 +235,23 @@ def test_office_run_order_goes_to_the_office_queue(api, office_shop, restaurant,
     assert len(api(q, {"q": "pending"}, token=token_for(dispatcher))["officeOrders"]) == 2
 
 
+def test_office_lists_page_with_limit_and_offset(api, office_shop, customer, dispatcher, zone):
+    placed = [place(customer, office_shop) for _ in range(3)]
+    tok = token_for(dispatcher)
+    q = "query($l:Int,$o:Int){officeOrders(queue:\"pending\",limit:$l,offset:$o){_id}}"
+    ids = lambda **v: [o["_id"] for o in api(q, v, token=tok)["officeOrders"]]
+    full = ids()
+    assert sorted(full) == sorted(str(o.pk) for o in placed)  # no args: the old behaviour
+    assert ids(l=2, o=0) == full[:2] and ids(l=2, o=2) == full[2:]
+    assert ids(l=2, o=5) == [] and ids(l=-1, o=-3) == full[:1]  # bad values are clamped, not errors
+
+    make_rider(zone, "a", LAT, LNG)
+    make_rider(zone, "b", LAT, LNG)
+    names = lambda f, a: [r["name"] for r in api("{ %s(%s) { name } }" % (f, a), token=tok)[f]]
+    assert names("officeRiders", "limit:1") == ["a"] and names("officeRiders", "limit:1,offset:1") == ["b"]
+    assert len(names("officeMerchants", "limit:1,offset:0")) == 1 and names("officeMerchants", "offset:9") == []
+
+
 def test_staff_accepts_rejects_and_hands_over_for_a_merchant(api, office_shop, restaurant, customer, dispatcher):
     tok = token_for(dispatcher)
     o1, o2, o3 = place(customer, office_shop), place(customer, office_shop), place(customer, office_shop, pickup=True)
