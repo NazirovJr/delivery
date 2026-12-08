@@ -42,8 +42,12 @@ class Server:
             raise RuntimeError(body["errors"][0]["message"])
         return body["data"]
 
-    async def watch(self, token, doc, variables, n, timeout=30):
-        """Subscribe like the apps do (graphql-ws protocol) and collect n events."""
+    async def watch(self, token, doc, variables, n, ready, legacy=False, timeout=30):
+        """Subscribe like the apps do and collect n events.
+
+        Default: graphql-transport-ws (the `graphql-ws` package the apps use now). `legacy=True` speaks the
+        deprecated subscriptions-transport-ws protocol that old app builds still use.
+        """
         ws_url = self.url.replace("http", "ws", 1) + "/graphql"
         ctx = None
         if ws_url.startswith("wss"):
@@ -51,21 +55,27 @@ class Server:
             if not self.verify:
                 ctx.check_hostname, ctx.verify_mode = False, ssl.CERT_NONE
         events = []
-        async with websockets.connect(ws_url, subprotocols=["graphql-ws"], ssl=ctx, proxy=None) as ws:
+        proto = "graphql-ws" if legacy else "graphql-transport-ws"
+        sub = ({"id": "1", "type": "start", "payload": {"query": doc, "variables": variables}} if legacy else
+               {"id": "1", "type": "subscribe", "payload": {"query": doc, "variables": variables}})
+        async with websockets.connect(ws_url, subprotocols=[proto], ssl=ctx, proxy=None) as ws:
             await ws.send(json.dumps({"type": "connection_init", "payload": {"authorization": f"Bearer {token}"}}))
-            await ws.send(json.dumps({"id": "1", "type": "start", "payload": {"query": doc, "variables": variables}}))
-            ready.set()
             async with asyncio.timeout(timeout):
+                if json.loads(await ws.recv())["type"] != "connection_ack":
+                    raise RuntimeError(f"{proto}: connection was not acknowledged")
+                await ws.send(json.dumps(sub))
+                ready.set()
                 while len(events) < n:
                     msg = json.loads(await ws.recv())
-                    if msg["type"] == "data":
+                    if msg["type"] in ("data", "next"):
+                        if msg["payload"].get("errors"):
+                            raise RuntimeError(msg)
                         events.append(msg["payload"]["data"])
                     elif msg["type"] in ("error", "connection_error"):
                         raise RuntimeError(msg)
+                    elif msg["type"] == "ping":
+                        await ws.send(json.dumps({"type": "pong"}))
         return events
-
-
-ready = asyncio.Event()
 
 
 def step(text):
@@ -107,8 +117,11 @@ async def main(a):
     step(f"order {placed['orderId']} placed, total {placed['orderAmount']}")
 
     # the customer app follows its order live while the others work
-    watcher = asyncio.create_task(s.watch(customer, op("subscriptionOrder", "customer"), {"id": oid}, n=4))
-    await asyncio.wait_for(ready.wait(), 10)
+    doc = op("subscriptionOrder", "customer")
+    ready = [asyncio.Event(), asyncio.Event()]
+    watcher = asyncio.create_task(s.watch(customer, doc, {"id": oid}, 4, ready[0]))
+    legacy_watcher = asyncio.create_task(s.watch(customer, doc, {"id": oid}, 4, ready[1], legacy=True))
+    await asyncio.wait_for(asyncio.gather(*(r.wait() for r in ready)), 10)
     await asyncio.sleep(1)
 
     s.gql(op("acceptOrder", "store"), {"_id": oid, "time": "15"}, store)
@@ -124,10 +137,11 @@ async def main(a):
         s.gql(op("updateOrderStatusRider", "courier"), {"id": oid, "status": status}, courier)
     step("courier took, picked up and delivered it")
 
-    seen = [e["subscriptionOrder"]["orderStatus"] for e in await watcher]
-    if seen != ["ACCEPTED", "ASSIGNED", "PICKED", "DELIVERED"]:
-        raise RuntimeError(f"live updates were {seen}")
-    step("customer app received every status live over the websocket")
+    for name, task in (("graphql-transport-ws", watcher), ("legacy graphql-ws", legacy_watcher)):
+        seen = [e["subscriptionOrder"]["orderStatus"] for e in await task]
+        if seen != ["ACCEPTED", "ASSIGNED", "PICKED", "DELIVERED"]:
+            raise RuntimeError(f"live updates over {name} were {seen}")
+        step(f"customer app received every status live over the websocket ({name})")
     print("All steps passed.")
 
 
