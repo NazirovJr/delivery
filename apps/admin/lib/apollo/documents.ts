@@ -158,6 +158,8 @@ export const OFFICE_LOGIN = gql`
     officeLogin(username: $username, password: $password, notificationToken: $notificationToken) {
       token
       tokenExpiry
+      refreshToken
+      refreshTokenExpiration
       me {
         _id
         username

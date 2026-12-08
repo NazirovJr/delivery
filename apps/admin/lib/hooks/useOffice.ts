@@ -1,5 +1,6 @@
 import { useQuery, useSubscription } from "@apollo/client";
-import { useCallback, useEffect, useRef } from "react";
+import { useOnReconnect } from "@dastras/core";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import {
   OFFICE_RIDERS,
@@ -30,18 +31,45 @@ export type OfficeRider = {
   lastMessage?: Message | null;
 };
 
-// Runs `fn` when any order changes; bursts of events collapse into one call.
+const RESUBSCRIBE_MS = 5000;
+
+// Runs `fn` when any order changes; bursts of events collapse into one call. `failed` is true while the
+// subscription is down: the lists may be stale, so the screen shows a banner. The subscription is retried
+// and `fn` runs again when the connection comes back, so nothing stays outdated.
 export function useOrderEvents(fn: () => void) {
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const retry = useRef<ReturnType<typeof setTimeout>>(undefined);
   const latest = useRef(fn);
   latest.current = fn;
+  const [failed, setFailed] = useState(false);
+  const [paused, setPaused] = useState(false);
+
   useSubscription(SUBSCRIPTION_OFFICE_ORDERS, {
+    skip: paused,
     onData: () => {
+      setFailed(false);
       clearTimeout(timer.current);
       timer.current = setTimeout(() => latest.current(), 300);
     },
+    onError: () => {
+      setFailed(true);
+      setPaused(true);
+      clearTimeout(retry.current);
+      retry.current = setTimeout(() => setPaused(false), RESUBSCRIBE_MS);
+    },
   });
-  useEffect(() => () => clearTimeout(timer.current), []);
+  useOnReconnect(() => {
+    setPaused(false);
+    latest.current();
+  });
+  useEffect(
+    () => () => {
+      clearTimeout(timer.current);
+      clearTimeout(retry.current);
+    },
+    [],
+  );
+  return { failed };
 }
 
 // Couriers with unread counts and last messages; refreshed when a courier writes.

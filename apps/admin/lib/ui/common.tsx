@@ -11,6 +11,15 @@ export function Screen({ children }: { children: ReactNode }) {
   return <View style={{ flex: 1, backgroundColor: c.surface, paddingTop: insets.top }}>{children}</View>;
 }
 
+// Shown while live order updates are down: the lists on screen may be stale.
+export function LiveOffNotice({ label }: { label: string }) {
+  return (
+    <View style={{ paddingHorizontal: space[4], paddingBottom: space[2] }}>
+      <DText variant="caption" color="danger">{label}</DText>
+    </View>
+  );
+}
+
 export function Empty({ text }: { text: string }) {
   return (
     <View style={styles.center}>

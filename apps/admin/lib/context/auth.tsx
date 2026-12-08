@@ -1,10 +1,10 @@
 import { useApolloClient } from "@apollo/client";
+import { getAuthSession } from "@dastras/core";
 import { router } from "expo-router";
-import * as SecureStore from "expo-secure-store";
 import { createContext, ReactNode, useCallback, useContext, useEffect, useMemo, useState } from "react";
 
 import { OFFICE_ME, OFFICE_SAVE_TOKEN } from "@/lib/apollo/documents";
-import { closeSocket, setOnSessionExpired, TOKEN_KEY } from "@/lib/apollo";
+import { closeSocket, setOnSessionExpired, tokens } from "@/lib/apollo";
 import { Capability } from "@/lib/utils/capability";
 import { registerForPush } from "@/lib/utils/push";
 
@@ -16,7 +16,7 @@ type AuthValue = {
   status: Status;
   me: OfficeMe | null;
   can: (c: Capability) => boolean;
-  signIn: (token: string, me: OfficeMe) => Promise<void>;
+  signIn: (pair: { token: string; refreshToken?: string | null }, me: OfficeMe) => Promise<void>;
   signOut: () => Promise<void>;
   reload: () => void;
 };
@@ -34,7 +34,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     let alive = true;
     (async () => {
       setStatus("loading");
-      const token = await SecureStore.getItemAsync(TOKEN_KEY);
+      const token = await tokens.getAccessToken();
       if (!token) return alive && setStatus("out");
       try {
         const { data } = await client.query({ query: OFFICE_ME, fetchPolicy: "network-only" });
@@ -43,12 +43,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           setMe(data.officeMe);
           setStatus("in");
         } else {
-          await SecureStore.deleteItemAsync(TOKEN_KEY);
+          await tokens.clear();
           setStatus("out");
         }
       } catch {
         // A rejected token is cleared by the Apollo error link; anything else is a network problem.
-        if (alive) setStatus((await SecureStore.getItemAsync(TOKEN_KEY)) ? "error" : "out");
+        if (alive) setStatus((await tokens.getAccessToken()) ? "error" : "out");
       }
     })();
     return () => {
@@ -74,8 +74,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [status, client]);
 
   const signIn = useCallback(
-    async (token: string, user: OfficeMe) => {
-      await SecureStore.setItemAsync(TOKEN_KEY, token);
+    async ({ token, refreshToken }: { token: string; refreshToken?: string | null }, user: OfficeMe) => {
+      await tokens.save({ accessToken: token, refreshToken });
       await client.clearStore();
       setMe(user);
       setStatus("in");
@@ -90,7 +90,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } catch {
       // Signing out must work offline too.
     }
-    await SecureStore.deleteItemAsync(TOKEN_KEY);
+    await getAuthSession(client).logout();
     closeSocket();
     await client.clearStore();
     setMe(null);

@@ -13,7 +13,7 @@ import { ErrorResponse, onError } from "@apollo/client/link/error";
 import { RetryLink } from "@apollo/client/link/retry";
 import { WebSocketLink } from "@apollo/client/link/ws";
 import { getMainDefinition } from "@apollo/client/utilities";
-import { GraphQLError } from "graphql";
+import type { GraphQLFormattedError } from "graphql";
 import { Platform } from "react-native";
 import { SubscriptionClient } from "subscriptions-transport-ws";
 
@@ -39,7 +39,7 @@ export interface CreateApolloClientOptions {
   // Operations that go out without the user's token (e.g. password reset).
   isAnonymousOperation?: (operation: Operation) => boolean;
   // Overrides which GraphQL error means "this session is rejected" (default: UNAUTHENTICATED / TOKEN_EXPIRED / INVALID_TOKEN).
-  isSessionError?: (error: GraphQLError, operation: Operation) => boolean;
+  isSessionError?: (error: GraphQLFormattedError, operation: Operation) => boolean;
   // Errors that are not a rejected session (public-access proof...): return an observable to retry the operation.
   onOtherError?: (response: ErrorResponse) => Observable<FetchResult> | void;
   defaultOptions?: DefaultOptions;
@@ -187,15 +187,15 @@ export const createApolloClient = (options: CreateApolloClientOptions): ApolloRu
         resolve();
       };
       const timer = setTimeout(done, SOCKET_READY_WAIT_MS);
-      offs.push(wsClient.onConnected(done), wsClient.onReconnected(done));
+      offs.push(wsClient.onConnected(done) as () => void, wsClient.onReconnected(done) as () => void);
     });
 
-  const isSessionError = options.isSessionError ?? ((e: GraphQLError) => isSessionErrorCode(e.extensions?.code));
+  const isSessionError = options.isSessionError ?? ((e: GraphQLFormattedError) => isSessionErrorCode(e.extensions?.code));
 
   const errorLink = onError((response) => {
     const { graphQLErrors, networkError, operation, forward } = response;
     const failedToken = operation.getContext().authToken as string | null | undefined;
-    const rejectedBy = (errors: readonly GraphQLError[] | undefined, error?: unknown) =>
+    const rejectedBy = (errors: readonly GraphQLFormattedError[] | undefined, error?: unknown) =>
       statusOf(error) === 401 || (errors ?? []).some((e) => isSessionError(e, operation));
     if (!failedToken || !rejectedBy(graphQLErrors, networkError)) return options.onOtherError?.(response);
     const isSubscription = operationType(operation) === "subscription";

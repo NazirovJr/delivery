@@ -16,13 +16,14 @@ import {
 } from "@/lib/apollo/documents";
 import { useAuth } from "@/lib/context/auth";
 import { useOrderEvents } from "@/lib/hooks/useOffice";
-import { Empty, ErrorState, Loading, Screen, Sheet, TextField } from "@/lib/ui/common";
+import { Empty, ErrorState, LiveOffNotice, Loading, Screen, Sheet, TextField } from "@/lib/ui/common";
 import {
   AppBar, Button, Card, Chip, ChipRow, DText, formatDistance, formatPrice, Icon, IconButton, OptionRow, space, useDastras,
 } from "@/lib/ui/dastras";
 import { isClosed, OfficeOrder, OfficeRunPill, OrderStatusPill } from "@/lib/ui/order-parts";
 import { callNumber } from "@/lib/utils/call-number";
-import { fmtDateTime, itemTotal } from "@/lib/utils/format";
+import { fmtDateTime } from "@dastras/core";
+import { itemTotal } from "@/lib/utils/format";
 import { withCapability } from "@/lib/ui/RequireCapability";
 
 type Suggestion = {
@@ -43,7 +44,7 @@ function OrderScreen() {
     variables: { id },
     fetchPolicy: "cache-and-network",
   });
-  useOrderEvents(() => void refetch());
+  const { failed: liveOff } = useOrderEvents(() => void refetch());
 
   const [sheet, setSheet] = useState<null | "accept" | "reject" | "assign" | "cancel">(null);
   const [minutes, setMinutes] = useState(20);
@@ -67,6 +68,7 @@ function OrderScreen() {
     return (
       <Screen>
         <AppBar title={t("order.title")} onBack={() => router.back()} backLabel={t("common.back")} style={{ paddingHorizontal: space[4] }} />
+        {liveOff ? <LiveOffNotice label={t("common.liveOff")} /> : null}
         {loading ? <Loading /> : error ? <ErrorState label={t("common.error")} retry={t("common.retry")} onRetry={() => void refetch()} /> : <Empty text={t("order.notFound")} />}
       </Screen>
     );

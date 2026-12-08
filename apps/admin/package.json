@@ -16,6 +16,7 @@
     "@dastras/core": "file:../../packages/core",
     "@dastras/kit": "file:../../design/kit",
     "@react-native-async-storage/async-storage": "2.2.0",
+    "@react-native-community/netinfo": "^11.4.1",
     "@react-navigation/bottom-tabs": "^7.2.0",
     "@react-navigation/native": "^7.0.14",
     "@sentry/react-native": "~7.2.0",
@@ -71,7 +72,11 @@
   "private": true,
   "jest": {
     "preset": "jest-expo",
+    "modulePaths": [
+      "<rootDir>/node_modules"
+    ],
     "moduleNameMapper": {
+      "^@react-native-community/netinfo$": "<rootDir>/node_modules/@react-native-community/netinfo/jest/netinfo-mock.js",
       "^@/(.*)$": "<rootDir>/$1"
     },
     "testMatch": [

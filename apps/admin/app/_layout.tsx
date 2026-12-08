@@ -1,9 +1,11 @@
 import { ApolloProvider } from "@apollo/client";
+import { OfflineBanner } from "@dastras/core";
 import { useFonts } from "expo-font";
 import { ErrorBoundaryProps, Slot } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { useEffect, useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { useColorScheme } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
@@ -26,7 +28,8 @@ export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
 
 function Root() {
   const { scheme } = useDastras();
-  const client = useMemo(() => setupApollo(), []);
+  const { t } = useTranslation();
+  const client = useMemo(() => setupApollo().client, []);
   const [fontsLoaded] = useFonts(dastrasFonts);
   const [i18nLoaded, setI18nLoaded] = useState(false);
 
@@ -45,6 +48,7 @@ function Root() {
       <AuthProvider>
         <StatusBar style={scheme === "dark" ? "light" : "dark"} />
         <Slot />
+        <OfflineBanner label={t("common.offline")} />
       </AuthProvider>
     </ApolloProvider>
   );

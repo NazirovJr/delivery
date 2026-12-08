@@ -6,10 +6,10 @@ import { FlatList, RefreshControl, View } from "react-native";
 
 import { OFFICE_ORDERS } from "@/lib/apollo/documents";
 import { useOrderEvents } from "@/lib/hooks/useOffice";
-import { Empty, ErrorState, Loading, Screen } from "@/lib/ui/common";
+import { Empty, ErrorState, LiveOffNotice, Loading, Screen } from "@/lib/ui/common";
 import { AppBar, Card, Chip, ChipRow, DText, formatPrice, Icon, space, useDastras } from "@/lib/ui/dastras";
 import { OfficeOrder, OfficeRunPill, OrderStatusPill } from "@/lib/ui/order-parts";
-import { fmtWhen } from "@/lib/utils/format";
+import { fmtWhen } from "@dastras/core";
 import { withCapability } from "@/lib/ui/RequireCapability";
 
 const SEGMENTS = ["officeQueue", "unassigned", "active"] as const;
@@ -28,7 +28,7 @@ function Orders() {
     unassigned: useQuery<{ officeOrders: OfficeOrder[] }>(OFFICE_ORDERS, { variables: { queue: "unassigned" }, fetchPolicy: "cache-and-network" }),
     active: useQuery<{ officeOrders: OfficeOrder[] }>(OFFICE_ORDERS, { variables: { queue: "active" }, fetchPolicy: "cache-and-network" }),
   };
-  useOrderEvents(() => SEGMENTS.forEach((s) => void lists[s].refetch()));
+  const { failed: liveOff } = useOrderEvents(() => SEGMENTS.forEach((s) => void lists[s].refetch()));
 
   const current = lists[segment];
   const orders = current.data?.officeOrders ?? [];
@@ -36,6 +36,7 @@ function Orders() {
   return (
     <Screen>
       <AppBar title={t("orders.title")} style={{ paddingHorizontal: space[4] }} />
+      {liveOff ? <LiveOffNotice label={t("common.liveOff")} /> : null}
       <ChipRow style={{ paddingHorizontal: space[4], paddingBottom: space[2] }}>
         {SEGMENTS.map((s) => {
           const n = lists[s].data?.officeOrders.length;
