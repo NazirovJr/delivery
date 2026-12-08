@@ -389,6 +389,8 @@ mutation Login($email: String, $password: String, $type: String!, $appleId: Stri
     userId
     token
     tokenExpiration
+    refreshToken
+    refreshTokenExpiration
     isActive
     name
     email
@@ -414,6 +416,8 @@ mutation CreateUser($phone: String, $email: String, $password: String, $name: St
     userId
     token
     tokenExpiration
+    refreshToken
+    refreshTokenExpiration
     name
     email
     phone
@@ -508,6 +512,8 @@ mutation VerifyOtp($otp: String!, $email: String, $phone: String) {
   verifyOtp(otp: $otp, email: $email, phone: $phone) {
     result
     token
+    refreshToken
+    refreshTokenExpiration
     userId
     name
     isNewUser
@@ -1663,6 +1669,8 @@ mutation RiderLogin($username: String, $password: String, $notificationToken: St
   ) {
     userId
     token
+    refreshToken
+    refreshTokenExpiration
   }
 }
 
@@ -2672,6 +2680,9 @@ mutation RestaurantLogin($username: String!, $password: String!, $notificationTo
     notificationToken: $notificationToken
   ) {
     token
+    tokenExpiration
+    refreshToken
+    refreshTokenExpiration
     restaurantId
   }
 }
@@ -3516,6 +3527,8 @@ mutation OfficeLogin($username: String!, $password: String!, $notificationToken:
   ) {
     token
     tokenExpiry
+    refreshToken
+    refreshTokenExpiration
     me {
       _id
       username

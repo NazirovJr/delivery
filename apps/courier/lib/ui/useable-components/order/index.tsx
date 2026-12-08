@@ -24,7 +24,7 @@ import {
   IOrderComponentProps,
 } from "@/lib/utils/interfaces/order.interface";
 import { calculateDistance } from "@/lib/utils/methods/custom-functions";
-import { formatTimestampTime } from "@/lib/utils/methods/date-time";
+import { fmtTime } from "@dastras/core";
 
 const AVERAGE_SPEED_KMH = 25;
 
@@ -153,8 +153,8 @@ const Order = ({
     distanceKm !== null
       ? Math.max(1, Math.round((distanceKm / AVERAGE_SPEED_KMH) * 60))
       : null;
-  const backendEtaWindowStart = formatTimestampTime(eta?.windowStartAt);
-  const backendEtaWindowEnd = formatTimestampTime(eta?.windowEndAt);
+  const backendEtaWindowStart = fmtTime(eta?.windowStartAt);
+  const backendEtaWindowEnd = fmtTime(eta?.windowEndAt);
   const backendEtaWindow =
     backendEtaWindowStart && backendEtaWindowEnd
       ? `${backendEtaWindowStart}–${backendEtaWindowEnd}`

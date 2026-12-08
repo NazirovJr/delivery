@@ -98,7 +98,7 @@ const useEmailOtp = (isPhoneExists) => {
         type: 'email'
       })
       if (isMobileVerificationSkipped && data?.createUser?.token) {
-        await setTokenAsync(data.createUser.token)
+        await setTokenAsync(data.createUser.token, data.createUser.refreshToken ?? null)
         navigation.reset({
           index: 0,
           routes: [

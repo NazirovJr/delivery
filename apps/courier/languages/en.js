@@ -1,4 +1,5 @@
 export const en = {
+  "No connection": "No connection",
   // Navigation
   continue: "Continue",
   Wallet: "Wallet",

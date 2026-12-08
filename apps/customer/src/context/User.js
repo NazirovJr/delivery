@@ -11,14 +11,13 @@ import analytics from '../utils/analytics'
 import { useTranslation } from 'react-i18next'
 import { dismissSessionExpiredModal, isLogoutInProgress, setLogoutInProgress, subscribeToSessionInvalidation } from '../utils/session'
 import { clearPublicToken } from '../utils/publicAccessToken'
-import { deleteToken } from '../utils/secureToken'
 import {
   getModeItem,
   migrateMultivendorStorage,
   removeModeItem,
   setModeItem
 } from '../mode/storage'
-import { logger } from '@dastras/core'
+import { getAuthSession, logger } from '@dastras/core'
 
 const v1options = {
   random: [0x10, 0x91, 0x56, 0xbe, 0xc4, 0xfb, 0xc1, 0xea, 0x71, 0xb4, 0xef, 0xe1, 0x67, 0x1c, 0x58, 0x36]
@@ -213,7 +212,7 @@ export const UserProvider = (props) => {
       await dismissSessionExpiredModal()
 
       if (clearStoredToken) {
-        await deleteToken()
+        await getAuthSession(client).logout()
       }
       await clearCart()
       await clearPublicToken()

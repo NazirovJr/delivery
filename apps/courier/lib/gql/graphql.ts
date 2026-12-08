@@ -119,7 +119,7 @@ export type RiderLoginMutationVariables = Exact<{
 }>;
 
 
-export type RiderLoginMutation = { __typename?: 'Mutation', riderLogin?: { __typename?: 'AuthData', userId?: string | null, token?: string | null } | null };
+export type RiderLoginMutation = { __typename?: 'Mutation', riderLogin?: { __typename?: 'AuthData', userId?: string | null, token?: string | null, refreshToken?: string | null, refreshTokenExpiration?: number | null } | null };
 
 export type ConfigurationQueryVariables = Exact<{ [key: string]: never; }>;
 

@@ -18,7 +18,7 @@ import { showMessage } from "react-native-flash-message";
 
 // Components
 import { CustomContinueButton } from "@/lib/ui/useable-components";
-import { formatDate } from "@/lib/utils/methods/date-time";
+import { fmtCalendarDate } from "@dastras/core";
 
 // Expo
 import * as ImagePicker from "expo-image-picker";
@@ -267,7 +267,7 @@ export default function DrivingLicenseForm({
                 style={fieldBox}
               >
                 {!show && (
-                  <DText variant="body">{formatDate(formData.expiryDate)}</DText>
+                  <DText variant="body">{fmtCalendarDate(formData.expiryDate)}</DText>
                 )}
                 {show && (
                   <DateTimePicker

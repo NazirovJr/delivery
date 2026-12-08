@@ -339,6 +339,8 @@
    "userId": {},
    "token": {},
    "tokenExpiration": {},
+   "refreshToken": {},
+   "refreshTokenExpiration": {},
    "name": {},
    "email": {},
    "phone": {}
@@ -555,6 +557,8 @@
    "userId": {},
    "token": {},
    "tokenExpiration": {},
+   "refreshToken": {},
+   "refreshTokenExpiration": {},
    "isActive": {},
    "name": {},
    "email": {},
@@ -1013,6 +1017,8 @@
   "selection": {
    "token": {},
    "tokenExpiry": {},
+   "refreshToken": {},
+   "refreshTokenExpiration": {},
    "me": {
     "_id": {},
     "username": {},
@@ -1603,6 +1609,9 @@
   },
   "selection": {
    "token": {},
+   "tokenExpiration": {},
+   "refreshToken": {},
+   "refreshTokenExpiration": {},
    "restaurantId": {}
   },
   "ops": [
@@ -1729,7 +1738,9 @@
   },
   "selection": {
    "userId": {},
-   "token": {}
+   "token": {},
+   "refreshToken": {},
+   "refreshTokenExpiration": {}
   },
   "ops": [
    "RiderLogin"
@@ -2423,6 +2434,8 @@
   "selection": {
    "result": {},
    "token": {},
+   "refreshToken": {},
+   "refreshTokenExpiration": {},
    "userId": {},
    "name": {},
    "isNewUser": {}

@@ -58,12 +58,12 @@ initSentry();
 SplashScreen?.preventAutoHideAsync();
 
 function ModeAwareApp({ fontsLoaded }: { fontsLoaded: boolean }) {
-  const { mode, modeReady, riderIdKey, tokenKey } = useRiderMode();
+  const { mode, modeReady, riderIdKey, tokenKey, refreshTokenKey } = useRiderMode();
   const [isPublicTokenReady, setIsPublicTokenReady] = useState(false);
   const environment = useMemo(() => getEnvVars(mode), [mode]);
   const runtime = useMemo(
-    () => setupApollo({ environment, riderIdKey, tokenKey }),
-    [environment, riderIdKey, tokenKey],
+    () => setupApollo({ environment, riderIdKey, tokenKey, refreshTokenKey }),
+    [environment, riderIdKey, tokenKey, refreshTokenKey],
   );
   const { client } = runtime;
 

@@ -13,6 +13,9 @@ export const STORE_LOGIN: TypedDocumentNode<G.RestaurantLoginMutation, G.Restaur
       notificationToken: $notificationToken
     ) {
       token
+      tokenExpiration
+      refreshToken
+      refreshTokenExpiration
       restaurantId
     }
   }

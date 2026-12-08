@@ -3,6 +3,7 @@ import { loadDevMessages, loadErrorMessages } from "@apollo/client/dev";
 
 // Core
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import { getAuthSession } from "@dastras/core";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 
 // Constants
@@ -35,12 +36,12 @@ export const AuthProvider: React.FC<IAuthProviderProps> = ({
   const { storeIdKey, tokenKey } = useStoreMode();
 
   const setTokenAsync = useCallback(
-    async (token: string) => {
-      await SecureStore.setItemAsync(tokenKey, token);
+    async (token: string, refreshToken?: string | null) => {
+      await getAuthSession(client).saveTokens({ accessToken: token, refreshToken });
       await client.clearStore();
       setToken(token);
     },
-    [client, tokenKey],
+    [client],
   );
 
   // Handlers
@@ -76,7 +77,7 @@ export const AuthProvider: React.FC<IAuthProviderProps> = ({
     try {
       await Promise.all([
         client.clearStore(),
-        SecureStore.deleteItemAsync(tokenKey),
+        getAuthSession(client).logout(),
         removeItem(storeIdKey),
       ]);
 

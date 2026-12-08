@@ -27,7 +27,7 @@ import "../global.css";
 
 function ModeAwareRootLayout() {
   const { c, scheme } = useDastras();
-  const { environment, isModeReady, mode, storeIdKey, tokenKey } =
+  const { environment, isModeReady, mode, refreshTokenKey, storeIdKey, tokenKey } =
     useStoreMode();
   const [loaded] = useFonts({
     SpaceMono: require("../lib/assets/fonts/SpaceMono-Regular.ttf"),
@@ -40,9 +40,10 @@ function ModeAwareRootLayout() {
       setupApollo({
         environment,
         tokenKey,
+        refreshTokenKey,
         storeIdKey,
       }),
-    [environment, storeIdKey, tokenKey],
+    [environment, refreshTokenKey, storeIdKey, tokenKey],
   );
 
   useEffect(() => {

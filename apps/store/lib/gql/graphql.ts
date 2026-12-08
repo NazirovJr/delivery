@@ -118,7 +118,7 @@ export type RestaurantLoginMutationVariables = Exact<{
 }>;
 
 
-export type RestaurantLoginMutation = { __typename?: 'Mutation', restaurantLogin?: { __typename?: 'StoreAuthData', token?: string | null, restaurantId?: string | null } | null };
+export type RestaurantLoginMutation = { __typename?: 'Mutation', restaurantLogin?: { __typename?: 'StoreAuthData', token?: string | null, tokenExpiration?: number | null, refreshToken?: string | null, refreshTokenExpiration?: number | null, restaurantId?: string | null } | null };
 
 export type SaveRestaurantTokenMutationVariables = Exact<{
   token?: InputMaybe<Scalars['String']['input']>;

@@ -160,6 +160,8 @@ export const OFFICE_LOGIN: TypedDocumentNode<G.OfficeLoginMutation, G.OfficeLogi
     officeLogin(username: $username, password: $password, notificationToken: $notificationToken) {
       token
       tokenExpiry
+      refreshToken
+      refreshTokenExpiration
       me {
         _id
         username

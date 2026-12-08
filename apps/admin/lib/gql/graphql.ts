@@ -128,7 +128,7 @@ export type OfficeLoginMutationVariables = Exact<{
 }>;
 
 
-export type OfficeLoginMutation = { __typename?: 'Mutation', officeLogin: { __typename?: 'OfficeLogin', token: string, tokenExpiry: string, me: { __typename?: 'OfficeMe', _id: string, username: string, name?: string | null, capabilities: Array<string> } } };
+export type OfficeLoginMutation = { __typename?: 'Mutation', officeLogin: { __typename?: 'OfficeLogin', token: string, tokenExpiry: string, refreshToken?: string | null, refreshTokenExpiration?: number | null, me: { __typename?: 'OfficeMe', _id: string, username: string, name?: string | null, capabilities: Array<string> } } };
 
 export type OfficeSaveTokenMutationVariables = Exact<{
   token?: InputMaybe<Scalars['String']['input']>;

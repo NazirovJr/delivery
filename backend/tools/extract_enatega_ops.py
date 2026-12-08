@@ -39,7 +39,7 @@ def iter_sources(root: Path):
     apps = REPO_APPS if (root / "customer").is_dir() else UPSTREAM_APPS
     for app in apps:
         for p in sorted((root / app).rglob("*")):
-            if "node_modules" in p.parts or "singlevendor" in p.parts or not p.is_file() or p.suffix not in {".js", ".jsx", ".ts", ".tsx"}:
+            if "node_modules" in p.parts or "__tests__" in p.parts or "singlevendor" in p.parts or not p.is_file() or p.suffix not in {".js", ".jsx", ".ts", ".tsx"}:
                 continue
             yield app.split("/")[0], p
 

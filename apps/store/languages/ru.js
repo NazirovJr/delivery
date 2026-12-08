@@ -1,4 +1,5 @@
 export const ru = {
+  "No connection": "Нет соединения",
   continue: "Продолжить",
   Wallet: "Кошелек",
   Home: "Главная",

@@ -32,7 +32,7 @@ import * as Constants from 'expo-constants'
 import * as Device from 'expo-device'
 import analytics from '../../utils/analytics'
 import navigationService from '../../routes/navigationService'
-import i18next from '../../../i18next'
+import i18next, { currentLanguage } from '../../../i18next'
 import { useTranslation } from 'react-i18next'
 import useNetworkStatus from '../../utils/useNetworkStatus'
 import ErrorView from '../../components/ErrorView/ErrorView'
@@ -154,8 +154,7 @@ function Settings(props) {
   }
 
   async function selectLanguage() {
-    const lang = await AsyncStorage.getItem('enatega-language')
-    const defLang = languageTypes.findIndex((el) => el.code === lang)
+    const defLang = languageTypes.findIndex((el) => el.code === currentLanguage())
     if (defLang >= 0) {
       const langName = languageTypes[defLang].value
       activeRadioSetter(defLang)

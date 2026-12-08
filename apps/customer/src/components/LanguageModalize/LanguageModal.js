@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react'
 import { View, Modal, Pressable, ScrollView, StyleSheet } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import * as Localization from 'expo-localization'
+import { currentLanguage } from '../../../i18next'
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import i18next from 'i18next'
 import { useTranslation } from 'react-i18next'
@@ -30,26 +30,7 @@ const LanguageModal = ({ modalVisible, setModalVisible, showCrossButton, dontClo
 
   async function determineInitialLanguage() {
     try {
-      // First, check for stored language
-      const storedLanguageCode = await AsyncStorage.getItem('enatega-language')
-
-      // Get system language
-      const systemLanguageCode = Localization?.locale?.split('-')[0]
-
-      // Available language codes
-      const availableLanguageCodes = languageTypes.map((lang) => lang.code)
-
-      // Determine which language to use
-      let languageToUse = 'ru'
-
-      if (availableLanguageCodes.includes(storedLanguageCode)) {
-        // Stored language, if still supported
-        languageToUse = storedLanguageCode
-      } else if (availableLanguageCodes.includes(systemLanguageCode)) {
-        // Use system language if it's available
-        languageToUse = systemLanguageCode
-      }
-
+      const languageToUse = currentLanguage()
       // Find the index and name of the language
       const selectedLanguage = languageTypes.find((lang) => lang.code === languageToUse)
 

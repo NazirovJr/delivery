@@ -1,7 +1,7 @@
 import { ORDER_STATUS_ENUM } from "../../enums";
 import { IRestaurantProfile, IReview } from "../../interfaces";
 import { IOrder } from "../../interfaces/order.interface";
-import { parseTimestamp } from "../date-time";
+import { parseTimestamp } from "@dastras/core";
 function calculateDistance(
   latS: number,
   lonS: number,

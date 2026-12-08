@@ -16,6 +16,8 @@ export const RIDER_LOGIN: TypedDocumentNode<G.RiderLoginMutation, G.RiderLoginMu
     ) {
       userId
       token
+      refreshToken
+      refreshTokenExpiration
     }
   }
 `;

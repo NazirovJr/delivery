@@ -1,10 +1,9 @@
 import { ApolloError, useMutation } from "@apollo/client";
-import * as SecureStore from "expo-secure-store";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { KeyboardAvoidingView, Platform, ScrollView, View } from "react-native";
 
-import { TOKEN_KEY } from "@/lib/apollo";
+import { tokens } from "@/lib/apollo";
 import { OFFICE_LOGIN } from "@/lib/apollo/documents";
 import { useAuth } from "@/lib/context/auth";
 import { Screen, TextField } from "@/lib/ui/common";
@@ -34,14 +33,14 @@ export default function Login() {
     setBusy(true);
     try {
       // A stale or expired token from an earlier session must not ride along with the login.
-      await SecureStore.deleteItemAsync(TOKEN_KEY);
+      await tokens.clear();
       const notificationToken = await registerForPush();
       const { data } = await login({
         variables: { username: username.trim(), password, notificationToken },
         context: { headers: { authorization: "" } },
       });
       const result = data?.officeLogin;
-      if (result) await signIn(result.token, result.me);
+      if (result) await signIn({ token: result.token, refreshToken: result.refreshToken }, result.me);
     } catch (e) {
       setError(message(e as ApolloError));
     } finally {
