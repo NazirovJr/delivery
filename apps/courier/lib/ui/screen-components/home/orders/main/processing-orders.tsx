@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-require-imports */
 // Core
-import { useContext, useMemo } from "react";
+import { useMemo } from "react";
 import { ListRenderItem } from "@shopify/flash-list";
 import { useCallback } from "react";
 
@@ -11,7 +11,7 @@ import { Dimensions, StyleSheet, View } from "react-native";
 import Order from "@/lib/ui/useable-components/order";
 import { DText, Icon, useDastras } from "@/lib/ui/dastras";
 // Context
-import UserContext from "@/lib/context/global/user.context";
+import { useUserContext } from "@/lib/context/global/user.context";
 // Constants
 import { NO_ORDER_PROMPT } from "@/lib/utils/constants";
 // Interface
@@ -38,7 +38,7 @@ function HomeProcessingOrdersMain(props: IOrderTabsComponentProps) {
     assignedOrders,
     refetchAssigned,
     networkStatusAssigned,
-  } = useContext(UserContext);
+  } = useUserContext();
 
   // Derived from assignedOrders — memoized instead of mirrored into state.
   const orders = useMemo<IOrder[]>(() => {

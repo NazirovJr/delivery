@@ -1,25 +1,14 @@
 /* eslint-disable @typescript-eslint/no-require-imports */
-import {
-  useCallback,
-  useContext,
-  useEffect,
-  useRef,
-  createContext,
-} from "react";
+import { useCallback, useEffect, useRef } from "react";
 import { useAudioPlayer, AudioSource } from "expo-audio";
 // Interface
-import {
-  ISoundContext,
-  ISoundContextProviderProps,
-} from "@/lib/utils/interfaces";
 // Context/Hooks
 import { useUserContext } from "./user.context";
 import { IOrder } from "@/lib/utils/interfaces/order.interface";
 import { logger } from "@dastras/core";
 
-const SoundContext = createContext<ISoundContext>({} as ISoundContext);
-
-export const SoundProvider = ({ children }: ISoundContextProviderProps) => {
+// Beeps while there is a new order this rider can take. Renders nothing.
+export const NewOrderBeep = () => {
   const isPlayingRef = useRef(false);
   const isMountedRef = useRef(true);
 
@@ -108,13 +97,5 @@ export const SoundProvider = ({ children }: ISoundContextProviderProps) => {
     };
   }, [player]);
 
-  return (
-    <SoundContext.Provider value={{ playSound, stopSound }}>
-      {children}
-    </SoundContext.Provider>
-  );
+  return null;
 };
-
-export const SoundContextConsumer = SoundContext.Consumer;
-export const useSoundContext = () => useContext(SoundContext);
-export default SoundContext;

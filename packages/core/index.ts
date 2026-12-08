@@ -5,3 +5,4 @@ export * from "./format";
 export * from "./device";
 export * from "./net";
 export * from "./net/queue";
+export * from "./net/location-throttle";

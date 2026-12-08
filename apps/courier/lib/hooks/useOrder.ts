@@ -1,18 +1,18 @@
-import { useContext, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { ApolloError, useMutation } from "@apollo/client";
 import { useNavigation } from "@react-navigation/native";
 import { useRouter } from "expo-router";
 
 import { ASSIGN_ORDER } from "../apollo/mutations/order.mutation";
-import UserContext from "../context/global/user.context";
+import { useUserActions } from "../context/global/user.context";
 import { FlashMessageComponent } from "../ui/useable-components";
 import { IOrder } from "../utils/interfaces/order.interface";
 import { getRemainingAcceptingTime } from "../utils/methods";
 
 const useOrder = (order: IOrder) => {
   //   const { active } = useContext(TabsContext)
-  const { refetchAssigned } = useContext(UserContext);
+  const { refetchAssigned } = useUserActions();
   const navigation = useNavigation();
   const router = useRouter();
   const secondsRef = useRef(0);

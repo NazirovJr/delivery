@@ -1142,14 +1142,14 @@ input OfficeOptionInput {
 extend type Query {
   officeMe: OfficeMe
   "queue: officeQueue (PENDING of office-run merchants) | pending (all PENDING) | unassigned (ACCEPTED, delivery, no courier) | active | done (closed in the last 24 h)"
-  officeOrders(queue: String!): [Order!]!
+  officeOrders(queue: String!, limit: Int, offset: Int): [Order!]!
   officeOrder(id: ID!): Order
   riderSuggestions(orderId: ID!): [RiderSuggestion!]!
-  officeRiders(search: String, onlineOnly: Boolean): [OfficeRider!]!
+  officeRiders(search: String, onlineOnly: Boolean, limit: Int, offset: Int): [OfficeRider!]!
   officeRider(id: ID!): OfficeRider
   officeChat(riderId: ID!): [OfficeMessage!]!
   dispatchSettings: DispatchSettings!
-  officeMerchants(search: String): [OfficeMerchant!]!
+  officeMerchants(search: String, limit: Int, offset: Int): [OfficeMerchant!]!
   officeMerchant(id: ID!): OfficeMerchant
   officeZones: [Zone!]!
   officeShopTypes: [ShopType!]!

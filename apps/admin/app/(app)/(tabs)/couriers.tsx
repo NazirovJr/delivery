@@ -1,26 +1,27 @@
 import { router } from "expo-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { FlatList, RefreshControl, View } from "react-native";
+import { ActivityIndicator, FlatList, RefreshControl, View } from "react-native";
 
-import { OfficeRider, useRiders } from "@/lib/hooks/useOffice";
+import { OfficeRider, usePaging, useRiders } from "@/lib/hooks/useOffice";
 import { Empty, ErrorState, Loading, Screen } from "@/lib/ui/common";
 import { AppBar, Card, Chip, ChipRow, DText, IconButton, SearchField, space, StatusPill, useDastras } from "@/lib/ui/dastras";
 import { callNumber } from "@/lib/utils/call-number";
 import { fmtWhen } from "@dastras/core";
 import { withCapability } from "@/lib/ui/RequireCapability";
 
+const RIDERS_PAGE = 30;
+
 function Couriers() {
   const { t } = useTranslation();
   const { c } = useDastras();
   const [search, setSearch] = useState("");
   const [onlineOnly, setOnlineOnly] = useState(false);
-  const { data, loading, error, refetch, networkStatus } = useRiders(search.trim(), onlineOnly);
-
-  // Online first, then by name.
-  const riders = [...(data?.officeRiders ?? [])].sort(
-    (a, b) => Number(b.available) - Number(a.available) || (a.name ?? "").localeCompare(b.name ?? ""),
-  );
+  const q = useRiders(search.trim(), onlineOnly, false, RIDERS_PAGE);
+  const { data, loading, error, networkStatus } = q;
+  // The server returns them online first, then by name.
+  const riders = data?.officeRiders ?? [];
+  const { loadMore, hasMore, refresh } = usePaging(q, riders, "officeRiders", RIDERS_PAGE, `${search.trim()}|${onlineOnly}`);
 
   return (
     <Screen>
@@ -34,7 +35,7 @@ function Couriers() {
       {loading && !data ? (
         <Loading />
       ) : error && !data ? (
-        <ErrorState label={t("common.error")} retry={t("common.retry")} onRetry={() => void refetch()} />
+        <ErrorState label={t("common.error")} retry={t("common.retry")} onRetry={() => void refresh()} />
       ) : (
         <FlatList
           data={riders}
@@ -42,7 +43,10 @@ function Couriers() {
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={{ padding: space[4], gap: space[3], flexGrow: 1 }}
           ListEmptyComponent={<Empty text={t("riders.empty")} />}
-          refreshControl={<RefreshControl refreshing={networkStatus === 4} onRefresh={() => void refetch()} tintColor={c.blue} />}
+          onEndReached={() => void loadMore()}
+          onEndReachedThreshold={0.5}
+          ListFooterComponent={hasMore ? <ActivityIndicator color={c.blue} style={{ padding: space[3] }} /> : null}
+          refreshControl={<RefreshControl refreshing={networkStatus === 4} onRefresh={() => void refresh()} tintColor={c.blue} />}
           renderItem={({ item }) => <RiderRow rider={item} />}
         />
       )}

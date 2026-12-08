@@ -2,14 +2,17 @@ import { useQuery } from "@apollo/client";
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { FlatList, RefreshControl, View } from "react-native";
+import { ActivityIndicator, FlatList, RefreshControl, View } from "react-native";
 
 import { OFFICE_MERCHANTS } from "@/lib/apollo/documents";
+import { usePaging } from "@/lib/hooks/useOffice";
 import { Merchant } from "@/lib/hooks/useMerchants";
 import { Empty, ErrorState, Loading, Screen } from "@/lib/ui/common";
 import { AppBar, Button, Card, DText, IconButton, PhotoSlot, SearchField, space, StatusPill, useDastras } from "@/lib/ui/dastras";
 import { callNumber } from "@/lib/utils/call-number";
 import { withCapability } from "@/lib/ui/RequireCapability";
+
+const MERCHANTS_PAGE = 30;
 
 function Merchants() {
   const { t } = useTranslation();
@@ -20,10 +23,13 @@ function Merchants() {
     const id = setTimeout(() => setQuery(search.trim()), 300);
     return () => clearTimeout(id);
   }, [search]);
-  const { data, loading, error, refetch, networkStatus } = useQuery(OFFICE_MERCHANTS, {
-    variables: { search: query || undefined },
+  const q = useQuery(OFFICE_MERCHANTS, {
+    variables: { search: query || undefined, limit: MERCHANTS_PAGE },
     fetchPolicy: "cache-and-network",
   });
+  const { data, loading, error, networkStatus } = q;
+  const merchants = data?.officeMerchants ?? [];
+  const { loadMore, hasMore, refresh } = usePaging(q, merchants, "officeMerchants", MERCHANTS_PAGE, query);
 
   return (
     <Screen>
@@ -38,15 +44,18 @@ function Merchants() {
       {loading && !data ? (
         <Loading />
       ) : error && !data ? (
-        <ErrorState label={t("common.error")} retry={t("common.retry")} onRetry={() => void refetch()} />
+        <ErrorState label={t("common.error")} retry={t("common.retry")} onRetry={() => void refresh()} />
       ) : (
         <FlatList
-          data={data?.officeMerchants ?? []}
+          data={merchants}
           keyExtractor={(m) => m._id}
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={{ padding: space[4], gap: space[3], flexGrow: 1 }}
           ListEmptyComponent={<Empty text={t("merchants.empty")} />}
-          refreshControl={<RefreshControl refreshing={networkStatus === 4} onRefresh={() => void refetch()} tintColor={c.blue} />}
+          onEndReached={() => void loadMore()}
+          onEndReachedThreshold={0.5}
+          ListFooterComponent={hasMore ? <ActivityIndicator color={c.blue} style={{ padding: space[3] }} /> : null}
+          refreshControl={<RefreshControl refreshing={networkStatus === 4} onRefresh={() => void refresh()} tintColor={c.blue} />}
           renderItem={({ item }) => <MerchantRow merchant={item} />}
         />
       )}

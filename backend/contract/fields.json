@@ -3324,6 +3324,12 @@
   "args": {
    "search": [
     "\"String\""
+   ],
+   "limit": [
+    "\"Int\""
+   ],
+   "offset": [
+    "\"Int\""
    ]
   },
   "selection": {
@@ -3477,6 +3483,12 @@
   "args": {
    "queue": [
     "\"String!\""
+   ],
+   "limit": [
+    "\"Int\""
+   ],
+   "offset": [
+    "\"Int\""
    ]
   },
   "selection": {
@@ -3583,6 +3595,12 @@
    ],
    "onlineOnly": [
     "\"Boolean\""
+   ],
+   "limit": [
+    "\"Int\""
+   ],
+   "offset": [
+    "\"Int\""
    ]
   },
   "selection": {
@@ -5437,7 +5455,67 @@
    "origin": {},
    "order": {
     "_id": {},
-    "orderStatus": {}
+    "orderId": {},
+    "orderStatus": {},
+    "orderAmount": {},
+    "deliveryCharges": {},
+    "tipping": {},
+    "taxationAmount": {},
+    "discountAmount": {},
+    "paymentMethod": {},
+    "deliveryType": {},
+    "isPickedUp": {},
+    "instructions": {},
+    "reason": {},
+    "createdAt": {},
+    "acceptedAt": {},
+    "assignedAt": {},
+    "pickedAt": {},
+    "deliveredAt": {},
+    "cancelledAt": {},
+    "restaurant": {
+     "_id": {},
+     "name": {},
+     "phone": {},
+     "address": {},
+     "officeRun": {},
+     "createdByName": {}
+    },
+    "deliveryAddress": {
+     "deliveryAddress": {},
+     "details": {}
+    },
+    "items": {
+     "_id": {},
+     "title": {},
+     "quantity": {},
+     "specialInstructions": {},
+     "variation": {
+      "_id": {},
+      "title": {},
+      "price": {},
+      "discounted": {}
+     },
+     "addons": {
+      "_id": {},
+      "title": {},
+      "options": {
+       "_id": {},
+       "title": {},
+       "price": {}
+      }
+     }
+    },
+    "user": {
+     "_id": {},
+     "name": {},
+     "phone": {}
+    },
+    "rider": {
+     "_id": {},
+     "name": {},
+     "phone": {}
+    }
    }
   },
   "ops": [

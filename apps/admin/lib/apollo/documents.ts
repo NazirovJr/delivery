@@ -4,7 +4,7 @@ import type { Strict } from "@/lib/gql/strict";
 
 // Shapes follow docs/office.md section 5 exactly.
 
-const ORDER_FIELDS = gql`
+export const ORDER_FIELDS = gql`
   fragment OfficeOrderFields on Order {
     _id
     orderId
@@ -190,8 +190,8 @@ export const OFFICE_ME: TypedDocumentNode<Strict<G.OfficeMeQuery>, G.OfficeMeQue
 `;
 
 export const OFFICE_ORDERS: TypedDocumentNode<Strict<G.OfficeOrdersQuery>, G.OfficeOrdersQueryVariables> = gql`
-  query OfficeOrders($queue: String!) {
-    officeOrders(queue: $queue) {
+  query OfficeOrders($queue: String!, $limit: Int, $offset: Int) {
+    officeOrders(queue: $queue, limit: $limit, offset: $offset) {
       ...OfficeOrderFields
     }
   }
@@ -259,8 +259,8 @@ export const OFFICE_CANCEL_ORDER: TypedDocumentNode<G.OfficeCancelOrderMutation,
 `;
 
 export const OFFICE_RIDERS: TypedDocumentNode<Strict<G.OfficeRidersQuery>, G.OfficeRidersQueryVariables> = gql`
-  query OfficeRiders($search: String, $onlineOnly: Boolean) {
-    officeRiders(search: $search, onlineOnly: $onlineOnly) {
+  query OfficeRiders($search: String, $onlineOnly: Boolean, $limit: Int, $offset: Int) {
+    officeRiders(search: $search, onlineOnly: $onlineOnly, limit: $limit, offset: $offset) {
       _id
       name
       phone
@@ -341,11 +341,11 @@ export const SUBSCRIPTION_OFFICE_ORDERS: TypedDocumentNode<Strict<G.Subscription
     subscriptionOfficeOrders {
       origin
       order {
-        _id
-        orderStatus
+        ...OfficeOrderFields
       }
     }
   }
+  ${ORDER_FIELDS}
 `;
 
 export const SUBSCRIPTION_OFFICE_CHAT: TypedDocumentNode<Strict<G.SubscriptionOfficeChatSubscription>, G.SubscriptionOfficeChatSubscriptionVariables> = gql`
@@ -376,8 +376,8 @@ export const OFFICE_HANDED_OVER: TypedDocumentNode<G.OfficeHandedOverMutation, G
 `;
 
 export const OFFICE_MERCHANTS: TypedDocumentNode<Strict<G.OfficeMerchantsQuery>, G.OfficeMerchantsQueryVariables> = gql`
-  query OfficeMerchants($search: String) {
-    officeMerchants(search: $search) {
+  query OfficeMerchants($search: String, $limit: Int, $offset: Int) {
+    officeMerchants(search: $search, limit: $limit, offset: $offset) {
       ...OfficeMerchantFields
     }
   }

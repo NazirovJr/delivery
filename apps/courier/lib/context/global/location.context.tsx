@@ -36,16 +36,21 @@ import {
   ILocationContextProps,
   ILocationProviderProps,
 } from "@/lib/utils/interfaces";
-import { logger, useOnReconnect } from "@dastras/core";
+import { logger, shouldSendFix, useOnReconnect, type LocationFix } from "@dastras/core";
 import {
   isNetworkFailure,
   LocationPoint,
   locationQueue,
 } from "@/lib/services/location-queue";
 
-const LocationContext = React.createContext<ILocationContextProps>(
-  {} as ILocationContextProps,
-);
+type LocationActions = Pick<
+  ILocationContextProps,
+  "setLocationPermission" | "requestBackgroundLocationPermission" | "dismissBackgroundLocationDisclosure"
+>;
+type LocationValue = Omit<ILocationContextProps, keyof LocationActions>;
+
+const LocationContext = React.createContext<LocationValue>({} as LocationValue);
+const LocationActionsContext = React.createContext<LocationActions>({} as LocationActions);
 
 // No GPS watcher runs while the rider is idle. Active deliveries use a bounded
 // high-accuracy profile for live customer and dispatcher tracking.
@@ -55,29 +60,11 @@ const ACTIVE_TRACKING_OPTIONS: Location.LocationOptions = {
   timeInterval: 10000,
 };
 
-type LastLocationFix = ICoodinates & { recordedAt: number };
-
-const distanceMeters = (from: ICoodinates, to: ICoodinates) => {
-  const fromLatitude = Number(from.latitude);
-  const fromLongitude = Number(from.longitude);
-  const toLatitude = Number(to.latitude);
-  const toLongitude = Number(to.longitude);
-  const radians = (value: number) => (value * Math.PI) / 180;
-  const latitudeDelta = radians(toLatitude - fromLatitude);
-  const longitudeDelta = radians(toLongitude - fromLongitude);
-  const a =
-    Math.sin(latitudeDelta / 2) ** 2 +
-    Math.cos(radians(fromLatitude)) *
-      Math.cos(radians(toLatitude)) *
-      Math.sin(longitudeDelta / 2) ** 2;
-  return 6371000 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-};
-
 export const LocationProvider = ({ children }: ILocationProviderProps) => {
   const locationListener = useRef<Location.LocationSubscription | undefined>(
     undefined,
   );
-  const previousLocationRef = useRef<LastLocationFix | null>(null);
+  const previousLocationRef = useRef<LocationFix | null>(null);
   const [locationPermission, setLocationPermission] = useState(false);
   const [backgroundLocationPermission, setBackgroundLocationPermission] =
     useState(false);
@@ -212,22 +199,13 @@ export const LocationProvider = ({ children }: ILocationProviderProps) => {
 
             setLocation(nextCoordinates);
 
-            if ((nextLocation.coords.accuracy ?? Infinity) > 50) {
-              return;
-            }
-
-            const previous = previousLocationRef.current;
-            if (
-              previous &&
-              (nextLocation.timestamp - previous.recordedAt < 8000 ||
-                distanceMeters(previous, nextCoordinates) < 20)
-            )
-              return;
-
-            previousLocationRef.current = {
+            const fix: LocationFix = {
               ...nextCoordinates,
               recordedAt: nextLocation.timestamp,
+              accuracy: nextLocation.coords.accuracy,
             };
+            if (!shouldSendFix(previousLocationRef.current, fix)) return;
+            previousLocationRef.current = fix;
 
             const point: LocationPoint = {
               ...nextCoordinates,
@@ -368,30 +346,28 @@ export const LocationProvider = ({ children }: ILocationProviderProps) => {
   // Memoize the provider value so permission checks don't recreate the context
   // object unless a value exposed to consumers actually changes.
   const values = useMemo(
-    () => ({
-      locationPermission,
-      setLocationPermission,
-      location,
-      isBackgroundLocationDisclosureVisible,
-      requestBackgroundLocationPermission,
-      dismissBackgroundLocationDisclosure,
-    }),
-    [
-      dismissBackgroundLocationDisclosure,
-      isBackgroundLocationDisclosureVisible,
-      locationPermission,
-      location,
-      requestBackgroundLocationPermission,
-    ],
+    () => ({ locationPermission, location, isBackgroundLocationDisclosureVisible }),
+    [isBackgroundLocationDisclosureVisible, locationPermission, location],
+  );
+  const actions = useMemo(
+    () => ({ setLocationPermission, requestBackgroundLocationPermission, dismissBackgroundLocationDisclosure }),
+    [dismissBackgroundLocationDisclosure, requestBackgroundLocationPermission],
   );
 
   return (
-    <LocationContext.Provider value={values}>
-      {children}
-    </LocationContext.Provider>
+    <LocationActionsContext.Provider value={actions}>
+      <LocationContext.Provider value={values}>{children}</LocationContext.Provider>
+    </LocationActionsContext.Provider>
   );
 };
 
 export const LocationConsumer = LocationContext.Consumer;
-export const useLocationContext = () => useContext(LocationContext);
+// Only the rider's position and permission flags: re-renders on each fix.
+export const useLocationValue = () => useContext(LocationContext);
+export const useLocationActions = () => useContext(LocationActionsContext);
+export const useLocationContext = (): ILocationContextProps => {
+  const value = useContext(LocationContext);
+  const actions = useContext(LocationActionsContext);
+  return useMemo(() => ({ ...value, ...actions }), [value, actions]);
+};
 export default LocationContext;
