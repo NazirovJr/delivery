@@ -65,3 +65,16 @@ revokeRefreshToken(token: String!): Boolean  # logout; always true, unknown toke
   whenever the user row is saved, so a revocation reaches open connections at once on the next event. On failure
   the event is dropped and that subscription ends with `UNAUTHENTICATED`.
 - Existence checks (`phoneExist`, `emailExist`) and `verifyOtp` are throttled per address (SEC-1).
+
+## Websocket protocols
+
+- Current: `graphql-transport-ws` (the `graphql-ws` npm package). Token in the `connection_init` payload, key
+  `authorization` (`Bearer <token>`); `accept-language` / `x-app-language` in the same payload set the language.
+  A token that is sent but invalid closes the socket with **4403**; `subscribe` before `connection_ack` closes it
+  with **4401**. No token connects anonymous (subscriptions then end with `UNAUTHENTICATED`).
+  A subscription whose token expired or was revoked gets an `error` message with `UNAUTHENTICATED` and ends:
+  the client refreshes, reopens the socket with the new token and resubscribes.
+- **Deprecated:** the legacy `subscriptions-transport-ws` protocol (subprotocol `graphql-ws`) is still served for
+  app builds installed before APP-11. **Removal:** drop `_Both`'s legacy branch in `apps/api/ws.py` once those builds are
+  below 1% of sessions (planned two release cycles after the migrated apps ship). Each legacy connection logs
+  "Deprecated websocket protocol" at INFO.

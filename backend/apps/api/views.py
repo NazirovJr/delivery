@@ -28,13 +28,17 @@ def client_ip(request):
     return request.META.get("REMOTE_ADDR")
 
 
-def pick_language(request):
+def language_from(*values):
     """tg or ru; the customer app hard-codes 'accept-language: en-US', so anything else means ru."""
-    for value in (request.headers.get("X-App-Language"), request.headers.get("Accept-Language")):
+    for value in values:
         code = (value or "").strip().lower()[:2]
         if code in ("tg", "ru"):
             return code
     return "ru"
+
+
+def pick_language(request):
+    return language_from(request.headers.get("X-App-Language"), request.headers.get("Accept-Language"))
 
 
 def error_formatter(error, debug=False):

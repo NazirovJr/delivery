@@ -100,7 +100,7 @@
 | A11 | Кит копируется в 4 приложения (4× diff на каждое изменение); `tokens.ts` «сгенерирован из tokens.json», но генератора нет; в компонентах кита зашиты русские строки по умолчанию («Добавить», «Корзина», «Назад», «Поиск»…) — tg/en видят русский | Кит как workspace-пакет (вместе с I9); подписи — обязательные пропсы; генерация `tokens.ts` в CI |
 | A12 ✔ | Нет GraphQL codegen: customer — JS с `queries.js` на 1362 строки; в админке типы ответов написаны руками «на глаз» по `docs/office.md` | graphql-codegen (TypedDocumentNode) по схеме Django, общий пакет; customer переводить на TS постепенно | Сделано (APP-9): типы генерирует `tools/codegen` (graphql-codegen, preset typescript + typescript-operations) в `apps/{admin,courier,store}/lib/gql/graphql.ts`; пересборка — `cd tools/codegen && npm ci && npm run generate`, CI падает при расхождении. customer остался на JS. |
 | A13 | Разные Expo SDK (53 vs 54), RN, reanimated 3 vs 4, react-navigation v6/v7, flash-list v1/v2, три версии Apollo; неиспользуемые зависимости (`sentry-expo` вместе с `@sentry/react-native`, `stream@0.0.3`, polyfill-пакеты в store, ripple/swiper в customer) | Все на SDK 54, `expo-doctor` + `depcheck`, одна версия Apollo |
-| A14 | `subscriptions-transport-ws` (протокол заброшен) во всех приложениях; backoff без потолка | Переход на `graphql-ws` — вместе с бэкендом (Ariadne поддерживает `GraphQLTransportWSHandler`) |
+| A14 ✔ | `subscriptions-transport-ws` (протокол заброшен) во всех приложениях; backoff без потолка | Переход на `graphql-ws` — вместе с бэкендом (Ariadne поддерживает `GraphQLTransportWSHandler`) |
 | A15 | Админка: права проверяются только видимостью вкладок; экраны `merchant/[id]`, `menu`, `food`, `chat` открываются по deep link без `can()`; после истечения сессии `AuthProvider` остаётся в `status: "in"` | Обёртка `RequireCapability` на групповой layout; error link вызывает колбэк `onSessionExpired` |
 | A16 | Админка грузит всё без пагинации, на каждое событие заказа перезапрашивает все 3 очереди; меню — `ScrollView + map` | `limit/offset` в `officeOrders`, обновление кэша событием, `SectionList/FlashList` |
 | A17 ✔ | i18n: courier/customer — по 33 языка машинного перевода Enatega; ключи-фразы (`t("No phone number")`) vs нормальные namespaced (`common.noPhone`) в админке; tg машинный и с фолбэком на ru | Оставить ru/tg/en; CI-скрипт сравнения наборов ключей; ревью tg носителем |
@@ -200,7 +200,7 @@
 | APP-8 ✅ | В пакет `@dastras/core` (создан в APP-12, пока только `logger`): Apollo-фабрика с timeout/retry/refresh (A4, A6, A7), `format` (A18), `call-number`/push/upload (A19) | после APP-7; refresh — после B6 на бэкенде |
 | APP-9 ✅ | A12: graphql-codegen по схеме, типы в админке и courier/store | после APP-7 |
 | APP-10 | A16 + A20: пагинация и обновление кэша в админке, разбиение контекстов courier, общий `location-throttle` | после APP-8 |
-| APP-11 | A14: `graphql-ws` на бэкенде и в клиентах | после APP-8 |
+| APP-11 ✅ | A14: `graphql-ws` на бэкенде и в клиентах | после APP-8 |
 | APP-12 ✅ | A17 + A21: ru/tg/en, проверка ключей в CI, `logger` + `no-console` | — |
 
 ### Фаза 4 — CI и эксплуатация, параллельно с фазами 1–3

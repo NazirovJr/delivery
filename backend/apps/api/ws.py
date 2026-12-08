@@ -1,10 +1,15 @@
 """Websocket endpoint for subscriptions.
 
-The Enatega apps use the legacy subscriptions-transport-ws protocol
-(subprotocol "graphql-ws"); newer clients may use graphql-transport-ws. Both are
-accepted. The token comes in connectionParams.authorization.
+Current protocol: graphql-transport-ws (the `graphql-ws` npm package). The legacy subscriptions-transport-ws
+protocol (subprotocol "graphql-ws") is DEPRECATED: it is still served only for app builds installed before
+APP-11 and will be removed once they are gone (planned: two release cycles after the migrated apps ship).
+
+The token comes in connection_init payload `authorization` (or `Authorization` / `token`). Over graphql-transport-ws
+a token that is sent but not valid closes the socket with 4403; subscribing before the ack closes it with 4401.
+Legacy keeps the old behaviour: an invalid token connects as anonymous.
 """
 import asyncio
+import logging
 from contextlib import suppress
 
 from ariadne.asgi import GraphQL
@@ -15,6 +20,9 @@ from . import pubsub
 from .auth import Ctx, claims_still_valid, user_from_authorization
 from .dbasync import db_async
 from .schema import schema
+from .views import language_from
+
+log = logging.getLogger(__name__)
 
 
 @db_async
@@ -24,10 +32,29 @@ def _auth(params):
     return user_from_authorization(value)
 
 
-async def on_connect(websocket, params):
+class _Refused(Exception):
+    """A token was sent but is not valid (graphql-transport-ws closes with 4403)."""
+
+
+def _credentials(params):
+    params = params or {}
+    return params.get("authorization") or params.get("Authorization") or params.get("token")
+
+
+async def _connect(websocket, params, strict):
     pubsub.bind_connection()
+    params = params or {}
     user, claims = await _auth(params)
-    websocket.scope["dastras_ctx"] = Ctx(user=user, claims=claims)
+    if strict and user is None and _credentials(params):
+        raise _Refused
+    language = language_from(params.get("x-app-language"), params.get("X-App-Language"),
+                             params.get("accept-language"), params.get("Accept-Language"))
+    websocket.scope["dastras_ctx"] = Ctx(user=user, claims=claims, language=language)
+
+
+async def on_connect(websocket, params):
+    if "dastras_ctx" not in websocket.scope:  # graphql-transport-ws has already done it
+        await _connect(websocket, params, strict=False)
 
 
 def context_value(request, data=None):
@@ -62,12 +89,21 @@ class _Checked:
 
 
 class _Transport(GraphQLTransportWSHandler):
+    async def handle_websocket_connection_init_message(self, websocket, message, client_context):
+        if not client_context.connection_init_received:
+            try:
+                await _connect(websocket, message.get("payload"), strict=True)
+            except _Refused:
+                await websocket.close(code=4403)
+                return
+        await super().handle_websocket_connection_init_message(websocket, message, client_context)
+
     async def observe_async_results(self, websocket, results_producer, operation_id, client_context):
         await super().observe_async_results(websocket, _Checked(results_producer, websocket), operation_id, client_context)
 
 
 class _Both(GraphQLWSHandler):
-    """Pick the protocol from the subprotocol the client asks for.
+    """Pick the protocol from the subprotocol the client asks for. The legacy one is deprecated (see the top).
 
     Also fixes stopping a legacy-protocol subscription: Ariadne closes the
     result generator while its reader task is still awaiting it, which raises
@@ -103,6 +139,7 @@ class _Both(GraphQLWSHandler):
     async def handle(self, scope, receive, send):
         if "graphql-transport-ws" in scope.get("subprotocols", []):
             return await self.transport.handle(scope, receive, send)
+        log.info("Deprecated websocket protocol (subscriptions-transport-ws): an old app build is connected")
         return await super().handle(scope, receive, send)
 
 
