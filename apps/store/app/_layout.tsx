@@ -6,7 +6,7 @@ import { useEffect, useMemo, useState } from "react";
 import FlashMessage from "react-native-flash-message";
 import "react-native-reanimated";
 
-import "@/i18next";
+import { i18nReady } from "@/i18next";
 import setupApollo, { disposeApollo } from "@/lib/apollo";
 import { AuthProvider } from "@/lib/context/global/auth.context";
 import { ConfigurationProvider } from "@/lib/context/global/configuration.context";
@@ -34,6 +34,11 @@ function ModeAwareRootLayout() {
     ...dastrasFonts,
   });
   const [isTokenReady, setIsTokenReady] = useState(false);
+  const [i18nLoaded, setI18nLoaded] = useState(false);
+
+  useEffect(() => {
+    void i18nReady.then(() => setI18nLoaded(true));
+  }, []);
 
   const client = useMemo(
     () =>
@@ -79,7 +84,7 @@ function ModeAwareRootLayout() {
     mode,
   ]);
 
-  const appReady = loaded && isModeReady && isTokenReady;
+  const appReady = loaded && i18nLoaded && isModeReady && isTokenReady;
 
   return (
     <AnimatedSplashScreen ready={appReady}>

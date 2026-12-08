@@ -2,10 +2,11 @@ import i18next from "i18next";
 import { initReactI18next } from "react-i18next";
 import * as Localization from "expo-localization";
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import { ru } from "./languages/ru";
 
 const LANGUAGE_LOADERS = {
   en: () => import("./languages/en").then((module) => module.en),
-  ru: () => import("./languages/ru").then((module) => module.ru),
+  ru: () => Promise.resolve(ru),
   tg: () => import("./languages/tg").then((module) => module.tg),
 };
 type SupportedLanguage = keyof typeof LANGUAGE_LOADERS;
@@ -63,32 +64,22 @@ export const setAppLanguage = async (language?: string | null) => {
   return normalizedLanguage;
 };
 
+// Registered synchronously: useTranslation skips its hooks while i18n is unset, so a later
+// render with i18n present breaks the hook order ("Cannot read property 'current' of null").
+i18next.use(initReactI18next).init({
+  lng: DEFAULT_LANGUAGE,
+  fallbackLng: DEFAULT_LANGUAGE,
+  resources: { ru: { translation: ru } },
+});
+
 const initializeLanguage = async (): Promise<void> => {
   try {
-    const initialLang = normalizeLanguage(await getInitialLanguage());
-    const resources = {
-      ...(await getLanguageResources(DEFAULT_LANGUAGE)),
-      ...(initialLang === DEFAULT_LANGUAGE
-        ? {}
-        : await getLanguageResources(initialLang)),
-    };
-
-    await i18next.use(initReactI18next).init({
-      lng: initialLang,
-      fallbackLng: DEFAULT_LANGUAGE,
-      resources,
-    });
+    await setAppLanguage(await getInitialLanguage());
   } catch {
-    const fallbackResources = await getLanguageResources(DEFAULT_LANGUAGE);
-
-    await i18next.use(initReactI18next).init({
-      lng: DEFAULT_LANGUAGE,
-      fallbackLng: DEFAULT_LANGUAGE,
-      resources: fallbackResources,
-    });
+    // stay on the default language
   }
 };
 
-initializeLanguage();
+export const i18nReady = initializeLanguage();
 
 export default i18next;
