@@ -25,12 +25,13 @@ def cleanup_task():
     """Beat, daily: drop old SMS codes and notification log rows and expired sessions (retention policy: docs/deploy.md)."""
     from django.core.management import call_command
 
-    from .models import Notification, OtpCode
+    from .models import Notification, OtpCode, RefreshToken
 
     now = timezone.now()
     removed = {
         "otp": _purge(OtpCode.objects.filter(created_at__lt=now - timedelta(days=settings.OTP_RETENTION_DAYS))),
         "notifications": _purge(Notification.objects.filter(created_at__lt=now - timedelta(days=settings.NOTIFICATION_RETENTION_DAYS))),
+        "refresh_tokens": _purge(RefreshToken.objects.filter(expires_at__lt=now - timedelta(days=1))),
     }
     call_command("clearsessions")
     return removed

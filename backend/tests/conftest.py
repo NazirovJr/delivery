@@ -112,4 +112,7 @@ def customer(db):
 
 
 def token_for(user, **extra):
+    """An access token; staff get the office claim unless a test says otherwise."""
+    if user.is_staff:
+        extra.setdefault("office", True)
     return issue_token(user, **extra)[0]

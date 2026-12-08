@@ -19,6 +19,7 @@ connected to real SMS or push providers.
 | Resolvers | `apps/api/resolvers/` | `customer.py`, `rider.py`, `store.py`, `catalog.py`, `config.py`, `subscriptions.py` |
 | Order rules | `apps/orders/services.py` | Prices are recalculated on the server; app totals are ignored |
 | Order states | `apps/orders/models.py` | django-fsm-2: PENDING, ACCEPTED, ASSIGNED, PICKED, DELIVERED, CANCELLED, CANCELLEDBYREST |
+| Sessions | `apps/api/auth.py`, [docs/auth.md](docs/auth.md) | Short access JWT, rotating refresh token, office claim |
 | Live updates | `apps/api/ws.py`, `apps/api/pubsub.py` | Websocket on `/graphql`, Redis pub/sub |
 | SMS codes | `apps/accounts/otp.py`, `apps/accounts/sms.py` | OsonSMS, BudgetSMS fallback, console for development |
 | Push | `apps/accounts/push.py` | Expo push service (the apps register Expo tokens) |

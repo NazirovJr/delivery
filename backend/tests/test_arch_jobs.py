@@ -108,7 +108,7 @@ def test_cleanup_drops_old_codes_and_notifications(customer):
         OtpCode.objects.filter(pk=code.pk).update(created_at=created)
         n = Notification.objects.create(user=customer, title="t")
         Notification.objects.filter(pk=n.pk).update(created_at=created)
-    assert cleanup_task() == {"otp": 1, "notifications": 1}
+    assert cleanup_task() == {"otp": 1, "notifications": 1, "refresh_tokens": 0}
     assert OtpCode.objects.count() == 1 and Notification.objects.count() == 1
 
 
