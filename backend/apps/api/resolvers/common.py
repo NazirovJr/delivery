@@ -10,6 +10,7 @@ from django.utils.translation import gettext as _
 from graphql import GraphQLError
 
 from apps.accounts.otp import OtpError
+from apps.catalog.services import CatalogError
 from apps.orders.services import OrderError
 
 log = logging.getLogger(__name__)
@@ -30,7 +31,7 @@ def guarded(fn):
     def wrapper(obj, info, *args, **kwargs):
         try:
             return fn(obj, info, *args, **kwargs)
-        except (OrderError, OtpError, UserError) as e:
+        except (CatalogError, OrderError, OtpError, UserError) as e:
             raise GraphQLError(str(e), extensions={"code": "BAD_USER_INPUT"}) from e
         except ValidationError as e:
             raise GraphQLError("; ".join(e.messages), extensions={"code": "BAD_USER_INPUT"}) from e
