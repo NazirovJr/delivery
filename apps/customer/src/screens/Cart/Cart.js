@@ -22,7 +22,7 @@ import useNetworkStatus from '../../utils/useNetworkStatus'
 import ErrorView from '../../components/ErrorView/ErrorView'
 import { populateCart } from '../../utils/populateCart'
 import { SkeletonBlock, useMultivendorTheme } from '../../ui/designSystem'
-import { AppBar, Button, Card, DText, OptionRow, ProductCard, formatPrice, radius, space, useDastras } from '../../ui/dastras'
+import { AppBar, Button, Card, DText, OptionRow, ProductCard, formatPrice, radius, space, useDastras, stepperLabels } from '../../ui/dastras'
 
 // Constants
 const TIPPING = gql`
@@ -114,7 +114,7 @@ function Cart(props) {
           onPress: () => {
             props?.navigation.navigate({
               name: 'Main',
-              merge: true
+              merge: true, pop: true
             })
           },
           style: 'cancel'
@@ -157,7 +157,7 @@ function Cart(props) {
           onPress={() =>
             props?.navigation.navigate({
               name: 'Main',
-              merge: true
+              merge: true, pop: true
             })
           }
         />
@@ -255,6 +255,8 @@ function Cart(props) {
                     if (n > food.quantity) addQuantity(food.key)
                     else removeQuantity(food.key)
                   }}
+                  addLabel={t('dsAdd')}
+                  stepperLabels={stepperLabels(t)}
                   onPress={() => openCartItem(food)}
                 />
               ))}

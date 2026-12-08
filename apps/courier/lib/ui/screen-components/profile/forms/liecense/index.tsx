@@ -22,7 +22,7 @@ import { formatDate } from "@/lib/utils/methods/date-time";
 
 // Expo
 import * as ImagePicker from "expo-image-picker";
-import * as FileSystem from "expo-file-system";
+import * as FileSystem from "expo-file-system/legacy";
 
 // Hooks
 import { useUserContext } from "@/lib/context/global/user.context";

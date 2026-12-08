@@ -358,4 +358,6 @@ export const tg = {
   "Not now": "Ҳоло не",
   "Dastras delivery tracking": "Пайгирии таҳвили Dastras",
   "Sharing your location for active deliveries": "Мавқеи шумо барои фармоишҳои фаъол интиқол дода мешавад",
+  "Unit m": "м",
+  "Unit km": "км",
 };

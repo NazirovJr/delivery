@@ -9,7 +9,6 @@ import { Modalize } from 'react-native-modalize'
 import { getTipping } from '../../apollo/queries'
 import { applyCoupon, placeOrder } from '../../apollo/mutations'
 import { scale } from '../../utils/scaling'
-import { stripeCurrencies, paypalCurrencies } from '../../utils/currencies'
 import { theme } from '../../utils/themeColors'
 import MapView, { Marker, PROVIDER_DEFAULT } from 'react-native-maps'
 import ThemeContext from '../../ui/ThemeContext/ThemeContext'
@@ -36,9 +35,6 @@ import { WrongAddressModal } from '../../components/Checkout/WrongAddressModal'
 import { calculateOrderPricing } from '../../utils/orderPricing'
 import { populateCart } from '../../utils/populateCart'
 import LiveActivityService from '../../utils/liveActivityService'
-import { APP_MODES } from '../../mode/constants'
-import { recordOrderOrigin } from '../../mode/orderOrigin'
-import { useModeSensitiveOperation } from '../../mode/AppModeContext'
 
 import useNetworkStatus from '../../utils/useNetworkStatus'
 import ErrorView from '../../components/ErrorView/ErrorView'
@@ -91,7 +87,6 @@ function Checkout(props) {
 
   const { loading, data } = useRestaurant(cartRestaurant)
   const [loadingOrder, setLoadingOrder] = useState(false)
-  useModeSensitiveOperation(loadingOrder)
   const restaurantCoordinates = data?.restaurant?.location?.coordinates
   const latOrigin = Number(restaurantCoordinates?.[1])
   const lonOrigin = Number(restaurantCoordinates?.[0])
@@ -326,7 +321,7 @@ function Checkout(props) {
           onPress: () => {
             props?.navigation.navigate({
               name: 'Main',
-              merge: true
+              merge: true, pop: true
             })
           },
           style: 'cancel'
@@ -344,7 +339,6 @@ function Checkout(props) {
   function onCompleted(data) {
     idempotencyRef.current = null
     const placedOrder = data?.placeOrder
-    void recordOrderOrigin(placedOrder, APP_MODES.MULTI)
     setOrderConfirmedTime(new Date())
     reFetchOrders()
     Analytics.track(Analytics.events.ORDER_PLACED, {
@@ -382,18 +376,6 @@ function Checkout(props) {
         order: data?.placeOrder
       })
       clearCart()
-    } else if (paymentMode === 'PAYPAL') {
-      props?.navigation.replace('Paypal', {
-        _id: data?.placeOrder.orderId,
-        currency: configuration.currency
-      })
-    } else if (paymentMode === 'STRIPE') {
-      props?.navigation.replace('StripeCheckout', {
-        _id: data?.placeOrder.orderId,
-        amount: data?.placeOrder.orderAmount,
-        email: data?.placeOrder.user.email,
-        currency: configuration.currency
-      })
     }
   }
   function onError(error) {
@@ -477,16 +459,6 @@ function Checkout(props) {
     return true
   }
 
-  function checkPaymentMethod(currency) {
-    if (paymentMode === 'STRIPE') {
-      return stripeCurrencies.find((val) => val.currency === currency)
-    }
-    if (paymentMode === 'PAYPAL') {
-      return paypalCurrencies.find((val) => val.currency === currency)
-    }
-    return true
-  }
-
   function transformOrder(cartData) {
     return cartData?.map((food) => {
       return {
@@ -505,68 +477,61 @@ function Checkout(props) {
   }
   async function onPayment() {
     try {
-      if (checkPaymentMethod(configuration.currency)) {
-        const items = transformOrder(cart)
-        const orderVariables = {
-          restaurant: cartRestaurant,
-          orderInput: items,
-          paymentMethod: paymentMode,
-          couponCode: coupon ? coupon.title : null,
-          tipping: +calculateTip(),
-          taxationAmount: +taxCalculation(),
-          orderDate: orderDate,
-          isPickedUp: isPickup,
-          deliveryCharges: isPickup ? 0 : deliveryCharges,
-          instructions
-        }
-
-        if (isPickup) {
-          // For pickup, use the location from context
-          orderVariables.address = {
-            label: 'Current Location',
-            deliveryAddress: 'Pickup',
-            details: 'User will pick up the order',
-            longitude: '' + location.longitude,
-            latitude: '' + location.latitude
-          }
-        } else {
-          // For delivery, use the selected address.
-          // Re-derive the demo flag from `isDemoDeliveryLocation` (demo mode +
-          // valid coords) instead of reading it off the location object. The
-          // `isDemoDefaultLocation`/`demoZoneId` fields only exist on the
-          // location built by LocationProvider and are lost the moment the user
-          // re-selects an address from the header sheet — which made a second
-          // order fail with "can't deliver to your address" until the app was
-          // killed. Falling back to the configured demo zone keeps the bypass
-          // consistent in real time.
-          orderVariables.address = {
-            label: location.label,
-            deliveryAddress: location.deliveryAddress,
-            details: location.details,
-            longitude: '' + location.longitude,
-            latitude: '' + location.latitude,
-            isDemoDefaultLocation:
-              isDemoDeliveryLocation || !!location.isDemoDefaultLocation,
-            demoZoneId:
-              location.demoZoneId || configuration?.customerDemoZoneId || null
-          }
-        }
-
-        const fingerprint = JSON.stringify({ ...orderVariables, orderDate: null })
-        if (idempotencyRef.current?.fingerprint !== fingerprint) {
-          idempotencyRef.current = { fingerprint, key: Crypto.randomUUID() }
-        }
-        orderVariables.idempotencyKey = idempotencyRef.current.key
-
-        await mutateOrder({ variables: orderVariables })
-        setLoadingOrder(false)
-        setIsPickup(false)
-      } else {
-        FlashMessage({
-          message: t('paymentNotSupported')
-        })
-        setLoadingOrder(false)
+      const items = transformOrder(cart)
+      const orderVariables = {
+        restaurant: cartRestaurant,
+        orderInput: items,
+        paymentMethod: paymentMode,
+        couponCode: coupon ? coupon.title : null,
+        tipping: +calculateTip(),
+        taxationAmount: +taxCalculation(),
+        orderDate: orderDate,
+        isPickedUp: isPickup,
+        deliveryCharges: isPickup ? 0 : deliveryCharges,
+        instructions
       }
+
+      if (isPickup) {
+        // For pickup, use the location from context
+        orderVariables.address = {
+          label: 'Current Location',
+          deliveryAddress: 'Pickup',
+          details: 'User will pick up the order',
+          longitude: '' + location.longitude,
+          latitude: '' + location.latitude
+        }
+      } else {
+        // For delivery, use the selected address.
+        // Re-derive the demo flag from `isDemoDeliveryLocation` (demo mode +
+        // valid coords) instead of reading it off the location object. The
+        // `isDemoDefaultLocation`/`demoZoneId` fields only exist on the
+        // location built by LocationProvider and are lost the moment the user
+        // re-selects an address from the header sheet — which made a second
+        // order fail with "can't deliver to your address" until the app was
+        // killed. Falling back to the configured demo zone keeps the bypass
+        // consistent in real time.
+        orderVariables.address = {
+          label: location.label,
+          deliveryAddress: location.deliveryAddress,
+          details: location.details,
+          longitude: '' + location.longitude,
+          latitude: '' + location.latitude,
+          isDemoDefaultLocation:
+            isDemoDeliveryLocation || !!location.isDemoDefaultLocation,
+          demoZoneId:
+            location.demoZoneId || configuration?.customerDemoZoneId || null
+        }
+      }
+
+      const fingerprint = JSON.stringify({ ...orderVariables, orderDate: null })
+      if (idempotencyRef.current?.fingerprint !== fingerprint) {
+        idempotencyRef.current = { fingerprint, key: Crypto.randomUUID() }
+      }
+      orderVariables.idempotencyKey = idempotencyRef.current.key
+
+      await mutateOrder({ variables: orderVariables })
+      setLoadingOrder(false)
+      setIsPickup(false)
     } catch (error) {
       console.error('Error placing order:', error)
     }

@@ -2,5 +2,9 @@ line-length = 120
 extend-exclude = ["apps/*/migrations"]
 
 [lint]
-select = ["E", "F", "W", "I"]
+select = ["E", "F", "W", "I", "B", "S", "DJ"]
 ignore = ["E501"]  # long lines are fine in tests and data tables
+
+[lint.per-file-ignores]
+"tests/**" = ["S101", "S105", "S106"]  # asserts and test passwords
+"apps/core/management/commands/seed_demo.py" = ["S106"]  # demo accounts

@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { useRestaurantQueries } from '../../../ui/hooks/useRestaurantScreenNewDesign'
 import ShimmerImage from '../../ShimmerImage/ShimmerImage'
 import { SkeletonBlock } from '../../../ui/designSystem'
-import { Card, DText, ProductCard, SectionHead, radius, space } from '../../../ui/dastras'
+import { Card, DText, ProductCard, SectionHead, radius, space, stepperLabels } from '../../../ui/dastras'
 import { isOpen } from '../../../utils/customFunctions'
 import { calculateDiscountedPrice } from '../../../utils/calculateDiscountedPrice'
 import { scale } from '../../../utils/scaling'
@@ -82,6 +82,7 @@ const RestaurantSections = ({ restaurantId, navigation, restaurant }) => {
         oldPrice={discount > 0 ? calculateDiscountedPrice(price, discount) : null}
         image={item?.image && String(item.image).trim() !== '' ? item.image : null}
         addLabel={t('dsAdd')}
+        stepperLabels={stepperLabels(t)}
         onPress={() => handleItemClick(item)}
         onAdd={() => handleItemClick(item)}
       />

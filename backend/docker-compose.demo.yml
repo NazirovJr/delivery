@@ -11,5 +11,8 @@ services:
   worker:
     environment:
       DASTRAS_DEMO: "1"   # same .env.demo as web, so the same OTP test number check
+  migrate:
+    environment:
+      DASTRAS_DEMO: "1"   # settings check the OTP test number on every manage.py start
   caddy:
     profiles: ["https"]   # not started in the demo

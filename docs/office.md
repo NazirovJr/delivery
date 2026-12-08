@@ -322,7 +322,7 @@ jpeg/png/webp up to 5 MB, returns `{"url": "<absolute media url>"}`. The url goe
 ## 6. The admin app (`apps/admin`)
 
 Expo SDK 54 + expo-router + Apollo, same stack and kit as `apps/store`
-(`design/sync.mjs` gets the `apps/admin/lib/ui/dastras` target, CI builds it).
+(the kit comes from the local `@dastras/kit` package, CI builds it).
 Android package `tj.dastras.office`, name «Dastras Офис». Russian by default, ru/tg/en.
 
 Tabs (shown by capability):

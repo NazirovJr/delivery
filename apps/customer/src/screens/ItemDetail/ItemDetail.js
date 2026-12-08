@@ -9,7 +9,7 @@ import ErrorView from '../../components/ErrorView/ErrorView'
 import { useFavorite } from '../../components/FavButton/useFavorite'
 import { useRestaurant } from '../../ui/hooks'
 import { isOpen } from '../../utils/customFunctions'
-import { Button, Chip, ChipRow, DText, IconButton, OptionRow, PhotoSlot, QuantityStepper, StatusPill, formatPrice, formatRating, radius, space, useDastras } from '../../ui/dastras'
+import { Button, Chip, ChipRow, DText, IconButton, OptionRow, PhotoSlot, QuantityStepper, StatusPill, formatPrice, formatRating, radius, space, useDastras, stepperLabels } from '../../ui/dastras'
 
 // Hooks
 import React, { useState, useContext, useLayoutEffect, useEffect, useRef, useCallback } from 'react'
@@ -377,7 +377,7 @@ function ItemDetail(props) {
       </Animated.ScrollView>
 
       <View style={[ds.bottomBar, { backgroundColor: c.surfaceRaised, paddingBottom: Math.max(inset.bottom, space[3]) }, shadow.float]}>
-        <QuantityStepper size='lg' tone='quiet' value={quantity} min={1} onChange={setQuantity} />
+        <QuantityStepper {...stepperLabels(t)} size='lg' tone='quiet' value={quantity} min={1} onChange={setQuantity} />
         <Button
           variant='primary'
           size='lg'

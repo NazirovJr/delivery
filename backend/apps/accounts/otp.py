@@ -22,7 +22,7 @@ def normalize_phone(raw: str) -> str:
     try:
         num = phonenumbers.parse(str(raw).strip(), settings.PHONENUMBER_DEFAULT_REGION)
     except phonenumbers.NumberParseException:
-        raise OtpError(_("Invalid phone number"))
+        raise OtpError(_("Invalid phone number")) from None
     if not phonenumbers.is_valid_number(num):
         raise OtpError(_("Invalid phone number"))
     return phonenumbers.format_number(num, phonenumbers.PhoneNumberFormat.E164)

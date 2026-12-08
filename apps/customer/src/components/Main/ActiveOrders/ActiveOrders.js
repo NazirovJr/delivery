@@ -7,7 +7,7 @@ import ConfigurationContext from '../../../context/Configuration'
 import OrdersContext from '../../../context/Orders'
 import { calulateRemainingTime } from '../../../utils/customFunctions'
 import CourierContact from '../../CourierContact/CourierContact'
-import { LiveDot } from '../../../singlevendor/screens/Checkout/HomeCart'
+import LiveDot from '../../LiveDot/LiveDot'
 import { Card, DText, Icon, radius, space, useDastras } from '../../../ui/dastras'
 
 const ACTIVE_STATUSES = ['PENDING', 'ACCEPTED', 'ASSIGNED', 'PICKED']

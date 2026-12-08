@@ -33,7 +33,7 @@ function Merchants() {
         actions={<Button label={t("merchants.add")} variant="primary" size="sm" icon="plus" onPress={() => router.push({ pathname: "/merchant/[id]", params: { id: "new" } })} />}
       />
       <View style={{ paddingHorizontal: space[4], paddingBottom: space[2] }}>
-        <SearchField value={search} onChangeText={setSearch} placeholder={t("merchants.search")} onClear={() => setSearch("")} clearLabel={t("common.clear")} />
+        <SearchField value={search} onChangeText={setSearch} placeholder={t("merchants.search")} accessibilityLabel={t("merchants.search")} onClear={() => setSearch("")} clearLabel={t("common.clear")} />
       </View>
       {loading && !data ? (
         <Loading />

@@ -76,7 +76,7 @@ def test_old_float_snapshots_are_still_readable(customer, restaurant, menu):
 @pytest.mark.django_db
 def test_payment_status_migration_normalises_strays(customer, restaurant, menu):
     ids = []
-    for i, raw in enumerate(["paid", " PAID ", "cash", "", "PENDING", "PAID"]):
+    for raw in ["paid", " PAID ", "cash", "", "PENDING", "PAID"]:
         o = order_with(customer, restaurant, menu)
         Order.objects.filter(pk=o.pk).update(payment_status=raw)
         ids.append(o.pk)

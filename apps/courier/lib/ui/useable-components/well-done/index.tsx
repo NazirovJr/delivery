@@ -1,8 +1,8 @@
 // Core
 import { InteractionManager, View } from "react-native";
-import Modal from "react-native-modal";
 
 // Interface
+import { BottomSheetModal } from "@/lib/ui/dastras";
 import { IWellDoneComponentProps } from "@/lib/utils/interfaces";
 
 // Hooks
@@ -38,7 +38,7 @@ export default function WelldoneComponent({
   const { t } = useTranslation();
   const { c, shadow } = useDastras();
   return (
-    <Modal isVisible={!!orderId} collapsable={true} coverScreen={false}>
+    <BottomSheetModal isVisible={!!orderId} placement="center">
       <View
         style={[
           {
@@ -71,6 +71,6 @@ export default function WelldoneComponent({
           {t("Order Number")} #{orderId} {status ? t(status) : ""}
         </DText>
       </View>
-    </Modal>
+    </BottomSheetModal>
   );
 }

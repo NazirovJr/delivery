@@ -26,7 +26,7 @@ function Couriers() {
     <Screen>
       <AppBar title={t("riders.title")} style={{ paddingHorizontal: space[4] }} />
       <View style={{ paddingHorizontal: space[4], gap: space[2], paddingBottom: space[2] }}>
-        <SearchField value={search} onChangeText={setSearch} placeholder={t("riders.search")} onClear={() => setSearch("")} clearLabel={t("common.clear")} />
+        <SearchField value={search} onChangeText={setSearch} placeholder={t("riders.search")} accessibilityLabel={t("riders.search")} onClear={() => setSearch("")} clearLabel={t("common.clear")} />
         <ChipRow>
           <Chip label={t("riders.onlineOnly")} selected={onlineOnly} onPress={() => setOnlineOnly((v) => !v)} />
         </ChipRow>

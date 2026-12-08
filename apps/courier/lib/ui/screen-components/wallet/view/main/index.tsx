@@ -36,7 +36,7 @@ import { router } from "expo-router";
 
 // Core
 import { Keyboard, ScrollView, View } from "react-native";
-import ReactNativeModal from "react-native-modal";
+import { BottomSheetModal } from "@/lib/ui/dastras";
 
 // Skeletons
 import {
@@ -279,14 +279,12 @@ export default function WalletMain() {
         withdrawRequestLoading={createWithDrawRequestLoading}
       />
 
-      <ReactNativeModal
+      <BottomSheetModal
         isVisible={!!warningMessage}
-        animationIn="fadeIn"
-        animationOut="fadeOut"
-        onBackdropPress={() => setWarningMessage("")}
-        style={{ alignItems: "center", justifyContent: "center" }}
+        placement="center"
+        onClose={() => setWarningMessage("")}
       >
-        <Card style={{ width: "90%", alignItems: "center", gap: 12 }}>
+        <Card style={{ width: "100%", alignItems: "center", gap: 12 }}>
           <DText variant="h3">{t("Warning")}</DText>
           <DText color="inkMuted" align="center">
             {warningMessage}
@@ -299,7 +297,7 @@ export default function WalletMain() {
             onPress={() => setWarningMessage("")}
           />
         </Card>
-      </ReactNativeModal>
+      </BottomSheetModal>
     </View>
   );
 }
