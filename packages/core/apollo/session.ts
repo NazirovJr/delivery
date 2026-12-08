@@ -48,6 +48,7 @@ const secondsLeft = (token: string, nowMs: number): number | null => {
   }
 };
 
+const REQUEST_TIMEOUT_MS = 10_000;
 const flights = new Map<string, Promise<RefreshResult>>();
 
 export const createAuthSession = (options: SessionOptions): AuthSession => {
@@ -59,12 +60,20 @@ export const createAuthSession = (options: SessionOptions): AuthSession => {
   const lock = options.lockKey ?? `session-${Math.random()}`;
 
   const post = async (operationName: string, query: string, variables: Record<string, unknown>) => {
-    const res = await doFetch(httpUri, {
-      method: "POST",
-      headers: { "content-type": "application/json", ...(await requestHeaders(operationName)) },
-      body: JSON.stringify({ operationName, query, variables }),
-    });
-    return res.json();
+    // A hung request would block every caller waiting for the refresh.
+    const controller = typeof AbortController === "undefined" ? undefined : new AbortController();
+    const timer = setTimeout(() => controller?.abort(), REQUEST_TIMEOUT_MS);
+    try {
+      const res = await doFetch(httpUri, {
+        method: "POST",
+        headers: { "content-type": "application/json", ...(await requestHeaders(operationName)) },
+        body: JSON.stringify({ operationName, query, variables }),
+        signal: controller?.signal,
+      });
+      return await res.json();
+    } finally {
+      clearTimeout(timer);
+    }
   };
 
   const queryText = (doc: typeof REFRESH_TOKEN) => doc.loc?.source.body ?? "";

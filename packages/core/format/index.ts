@@ -19,12 +19,13 @@ const p2 = (n: number) => String(n).padStart(2, "0");
 
 export const DEFAULT_CURRENCY = "сомонӣ";
 
-// «1 250 сомонӣ», «1 250,50 сомонӣ»: space between thousands, decimal comma, whole amounts without «,00».
+// «1 250 сомонӣ», «1 250,50 сомонӣ»: thin space between thousands, no-break space before the currency,
+// decimal comma, whole amounts without «,00».
 export function formatMoney(amount: number | string | null | undefined, currency = DEFAULT_CURRENCY): string {
   const rounded = Math.round((Number(amount) || 0) * 100) / 100;
   const [int, frac] = rounded.toFixed(2).replace(/\.00$/, "").split(".");
-  const grouped = int.replace(/\B(?=(\d{3})+(?!\d))/g, " ");
-  return `${grouped}${frac ? "," + frac : ""} ${currency}`;
+  const grouped = int.replace(/\B(?=(\d{3})+(?!\d))/g, "\u2009");
+  return `${grouped}${frac ? "," + frac : ""}\u00a0${currency}`;
 }
 
 // Fixed digits with a point, for receipts and forms: «12.50».

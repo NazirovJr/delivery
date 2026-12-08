@@ -13,7 +13,7 @@ import { GraphQLFormattedError } from "graphql";
 import { Alert } from "react-native";
 import { useTranslation } from "react-i18next";
 import { useRouter } from "expo-router";
-import { parseTimestamp } from "@/lib/utils/methods/date-time";
+import { parseTimestamp } from "@dastras/core";
 import { GET_CONFIGURATION } from "../api/graphql/query/configuration";
 import {
   ASSIGN_ORDER,

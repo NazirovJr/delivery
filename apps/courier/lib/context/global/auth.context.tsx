@@ -2,7 +2,7 @@ import * as Location from "expo-location";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 
 // Interfaces§
-import { getSecureItem, removeSecureItem, setSecureItem } from "@/lib/services/secure-storage";
+import { getSecureItem, removeSecureItem } from "@/lib/services/secure-storage";
 import { IAuthContext, IAuthProviderProps } from "@/lib/utils/interfaces";
 import { useRouter } from "expo-router";
 import { useRiderMode } from "@/lib/context/global/rider-mode.context";
@@ -10,7 +10,7 @@ import {
   hasCompleteRiderSession,
   subscribeToSessionInvalidation,
 } from "@/lib/utils/session";
-import { logger } from "@dastras/core";
+import { getAuthSession, logger } from "@dastras/core";
 
 export const AuthContext = React.createContext<IAuthContext>(
   {} as IAuthContext,
@@ -70,19 +70,19 @@ export const AuthProvider: React.FC<IAuthProviderProps> = ({
   }, [riderIdKey, router, tokenKey]);
 
   const setTokenAsync = useCallback(
-    async (token: string) => {
-      await setSecureItem(tokenKey, token);
+    async (token: string, refreshToken?: string | null) => {
+      await getAuthSession(client).saveTokens({ accessToken: token, refreshToken });
       await client.clearStore();
       setToken(token);
     },
-    [client, tokenKey],
+    [client],
   );
 
   const logout = useCallback(async () => {
     setToken("");
 
     try {
-      await Promise.all([removeSecureItem(tokenKey), removeSecureItem(riderIdKey)]);
+      await Promise.all([getAuthSession(client).logout(), removeSecureItem(riderIdKey)]);
 
       try {
         await client.clearStore();

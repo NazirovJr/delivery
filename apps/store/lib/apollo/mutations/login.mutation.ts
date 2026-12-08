@@ -12,6 +12,9 @@ export const STORE_LOGIN = gql`
       notificationToken: $notificationToken
     ) {
       token
+      tokenExpiration
+      refreshToken
+      refreshTokenExpiration
       restaurantId
     }
   }

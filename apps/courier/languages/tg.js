@@ -4,6 +4,7 @@ import { ru } from "./ru";
 
 export const tg = {
   ...ru,
+  "No connection": "Пайвастшавӣ нест",
   "continue": "Идома додан",
   "Wallet": "Ҳамён",
   "Home": "Асосӣ",

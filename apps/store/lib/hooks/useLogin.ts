@@ -13,7 +13,7 @@ import { ROUTES } from "../utils/constants";
 import { IStoreLoginCompleteResponse } from "../utils/interfaces/auth.interface";
 import { useStoreMode } from "@/lib/context/global/store-mode.context";
 import PublicAccessTokenService from "@/lib/services/public-access-token.service";
-import * as SecureStore from "expo-secure-store";
+import { getAuthSession } from "@dastras/core";
 import { removeItem } from "../services";
 
 const useLogin = () => {
@@ -72,7 +72,7 @@ const useLogin = () => {
 
     if (restaurantLogin) {
       await setItem(storeIdKey, restaurantLogin.restaurantId);
-      await setTokenAsync(restaurantLogin?.token);
+      await setTokenAsync(restaurantLogin?.token, restaurantLogin?.refreshToken);
       router.replace(ROUTES.home);
     }
   }
@@ -97,7 +97,7 @@ const useLogin = () => {
       // backend. This also removes stale mode-scoped credentials left by an
       // interrupted logout or an older app build.
       await Promise.all([
-        SecureStore.deleteItemAsync(tokenKey),
+        getAuthSession(client).tokens.clear(),
         removeItem(storeIdKey),
       ]);
 

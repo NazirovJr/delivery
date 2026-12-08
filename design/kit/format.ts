@@ -24,13 +24,8 @@ export const shadow: Record<"card" | "float", Record<Scheme, ViewStyle>> = {
   },
 };
 
-// «1 250 сомонӣ»: thin space between thousands, then the currency word.
-export function formatPrice(somoni: number, currency = "сомонӣ"): string {
-  const rounded = Math.round((Number(somoni) || 0) * 100) / 100;
-  const [int, frac] = rounded.toFixed(2).replace(/\.00$/, "").split(".");
-  const grouped = int.replace(/\B(?=(\d{3})+(?!\d))/g, " ");
-  return `${grouped}${frac ? "," + frac : ""} ${currency}`;
-}
+// The money format lives in @dastras/core; the kit keeps the name the screens use.
+export { formatMoney as formatPrice } from "@dastras/core";
 
 // «4,2»: one decimal with a comma, as in prices and distances.
 export function formatRating(value: number | string): string {

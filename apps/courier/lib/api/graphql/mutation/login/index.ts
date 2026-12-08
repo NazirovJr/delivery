@@ -15,6 +15,8 @@ export const RIDER_LOGIN = gql`
     ) {
       userId
       token
+      refreshToken
+      refreshTokenExpiration
     }
   }
 `;

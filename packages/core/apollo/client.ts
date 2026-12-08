@@ -48,6 +48,8 @@ export interface CreateApolloClientOptions {
   // The default fetch is resolved at call time, so tests can replace it.
   fetch?: typeof fetch;
   WebSocketImpl?: unknown;
+  // Same key = same refresh token: sessions that share it share one in-flight exchange (see AuthSession).
+  lockKey?: string;
 }
 
 export interface ApolloRuntime {
@@ -117,6 +119,7 @@ export const createApolloClient = (options: CreateApolloClientOptions): ApolloRu
     tokens: options.tokens,
     httpUri: options.httpUri,
     fetch: doFetch,
+    lockKey: options.lockKey,
     requestHeaders: () => baseHeaders(undefined, true),
     onSessionExpired: debounced(options.onSessionExpired),
   });

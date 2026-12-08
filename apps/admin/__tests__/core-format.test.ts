@@ -92,10 +92,11 @@ describe("relative time", () => {
 
 describe("money", () => {
   it("keeps the visible format: thin groups, decimal comma, no «,00»", () => {
-    expect(formatMoney(1250)).toBe("1 250 сомонӣ");
-    expect(formatMoney(1250.5, "сом")).toBe("1 250,50 сом");
-    expect(formatMoney(null)).toBe("0 сомонӣ");
-    expect(formatMoney(12.345)).toBe("12,35 сомонӣ");
+    expect(formatMoney(1250)).toBe("1\u2009250\u00a0сомонӣ");
+    expect(formatMoney(1250.5, "сом")).toBe("1\u2009250,50\u00a0сом");
+    expect(formatMoney(1234567)).toBe("1\u2009234\u2009567\u00a0сомонӣ");
+    expect(formatMoney(null)).toBe("0\u00a0сомонӣ");
+    expect(formatMoney(12.345)).toBe("12,35\u00a0сомонӣ");
   });
 
   it("formats receipt amounts and compact counters", () => {

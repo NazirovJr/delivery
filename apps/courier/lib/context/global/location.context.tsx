@@ -36,7 +36,12 @@ import {
   ILocationContextProps,
   ILocationProviderProps,
 } from "@/lib/utils/interfaces";
-import { logger } from "@dastras/core";
+import { logger, useOnReconnect } from "@dastras/core";
+import {
+  isNetworkFailure,
+  LocationPoint,
+  locationQueue,
+} from "@/lib/services/location-queue";
 
 const LocationContext = React.createContext<ILocationContextProps>(
   {} as ILocationContextProps,
@@ -86,7 +91,7 @@ export const LocationProvider = ({ children }: ILocationProviderProps) => {
   const [location, setLocation] = useState<ICoodinates>({} as ICoodinates);
   const client = useApolloClient();
   const { token } = useContext(AuthContext);
-  const { tokenKey, mode } = useRiderMode();
+  const { tokenKey, refreshTokenKey, mode } = useRiderMode();
   const isMultiVendor = mode === RIDER_SERVER_MODES.MULTI;
   const { assignedOrders, dataProfile } = useUserContext();
 
@@ -176,6 +181,22 @@ export const LocationProvider = ({ children }: ILocationProviderProps) => {
     }
   };
 
+  const sendPoint = useCallback(
+    (point: LocationPoint) =>
+      client.mutate({
+        mutation: isMultiVendor ? UPDATE_LOCATION_MULTI_VENDOR : UPDATE_LOCATION,
+        variables: point,
+      }),
+    [client, isMultiVendor],
+  );
+
+  // Points kept while offline go out oldest first, once the connection is back.
+  const flushQueuedPoints = useCallback(
+    () => locationQueue.flush(async (point) => void (await sendPoint(point))),
+    [sendPoint],
+  );
+  useOnReconnect(() => void flushQueuedPoints());
+
   const trackRiderLocation = useCallback(
     async (options: Location.LocationOptions, isCancelled: () => boolean) => {
       try {
@@ -208,26 +229,25 @@ export const LocationProvider = ({ children }: ILocationProviderProps) => {
               recordedAt: nextLocation.timestamp,
             };
 
+            const point: LocationPoint = {
+              ...nextCoordinates,
+              accuracy: nextLocation.coords.accuracy,
+              heading: nextLocation.coords.heading,
+              speed: nextLocation.coords.speed,
+              deviceTimestamp: new Date(nextLocation.timestamp).toISOString(),
+            };
             try {
               const token = await getSecureItem(tokenKey);
               if (!token) return;
 
-              await client.mutate({
-                mutation: isMultiVendor
-                  ? UPDATE_LOCATION_MULTI_VENDOR
-                  : UPDATE_LOCATION,
-                variables: {
-                  ...nextCoordinates,
-                  accuracy: nextLocation.coords.accuracy,
-                  heading: nextLocation.coords.heading,
-                  speed: nextLocation.coords.speed,
-                  deviceTimestamp: new Date(
-                    nextLocation.timestamp,
-                  ).toISOString(),
-                },
-              });
+              await sendPoint(point);
+              void flushQueuedPoints();
             } catch (mutationError) {
-              logger.error("Error updating location: ", mutationError);
+              if (isNetworkFailure(mutationError)) {
+                locationQueue.push(point);
+              } else {
+                logger.error("Error updating location: ", mutationError);
+              }
             }
           },
         );
@@ -245,7 +265,7 @@ export const LocationProvider = ({ children }: ILocationProviderProps) => {
         setLocationPermission(false);
       }
     },
-    [client, isMultiVendor, locationPermission, tokenKey],
+    [client, flushQueuedPoints, isMultiVendor, locationPermission, sendPoint, tokenKey],
   );
   // Use Effect
   useEffect(() => {
@@ -311,6 +331,7 @@ export const LocationProvider = ({ children }: ILocationProviderProps) => {
           startBackgroundLocation({
             graphqlUrl: environment.GRAPHQL_URL,
             tokenKey,
+            refreshTokenKey,
             publicToken,
             nonce: PublicAccessTokenService.getNonce(),
           }),
@@ -338,6 +359,7 @@ export const LocationProvider = ({ children }: ILocationProviderProps) => {
     isMultiVendor,
     locationPermission,
     mode,
+    refreshTokenKey,
     token,
     tokenKey,
     trackRiderLocation,

@@ -58,7 +58,7 @@ const useLogin = () => {
       // commit marker for a complete session. Keep setUserId until after the
       // Apollo cache clear so profile/order queries cannot start too early.
       await setSecureItem(riderIdKey, riderLogin.userId);
-      await setTokenAsync(riderLogin.token);
+      await setTokenAsync(riderLogin.token, riderLogin.refreshToken);
       setUserId(riderLogin.userId);
       router.replace(ROUTES.home as Href);
     }

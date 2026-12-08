@@ -11,7 +11,7 @@ export interface ILoginInitialValues {
 export interface IAuthContext {
   token: string;
   isAuthReady: boolean;
-  setTokenAsync: (token: string) => Promise<void>;
+  setTokenAsync: (token: string, refreshToken?: string | null) => Promise<void>;
   logout: () => Promise<void>;
 }
 
@@ -22,6 +22,8 @@ export interface IAuthProviderProps extends IGlobalProviderProps {
 export interface IRiderLoginResponse {
   token: string;
   userId: string;
+  refreshToken?: string | null;
+  refreshTokenExpiration?: number | null;
 }
 
 export interface IRiderDefaultCredsResponse {
