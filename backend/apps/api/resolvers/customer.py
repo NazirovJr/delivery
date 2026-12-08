@@ -2,6 +2,7 @@
 import re
 from datetime import timedelta
 
+from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.db import IntegrityError, transaction
 from django.db.models import Q
@@ -14,7 +15,7 @@ from apps.accounts import otp
 from apps.accounts.models import Address, OtpCode
 from apps.api import inputs, pubsub
 from apps.api import serializers as S
-from apps.api.auth import issue_token
+from apps.api.auth import issue_session, revoke_refresh, rotate_refresh, session_payload
 from apps.catalog.models import Restaurant, Review
 from apps.core.models import Configuration
 from apps.core.validators import is_id, parse_point
@@ -39,11 +40,9 @@ User = get_user_model()
 
 
 def auth_data(user, is_new=False):
-    token, exp = issue_token(user)
     return {
         "userId": str(user.pk),
-        "token": token,
-        "tokenExpiration": exp.timestamp(),
+        **session_payload(*issue_session(user)),
         "isActive": user.is_active,
         "name": user.name,
         "email": user.email,
@@ -115,6 +114,24 @@ def resolve_verify_otp(obj, info, otp: str, phone=None, email=None):
             if fields:
                 user.save(update_fields=fields)
     return {"result": True, **{k: v for k, v in auth_data(user, is_new).items() if k != "isActive" and k != "email"}}
+
+
+@mutation.field("refreshToken")
+@guarded
+def resolve_refresh_token(obj, info, token):
+    """Trade a refresh token for a new access + refresh pair (every role; the old refresh token dies)."""
+    rate_limit("refresh-ip", ctx(info).ip, settings.THROTTLE_REFRESH_PER_IP)
+    user, *session = rotate_refresh(token)
+    return {"userId": str(user.pk), **session_payload(*session)}
+
+
+@mutation.field("revokeRefreshToken")
+@guarded
+def resolve_revoke_refresh_token(obj, info, token):
+    """Logout: end the session the refresh token belongs to."""
+    rate_limit("refresh-ip", ctx(info).ip, settings.THROTTLE_REFRESH_PER_IP)
+    revoke_refresh(token)
+    return True
 
 
 @mutation.field("phoneExist")
@@ -438,7 +455,7 @@ def resolve_review(obj, info, reviewInput):
 def _chat_order(info, order_id):
     user = ctx(info).require_user()
     o = Order.objects.select_related("rider__user").filter(pk=inputs.pk(order_id, "order")).first()
-    if o is None or not (o.user_id == user.pk or (o.rider_id and o.rider.user_id == user.pk) or user.is_staff):
+    if o is None or not (o.user_id == user.pk or (o.rider_id and o.rider.user_id == user.pk) or ctx(info).is_office):
         raise UserError(_("Order not found"))
     return o, user
 

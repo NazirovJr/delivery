@@ -9,7 +9,7 @@ from django.utils.translation import gettext as _
 
 from apps.api import inputs
 from apps.api import serializers as S
-from apps.api.auth import MONEY_PERMS, issue_token
+from apps.api.auth import MONEY_PERMS, issue_session, session_payload
 from apps.core.models import Configuration
 from apps.core.validators import is_id
 from apps.delivery import services as wallet_services
@@ -39,14 +39,13 @@ def resolve_rider_login(obj, info, username=None, password=None, notificationTok
     if timeZone:
         rider.time_zone = timeZone[:40]
         rider.save(update_fields=["time_zone"])
-    token, exp = issue_token(user)
-    return {"userId": str(rider.pk), "token": token, "tokenExpiration": exp.timestamp(), "isActive": True,
+    return {"userId": str(rider.pk), **session_payload(*issue_session(user)), "isActive": True,
             "name": user.name, "phone": user.phone_str}
 
 
 def _me(info, rider_id=None):
     rider = ctx(info).require_rider()
-    if rider_id and str(rider_id) != str(rider.pk) and not ctx(info).user.is_staff:
+    if rider_id and str(rider_id) != str(rider.pk) and not ctx(info).is_office:
         raise UserError(_("Rider not found"))
     return rider
 

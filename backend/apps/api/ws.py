@@ -9,9 +9,10 @@ from contextlib import suppress
 
 from ariadne.asgi import GraphQL
 from ariadne.asgi.handlers import GraphQLTransportWSHandler, GraphQLWSHandler
+from graphql import GraphQLError
 
 from . import pubsub
-from .auth import Ctx, user_from_authorization
+from .auth import Ctx, claims_still_valid, user_from_authorization
 from .dbasync import db_async
 from .schema import schema
 
@@ -33,6 +34,38 @@ def context_value(request, data=None):
     return request.scope.get("dastras_ctx") or Ctx()
 
 
+_still_valid = db_async(claims_still_valid)
+
+
+class _Checked:
+    """Wraps a subscription's results: before each event goes out, the connection's token is checked again
+    (not expired, user active, token_version unchanged). If it fails the event is dropped and the
+    subscription ends with an UNAUTHENTICATED error."""
+
+    def __init__(self, results, websocket):
+        self.results = results
+        self.scope = websocket.scope
+
+    def __aiter__(self):
+        return self
+
+    async def __anext__(self):
+        result = await self.results.__anext__()
+        ctx = self.scope.get("dastras_ctx")
+        if ctx is not None and not await _still_valid(ctx.claims):
+            await self.results.aclose()
+            raise GraphQLError("Session expired", extensions={"code": "UNAUTHENTICATED"})
+        return result
+
+    async def aclose(self):
+        await self.results.aclose()
+
+
+class _Transport(GraphQLTransportWSHandler):
+    async def observe_async_results(self, websocket, results_producer, operation_id, client_context):
+        await super().observe_async_results(websocket, _Checked(results_producer, websocket), operation_id, client_context)
+
+
 class _Both(GraphQLWSHandler):
     """Pick the protocol from the subprotocol the client asks for.
 
@@ -44,13 +77,13 @@ class _Both(GraphQLWSHandler):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.transport = GraphQLTransportWSHandler(*args, **kwargs)
+        self.transport = _Transport(*args, **kwargs)
         self._readers = {}
 
     async def observe_async_results(self, websocket, results, operation_id):
         self._readers[id(results)] = asyncio.current_task()
         try:
-            await super().observe_async_results(websocket, results, operation_id)
+            await super().observe_async_results(websocket, _Checked(results, websocket), operation_id)
         finally:
             self._readers.pop(id(results), None)
 

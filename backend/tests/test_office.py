@@ -384,7 +384,7 @@ def test_courier_cannot_read_another_couriers_thread(api, zone, rider, dispatche
     from apps.api.resolvers.subscriptions import _may_read_chat
 
     assert _may_read_chat.func(rider.user, rider.pk) and not _may_read_chat.func(other.user, rider.pk)
-    assert _may_read_chat.func(dispatcher, rider.pk)
+    assert _may_read_chat.func(dispatcher, rider.pk, True) and not _may_read_chat.func(dispatcher, rider.pk)
 
 
 def test_office_chat_without_send_permission(api, rider):
@@ -698,7 +698,7 @@ def test_office_subscriptions_check_who_listens(rider, staff, customer, support,
 
     def listen(source, user, *args):
         async def run():
-            return [m async for m in source(None, SimpleNamespace(context=Ctx(user=user)), *args)]
+            return [m async for m in source(None, SimpleNamespace(context=Ctx(user=user, claims={"office": True})), *args)]
         return async_to_sync(run)()
 
     assert listen(sub.office_orders_source, staff) == [{"channel": "office.orders"}]

@@ -124,7 +124,7 @@ def resolve_restaurant(obj, info, id=None, slug=None):
     r = qs.filter(pk=id).first() if is_id(id) else qs.filter(slug=slug or id).first()
     if r is None:
         return None
-    if not r.is_active and not (user and (user.is_staff or r.staff.filter(pk=user.pk).exists())):
+    if not r.is_active and not (user and (ctx(info).is_office or r.staff.filter(pk=user.pk).exists())):
         return None
     return S.restaurant(r)
 

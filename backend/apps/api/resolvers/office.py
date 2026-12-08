@@ -12,7 +12,7 @@ from django.utils import timezone
 from django.utils.translation import gettext as _
 
 from apps.api import serializers as S
-from apps.api.auth import issue_token
+from apps.api.auth import issue_session
 from apps.api.upload import UPLOAD_PREFIX
 from apps.catalog import services as catalog
 from apps.catalog.models import Restaurant
@@ -64,14 +64,14 @@ def resolve_office_login(obj, info, username, password, notificationToken=None):
     if notificationToken:
         user.notification_token = notificationToken
         user.save(update_fields=["notification_token"])
-    token, exp = issue_token(user, office=True)
-    return {"token": token, "tokenExpiry": exp.isoformat(), "me": _me(user)}
+    token, exp, refresh, refresh_exp = issue_session(user, office=True)
+    return {"token": token, "tokenExpiry": exp.isoformat(), "refreshToken": refresh,
+            "refreshTokenExpiration": refresh_exp.timestamp(), "me": _me(user)}
 
 
 @query.field("officeMe")
 def resolve_office_me(obj, info):
-    user = ctx(info).user
-    return _me(user) if user is not None and user.is_staff else None
+    return _me(ctx(info).user) if ctx(info).is_office else None
 
 
 @mutation.field("officeSaveToken")

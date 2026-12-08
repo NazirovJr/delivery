@@ -8,7 +8,7 @@ from django.utils.translation import gettext as _
 
 from apps.api import inputs
 from apps.api import serializers as S
-from apps.api.auth import MONEY_PERMS, issue_token
+from apps.api.auth import MONEY_PERMS, issue_session, session_payload
 from apps.core.validators import is_id
 from apps.delivery.models import WithdrawRequest
 from apps.delivery.wallet import earning_days, total_earned
@@ -29,8 +29,7 @@ def resolve_store_login(obj, info, username, password, notificationToken=None):
     if notificationToken:
         user.notification_token = notificationToken
         user.save(update_fields=["notification_token"])
-    token, _exp = issue_token(user, rid=restaurant.pk)
-    return {"token": token, "restaurantId": str(restaurant.pk)}
+    return {**session_payload(*issue_session(user, rid=restaurant.pk)), "restaurantId": str(restaurant.pk)}
 
 
 def _mine(info, restaurant_id=None, perms=("catalog.change_restaurant",)):

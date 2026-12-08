@@ -117,6 +117,10 @@ type Mutation {
   # customer auth
   sendOtpToPhoneNumber(phone: String!): OtpResult
   verifyOtp(otp: String!, email: String, phone: String): VerifyOtpResult
+  "Trade a refresh token (any role) for a new access + refresh pair; throttled per address."
+  refreshToken(token: String!): TokenPair
+  "Logout: end the session a refresh token belongs to."
+  revokeRefreshToken(token: String!): Boolean
   phoneExist(phone: String!): Boolean
   emailExist(email: String!): Boolean
   login(
@@ -556,6 +560,9 @@ type AuthData {
   userId: ID
   token: String
   tokenExpiration: Float
+  "Exchange it with refreshToken before `tokenExpiration`; null from servers that predate refresh tokens."
+  refreshToken: String
+  refreshTokenExpiration: Float
   isActive: Boolean
   name: String
   email: String
@@ -566,6 +573,18 @@ type AuthData {
 type StoreAuthData {
   token: String
   restaurantId: ID
+  tokenExpiration: Float
+  refreshToken: String
+  refreshTokenExpiration: Float
+}
+
+"A fresh session from refreshToken: the old refresh token no longer works, store this one."
+type TokenPair {
+  userId: ID
+  token: String
+  tokenExpiration: Float
+  refreshToken: String
+  refreshTokenExpiration: Float
 }
 
 type OtpResult {
@@ -578,6 +597,8 @@ type VerifyOtpResult {
   userId: ID
   token: String
   tokenExpiration: Float
+  refreshToken: String
+  refreshTokenExpiration: Float
   name: String
   phone: String
   isNewUser: Boolean
@@ -972,6 +993,8 @@ type OfficeMe {
 type OfficeLogin {
   token: String!
   tokenExpiry: String!
+  refreshToken: String
+  refreshTokenExpiration: Float
   me: OfficeMe!
 }
 
