@@ -210,3 +210,50 @@ async def test_websocket_refuses_subscriptions_over_the_limit(customer, settings
         assert reply["id"] == "2"
         assert "Too many" in str(reply["payload"])
         await ws.close()
+
+
+@pytest.mark.asyncio
+async def test_resubscribing_after_idle_does_not_collide_with_the_reader(hub_cleanup, settings, monkeypatch, caplog):
+    """A command sent while redis-py's health check is due must not read the socket the reader reads."""
+    if not REDIS:
+        pytest.skip("needs REDIS_URL")
+    import redis.asyncio as aioredis
+
+    settings.REDIS_URL = REDIS
+    orig = aioredis.Redis.from_url
+
+    def short_health(url, **kw):
+        if kw.get("health_check_interval"):
+            kw["health_check_interval"] = 0.2
+        return orig(url, **kw)
+
+    monkeypatch.setattr(aioredis.Redis, "from_url", short_health)
+    ch = "perf4.race"
+    a = pubsub.subscribe(ch)
+    ta = await start(a)
+    await drop(ta)
+    await until(lambda: not pubsub._hub.subs)
+    await asyncio.sleep(0.5)  # the health check is now due
+    b = pubsub.subscribe(ch)
+    tb = await start(b)
+    await send("redis", ch, {"after": 1})
+    assert await asyncio.wait_for(tb, 5) == {"after": 1}
+    assert "subscriber lost" not in caplog.text
+    assert "command failed" not in caplog.text
+    await b.aclose()
+
+
+@pytest.mark.asyncio
+async def test_reader_pings_an_idle_connection_and_keeps_delivering(hub_cleanup, settings, monkeypatch, caplog):
+    if not REDIS:
+        pytest.skip("needs REDIS_URL")
+    settings.REDIS_URL = REDIS
+    monkeypatch.setattr(pubsub._Hub, "PING_EVERY", 0.3)
+    ch = "perf4.ping"
+    gen = pubsub.subscribe(ch)
+    task = await start(gen)
+    await asyncio.sleep(2.5)  # several ping/pong rounds
+    await send("redis", ch, {"alive": 1})
+    assert await asyncio.wait_for(task, 5) == {"alive": 1}
+    assert "subscriber lost" not in caplog.text
+    await gen.aclose()
