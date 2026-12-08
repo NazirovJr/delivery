@@ -111,7 +111,7 @@ function SaveAddress(props) {
           <View style={[ds.pinWrap, { backgroundColor: c.blueSoft }]}>
             <Icon name='pin' size={22} color={c.blue} />
           </View>
-          <DText variant='bodyStrong' style={{ flex: 1 }}>{locationData.city || t('address')}</DText>
+          <DText variant='bodyStrong' style={{ flex: 1 }}>{locationData.city || t('location')}</DText>
         </Card>
         <View style={{ gap: space[2] }}>
           <DText variant='h3'>{t('address')}</DText>
