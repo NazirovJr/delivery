@@ -4,7 +4,7 @@ import { useNavigation } from "@react-navigation/native";
 
 import getEnvVars from "@/environment";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { useLocationContext } from "../context/global/location.context";
+import { useLocationValue } from "../context/global/location.context";
 import { Icon, Press, useDastras } from "../ui/dastras";
 import UserContext from "../context/global/user.context";
 
@@ -24,7 +24,7 @@ const useOrderDetail = () => {
     assignedOrders?.find((o) => o._id === params?.itemId),
   );
   const { GOOGLE_MAPS_KEY } = getEnvVars();
-  const { location } = useLocationContext();
+  const { location } = useLocationValue();
 
   const [distance, setDistance] = useState<number | null>(null);
   const [duration, setDuration] = useState<number | null>(null);

@@ -1,10 +1,9 @@
-import { ConfigurationContext } from "@/lib/context/global/configuration.context";
+import { useConfiguration } from "@/lib/context/global/configuration.context";
 import { useOfficeChat } from "@/lib/hooks/useOfficeChat";
 import { Button, DText, useDastras } from "@/lib/ui/dastras";
 import { FAQs } from "@/lib/utils/constants";
 import { callNumber } from "@/lib/utils/methods";
 import { useRouter } from "expo-router";
-import { useContext } from "react";
 import { useTranslation } from "react-i18next";
 import { Alert, FlatList, View } from "react-native";
 import HelpAccordian from "../../accordian";
@@ -14,7 +13,7 @@ export default function HelpMain() {
   const { c } = useDastras();
   const { t } = useTranslation();
   const router = useRouter();
-  const configuration = useContext(ConfigurationContext);
+  const configuration = useConfiguration();
   const { unread } = useOfficeChat({ live: false });
 
   const callOffice = () => {

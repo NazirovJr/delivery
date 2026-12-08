@@ -43,9 +43,14 @@ import {
   locationQueue,
 } from "@/lib/services/location-queue";
 
-const LocationContext = React.createContext<ILocationContextProps>(
-  {} as ILocationContextProps,
-);
+type LocationActions = Pick<
+  ILocationContextProps,
+  "setLocationPermission" | "requestBackgroundLocationPermission" | "dismissBackgroundLocationDisclosure"
+>;
+type LocationValue = Omit<ILocationContextProps, keyof LocationActions>;
+
+const LocationContext = React.createContext<LocationValue>({} as LocationValue);
+const LocationActionsContext = React.createContext<LocationActions>({} as LocationActions);
 
 // No GPS watcher runs while the rider is idle. Active deliveries use a bounded
 // high-accuracy profile for live customer and dispatcher tracking.
@@ -341,30 +346,28 @@ export const LocationProvider = ({ children }: ILocationProviderProps) => {
   // Memoize the provider value so permission checks don't recreate the context
   // object unless a value exposed to consumers actually changes.
   const values = useMemo(
-    () => ({
-      locationPermission,
-      setLocationPermission,
-      location,
-      isBackgroundLocationDisclosureVisible,
-      requestBackgroundLocationPermission,
-      dismissBackgroundLocationDisclosure,
-    }),
-    [
-      dismissBackgroundLocationDisclosure,
-      isBackgroundLocationDisclosureVisible,
-      locationPermission,
-      location,
-      requestBackgroundLocationPermission,
-    ],
+    () => ({ locationPermission, location, isBackgroundLocationDisclosureVisible }),
+    [isBackgroundLocationDisclosureVisible, locationPermission, location],
+  );
+  const actions = useMemo(
+    () => ({ setLocationPermission, requestBackgroundLocationPermission, dismissBackgroundLocationDisclosure }),
+    [dismissBackgroundLocationDisclosure, requestBackgroundLocationPermission],
   );
 
   return (
-    <LocationContext.Provider value={values}>
-      {children}
-    </LocationContext.Provider>
+    <LocationActionsContext.Provider value={actions}>
+      <LocationContext.Provider value={values}>{children}</LocationContext.Provider>
+    </LocationActionsContext.Provider>
   );
 };
 
 export const LocationConsumer = LocationContext.Consumer;
-export const useLocationContext = () => useContext(LocationContext);
+// Only the rider's position and permission flags: re-renders on each fix.
+export const useLocationValue = () => useContext(LocationContext);
+export const useLocationActions = () => useContext(LocationActionsContext);
+export const useLocationContext = (): ILocationContextProps => {
+  const value = useContext(LocationContext);
+  const actions = useContext(LocationActionsContext);
+  return useMemo(() => ({ ...value, ...actions }), [value, actions]);
+};
 export default LocationContext;

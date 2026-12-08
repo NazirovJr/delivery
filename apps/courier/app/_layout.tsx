@@ -17,9 +17,8 @@ import { initSentry } from "@/lib/utils/service";
 
 // Providers
 import { AuthProvider } from "@/lib/context/global/auth.context";
-import { ConfigurationProvider } from "@/lib/context/global/configuration.context";
 import { LocationProvider } from "@/lib/context/global/location.context";
-import { SoundProvider } from "@/lib/context/global/sound.context";
+import { NewOrderBeep } from "@/lib/context/global/sound.context";
 import { UserProvider } from "@/lib/context/global/user.context";
 import { ChatNotificationProvider } from "@/lib/context/global/chat-notification.context";
 import { ApolloProvider } from "@apollo/client";
@@ -28,7 +27,6 @@ import { ApolloProvider } from "@apollo/client";
 import "@/i18next";
 
 // Style
-import InternetProvider from "@/lib/context/global/internet-provider";
 import AppThemeProvidor from "@/lib/context/global/theme.context";
 import RootStackLayout from "@/lib/ui/layouts/root-layout";
 import { LocationPermissionComp } from "@/lib/ui/useable-components";
@@ -38,6 +36,11 @@ import { requestMediaLibraryPermissionsAsync } from "expo-image-picker";
 import { useEffect, useState } from "react";
 
 import "../global.css";
+
+function OfflineNotice() {
+  const { t } = useTranslation();
+  return <OfflineBanner label={t("No connection")} />;
+}
 
 function ThemedStatusBar() {
   const { scheme } = useDastras();
@@ -50,7 +53,8 @@ import {
 } from "@/lib/context/global/rider-mode.context";
 import getEnvVars from "@/environment";
 import { useMemo } from "react";
-import { logger } from "@dastras/core";
+import { OfflineBanner, logger } from "@dastras/core";
+import { useTranslation } from "react-i18next";
 
 initSentry();
 
@@ -102,20 +106,16 @@ function ModeAwareApp({ fontsLoaded }: { fontsLoaded: boolean }) {
           <AuthProvider client={client}>
             <UserProvider>
               <ChatNotificationProvider>
-                <InternetProvider>
-                  <ConfigurationProvider>
-                    <LocationProvider>
-                      <SoundProvider>
-                        <LocationPermissionComp>
-                          <RootStackLayout />
-                          <UnavailableStatus />
-                        </LocationPermissionComp>
-                        <ThemedStatusBar />
-                        <FlashMessage position="bottom" />
-                      </SoundProvider>
-                    </LocationProvider>
-                  </ConfigurationProvider>
-                </InternetProvider>
+                <LocationProvider>
+                  <LocationPermissionComp>
+                    <RootStackLayout />
+                    <UnavailableStatus />
+                  </LocationPermissionComp>
+                  <NewOrderBeep />
+                  <OfflineNotice />
+                  <ThemedStatusBar />
+                  <FlashMessage position="bottom" />
+                </LocationProvider>
               </ChatNotificationProvider>
             </UserProvider>
           </AuthProvider>

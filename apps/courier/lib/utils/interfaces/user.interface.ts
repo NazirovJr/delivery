@@ -28,6 +28,12 @@ export interface IUserContextProps {
   riderOrderEarnings: IRiderEarningsArray[];
   setRiderOrderEarnings: Dispatch<SetStateAction<IRiderEarningsArray[]>>;
 }
+// Stable callbacks and setters; kept apart so components that only act do not re-render on data changes.
+export type IUserActions = Pick<
+  IUserContextProps,
+  "setUserId" | "refetchAssigned" | "loadMoreAssigned" | "refetchProfile" | "setModalVisible" | "setRiderOrderEarnings"
+>;
+export type IUserValue = Omit<IUserContextProps, keyof IUserActions>;
 export interface IUserProviderProps extends IGlobalProviderProps {}
 
 interface Zone {

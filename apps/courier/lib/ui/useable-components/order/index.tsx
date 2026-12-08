@@ -7,7 +7,7 @@ import {
   useChatNotifications,
   useUnreadChat,
 } from "@/lib/context/global/chat-notification.context";
-import { useLocationContext } from "@/lib/context/global/location.context";
+import { useLocationValue } from "@/lib/context/global/location.context";
 import {
   Button,
   Card,
@@ -112,7 +112,7 @@ const Order = ({
     acceptedAt,
   } as IOrder);
   const router = useRouter();
-  const { location: riderLocation } = useLocationContext();
+  const { location: riderLocation } = useLocationValue();
 
   const riderLat = Number(riderLocation?.latitude);
   const riderLng = Number(riderLocation?.longitude);
