@@ -1,4 +1,4 @@
-# One server: API + websockets, Celery worker, PostGIS, Redis, Caddy (HTTPS).
+# One server: API + websockets, Celery worker and beat, PostGIS, Redis, Caddy (HTTPS).
 # Tested end to end with tools/smoke_test.py (order flow over HTTPS + websocket).
 x-app: &app
   image: ${DASTRAS_IMAGE:-dastras-backend:local}   # production pulls a tag; locally it is built from this directory
@@ -62,6 +62,19 @@ services:
       DATABASE_URL: postgis://dastras:${POSTGRES_PASSWORD}@db:5432/dastras
       REDIS_URL: redis://redis:6379/0
     command: celery -A config worker -l info
+    depends_on:
+      db: {condition: service_healthy}
+      web: {condition: service_healthy}
+      migrate: {condition: service_completed_successfully}
+    restart: unless-stopped
+
+  # Timed jobs: re-queues lost reminders every minute, daily cleanup. Exactly one instance; the schedule file is throwaway.
+  beat:
+    <<: *app
+    environment:
+      DATABASE_URL: postgis://dastras:${POSTGRES_PASSWORD}@db:5432/dastras
+      REDIS_URL: redis://redis:6379/0
+    command: celery -A config beat -l info -s /tmp/celerybeat-schedule
     depends_on:
       db: {condition: service_healthy}
       web: {condition: service_healthy}

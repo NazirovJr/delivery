@@ -11,6 +11,9 @@ services:
   worker:
     environment:
       DASTRAS_DEMO: "1"   # same .env.demo as web, so the same OTP test number check
+  beat:
+    environment:
+      DASTRAS_DEMO: "1"   # same settings check as the worker
   migrate:
     environment:
       DASTRAS_DEMO: "1"   # settings check the OTP test number on every manage.py start

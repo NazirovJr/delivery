@@ -17,7 +17,7 @@ from apps.catalog.models import Addon, Coupon, Food, Option, Restaurant, Variati
 from apps.core.models import Configuration, Zone
 
 from . import events
-from .models import Order, OrderItem, OrderStatus
+from .models import ACTIVE_STATUSES, ChatMessage, Order, OrderItem, OrderStatus
 
 TWO = Decimal("0.01")
 MAX_TIP = Decimal(1000)  # TJS
@@ -342,6 +342,51 @@ def customer_cancel(order_id, user) -> Order:
     order.save()
     events.order_changed(order, "remove", actor=user, note="cancelled by customer")
     return order
+
+
+@transaction.atomic
+def deactivate_account(user):
+    """Delete a customer's account (retention policy: docs/deploy.md).
+
+    Orders not yet picked up are cancelled; one already on its way blocks the deletion until it is delivered.
+    Order, courier and wallet rows stay for the books, with the person's details scrubbed.
+    """
+    from apps.accounts.models import Notification, OtpCode, User
+    from apps.catalog.models import Review
+    from apps.support.models import SupportTicket
+
+    if user.role != User.Role.CUSTOMER:  # staff, couriers and merchants are kept for the ledger: just blocked
+        user.is_active = False
+        user.notification_token = ""
+        user.token_version += 1
+        user.save(update_fields=["is_active", "notification_token", "token_version"])
+        return user
+    open_orders = list(Order.objects.select_for_update(of=("self",)).filter(user=user, order_status__in=ACTIVE_STATUSES))
+    if any(o.order_status == OrderStatus.PICKED for o in open_orders):
+        raise OrderError(_("You have an order on its way. Delete the account after it is delivered."))
+    for order in open_orders:
+        _guard(order.cancel, "account deleted by customer")
+        order.save()
+        events.order_changed(order, "remove", actor=user, note="account deleted by customer")
+
+    phone = user.phone
+    if phone:
+        OtpCode.objects.filter(phone=phone).delete()
+    Order.objects.filter(user=user).update(delivery_address="", delivery_details="", delivery_label="", instructions="")
+    ChatMessage.objects.filter(sender=user).update(message="", image="")
+    Review.objects.filter(order__user=user).update(description="")
+    SupportTicket.objects.filter(user=user).delete()
+    Notification.objects.filter(user=user).delete()
+    user.addresses.all().delete()
+    user.favourites.clear()
+    user.username = f"deleted-{user.pk}"  # frees the phone number for a new sign-up
+    user.phone = None
+    user.email = user.name = user.first_name = user.last_name = user.notification_token = ""
+    user.phone_is_verified = user.email_is_verified = user.is_active = False
+    user.token_version += 1
+    user.set_unusable_password()
+    user.save()
+    return user
 
 
 @transaction.atomic

@@ -179,14 +179,12 @@ def resolve_change_password(obj, info, oldPassword, newPassword):
 
 
 @mutation.field("Deactivate")
+@guarded
 def resolve_deactivate(obj, info, isActive, email):
-    """Account deletion from the app: block sign-in and drop personal data."""
+    """Account deletion from the app: cancel open orders, anonymise the account, free the phone and email."""
     user = ctx(info).require_user()
     if not isActive:
-        user.is_active = False
-        user.notification_token = ""
-        user.save(update_fields=["is_active", "notification_token"])
-        user.addresses.all().delete()
+        services.deactivate_account(user)
     return S.user(user)
 
 
