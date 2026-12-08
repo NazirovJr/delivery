@@ -11,6 +11,7 @@ import { IRiderProfile } from "@/lib/utils/interfaces";
 import { MutationTuple, useMutation } from "@apollo/client";
 import { useContext, useEffect, useState } from "react";
 import { isBoolean } from "lodash";
+import { logger } from "@dastras/core";
 
 const CustomDrawerHeader = () => {
   // Hook
@@ -101,7 +102,7 @@ const CustomDrawerHeader = () => {
                   variables: { id: dataProfile?._id?.toString() ?? "" },
                 });
               } catch (error) {
-                console.error("Toggle availability error:", error);
+                logger.error("Toggle availability error:", error);
               }
             }}
           />

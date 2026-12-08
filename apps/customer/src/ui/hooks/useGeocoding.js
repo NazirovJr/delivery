@@ -1,5 +1,6 @@
 import useEnvVars from '../../../environment'
 import { fetchReverseGeocode } from '../../api/googleMapsProxy'
+import { logger } from '@dastras/core'
 
 const useGeocoding = () => {
   const { SERVER_REST_URL } = useEnvVars()
@@ -7,17 +8,15 @@ const useGeocoding = () => {
   const getAddress = async (latitude, longitude) => {
     try {
 
-      console.log(`Fetching address for coordinates: (${latitude}, ${longitude})`)
       const data = await fetchReverseGeocode({
         baseUrl: SERVER_REST_URL,
         latitude,
         longitude,
         language: 'en'
       }).catch((error) => {
-        console.error('Error fetching reverse geocode data:', error)
+        logger.error('Error fetching reverse geocode data', error)
         throw error
       })
-      console.log('Reverse geocode data:', data)
       if (data?.status === 'OK' && data?.formattedAddress) {
         return {
           formattedAddress: data.formattedAddress,
@@ -31,7 +30,7 @@ const useGeocoding = () => {
 
       throw new Error(data?.errorMessage || 'Unable to fetch address.')
     } catch (error) {
-      console.error('Error fetching address:', error.message)
+      logger.error('Error fetching address', error)
       throw error
     }
   }

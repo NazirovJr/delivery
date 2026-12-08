@@ -22,12 +22,10 @@ function toRad(Value) {
 
 
 
-  // console.log({id: order?._id, preparationTime: order.preparationTime, completionTime: order?.completionTime})
 
   const expectedTime = [ORDER_STATUS_ENUM.PENDING].includes(order?.orderStatus)
     ? order?.preparationTime : order?.completionTime
 
-  console.log({local: new Date(order?.preparationTime)})
 
   const remainingTime = Math.floor((new Date(expectedTime) - Date.now()) / 1000 / 60)
   return remainingTime > 0 ? remainingTime : 0

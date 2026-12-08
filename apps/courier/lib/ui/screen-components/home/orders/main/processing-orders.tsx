@@ -101,7 +101,6 @@ function HomeProcessingOrdersMain(props: IOrderTabsComponentProps) {
   // const marginBottom = Platform.OS === "ios" ? height * 0.5 : height * 0.01;
   // Render
 
-  // console.log({assignedOrders: JSON.stringify(orders, null, 2)});
 
   return (
     <View

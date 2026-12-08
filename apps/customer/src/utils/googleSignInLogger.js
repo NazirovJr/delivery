@@ -1,3 +1,4 @@
+import { logger } from '@dastras/core'
 // Deep-inspection logging helper for the customer Google Sign-In flow.
 //
 // The goal is to make it obvious *where* a Google login breaks — at
@@ -26,28 +27,16 @@ export const redactToken = (token) => {
   return `${head}…${tail} (len:${token.length})`
 }
 
-// Log a labelled step. `data` is optional structured context.
-export const logStep = (step, data) => {
+// Log a labelled step; extra data is deliberately not logged.
+export const logStep = (step) => {
   if (!ENABLED) return
-  if (data === undefined) {
-    console.log(`${PREFIX} ${step}`)
-  } else {
-    console.log(`${PREFIX} ${step}`, data)
-  }
+  logger.debug(`${PREFIX} ${step}`)
 }
 
 // Log an error with as much shape as we can pull off it.
 export const logError = (step, error) => {
   if (!ENABLED) return
-  console.log(`${PREFIX} ✗ ${step}`, {
-    code: error?.code,
-    name: error?.name,
-    message: error?.message,
-    graphQLErrors: error?.graphQLErrors?.map((e) => e?.message),
-    networkError: error?.networkError?.message,
-    statusCode: error?.networkError?.statusCode,
-    stack: error?.stack
-  })
+  logger.error(`${PREFIX} ✗ ${step}`, error)
 }
 
 // Summarise a raw Google user-info payload without dumping the whole object

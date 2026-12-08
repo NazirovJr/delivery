@@ -22,6 +22,7 @@ import { isJwtTokenExpired } from '../utils/decode-jwt'
 import { invalidateUserSession } from '../utils/session'
 import { FlashMessage } from '../ui/FlashMessage/FlashMessage'
 import i18n from '../../i18next'
+import { logger } from '@dastras/core'
 
 // React Native's Android HTTP client has no read timeout, so a request sent on a
 // connection the network silently dropped (common after the app has been talking
@@ -346,7 +347,7 @@ const setupApollo = ({
     try {
       wsLink.subscriptionClient?.close(true, true)
     } catch (error) {
-      if (global.__DEV__) console.warn('Failed to close Apollo WebSocket', error)
+      logger.warn('Failed to close Apollo WebSocket', error)
     }
     return client.clearStore()
   }

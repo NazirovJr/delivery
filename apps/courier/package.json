@@ -11,6 +11,7 @@
     "test": "jest",
     "check:single-vendor-schema": "node ./scripts/check-single-vendor-schema.js",
     "lint": "eslint .",
+    "lint:console": "eslint --quiet -c eslint.no-console.config.mjs .",
     "format": "prettier --write ."
   },
   "jest": {
@@ -18,6 +19,7 @@
   },
   "dependencies": {
     "@apollo/client": "^3.14.0",
+    "@dastras/core": "file:../../packages/core",
     "@dastras/kit": "file:../../design/kit",
     "@expo/vector-icons": "^15.0.3",
     "@gorhom/bottom-sheet": "^5.0.6",

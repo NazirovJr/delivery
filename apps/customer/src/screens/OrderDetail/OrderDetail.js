@@ -110,13 +110,11 @@ const getStatusMessage = (t, order, eta, riderLocation, now) => {
 }
 
 function OrderDetail(props) {
-  // console.log("propsdata",props?.route.params)
   const [cancelModalVisible, setCancelModalVisible] = useState(false)
   // const Analytics = analytics()
   const { t, i18n } = useTranslation()
   const id = props?.route.params ? props?.route.params?._id || props?.route.params?.id : null
   const orderData = props?.route.params ? props?.route.params?.order : null
-  // console.log('orderData',orderData)
   const { loadingOrders, errorOrders, orders, reFetchOrders } = useContext(OrdersContext)
   const themeContext = useContext(ThemeContext)
   const { tokens } = useMultivendorTheme()

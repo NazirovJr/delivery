@@ -17,6 +17,7 @@ import {
 import { DText, Icon, Press, Spinner, radius, space, useDastras } from '../../ui/dastras'
 
 import { useTranslation } from 'react-i18next'
+import { logger } from '@dastras/core'
 
 const { height } = Dimensions.get('screen')
 
@@ -42,10 +43,6 @@ export default function SearchModal({
   // Debug logging when modal becomes visible
   useEffect(() => {
     if (visible) {
-      console.log('🔍 SearchModal opened - Debug Info:', {
-        hasServerUrl: !!SERVER_REST_URL,
-        timestamp: new Date().toISOString()
-      })
 
       // Reset state when modal opens
       setSearchText('')
@@ -107,12 +104,10 @@ export default function SearchModal({
   }, [])
 
   const _keyboardDidShow = () => {
-    console.log('📱 Keyboard shown')
     animate()
   }
 
   const _keyboardDidHide = () => {
-    console.log('📱 Keyboard hidden')
     animate(true)
   }
 
@@ -125,7 +120,6 @@ export default function SearchModal({
   }
 
   const close = () => {
-    console.log('🚪 SearchModal closing')
     animation.value = 0
 
     // Cleanup
@@ -146,7 +140,6 @@ export default function SearchModal({
 
   // Search for places using Google Places API
   const searchPlaces = useCallback(async(query) => {
-    console.log('🔍 SearchModal: searchPlaces called with query:', query)
 
     if (!query || query.length < 2) {
       setPredictions([])
@@ -156,7 +149,7 @@ export default function SearchModal({
     }
 
     if (!SERVER_REST_URL) {
-      console.error('❌ SERVER_REST_URL is missing!')
+      logger.error('SERVER_REST_URL is missing!')
       setError('Location search is not configured')
       setLoading(false)
       return
@@ -175,7 +168,6 @@ export default function SearchModal({
     setError(null)
 
     try {
-      console.log('🌐 Making API request for query:', query)
 
       const data = await fetchPlaceAutocomplete({
         baseUrl: SERVER_REST_URL,
@@ -185,18 +177,15 @@ export default function SearchModal({
         cancelToken: cancelToken.token
       })
 
-      console.log('📍 API Response status:', data.status)
 
       if (data.status === 'OK') {
-        console.log('✅ Found predictions:', data.predictions.length)
         setPredictions(data.predictions)
         setError(null)
       } else if (data.status === 'ZERO_RESULTS') {
-        console.log('🔍 No results found for query:', query)
         setPredictions([])
         setError(null)
       } else {
-        console.error('❌ API Error:', data.status, data.errorMessage)
+        logger.error('API Error', undefined, { code: data.status })
         setPredictions([])
         setError(data.errorMessage || 'Search failed')
 
@@ -209,11 +198,11 @@ export default function SearchModal({
       }
     } catch (error) {
       if (axios.isCancel(error)) {
-        console.log('🔄 Request cancelled:', error.message)
+        logger.debug('Request cancelled', error)
         return // Don't update state for cancelled requests
       }
 
-      console.error('🚨 Error searching places:', error)
+      logger.error('Error searching places', error)
       setPredictions([])
 
       if (error.code === 'ECONNABORTED') {
@@ -232,10 +221,9 @@ export default function SearchModal({
 
   // Get place details
   const getPlaceDetails = useCallback(async(placeId) => {
-    console.log('📍 Getting place details for placeId:', placeId)
 
     if (!SERVER_REST_URL) {
-      console.error('❌ SERVER_REST_URL is missing!')
+      logger.error('SERVER_REST_URL is missing!')
       return null
     }
 
@@ -248,7 +236,6 @@ export default function SearchModal({
 
       if (data.status === 'OK' && data.result) {
         const result = data.result
-        console.log('✅ Got place details successfully')
 
         return {
           geometry: {
@@ -261,18 +248,17 @@ export default function SearchModal({
           name: result.name
         }
       } else {
-        console.error('❌ Place details error:', data.status)
+        logger.error('Place details error', undefined, { code: data.status })
         return null
       }
     } catch (error) {
-      console.error('🚨 Error getting place details:', error)
+      logger.error('Error getting place details', error)
       return null
     }
   }, [SERVER_REST_URL])
 
   // Handle text input change with debouncing
   const handleTextChange = useCallback((text) => {
-    console.log('⌨️ Text changed:', text)
     setSearchText(text)
 
     // Clear existing timer
@@ -288,23 +274,21 @@ export default function SearchModal({
 
   // Handle place selection
   const handlePlaceSelect = useCallback(async(place) => {
-    console.log('🎯 Place selected:', place.description)
     setLoading(true)
 
     try {
       const details = await getPlaceDetails(place.placeId)
 
       if (details && details.geometry && details.geometry.location) {
-        console.log('✅ Successfully got place coordinates:', details.geometry.location)
         onSubmit(place.description, details.geometry.location)
         close()
       } else {
-        console.error('❌ Failed to get place coordinates')
+        logger.error('Failed to get place coordinates')
         Alert.alert('Error', 'Unable to get coordinates for this location')
         setLoading(false)
       }
     } catch (error) {
-      console.error('🚨 Error handling place selection:', error)
+      logger.error('Error handling place selection', error)
       Alert.alert('Error', 'Unable to select this location')
       setLoading(false)
     }

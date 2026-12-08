@@ -7,6 +7,7 @@ import { initReactI18next } from "react-i18next";
 import { en } from "./languages/en";
 import { ru } from "./languages/ru";
 import { tg } from "./languages/tg";
+import { logger } from "@dastras/core";
 
 // Define language resources
 export const languageResources: { [key: string]: { translation: object } } = {
@@ -35,7 +36,7 @@ const applyStoredLanguage = async (): Promise<void> => {
 
     await i18next.changeLanguage(initialLang);
   } catch (error) {
-    console.log("Error initializing language:", error);
+    logger.error("Error initializing language:", error);
   }
 };
 

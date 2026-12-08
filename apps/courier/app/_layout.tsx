@@ -50,6 +50,7 @@ import {
 } from "@/lib/context/global/rider-mode.context";
 import getEnvVars from "@/environment";
 import { useMemo } from "react";
+import { logger } from "@dastras/core";
 
 initSentry();
 
@@ -80,7 +81,7 @@ function ModeAwareApp({ fontsLoaded }: { fontsLoaded: boolean }) {
       .then(() => setIsPublicTokenReady(true))
       .catch((error) => {
         if (__DEV__) {
-          console.log("Public auth initialization failed:", error);
+          logger.error("Public auth initialization failed:", error);
         }
         setIsPublicTokenReady(true);
       });
@@ -135,7 +136,7 @@ function RootLayout() {
     const previousHandler = ErrorUtils.getGlobalHandler?.();
     ErrorUtils.setGlobalHandler((error, isFatal) => {
       if (__DEV__) {
-        console.log("Global Error Caught:", { error, isFatal });
+        logger.error("Global Error Caught:", error);
       }
       Sentry.captureException(error);
       previousHandler?.(error, isFatal);

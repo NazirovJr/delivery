@@ -10,6 +10,7 @@ import {
   hasCompleteRiderSession,
   subscribeToSessionInvalidation,
 } from "@/lib/utils/session";
+import { logger } from "@dastras/core";
 
 export const AuthContext = React.createContext<IAuthContext>(
   {} as IAuthContext,
@@ -87,7 +88,7 @@ export const AuthProvider: React.FC<IAuthProviderProps> = ({
         await client.clearStore();
       } catch (cacheError) {
         if (__DEV__) {
-          console.log("Error clearing Apollo cache during logout:", cacheError);
+          logger.error("Error clearing Apollo cache during logout:", cacheError);
         }
       }
 
@@ -99,12 +100,12 @@ export const AuthProvider: React.FC<IAuthProviderProps> = ({
         }
       } catch (locationError) {
         if (__DEV__) {
-          console.log("Error stopping location updates:", locationError);
+          logger.error("Error stopping location updates:", locationError);
         }
       }
     } catch (e) {
       if (__DEV__) {
-        console.log("Logout Error: ", e);
+        logger.error("Logout Error: ", e);
       }
     } finally {
       router.replace("/login");

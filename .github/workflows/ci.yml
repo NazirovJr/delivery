@@ -141,6 +141,16 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
+  i18n:
+    name: Translation keys (ru/tg/en)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 20
+      - run: node scripts/check-i18n.mjs
+
   apps:
     name: App bundle (${{ matrix.app }})
     runs-on: ubuntu-24.04
@@ -164,6 +174,8 @@ jobs:
       - name: Type check
         if: matrix.app != 'customer'
         run: npx tsc --noEmit
+      - name: No console.* (use @dastras/core logger)
+        run: npm run lint:console
       # TODO: courier and store have pre-existing eslint errors; make blocking once fixed
       - name: Lint
         continue-on-error: ${{ matrix.app == 'courier' || matrix.app == 'store' }}

@@ -15,6 +15,7 @@ import {
 // Context/Hooks
 import { useUserContext } from "./user.context";
 import { IOrder } from "@/lib/utils/interfaces/order.interface";
+import { logger } from "@dastras/core";
 
 const SoundContext = createContext<ISoundContext>({} as ISoundContext);
 
@@ -38,7 +39,7 @@ export const SoundProvider = ({ children }: ISoundContextProviderProps) => {
       isPlayingRef.current = true;
     } catch (err) {
       isPlayingRef.current = false;
-      console.log("Error playing sound:", err);
+      logger.error("Error playing sound:", err);
     }
   }, [player]);
 
@@ -50,7 +51,7 @@ export const SoundProvider = ({ children }: ISoundContextProviderProps) => {
       player.pause();
     } catch (err) {
       if (!String(err).includes("already released")) {
-        console.log("Error stopping sound:", err);
+        logger.error("Error stopping sound:", err);
       }
     }
   }, [player]);

@@ -6,6 +6,7 @@ import { FlashMessage } from '../../../ui/FlashMessage/FlashMessage'
 import navigationService from '../../../routes/navigationService'
 import UserContext from '../../../context/User'
 import { DText, Icon, Press, radius, space, useDastras } from '../../../ui/dastras'
+import { logger } from '@dastras/core'
 
 // Icons are called as plain functions from screenOptions, so hooks must run in a fixed order.
 function BackButton(props) {
@@ -18,7 +19,7 @@ function BackButton(props) {
         style={ds.leftPad}
         onPress={() => {
           if (props?.prevScreen) navigation.navigate({ name: props?.prevScreen, pop: true })
-          else console.warn('No prevScreen prop provided')
+          else logger.warn('No prevScreen prop provided')
         }}
       >
         <Icon name='chevron-left' size={24} color={c.ink} />

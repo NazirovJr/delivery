@@ -37,6 +37,7 @@ import {
 import { isProcessingOrderForMode } from "@/lib/utils/order-state";
 import { useRiderMode } from "./rider-mode.context";
 import { useUserContext } from "./user.context";
+import { logger } from "@dastras/core";
 
 interface ChatNotificationContextValue {
   getUnreadChat: (orderId: string) => ChatUnreadEntry | undefined;
@@ -235,10 +236,7 @@ export const ChatNotificationProvider = ({
           },
           error: (error) => {
             if (__DEV__) {
-              console.warn(
-                `Unable to subscribe to chat messages for order ${orderId}`,
-                error,
-              );
+              logger.warn(`Unable to subscribe to chat messages for order ${orderId}`, error);
             }
           },
         }),
@@ -355,7 +353,7 @@ export const ChatNotificationProvider = ({
       })
       .catch((error) => {
         if (__DEV__)
-          console.warn("Unable to request notification permissions", error);
+          logger.warn("Unable to request notification permissions", error);
       });
   }, [t]);
 

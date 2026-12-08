@@ -7,6 +7,7 @@ import { en } from './translations/en'
 import { ru } from './translations/ru'
 import { tg } from './translations/tg'
 import { supportTranslations } from './translations/support'
+import { logger } from '@dastras/core'
 
 const withSupportTranslations = (language, translations) => ({
   ...translations,
@@ -51,7 +52,7 @@ const detectAndSetLanguage = async() => {
     await AsyncStorage.removeItem('enatega-language')
     await AsyncStorage.removeItem('enatega-language-name')
   } catch (error) {
-    console.error('Error detecting or setting language:', error)
+    logger.error('Error detecting or setting language', error)
   }
 }
 
