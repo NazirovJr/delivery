@@ -196,7 +196,7 @@ class OrderAdmin(ModelAdmin):
                 messages.warning(request, f"{o.order_id}: {e}")
         messages.success(request, _("%(n)s orders rejected") % {"n": done})
 
-    @admin.action(description=_("Cancel selected orders"))
+    @admin.action(description=_("Cancel selected orders"), permissions=["change"])
     def cancel_orders(self, request, queryset):
         done = 0
         for o in queryset:

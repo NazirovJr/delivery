@@ -87,7 +87,7 @@ class WithdrawRequestAdmin(ModelAdmin):
     list_filter = ["status"]
     actions = ["mark_transferred", "mark_cancelled"]
 
-    @admin.action(description=_("Mark as paid out"))
+    @admin.action(description=_("Mark as paid out"), permissions=["change"])
     def mark_transferred(self, request, queryset):
         n = 0
         with transaction.atomic():  # save() writes the payout entry
@@ -97,6 +97,9 @@ class WithdrawRequestAdmin(ModelAdmin):
                 n += 1
         messages.success(request, _("%(n)s payouts marked as paid") % {"n": n})
 
-    @admin.action(description=_("Cancel"))
+    @admin.action(description=_("Cancel"), permissions=["change"])
     def mark_cancelled(self, request, queryset):
-        queryset.filter(status=WithdrawRequest.Status.REQUESTED).update(status=WithdrawRequest.Status.CANCELLED)
+        with transaction.atomic():  # save() instead of update() keeps the audit log entry
+            for w in queryset.select_for_update().filter(status=WithdrawRequest.Status.REQUESTED):
+                w.status = WithdrawRequest.Status.CANCELLED
+                w.save()
