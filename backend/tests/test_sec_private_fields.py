@@ -2,6 +2,7 @@
 import pytest
 
 from apps.accounts.models import User
+from apps.orders.models import Order
 
 from .conftest import token_for
 from .test_security import _place
@@ -74,9 +75,8 @@ def _rider_q(api, rider, token):
 
 def _order_with_rider(customer, restaurant, menu, rider):
     order = _place(customer, restaurant, menu)
-    order.rider = rider
-    order.order_status = "ASSIGNED"
-    order.save()
+    Order.objects.filter(pk=order.pk).update(rider=rider, order_status="ASSIGNED")
+    order.refresh_from_db()
     return order
 
 

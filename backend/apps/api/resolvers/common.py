@@ -2,6 +2,7 @@ import functools
 import hashlib
 import logging
 
+from django.conf import settings
 from django.contrib.auth import authenticate
 from django.core.cache import cache
 from django.core.exceptions import ValidationError
@@ -102,7 +103,25 @@ def as_dict(value, name="input"):
     return value
 
 
-def page(qs, offset=None, limit=None, default=50, maximum=100):
-    offset = max(int(offset or 0), 0)
-    limit = min(max(int(limit or default), 1), maximum)
+MAX_OFFSET = 2**31 - 1  # past this the DB would reject the OFFSET
+
+
+def _int(value, default):
+    try:
+        return int(value)
+    except (TypeError, ValueError, OverflowError):
+        return default
+
+
+def window(page=None, limit=None, offset=None, default=50, maximum=None):
+    """(offset, limit) from client page/limit/offset: page >= 1, limit in [1, cap], offset >= 0."""
+    maximum = maximum or settings.MAX_PAGE_SIZE
+    limit = min(max(_int(limit, default) or default, 1), maximum)
+    if offset is None:
+        offset = (max(_int(page, 1), 1) - 1) * limit
+    return min(max(_int(offset, 0), 0), MAX_OFFSET), limit
+
+
+def page(qs, offset=None, limit=None, default=50, maximum=None, page_no=None):
+    offset, limit = window(page_no, limit, offset, default, maximum)
     return qs[offset: offset + limit]

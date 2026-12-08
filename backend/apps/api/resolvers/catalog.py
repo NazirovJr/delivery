@@ -1,14 +1,15 @@
 from django.contrib.gis.db.models.functions import Distance
 from django.contrib.gis.geos import Point
 from django.contrib.gis.measure import D
-from django.db.models import Avg, Count, Q, Sum
+from django.db.models import Count, F, Q, Sum
+from django.db.models.functions import Coalesce
 
 from apps.api import serializers as S
 from apps.catalog.models import Category, Food, Restaurant, SubCategory
 from apps.core.models import Cuisine, Section
 from apps.orders.models import OrderItem, OrderStatus
 
-from .common import ctx, guarded
+from .common import ctx, guarded, window
 from .config import cuisine, query
 
 # Without a zone covering the customer's pin we still show merchants this close.
@@ -25,7 +26,7 @@ def _here(latitude, longitude):
 
 
 def nearby_qs(latitude=None, longitude=None, shop_type=None):
-    qs = Restaurant.objects.filter(is_active=True).select_related("shop_type", "zone").prefetch_related("cuisines")
+    qs = S.restaurant_qs(Restaurant.objects.filter(is_active=True))
     here = _here(latitude, longitude)
     if here is not None:
         qs = qs.filter(Q(zone__area__covers=here) | Q(location__dwithin=(here, D(km=FALLBACK_RADIUS_KM))))
@@ -53,8 +54,8 @@ def resolve_nearby(obj, info, latitude=None, longitude=None, shopType=None, page
     qs, here = nearby_qs(latitude, longitude, shopType)
     restaurants = list(qs)
     if limit:
-        start = max((page or 1) - 1, 0) * limit
-        restaurants = restaurants[start: start + limit]
+        start, size = window(page, limit)
+        restaurants = restaurants[start: start + size]
     return {
         **_sections([r.pk for r in restaurants]),
         "restaurants": [S.restaurant(r, here) for r in restaurants],
@@ -74,10 +75,9 @@ def resolve_top_rated(obj, info, latitude, longitude):
     qs, here = nearby_qs(latitude, longitude)
     ids = [r.pk for r in qs]
     ranked = (
-        Restaurant.objects.filter(pk__in=ids)
-        .annotate(avg=Avg("reviews__rating", filter=Q(reviews__is_active=True)))
+        S.restaurant_qs(Restaurant.objects.filter(pk__in=ids))
+        .annotate(avg=Coalesce(F("review_avg"), 0.0))
         .order_by("-avg")
-        .select_related("shop_type")
     )
     return [S.restaurant(r, here) for r in ranked[:20] if r.avg]
 
@@ -88,14 +88,12 @@ def resolve_most_ordered(obj, info, latitude, longitude, shopType=None, page=Non
     qs, here = nearby_qs(latitude, longitude, shopType)
     ids = [r.pk for r in qs]
     ranked = (
-        Restaurant.objects.filter(pk__in=ids)
+        S.restaurant_qs(Restaurant.objects.filter(pk__in=ids))
         .annotate(n=Count("orders", filter=Q(orders__order_status=OrderStatus.DELIVERED)))
         .order_by("-n")
-        .select_related("shop_type")
     )
-    limit = limit or 20
-    start = max((page or 1) - 1, 0) * limit
-    return [S.restaurant(r, here) for r in ranked[start: start + limit]]
+    start, size = window(page, limit, default=20)
+    return [S.restaurant(r, here) for r in ranked[start: start + size]]
 
 
 @query.field("recentOrderRestaurants")
@@ -117,7 +115,7 @@ def resolve_recent(obj, info, latitude, longitude):
 @query.field("restaurant")
 @guarded
 def resolve_restaurant(obj, info, id=None, slug=None):
-    qs = Restaurant.objects.select_related("shop_type", "zone")
+    qs = S.restaurant_qs(menu=True)
     user = ctx(info).user
     if id is None and slug is None and user is not None:
         # store app: its own restaurant
@@ -134,7 +132,7 @@ def resolve_restaurant(obj, info, id=None, slug=None):
 def resolve_favourites(obj, info, latitude=None, longitude=None):
     user = ctx(info).require_user()
     here = _here(latitude, longitude)
-    return [S.restaurant(r, here) for r in user.favourites.filter(is_active=True)]
+    return [S.restaurant(r, here) for r in S.restaurant_qs(user.favourites.filter(is_active=True))]
 
 
 @query.field("fetchCategoryDetailsByStoreIdForMobile")

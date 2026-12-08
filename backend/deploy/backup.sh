@@ -1,9 +1,56 @@
-#!/bin/sh
-# Nightly database backup. Keeps the last 14 days in ./backups.
-# Install with: crontab -e  ->  30 3 * * * cd /srv/delivery/backend && ./deploy/backup.sh
-set -eu
-mkdir -p backups
-file="backups/dastras-$(date +%Y%m%d-%H%M).sql.gz"
-docker compose exec -T db pg_dump -U dastras -d dastras | gzip > "$file"
-find backups -name 'dastras-*.sql.gz' -mtime +14 -delete
-echo "saved $file"
+#!/usr/bin/env bash
+# Nightly backup: database (pg_dump -Fc, verified) + media volume, local retention,
+# optional rclone off-site copy, optional alert/ping webhooks. Settings: see docs/deploy.md.
+# Cron: 30 3 * * * /srv/delivery/backend/deploy/backup.sh >> /var/log/dastras-backup.log 2>&1
+set -euo pipefail
+
+cd "${BACKEND_DIR:-$(dirname "$0")/..}"
+COMPOSE=${COMPOSE:-docker compose}   # e.g. "docker compose -p x --env-file .env.x -f a.yml"
+BACKUP_DIR=${BACKUP_DIR:-$PWD/backups}
+KEEP=${BACKUP_KEEP_DAYS:-14}
+DB_USER=${BACKUP_DB_USER:-dastras}
+DB_NAME=${BACKUP_DB_NAME:-dastras}
+stamp=$(date +%Y%m%d-%H%M)
+db_file="$BACKUP_DIR/dastras-db-$stamp.dump"
+media_file="$BACKUP_DIR/dastras-media-$stamp.tar.gz"
+
+notify() { curl -fsS -m 10 --retry 2 -o /dev/null "${@:2}" "$1" || echo "warning: could not reach $1" >&2; }
+
+on_exit() {
+  rc=$?
+  rm -f "$db_file.tmp" "$media_file.tmp"
+  if [ "$rc" -ne 0 ]; then
+    echo "BACKUP FAILED (exit $rc)" >&2
+    [ -z "${BACKUP_ALERT_URL:-}" ] || notify "$BACKUP_ALERT_URL" -X POST --data "dastras backup failed on $(hostname), exit $rc"
+  fi
+}
+trap on_exit EXIT
+
+mkdir -p "$BACKUP_DIR"
+
+# $COMPOSE is intentionally unquoted: it may hold several words.
+# shellcheck disable=SC2086
+{
+  $COMPOSE exec -T db pg_dump -U "$DB_USER" -d "$DB_NAME" -Fc > "$db_file.tmp"
+  [ -s "$db_file.tmp" ] || { echo "empty dump" >&2; exit 1; }
+  $COMPOSE exec -T db pg_restore --list < "$db_file.tmp" > /dev/null
+
+  $COMPOSE exec -T web tar czf - -C /app/media . > "$media_file.tmp"
+  gzip -t "$media_file.tmp"
+  mv "$db_file.tmp" "$db_file"   # both files verified: only now they get their final names
+  mv "$media_file.tmp" "$media_file"
+}
+echo "saved $db_file ($(wc -c < "$db_file") bytes), $media_file ($(wc -c < "$media_file") bytes)"
+
+find "$BACKUP_DIR" -maxdepth 1 \( -name 'dastras-db-*.dump' -o -name 'dastras-media-*.tar.gz' \) -mtime "+$KEEP" -delete
+
+if [ -n "${BACKUP_RCLONE_REMOTE:-}" ]; then
+  rclone copy "$db_file" "$BACKUP_RCLONE_REMOTE"
+  rclone copy "$media_file" "$BACKUP_RCLONE_REMOTE"
+  rclone delete "$BACKUP_RCLONE_REMOTE" --min-age "${KEEP}d" --include 'dastras-db-*.dump' --include 'dastras-media-*.tar.gz'
+  echo "uploaded to $BACKUP_RCLONE_REMOTE"
+else
+  echo "WARNING: BACKUP_RCLONE_REMOTE is not set, backups are local only (lost with the server)" >&2
+fi
+
+[ -z "${BACKUP_PING_URL:-}" ] || notify "$BACKUP_PING_URL"

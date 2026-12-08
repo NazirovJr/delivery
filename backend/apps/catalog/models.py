@@ -1,7 +1,15 @@
 from django.conf import settings
 from django.contrib.gis.db import models
+from django.core.exceptions import ValidationError
 from django.db.models import Avg, Count
 from django.utils.translation import gettext_lazy as _
+
+from apps.core.validators import (
+    non_negative,
+    percent_validators,
+    validate_details,
+    validate_opening_times,
+)
 
 DAYS = ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"]
 
@@ -28,12 +36,15 @@ class Restaurant(models.Model):
     cuisines = models.ManyToManyField("core.Cuisine", blank=True, verbose_name=_("cuisines"))
     tags = models.JSONField(default=list, blank=True)
     delivery_time = models.PositiveSmallIntegerField(_("typical delivery time, min"), default=30)
-    minimum_order = models.DecimalField(_("minimum order, TJS"), max_digits=10, decimal_places=2, default=0)
-    tax = models.DecimalField(_("tax, %"), max_digits=5, decimal_places=2, default=0)
+    minimum_order = models.DecimalField(
+        _("minimum order, TJS"), max_digits=10, decimal_places=2, default=0, validators=non_negative
+    )
+    tax = models.DecimalField(_("tax, %"), max_digits=5, decimal_places=2, default=0, validators=percent_validators)
     commission_rate = models.DecimalField(
         _("platform commission, %"), max_digits=5, decimal_places=2, null=True, blank=True,
-        help_text=_("Empty = platform default."),
+        validators=percent_validators, help_text=_("Empty = platform default."),
     )
+    order_seq = models.PositiveIntegerField(_("last order number"), default=0, editable=False)
     opening_times = models.JSONField(_("opening hours"), default=default_opening_times)
     is_available = models.BooleanField(_("taking orders now"), default=True)
     is_active = models.BooleanField(_("approved and visible"), default=False)
@@ -57,6 +68,16 @@ class Restaurant(models.Model):
 
     def __str__(self):
         return self.name
+
+    def clean(self):
+        errors = {}
+        for field, check in (("opening_times", validate_opening_times), ("business_details", validate_details)):
+            try:
+                check(getattr(self, field))
+            except ValidationError as e:
+                errors[field] = e
+        if errors:
+            raise ValidationError(errors)
 
     @property
     def office_run(self):
@@ -109,7 +130,7 @@ class Option(models.Model):
     restaurant = models.ForeignKey(Restaurant, on_delete=models.CASCADE, related_name="options")
     title = models.CharField(_("title"), max_length=100)
     description = models.CharField(_("description"), max_length=255, blank=True)
-    price = models.DecimalField(_("price"), max_digits=10, decimal_places=2, default=0)
+    price = models.DecimalField(_("price"), max_digits=10, decimal_places=2, default=0, validators=non_negative)
 
     class Meta:
         verbose_name = _("add-on option")
@@ -167,9 +188,9 @@ class Variation(models.Model):
 
     food = models.ForeignKey(Food, on_delete=models.CASCADE, related_name="variations")
     title = models.CharField(_("title"), max_length=100, default="")
-    price = models.DecimalField(_("price"), max_digits=10, decimal_places=2)
+    price = models.DecimalField(_("price"), max_digits=10, decimal_places=2, validators=non_negative)
     discounted = models.DecimalField(
-        _("price before discount"), max_digits=10, decimal_places=2, null=True, blank=True,
+        _("price before discount"), max_digits=10, decimal_places=2, null=True, blank=True, validators=non_negative,
         help_text=_("Optional crossed-out price shown in the app."),
     )
     addons = models.ManyToManyField(Addon, blank=True, related_name="variations")
@@ -186,7 +207,7 @@ class Variation(models.Model):
 
 class Coupon(models.Model):
     title = models.CharField(_("code"), max_length=40, unique=True)
-    discount = models.DecimalField(_("discount, %"), max_digits=5, decimal_places=2)
+    discount = models.DecimalField(_("discount, %"), max_digits=5, decimal_places=2, validators=percent_validators)
     enabled = models.BooleanField(default=True)
     restaurant = models.ForeignKey(
         Restaurant, null=True, blank=True, on_delete=models.CASCADE, related_name="coupons",

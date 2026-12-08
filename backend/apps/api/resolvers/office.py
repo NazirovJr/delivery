@@ -37,7 +37,6 @@ PERM = {
     "settings": "core.change_configuration",
 }
 SEND_PERM = "delivery.add_officemessage"
-ORDER_RELATED = ("restaurant__created_by", "user", "rider__user", "zone")
 ORDER_LIMIT = 300
 
 
@@ -114,7 +113,7 @@ def _queue(name):
 @guarded
 def resolve_office_orders(obj, info, queue):
     _need(info, "dispatch")
-    qs = Order.objects.filter(_queue(queue)).select_related(*ORDER_RELATED).prefetch_related("restaurant__staff")
+    qs = S.orders_qs(Order.objects.filter(_queue(queue)))
     return [S.order(o) for o in qs[:ORDER_LIMIT]]
 
 
@@ -122,7 +121,7 @@ def resolve_office_orders(obj, info, queue):
 @guarded
 def resolve_office_order(obj, info, id):
     _need(info, "dispatch")
-    o = Order.objects.select_related(*ORDER_RELATED).filter(pk=id).first() if str(id).isdigit() else None
+    o = S.orders_qs(Order.objects.filter(pk=id)).first() if str(id).isdigit() else None
     return S.order(o) if o else None
 
 
@@ -195,7 +194,7 @@ def resolve_office_riders(obj, info, search=None, onlineOnly=None):
     if search and search.strip():
         s = search.strip()
         qs = qs.filter(Q(user__name__icontains=s) | Q(user__username__icontains=s) | Q(user__phone__icontains=s))
-    return [_office_rider(rd) for rd in qs.order_by("-available", "user__name", "pk")]
+    return [_office_rider(rd) for rd in qs.order_by("-available", "user__name", "pk")[:settings.OFFICE_LIST_CAP]]
 
 
 @query.field("officeRider")
@@ -331,7 +330,7 @@ def resolve_office_merchants(obj, info, search=None):
     if search and search.strip():
         s = search.strip()
         qs = qs.filter(Q(name__icontains=s) | Q(phone__icontains=s) | Q(address__icontains=s))
-    return [S.office_merchant(r) for r in qs]
+    return [S.office_merchant(r) for r in qs.order_by("name", "pk")[:settings.OFFICE_LIST_CAP]]
 
 
 @query.field("officeMerchant")
