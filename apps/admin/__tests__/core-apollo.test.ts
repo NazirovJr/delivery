@@ -1,5 +1,5 @@
 import { gql, InMemoryCache } from "@apollo/client";
-import { createApolloClient, createSecureTokenStorage, TokenStorage } from "@dastras/core";
+import { createApolloClient, createSecureTokenStorage, getJwtExpiryTime, TokenStorage } from "@dastras/core";
 
 // Jest runs the real client against a fake fetch; the websocket stays lazy and is never opened.
 jest.mock("expo-secure-store", () => ({}));
@@ -197,5 +197,14 @@ describe("token storage", () => {
     await tokens.save({ accessToken: "t" });
     expect(await tokens.getRefreshToken()).toBeNull();
     expect(await tokens.getAccessToken()).toBe("t");
+  });
+});
+
+describe("getJwtExpiryTime", () => {
+  it("returns exp in ms, or null for an unreadable token", () => {
+    const jwt = `h.${Buffer.from(JSON.stringify({ exp: 1_800_000_000 })).toString("base64url")}.s`;
+    expect(getJwtExpiryTime(jwt)).toBe(1_800_000_000_000);
+    expect(getJwtExpiryTime("garbage")).toBeNull();
+    expect(getJwtExpiryTime(null)).toBeNull();
   });
 });

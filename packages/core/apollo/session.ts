@@ -48,6 +48,13 @@ const secondsLeft = (token: string, nowMs: number): number | null => {
   }
 };
 
+/** JWT expiry in epoch ms; null when the token is missing, unreadable or has no `exp`. */
+export const getJwtExpiryTime = (token: string | null | undefined): number | null => {
+  if (!token) return null;
+  const left = secondsLeft(token, 0);
+  return left === null ? null : left * 1000;
+};
+
 const REQUEST_TIMEOUT_MS = 10_000;
 const flights = new Map<string, Promise<RefreshResult>>();
 
