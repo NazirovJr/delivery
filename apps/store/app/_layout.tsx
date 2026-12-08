@@ -27,8 +27,14 @@ import "../global.css";
 
 function ModeAwareRootLayout() {
   const { c, scheme } = useDastras();
-  const { environment, isModeReady, mode, refreshTokenKey, storeIdKey, tokenKey } =
-    useStoreMode();
+  const {
+    environment,
+    isModeReady,
+    mode,
+    refreshTokenKey,
+    storeIdKey,
+    tokenKey,
+  } = useStoreMode();
   const [loaded] = useFonts({
     SpaceMono: require("../lib/assets/fonts/SpaceMono-Regular.ttf"),
     ...dastrasFonts,
