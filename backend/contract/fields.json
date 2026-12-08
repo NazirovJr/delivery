@@ -588,7 +588,8 @@
    "turu": {}
   },
   "ops": [
-   "MetricsGeneral"
+   "MetricsGeneral",
+   "MetricsGeneralFull"
   ],
   "files": [
    "courier/lib/apollo/mutations/metrics/index.ts",
@@ -4128,7 +4129,10 @@
   },
   "ops": [
    "Restaurant",
+   "RestaurantById",
    "SingleVendorStoreProfile",
+   "StoreById",
+   "StoreProfile",
    "StoreProfileSmokeTest"
   ],
   "files": [
@@ -4363,6 +4367,7 @@
   },
   "ops": [
    "Rider",
+   "RiderWallet",
    "rider"
   ],
   "files": [
