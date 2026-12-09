@@ -381,27 +381,13 @@ function Checkout(props) {
   }
   function onError(error) {
     setLoadingOrder(false)
-    if (error?.graphQLErrors?.length) {
-      if (error.graphQLErrors[0].message === "Sorry! we can't deliver to your address." || error.graphQLErrors[0].message === 'Delivery zone not found') {
-        setisModalVisible(true)
-      }
-    } else {
-      FlashMessage({
-        message: error.message
-      })
+    const message = error?.graphQLErrors?.[0]?.message
+    if (message === "Sorry! we can't deliver to your address." || message === 'Delivery zone not found') {
+      setisModalVisible(true)
+      return
     }
-    if (error?.networkError) {
-      if (error?.networkError.statusCode === 502) {
-        FlashMessage({
-          message: 'Server is currently unavailable. Please try again later.'
-        })
-      }
-      if (error?.networkError.statusCode === 504) {
-        FlashMessage({
-          message: 'Request timed out. Please try again.'
-        })
-      }
-    }
+    // Order errors (closed, out of stock, minimum order, zone) come from the server already translated
+    FlashMessage({ message: message || t('networkError'), duration: 4000 })
   }
 
   function calculateTip() {
