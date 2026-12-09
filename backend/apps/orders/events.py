@@ -85,6 +85,8 @@ def _fan_out(order_pk, origin, skip=()):
             schedule_unaccepted_alert(order.pk)
     if "customer" not in skip:
         _push_customer(order)
+    if order.order_status == OrderStatus.ACCEPTED and order.recipient_phone:
+        _sms_recipient(order)
 
     # last, so the customer hears "accepted" before "courier assigned" when AUTO assigns at once
     if "dispatch" in skip:
@@ -168,6 +170,25 @@ def _sms_customer(order, text):
         get_sender().send(order.user.phone, text, f"noa{order.pk}")
     except Exception:
         log.exception("sms to the customer of %s failed", order.order_id)
+
+
+def _sms_recipient(order):
+    """One SMS to the person who receives the order, when the merchant accepts it."""
+    from django.utils import timezone
+
+    from apps.accounts.sms import get_sender
+
+    from .models import Order
+
+    if not Order.objects.filter(pk=order.pk, recipient_sms_sent_at__isnull=True).update(recipient_sms_sent_at=timezone.now()):
+        return
+    text = (f"Dastras: вам оформили заказ {order.order_id} из {order.restaurant.name}. "
+            f"К оплате курьеру {order.order_amount} сомони. Курьер позвонит.")
+    try:
+        get_sender().send(order.recipient_phone, text, f"rcp{order.pk}")
+    except Exception:
+        log.exception("sms to the recipient of %s failed", order.order_id)
+        Order.objects.filter(pk=order.pk).update(recipient_sms_sent_at=None)
 
 
 def courier_released(order):

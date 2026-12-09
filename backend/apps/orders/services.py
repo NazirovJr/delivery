@@ -19,7 +19,7 @@ from apps.core.utils import TWO, haversine_km  # noqa: F401  (haversine_km is re
 from apps.core.validators import is_id, parse_point
 
 from . import events
-from .models import ACTIVE_STATUSES, ChatMessage, Order, OrderItem, OrderStatus
+from .models import ACTIVE_STATUSES, ChatMessage, Order, OrderItem, OrderSource, OrderStatus
 
 MAX_TIP = Decimal(1000)  # TJS
 DAYS = ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"]
@@ -149,9 +149,25 @@ def next_order_id(restaurant: Restaurant) -> str:
     return f"{restaurant.order_prefix}-{restaurant.pk}-{n:05d}"
 
 
+def clean_recipient(user, recipient) -> dict:
+    """Order fields for a recipient other than the customer ({"name", "phone"}); empty when it is the customer."""
+    from apps.accounts.otp import OtpError, normalize_phone
+
+    if not recipient:
+        return {}
+    try:
+        phone = normalize_phone(recipient.get("phone") or "")
+    except OtpError:
+        raise OrderError(_("Invalid recipient phone number")) from None
+    if phone == user.phone_str:
+        return {}
+    return {"recipient_name": str(recipient.get("name") or "").strip()[:120], "recipient_phone": phone}
+
+
 @transaction.atomic
 def place_order(user, *, restaurant_id, order_input, payment_method, address, is_picked_up,
-                tipping=0, coupon_code=None, instructions="", order_date=None, idempotency_key=None) -> Order:
+                tipping=0, coupon_code=None, instructions="", order_date=None, idempotency_key=None,
+                recipient=None, source=OrderSource.APP, placed_by=None) -> Order:
     if idempotency_key:
         existing = Order.objects.filter(user=user, idempotency_key=idempotency_key).first()
         if existing is not None:
@@ -162,6 +178,7 @@ def place_order(user, *, restaurant_id, order_input, payment_method, address, is
         raise OrderError(_("Invalid tip amount")) from None
     if tip > MAX_TIP:
         raise OrderError(_("The tip cannot be more than %(max)s") % {"max": MAX_TIP})
+    recipient_fields = clean_recipient(user, recipient)
     config = Configuration.get()
     restaurant = (Restaurant.objects.select_for_update().filter(pk=restaurant_id, is_active=True).first()
                   if is_id(restaurant_id) else None)
@@ -215,6 +232,9 @@ def place_order(user, *, restaurant_id, order_input, payment_method, address, is
         order_date=order_date or timezone.now(),
         expected_time=timezone.now() + timezone.timedelta(minutes=restaurant.delivery_time),
         idempotency_key=idempotency_key or None,
+        source=source,
+        placed_by=placed_by,
+        **recipient_fields,
     )
     try:
         with transaction.atomic():  # savepoint: the outer transaction survives a lost race
@@ -378,7 +398,8 @@ def deactivate_account(user):
     phone = user.phone
     if phone:
         OtpCode.objects.filter(phone=phone).delete()
-    Order.objects.filter(user=user).update(delivery_address="", delivery_details="", delivery_label="", instructions="")
+    Order.objects.filter(user=user).update(delivery_address="", delivery_details="", delivery_label="", instructions="",
+                                           recipient_name="", recipient_phone="")
     for order in Order.objects.filter(user=user).only("pk", "delivery_location"):
         p = order.delivery_location  # keep the area for reports (~1 km), drop the exact door
         Order.objects.filter(pk=order.pk).update(delivery_location=Point(round(p.x, 2), round(p.y, 2), srid=p.srid))

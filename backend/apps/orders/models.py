@@ -30,6 +30,11 @@ class PaymentStatus(models.TextChoices):
     PAID = "PAID", _("Paid")
 
 
+class OrderSource(models.TextChoices):
+    APP = "APP", _("Customer app")
+    OFFICE = "OFFICE", _("Office, by phone")
+
+
 class Order(FSMModelMixin, models.Model):
     """One customer order from one merchant. Money in TJS with 2 decimals."""
 
@@ -45,6 +50,15 @@ class Order(FSMModelMixin, models.Model):
     delivery_details = models.CharField(max_length=255, blank=True)
     delivery_label = models.CharField(max_length=60, blank=True)
     delivery_location = models.PointField(geography=True)
+
+    # Someone else receives the order (a relative abroad orders for parents); blank when the customer does
+    recipient_name = models.CharField(max_length=120, blank=True)
+    recipient_phone = models.CharField(max_length=20, blank=True)
+    source = models.CharField(max_length=10, choices=OrderSource.choices, default=OrderSource.APP)
+    placed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+",
+        verbose_name=_("placed by"), help_text=_("The office employee who took the order by phone."),
+    )
 
     payment_method = models.CharField(max_length=10, choices=PaymentMethod.choices, default=PaymentMethod.COD)
     payment_status = models.CharField(max_length=10, choices=PaymentStatus.choices, default=PaymentStatus.PENDING)
@@ -83,6 +97,7 @@ class Order(FSMModelMixin, models.Model):
     idempotency_key = models.CharField(max_length=64, null=True, blank=True)
     # Bookkeeping for the timed reminders (apps.orders.tasks), so a repeated or recovered task never double-sends
     merchant_sms_sent_at = models.DateTimeField(null=True, blank=True, editable=False)
+    recipient_sms_sent_at = models.DateTimeField(null=True, blank=True, editable=False)
     unassigned_alerts = models.PositiveSmallIntegerField(default=0, editable=False)
     unassigned_alert_at = models.DateTimeField(null=True, blank=True, editable=False)
     unaccepted_alert_at = models.DateTimeField(null=True, blank=True, editable=False)

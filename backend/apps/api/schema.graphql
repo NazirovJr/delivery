@@ -170,6 +170,8 @@ type Mutation {
     isPriority: Boolean
     idempotencyKey: String
     checkoutQuoteId: String
+    "someone else receives the order"
+    recipient: RecipientInput
   ): Order
   abortOrder(id: String!): Order
   reviewOrder(reviewInput: ReviewInput!): Order
@@ -664,6 +666,11 @@ type Order {
   isPickedUp: Boolean
   deliveryType: String
   instructions: String
+  "the person who receives the order when it is not the customer; shown to the customer, staff, the courier and the merchant"
+  recipientName: String
+  recipientPhone: String
+  "APP | OFFICE (taken by phone)"
+  source: String
   orderDate: String
   expectedTime: String
   preparationTime: String
@@ -1149,8 +1156,64 @@ input OfficeOptionInput {
   price: Float!
 }
 
+input RecipientInput {
+  name: String
+  phone: String!
+}
+
+input OfficeOrderInput {
+  "the customer's phone; an account is created if there is none"
+  phone: String!
+  name: String
+  restaurantId: ID!
+  orderInput: [OrderInput!]!
+  address: AddressInput!
+  isPickedUp: Boolean
+  instructions: String
+  recipient: RecipientInput
+  idempotencyKey: String
+}
+
+type OfficeCustomerUser {
+  _id: ID!
+  name: String
+  phone: String
+}
+
+type OfficeCustomerAddress {
+  _id: ID!
+  label: String
+  deliveryAddress: String
+  details: String
+  latitude: Float
+  longitude: Float
+}
+
+type OfficeCustomerOrder {
+  _id: ID!
+  orderId: String
+  restaurantName: String
+  orderAmount: Float
+  createdAt: String
+  deliveryAddress: String
+  details: String
+  latitude: Float
+  longitude: Float
+}
+
+type OfficeCustomer {
+  "null when nobody has this phone yet"
+  user: OfficeCustomerUser
+  addresses: [OfficeCustomerAddress!]!
+  ordersCount: Int!
+  "up to 5, newest first"
+  lastOrders: [OfficeCustomerOrder!]!
+}
+
 extend type Query {
   officeMe: OfficeMe
+  "needs orders.add_order"
+  officeCustomerLookup(phone: String!): OfficeCustomer!
   "queue: officeQueue (PENDING of office-run merchants) | pending (all PENDING) | unassigned (ACCEPTED, delivery, no courier) | active | done (closed in the last 24 h)"
   officeOrders(queue: String!, limit: Int, offset: Int): [Order!]!
   officeOrder(id: ID!): Order
@@ -1179,6 +1242,8 @@ extend type Mutation {
   officeAssignRider(orderId: ID!, riderId: ID!): Order!
   officeAcceptOrder(orderId: ID!, minutes: Int): Order!
   officeOrderReady(orderId: ID!): Order!
+  "take an order by phone for a customer (found or created by phone); needs orders.add_order"
+  officeCreateOrder(input: OfficeOrderInput!): Order!
   officeRejectOrder(orderId: ID!, reason: String!): Order!
   officeHandedOver(orderId: ID!): Order!
   officeCancelOrder(orderId: ID!, reason: String!): Order!

@@ -347,16 +347,22 @@ _USER_PRIVATE = ("phoneIsVerified", "email", "emailIsVerified", "notificationTok
                  "isOrderNotification", "isOfferNotification", "addresses", "favourite")
 
 
+def _order_callers(o):
+    """Who may see the phone of the order's people: the customer, staff, the order's courier and its merchant's staff."""
+    def allowed(info):
+        v = _viewer(info)
+        return v is not None and (
+            v.pk == o.user_id or v.is_staff or (o.rider_id is not None and o.rider.user_id == v.pk)
+            or any(s.pk == v.pk for s in o.restaurant.staff.all()))
+
+    return allowed
+
+
 def _order_customer(o):
     """The order's customer for everyone but themself: _id and name; phone only for those who must call."""
     d = user(o.user)
     viewer = lambda info: (v := _viewer(info)) is not None and v.pk == o.user_id  # noqa: E731
-
-    def callers(info):
-        v = _viewer(info)
-        return viewer(info) or (v is not None and (
-            v.is_staff or (o.rider_id is not None and o.rider.user_id == v.pk)
-            or any(s.pk == v.pk for s in o.restaurant.staff.all())))
+    callers = _order_callers(o)
 
     for k in (*_USER_PRIVATE, "phone"):
         v = d[k]
@@ -490,6 +496,7 @@ def order(o):
             return None
         return review(r, with_order=False)
 
+    callers = _order_callers(o)
     return {
         "_id": str(o.pk),
         "id": str(o.pk),
@@ -524,6 +531,9 @@ def order(o):
         "isPickedUp": o.is_picked_up,
         "deliveryType": "PICKUP" if o.is_picked_up else "DELIVERY",
         "instructions": o.instructions,
+        "recipientName": _gated(callers, lambda: o.recipient_name or None),
+        "recipientPhone": _gated(callers, lambda: o.recipient_phone or None),
+        "source": o.source,
         "orderDate": iso(o.order_date),
         "expectedTime": iso(o.expected_time),
         "preparationTime": iso(o.preparation_time),

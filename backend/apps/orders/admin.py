@@ -97,7 +97,7 @@ class OrderAdmin(ModelAdmin):
 
     list_display = ["order_id", "created_at", "restaurant", "user", "order_status", "rider", "waiting",
                     "order_amount", "is_picked_up"]
-    list_filter = [ActiveFilter, "order_status", "restaurant", "zone", "created_at"]
+    list_filter = [ActiveFilter, "order_status", "source", "restaurant", "zone", "created_at"]
     search_fields = ["order_id", "user__phone", "user__name", "restaurant__name"]
     date_hierarchy = "created_at"
     autocomplete_fields = ["rider"]
@@ -109,13 +109,15 @@ class OrderAdmin(ModelAdmin):
         "discount_amount", "delivery_charges", "tipping", "taxation_amount", "order_amount", "paid_amount",
         "commission_rate", "coupon", "is_picked_up", "instructions", "reason", "order_date", "expected_time",
         "preparation_time", "completion_time", "accepted_at", "assigned_at", "picked_at", "delivered_at",
-        "cancelled_at", "ready_at", "arrived_at", "no_answer_at", "created_at", "suggested_couriers", "merchant_phone", "rider_phone",
+        "cancelled_at", "ready_at", "arrived_at", "no_answer_at", "created_at", "source", "placed_by",
+        "suggested_couriers", "merchant_phone", "rider_phone",
     ]
     fieldsets = [
         (None, {"fields": ["order_id", "order_status", "rider", "rider_phone", "suggested_couriers", "user",
                            "restaurant", "merchant_phone", "zone", "reason"]}),
         (_("Delivery"), {"fields": ["is_picked_up", "delivery_address", "delivery_details", "delivery_label",
-                                    "delivery_location", "instructions"]}),
+                                    "delivery_location", "instructions", "recipient_name", "recipient_phone",
+                                    "source", "placed_by"]}),
         (_("Money (TJS)"), {"fields": ["payment_method", "payment_status", "items_total", "discount_amount",
                                        "delivery_charges", "tipping", "taxation_amount", "order_amount",
                                        "paid_amount", "commission_rate", "coupon"]}),

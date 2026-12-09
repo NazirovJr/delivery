@@ -1822,3 +1822,18 @@ msgstr "Укажите причину"
 
 msgid "The order is already picked up. Contact the office"
 msgstr "Заказ уже забран. Свяжитесь с офисом"
+
+msgid "Invalid recipient phone number"
+msgstr "Неверный номер телефона получателя"
+
+msgid "Customer app"
+msgstr "Приложение клиента"
+
+msgid "Office, by phone"
+msgstr "Офис, по звонку"
+
+msgid "placed by"
+msgstr "оформил"
+
+msgid "The office employee who took the order by phone."
+msgstr "Сотрудник офиса, принявший заказ по телефону."

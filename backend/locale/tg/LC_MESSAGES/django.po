@@ -1824,3 +1824,18 @@ msgstr "Сабабро нависед"
 
 msgid "The order is already picked up. Contact the office"
 msgstr "Фармоиш аллакай гирифта шудааст. Бо дафтар тамос гиред"
+
+msgid "Invalid recipient phone number"
+msgstr "Рақами телефони қабулкунанда нодуруст аст"
+
+msgid "Customer app"
+msgstr "Барномаи муштарӣ"
+
+msgid "Office, by phone"
+msgstr "Дафтар, тавассути занг"
+
+msgid "placed by"
+msgstr "сабт кард"
+
+msgid "The office employee who took the order by phone."
+msgstr "Корманди дафтар, ки фармоишро тавассути телефон қабул кард."

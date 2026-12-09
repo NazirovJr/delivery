@@ -11,7 +11,7 @@ V, C, A, D = "view", "change", "add", "delete"
 ROLES = {
     # orders and couriers during the shift
     "Диспетчер": {
-        "orders.order": [V, C], "orders.orderevent": [V], "orders.chatmessage": [V],
+        "orders.order": [V, C, A], "orders.orderevent": [V], "orders.chatmessage": [V],
         "delivery.rider": [V, C], "delivery.officemessage": [V, A], "catalog.restaurant": [V, C], "accounts.user": [V],
         "support.supportticket": [V, C], "support.ticketmessage": [V, A],
     },

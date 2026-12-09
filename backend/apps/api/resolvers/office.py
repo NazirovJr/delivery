@@ -7,10 +7,13 @@ from urllib.parse import urlparse
 
 from django.conf import settings
 from django.core.files.storage import default_storage
+from django.db import IntegrityError, transaction
 from django.db.models import Count, Q
 from django.utils import timezone
 from django.utils.translation import gettext as _
 
+from apps.accounts import otp
+from apps.accounts.models import User
 from apps.api import serializers as S
 from apps.api.auth import issue_session
 from apps.api.upload import UPLOAD_PREFIX
@@ -22,10 +25,11 @@ from apps.core.validators import is_id
 from apps.delivery import office_chat
 from apps.delivery.models import Rider
 from apps.orders import dispatch, services
-from apps.orders.models import ACTIVE_STATUSES, CLOSED_STATUSES, Order, OrderStatus
+from apps.orders.models import ACTIVE_STATUSES, CLOSED_STATUSES, Order, OrderSource, OrderStatus
 
-from .common import UserError, authenticate_throttled, ctx, guarded, paginate
+from .common import UserError, as_dict, authenticate_throttled, ctx, guarded, paginate
 from .config import mutation, query
+from .customer import IDEMPOTENCY_KEY_RE
 from .store import clean_opening_times
 
 PERM = {
@@ -35,6 +39,7 @@ PERM = {
     "settings": "core.change_configuration",
 }
 SEND_PERM = "delivery.add_officemessage"
+ORDER_PERM = "orders.add_order"
 ORDER_LIMIT = 300
 
 
@@ -114,6 +119,74 @@ def resolve_office_order(obj, info, id):
     _need(info, "dispatch")
     o = S.orders_qs(Order.objects.filter(pk=id)).first() if is_id(id) else None
     return S.order(o) if o else None
+
+
+def _customer_by_phone(raw_phone, for_update=False):
+    """(E.164 phone, the customer with it or None); a staff, courier or blocked account is not a customer to order for."""
+    phone = otp.normalize_phone(raw_phone)
+    qs = User.objects.select_for_update() if for_update else User.objects
+    user = qs.filter(phone=phone).first()
+    if user is not None and (user.role != User.Role.CUSTOMER or not user.is_active):
+        raise UserError(_("This phone number belongs to another account"))
+    return phone, user
+
+
+@query.field("officeCustomerLookup")
+@guarded
+def resolve_office_customer_lookup(obj, info, phone):
+    _need(info, perm=ORDER_PERM)
+    user = _customer_by_phone(phone)[1]
+    if user is None:
+        return {"user": None, "addresses": [], "ordersCount": 0, "lastOrders": []}
+    orders = Order.objects.filter(user=user)
+    return {
+        "user": {"_id": str(user.pk), "name": user.name or None, "phone": user.phone_str},
+        "addresses": [{"_id": str(a.pk), "label": a.label, "deliveryAddress": a.delivery_address,
+                       "details": a.details, "latitude": a.location.y, "longitude": a.location.x}
+                      for a in user.addresses.all()],
+        "ordersCount": orders.count(),
+        "lastOrders": [{"_id": str(o.pk), "orderId": o.order_id, "restaurantName": o.restaurant.name,
+                        "orderAmount": S.money(o.order_amount), "createdAt": S.iso(o.created_at),
+                        "deliveryAddress": o.delivery_address, "details": o.delivery_details,
+                        "latitude": o.delivery_location.y, "longitude": o.delivery_location.x}
+                       for o in orders.select_related("restaurant").order_by("-created_at", "-pk")[:5]],
+    }
+
+
+@mutation.field("officeCreateOrder")
+@guarded
+def resolve_office_create_order(obj, info, input):
+    """An operator takes the order by phone. The customer is found by phone or created (no password, phone unconfirmed)."""
+    actor = _need(info, perm=ORDER_PERM)
+    key = input.get("idempotencyKey")
+    if key is not None and not IDEMPOTENCY_KEY_RE.fullmatch(key):
+        raise UserError(_("Invalid request key"))
+    name = (input.get("name") or "").strip()[:150]
+    with transaction.atomic():
+        phone, customer = _customer_by_phone(input["phone"], for_update=True)
+        if customer is None:
+            try:
+                with transaction.atomic():
+                    customer = User.objects.create_customer(phone, name)
+            except IntegrityError:  # a parallel request made the account first
+                customer = _customer_by_phone(phone, for_update=True)[1]
+        elif name and not customer.name:
+            customer.name = name
+            customer.save(update_fields=["name"])
+        order = services.place_order(
+            customer,
+            restaurant_id=input["restaurantId"],
+            order_input=input["orderInput"],
+            payment_method="COD",
+            address=as_dict(input.get("address"), "address"),
+            is_picked_up=bool(input.get("isPickedUp")),
+            instructions=input.get("instructions") or "",
+            idempotency_key=key,
+            recipient=input.get("recipient"),
+            source=OrderSource.OFFICE,
+            placed_by=actor,
+        )
+    return S.order(S.orders_qs(Order.objects.filter(pk=order.pk)).get())
 
 
 @query.field("riderSuggestions")
