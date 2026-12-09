@@ -988,6 +988,7 @@ export const en = {
   errandPickHint: 'Move the map so the pin is at the right place',
   errandPickConfirm: 'Use this point',
   errandPickupRequired: 'Enter where to pick up: an address and a map point',
+  errandSamePlace: 'Pickup and delivery are the same place. Choose where to deliver',
   errandPayer: 'Who pays for delivery',
   errandPayerSender: 'Me (sender)',
   errandPayerRecipient: 'Recipient',

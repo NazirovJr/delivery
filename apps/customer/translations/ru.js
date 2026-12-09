@@ -1111,6 +1111,7 @@ export const ru ={
   errandPickHint: 'Передвиньте карту, чтобы метка встала на нужное место',
   errandPickConfirm: 'Выбрать эту точку',
   errandPickupRequired: 'Укажите, откуда забрать: адрес и точку на карте',
+  errandSamePlace: 'Откуда и куда — одно и то же место. Выберите адрес получателя',
   errandPayer: 'Кто платит за доставку',
   errandPayerSender: 'Я (отправитель)',
   errandPayerRecipient: 'Получатель',

@@ -143,6 +143,7 @@ export default function Errand({ navigation, route }) {
     const amount = Number(String(budget).replace(',', '.'))
     if (budget && (!(amount > 0) || (maxPurchase && amount > maxPurchase))) errors.budget = t('errandBudgetTooBig', { max: formatPrice(maxPurchase) })
     if (parcel && (!pickupAddress.trim() || !pickupPoint)) errors.pickup = t('errandPickupRequired')
+    else if (parcel && hasLocation && Math.abs(pickupPoint.latitude - latitude) < 0.0003 && Math.abs(pickupPoint.longitude - longitude) < 0.0003) errors.pickup = t('errandSamePlace')  // ~30 m
     setFieldErrors(errors)
     let ok = !Object.keys(errors).length
     if (parcel || forOther) {

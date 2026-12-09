@@ -943,6 +943,7 @@ export const tg = {
   errandPickHint: 'Харитаро ҳаракат диҳед, то аломат ба ҷои лозимӣ равад',
   errandPickConfirm: 'Ин нуқтаро интихоб кардан',
   errandPickupRequired: 'Нишон диҳед, аз куҷо гирифтан: нишонӣ ва нуқта дар харита',
+  errandSamePlace: 'Аз куҷо ва ба куҷо — як ҷой аст. Нишонии гирандаро интихоб кунед',
   errandPayer: 'Кӣ барои расонидан пардохт мекунад',
   errandPayerSender: 'Ман (фиристанда)',
   errandPayerRecipient: 'Гиранда',
