@@ -64,6 +64,7 @@ export interface Order {
   createdAt: string;
   acceptedAt?: string;
   readyAt?: string | null;
+  scheduledFor?: string | null;
   arrivedAt?: string | null;
   noAnswerAt?: string | null;
   pickedAt?: string;

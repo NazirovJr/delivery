@@ -447,4 +447,8 @@ export const en = {
   "The recipient pays": "The recipient pays",
   "By phone": "By phone",
   "For someone else": "For someone else",
+  "by {{time}}": "by {{time}}",
+  "tomorrow by {{time}}": "tomorrow by {{time}}",
+  "{{date}} by {{time}}": "{{date}} by {{time}}",
+  "Deliver {{when}}": "Deliver {{when}}",
 };

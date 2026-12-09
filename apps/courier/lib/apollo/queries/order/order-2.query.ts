@@ -72,6 +72,7 @@ fragment NewOrder on Order {
     deliveryCharges
     acceptedAt
     readyAt
+    scheduledFor
     arrivedAt
     noAnswerAt
     pickedAt

@@ -371,4 +371,12 @@ export const ru = {
   "Share menu description": "Ссылка на публичную страницу меню вашего заведения",
   "Recipient": "Получатель",
   "By phone": "По звонку",
+  "by {{time}}": "к {{time}}",
+  "tomorrow by {{time}}": "завтра к {{time}}",
+  "{{date}} by {{time}}": "{{date}} к {{time}}",
+  "Deliver {{when}}": "Доставить {{when}}",
+  "Scheduled order: {{when}}": "Ко времени: {{when}}",
+  "Waiting for time · {{when}}": "Ждёт времени · {{when}}",
+  "Accept scheduled order": "Принять заказ ко времени",
+  "Start cooking when the 'Time to cook' notification arrives": "Начните готовить, когда придёт уведомление «Пора готовить»",
 };

@@ -41,6 +41,7 @@ export const SUBSCRIPTION_ZONE_ORDERS = gql`
         createdAt
         acceptedAt
         readyAt
+        scheduledFor
         arrivedAt
         noAnswerAt
         expectedTime
@@ -131,6 +132,7 @@ export const SINGLE_VENDOR_SUBSCRIPTION_ZONE_ORDERS = gql`
         createdAt
         acceptedAt
         readyAt
+        scheduledFor
         arrivedAt
         noAnswerAt
         expectedTime
@@ -221,6 +223,7 @@ export const SUBSCRIPTION_ASSIGNED_RIDER = gql`
         createdAt
         acceptedAt
         readyAt
+        scheduledFor
         arrivedAt
         noAnswerAt
         pickedAt
@@ -310,6 +313,7 @@ export const SINGLE_VENDOR_SUBSCRIPTION_ASSIGNED_RIDER = gql`
         createdAt
         acceptedAt
         readyAt
+        scheduledFor
         arrivedAt
         noAnswerAt
         pickedAt

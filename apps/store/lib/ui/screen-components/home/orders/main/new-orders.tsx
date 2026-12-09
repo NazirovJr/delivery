@@ -194,6 +194,7 @@ function HomeNewOrdersMain(props: IOrderTabsComponentProps) {
               <SetTimeScreenAndAcceptOrder
                 id={selectedOrder?._id ?? ""}
                 orderId={selectedOrder?.orderId ?? ""}
+                scheduled={!!selectedOrder?.scheduledFor}
                 handleDismissModal={handleDismissModal}
                 onOrderAccepted={handleOrderAccepted}
               />

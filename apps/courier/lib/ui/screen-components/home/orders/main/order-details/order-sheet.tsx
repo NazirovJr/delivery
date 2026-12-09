@@ -6,6 +6,7 @@ import { Alert, Dimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { fmtTime } from "@dastras/core";
+import { fmtScheduledAt } from "@/lib/utils/scheduled-time";
 import { RIDER_ORDERS, SINGLE_VENDOR_RIDER_ORDERS } from "@/lib/apollo/queries";
 import { useConfiguration } from "@/lib/context/global/configuration.context";
 import { useChatNotifications, useUnreadChat } from "@/lib/context/global/chat-notification.context";
@@ -50,7 +51,7 @@ export function OrderSheet({ order, tab, restaurantAddressPin, onDelivered }: Or
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { c } = useDastras();
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { mode } = useRiderMode();
   const riderOrdersQuery =
     mode === RIDER_SERVER_MODES.SINGLE
@@ -155,6 +156,20 @@ export function OrderSheet({ order, tab, restaurantAddressPin, onDelivered }: Or
                   <Icon name="check" size={20} color={c.ink} />
                   <DText variant="bodyStrong" style={{ flex: 1 }}>
                     {t("Order is ready, you can pick it up")}
+                  </DText>
+                </View>
+              )}
+
+              {!!order?.scheduledFor && (
+                <View
+                  className="flex-row items-center gap-2 rounded-2xl p-3"
+                  style={{ backgroundColor: c.blueSoft }}
+                >
+                  <Icon name="clock" size={20} color={c.blue} />
+                  <DText variant="bodyStrong" color="blue" style={{ flex: 1 }}>
+                    {t("Deliver {{when}}", {
+                      when: fmtScheduledAt(order.scheduledFor, { t, lang: i18n.language }),
+                    })}
                   </DText>
                 </View>
               )}

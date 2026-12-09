@@ -99,6 +99,8 @@ export const GET_ORDERS: TypedDocumentNode<G.OrdersQuery, G.OrdersQueryVariables
         }
         acceptedAt
         readyAt
+        scheduledFor
+        releasedAt
         isRinged
         instructions
         rider {
@@ -195,6 +197,8 @@ export const GET_ORDERS_SINGLE_VENDOR = gql`
       preparationTime
       acceptedAt
       readyAt
+      scheduledFor
+      releasedAt
       isRinged
       instructions
       eta {

@@ -349,4 +349,12 @@ export const tg = {
   "Share menu description": "Истинод ба саҳифаи оммавии менюи муассисаи шумо",
   "Recipient": "Гиранда",
   "By phone": "Тавассути занг",
+  "by {{time}}": "то {{time}}",
+  "tomorrow by {{time}}": "фардо то {{time}}",
+  "{{date}} by {{time}}": "{{date}} то {{time}}",
+  "Deliver {{when}}": "Расонидан {{when}}",
+  "Scheduled order: {{when}}": "Ба вақти муайян: {{when}}",
+  "Waiting for time · {{when}}": "Интизори вақт · {{when}}",
+  "Accept scheduled order": "Қабули фармоиши ба вақт",
+  "Start cooking when the 'Time to cook' notification arrives": "Вақте ки огоҳинома «Вақти тайёр кардан» ояд, тайёр карданро оғоз кунед",
 };

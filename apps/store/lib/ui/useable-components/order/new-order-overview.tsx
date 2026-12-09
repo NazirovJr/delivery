@@ -37,9 +37,11 @@ const NewOrderOverview = ({ order }: { order: IOrder }) => {
       orderDate &&
       orderDate.getTime() > createdAt.getTime() + 5 * 60 * 1000,
   );
-  const timing = isScheduled
-    ? `${t("Scheduled")} · ${formatDateTime(order.orderDate)}`
-    : t("ASAP");
+  const timing = order.scheduledFor
+    ? `${t("Scheduled")} · ${formatDateTime(order.scheduledFor)}`
+    : isScheduled
+      ? `${t("Scheduled")} · ${formatDateTime(order.orderDate)}`
+      : t("ASAP");
   const totalItems = order.items.reduce(
     (total, item) => total + (item?.quantity ?? 0),
     0,

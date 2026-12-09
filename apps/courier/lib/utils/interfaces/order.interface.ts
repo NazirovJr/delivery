@@ -17,6 +17,7 @@ export interface IOrderComponentProps extends IGlobalComponentProps {
   paymentStatus: IOrder['paymentStatus'];
   acceptedAt: IOrder['acceptedAt'];
   readyAt?: IOrder['readyAt'];
+  scheduledFor?: IOrder['scheduledFor'];
   user: IOrder['user'];
   recipientName?: IOrder["recipientName"];
   recipientPhone?: IOrder["recipientPhone"];
@@ -55,6 +56,7 @@ export interface IOrder {
   createdAt: string;
   acceptedAt: string;
   readyAt?: string | null;
+  scheduledFor?: string | null;
   arrivedAt?: string | null;
   noAnswerAt?: string | null;
   recipientName?: string | null;

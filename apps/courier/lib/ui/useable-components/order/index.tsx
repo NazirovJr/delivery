@@ -27,6 +27,7 @@ import { calculateDistance } from "@/lib/utils/methods/custom-functions";
 import { orderLandmark } from "@/lib/utils/methods";
 import { getOrderContacts } from "@/lib/utils/order-contacts";
 import { fmtTime } from "@dastras/core";
+import { fmtScheduledAt } from "@/lib/utils/scheduled-time";
 
 const AVERAGE_SPEED_KMH = 25;
 
@@ -105,6 +106,7 @@ const Order = ({
   paymentStatus,
   acceptedAt,
   readyAt,
+  scheduledFor,
   user,
   recipientName,
   recipientPhone,
@@ -112,7 +114,8 @@ const Order = ({
   eta,
   tab,
 }: IOrderComponentProps) => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const scheduledWhen = scheduledFor ? fmtScheduledAt(scheduledFor, { t, lang: i18n.language }) : "";
   const contacts = getOrderContacts({ user, recipientName, recipientPhone, source });
   const { c } = useDastras();
   const { mutateAssignOrder, loadingAssignOrder } = useOrder({
@@ -254,6 +257,9 @@ const Order = ({
         </View>
 
         <View className="flex-row flex-wrap gap-2 mt-3">
+          {!!scheduledWhen && (
+            <StatusPill label={t("Deliver {{when}}", { when: scheduledWhen })} tone="saffron" icon="clock" />
+          )}
           <StatusPill label={deliveryTimeLabel} icon="clock" />
           <StatusPill label={distanceLabel} icon="scooter" />
           {contacts.isOffice && <StatusPill label={t("By phone")} tone="saffron" icon="phone" />}
@@ -320,6 +326,7 @@ const areOrderPropsEqual = (
     prevProps.paymentStatus === nextProps.paymentStatus &&
     prevProps.acceptedAt === nextProps.acceptedAt &&
     prevProps.readyAt === nextProps.readyAt &&
+    prevProps.scheduledFor === nextProps.scheduledFor &&
     prevProps.restaurant?.name === nextProps.restaurant?.name &&
     prevProps.restaurant?.address === nextProps.restaurant?.address &&
     prevProps.restaurant?.image === nextProps.restaurant?.image &&

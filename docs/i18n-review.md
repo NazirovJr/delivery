@@ -177,6 +177,10 @@ Check key parity with `node scripts/check-i18n.mjs`.
 | `The recipient pays` | Оплату принимает получатель | Пардохтро гиранда мекунад |
 | `By phone` | По звонку | Тавассути занг |
 | `For someone else` | Для другого человека | Барои каси дигар |
+| `by {{time}}` | к {{time}} | то {{time}} |
+| `tomorrow by {{time}}` | завтра к {{time}} | фардо то {{time}} |
+| `{{date}} by {{time}}` | {{date}} к {{time}} | {{date}} то {{time}} |
+| `Deliver {{when}}` | Доставить {{when}} | Расонидан {{when}} |
 
 ## store (`apps/store/languages/tg.js`)
 
@@ -191,6 +195,14 @@ Check key parity with `node scripts/check-i18n.mjs`.
 | `Share menu description` | Ссылка на публичную страницу меню вашего заведения | Истинод ба саҳифаи оммавии менюи муассисаи шумо |
 | `Recipient` | Получатель | Гиранда |
 | `By phone` | По звонку | Тавассути занг |
+| `by {{time}}` | к {{time}} | то {{time}} |
+| `tomorrow by {{time}}` | завтра к {{time}} | фардо то {{time}} |
+| `{{date}} by {{time}}` | {{date}} к {{time}} | {{date}} то {{time}} |
+| `Deliver {{when}}` | Доставить {{when}} | Расонидан {{when}} |
+| `Scheduled order: {{when}}` | Ко времени: {{when}} | Ба вақти муайян: {{when}} |
+| `Waiting for time · {{when}}` | Ждёт времени · {{when}} | Интизори вақт · {{when}} |
+| `Accept scheduled order` | Принять заказ ко времени | Қабули фармоиши ба вақт |
+| `Start cooking when the 'Time to cook' notification arrives` | Начните готовить, когда придёт уведомление «Пора готовить» | Вақте ки огоҳинома «Вақти тайёр кардан» ояд, тайёр карданро оғоз кунед |
 
 ## admin (`apps/admin/languages/tg.ts`)
 

@@ -65,6 +65,7 @@ export default function HomeNewOrdersMain(props: IOrderTabsComponentProps) {
         orderAmount={item.orderAmount}
         paymentStatus={item.paymentStatus}
         acceptedAt={item.acceptedAt}
+        scheduledFor={item.scheduledFor}
         orderId={item.orderId}
         user={item.user}
         recipientName={item.recipientName}

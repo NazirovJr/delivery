@@ -5,6 +5,8 @@ import { IOrder } from "@/lib/utils/interfaces/order.interface";
 import { orderSubTotal } from "@/lib/utils/methods";
 import { fmtTime, parseTimestamp } from "@dastras/core";
 import { getIsAcceptButtonVisible } from "@/lib/utils/methods/gloabl";
+import { isWaitingForTime } from "@/lib/utils/methods/order-groups";
+import { fmtScheduledAt } from "@/lib/utils/methods/scheduled-time";
 import { ORDER_TYPE } from "@/lib/utils/types";
 import { memo, useContext, useEffect, useRef, useState } from "react";
 import { View } from "react-native";
@@ -52,7 +54,7 @@ const Order = ({
   const { c } = useDastras();
   const { silenceRing } = useSoundContext();
   const configuration = useContext(ConfigurationContext);
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { cancelOrder, loading: loadingCancelOrder } = useCancelOrder();
   const { pickedUp, loading: loadingPicked } = useOrderPickedUp();
   const { markReady, loading: loadingReady } = useOrderReady();
@@ -105,8 +107,14 @@ const Order = ({
     setDeclineOpen(false);
   };
 
+  const waitingForTime = isWaitingForTime(order);
+  const scheduledWhen = order.scheduledFor
+    ? fmtScheduledAt(order.scheduledFor, { t, lang: i18n.language })
+    : "";
   const canMarkReady =
-    ["ACCEPTED", "ASSIGNED"].includes(order.orderStatus ?? "") && !order.readyAt;
+    ["ACCEPTED", "ASSIGNED"].includes(order.orderStatus ?? "") &&
+    !order.readyAt &&
+    !waitingForTime;
   const readyTime = fmtTime(order.readyAt);
 
   const onPickupOrder = () => {
@@ -183,6 +191,27 @@ const Order = ({
           </View>
         </View>
 
+        {!!scheduledWhen && (order.orderStatus === "PENDING" || waitingForTime) && (
+          <View
+            style={{
+              alignItems: "center",
+              backgroundColor: c.blueSoft,
+              borderRadius: 12,
+              flexDirection: "row",
+              gap: 10,
+              marginTop: 12,
+              padding: 12,
+            }}
+          >
+            <Icon name="clock" size={22} color={c.blue} />
+            <DText variant={waitingForTime ? "bodyStrong" : "h3"} color="blue" style={{ flex: 1 }}>
+              {waitingForTime
+                ? t("Waiting for time · {{when}}", { when: scheduledWhen })
+                : t("Scheduled order: {{when}}", { when: scheduledWhen })}
+            </DText>
+          </View>
+        )}
+
         {order.orderStatus === "PENDING" && <NewOrderOverview order={order} />}
 
         <InstructionCard instructions={order.instructions} />
@@ -213,6 +242,7 @@ const Order = ({
 
         {order.orderStatus === "ACCEPTED" &&
           !order.isPickedUp &&
+          !waitingForTime &&
           !order.rider?._id && (
             <View
               style={{
@@ -308,24 +338,31 @@ const Order = ({
           order?.orderStatus ?? "",
         ) && (
           <>
-            <View style={[styles.fulfillmentSection, { borderColor: c.line }]}>
-              <View style={[styles.fulfillmentIcon, { backgroundColor: c.blueSoft }]}>
-                <Icon name="clock" size={22} color={c.blue} />
-              </View>
-              <View style={{ flex: 1 }}>
-                <DText variant="label" color="inkMuted">
-                  {t("Time Left")}
-                </DText>
-                <View style={styles.timerRow}>
-                  <CountdownTimer duration={totalPrep} />
+            {!waitingForTime && (
+              <View style={[styles.fulfillmentSection, { borderColor: c.line }]}>
+                <View style={[styles.fulfillmentIcon, { backgroundColor: c.blueSoft }]}>
+                  <Icon name="clock" size={22} color={c.blue} />
                 </View>
-                {etaWindow && (
-                  <DText variant="caption" color="inkMuted" style={{ marginTop: 2 }}>
-                    {t("Estimated delivery")} {etaWindow}
+                <View style={{ flex: 1 }}>
+                  <DText variant="label" color="inkMuted">
+                    {t("Time Left")}
                   </DText>
-                )}
+                  <View style={styles.timerRow}>
+                    <CountdownTimer duration={totalPrep} />
+                  </View>
+                  {!!scheduledWhen && (
+                    <DText variant="bodyStrong" style={{ marginTop: 2 }}>
+                      {t("Deliver {{when}}", { when: scheduledWhen })}
+                    </DText>
+                  )}
+                  {etaWindow && (
+                    <DText variant="caption" color="inkMuted" style={{ marginTop: 2 }}>
+                      {t("Estimated delivery")} {etaWindow}
+                    </DText>
+                  )}
+                </View>
               </View>
-            </View>
+            )}
 
             {canMarkReady && (
               <View style={styles.actionRow}>
@@ -373,6 +410,8 @@ export default memo(Order, (prevProps, nextProps) => {
   if (prevProps.order.orderStatus !== nextProps.order.orderStatus) return false;
   if (prevProps.order.isPickedUp !== nextProps.order.isPickedUp) return false;
   if (prevProps.order.readyAt !== nextProps.order.readyAt) return false;
+  if (prevProps.order.releasedAt !== nextProps.order.releasedAt) return false;
+  if (prevProps.order.scheduledFor !== nextProps.order.scheduledFor) return false;
   if (prevProps.order.rider?._id !== nextProps.order.rider?._id) return false;
   if (prevProps.order.preparationTime !== nextProps.order.preparationTime) {
     return false;

@@ -449,4 +449,8 @@ export const ru = {
   "The recipient pays": "Оплату принимает получатель",
   "By phone": "По звонку",
   "For someone else": "Для другого человека",
+  "by {{time}}": "к {{time}}",
+  "tomorrow by {{time}}": "завтра к {{time}}",
+  "{{date}} by {{time}}": "{{date}} к {{time}}",
+  "Deliver {{when}}": "Доставить {{when}}",
 };

@@ -411,4 +411,8 @@ export const tg = {
   "The recipient pays": "Пардохтро гиранда мекунад",
   "By phone": "Тавассути занг",
   "For someone else": "Барои каси дигар",
+  "by {{time}}": "то {{time}}",
+  "tomorrow by {{time}}": "фардо то {{time}}",
+  "{{date}} by {{time}}": "{{date}} то {{time}}",
+  "Deliver {{when}}": "Расонидан {{when}}",
 };

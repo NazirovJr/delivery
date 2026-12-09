@@ -16,6 +16,7 @@ import { useBottomTabBarHeight } from "@react-navigation/bottom-tabs";
 // Hook
 import useOrders from "@/lib/hooks/useOrders";
 import Order from "@/lib/ui/useable-components/order";
+import { sortProcessingOrders } from "@/lib/utils/methods/order-groups";
 import { ORDER_TYPE } from "@/lib/utils/types";
 import { useKeepAwake } from "expo-keep-awake";
 import { useTranslation } from "react-i18next";
@@ -41,10 +42,12 @@ function HomeProcessingOrdersMain(props: IOrderTabsComponentProps) {
   // Handlers
   const orders = useMemo(
     () =>
-      processingOrders.filter((order) =>
-        currentTab === ORDER_DISPATCH_TYPE[0]
-          ? !order?.isPickedUp
-          : order?.isPickedUp,
+      sortProcessingOrders(
+        processingOrders.filter((order) =>
+          currentTab === ORDER_DISPATCH_TYPE[0]
+            ? !order?.isPickedUp
+            : order?.isPickedUp,
+        ),
       ),
     [currentTab, processingOrders],
   );

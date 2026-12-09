@@ -378,4 +378,12 @@ export const en = {
   "Share menu description": "Link to your venue's public menu page",
   "Recipient": "Recipient",
   "By phone": "By phone",
+  "by {{time}}": "by {{time}}",
+  "tomorrow by {{time}}": "tomorrow by {{time}}",
+  "{{date}} by {{time}}": "{{date}} by {{time}}",
+  "Deliver {{when}}": "Deliver {{when}}",
+  "Scheduled order: {{when}}": "Scheduled order: {{when}}",
+  "Waiting for time · {{when}}": "Waiting for time · {{when}}",
+  "Accept scheduled order": "Accept scheduled order",
+  "Start cooking when the 'Time to cook' notification arrives": "Start cooking when the 'Time to cook' notification arrives",
 };
