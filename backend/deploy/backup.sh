@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Nightly backup: database (pg_dump -Fc, verified) + media volume, local retention,
-# optional rclone off-site copy, optional alert/ping webhooks. Settings: see docs/deploy.md.
+# rclone off-site copy (required unless BACKUP_ALLOW_LOCAL_ONLY=1), optional alert/ping webhooks.
+# Settings: see docs/deploy.md.
 # Cron: 30 3 * * * /srv/delivery/backend/deploy/backup.sh >> /var/log/dastras-backup.log 2>&1
 set -euo pipefail
 
@@ -14,12 +15,16 @@ stamp=$(date +%Y%m%d-%H%M)
 db_file="$BACKUP_DIR/dastras-db-$stamp.dump"
 media_file="$BACKUP_DIR/dastras-media-$stamp.tar.gz"
 
+RC_LOCAL_ONLY=3   # saved locally, but no off-site copy: reported through the ping, not as a failure
+
 notify() { curl -fsS -m 10 --retry 2 -o /dev/null "${@:2}" "$1" || echo "warning: could not reach $1" >&2; }
 
 on_exit() {
   rc=$?
   rm -f "$db_file.tmp" "$media_file.tmp"
-  if [ "$rc" -ne 0 ]; then
+  if [ "$rc" -eq "$RC_LOCAL_ONLY" ]; then
+    echo "BACKUP INCOMPLETE: no off-site copy (BACKUP_RCLONE_REMOTE is not set), local files kept" >&2
+  elif [ "$rc" -ne 0 ]; then
     echo "BACKUP FAILED (exit $rc)" >&2
     [ -z "${BACKUP_ALERT_URL:-}" ] || notify "$BACKUP_ALERT_URL" -X POST --data "dastras backup failed on $(hostname), exit $rc"
   fi
@@ -50,6 +55,10 @@ if [ -n "${BACKUP_RCLONE_REMOTE:-}" ]; then
   rclone delete "$BACKUP_RCLONE_REMOTE" --min-age "${KEEP}d" --include 'dastras-db-*.dump' --include 'dastras-media-*.tar.gz'
   echo "uploaded to $BACKUP_RCLONE_REMOTE"
 else
+  if [ "${BACKUP_ALLOW_LOCAL_ONLY:-}" != 1 ]; then
+    [ -z "${BACKUP_PING_URL:-}" ] || notify "${BACKUP_PING_URL%/}/fail" -X POST --data "backup on $(hostname) is local only: BACKUP_RCLONE_REMOTE is not set"
+    exit "$RC_LOCAL_ONLY"
+  fi
   echo "WARNING: BACKUP_RCLONE_REMOTE is not set, backups are local only (lost with the server)" >&2
 fi
 

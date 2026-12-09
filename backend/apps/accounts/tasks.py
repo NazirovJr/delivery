@@ -1,8 +1,12 @@
+import logging
 from datetime import timedelta
 
+import httpx
 from celery import shared_task
 from django.conf import settings
 from django.utils import timezone
+
+log = logging.getLogger(__name__)
 
 
 @shared_task(autoretry_for=(Exception,), retry_backoff=10, retry_backoff_max=300, retry_jitter=True, max_retries=5)
@@ -35,3 +39,14 @@ def cleanup_task():
     }
     call_command("clearsessions")
     return removed
+
+
+@shared_task(ignore_result=True, expires=240)
+def heartbeat_task():
+    """Beat, every 5 min: ping HEARTBEAT_PING_URL. A ping means beat scheduled, Redis delivered and a worker ran it."""
+    if not settings.HEARTBEAT_PING_URL:
+        return
+    try:
+        httpx.get(settings.HEARTBEAT_PING_URL, timeout=10).raise_for_status()
+    except httpx.HTTPError as e:  # no retry: the next beat tick is the retry
+        log.warning("heartbeat ping failed: %s", e)

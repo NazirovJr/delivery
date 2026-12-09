@@ -80,6 +80,11 @@ jobs:
       - run: docker compose exec -T web python manage.py seed_demo
       - run: pip install httpx==0.28.1 websockets==17.4 graphql-core==3.3.2
       - run: python tools/smoke_test.py https://localhost --phone +992900000099 --code 123456 --insecure
+      - name: Backup and restore check
+        run: |
+          ! deploy/backup.sh   # no off-site remote: must not pass as a complete backup
+          BACKUP_ALLOW_LOCAL_ONLY=1 deploy/backup.sh
+          deploy/restore_check.sh "$(ls -t backups/dastras-db-*.dump | head -1)"
       - if: failure()
         run: docker compose logs --tail 200
 

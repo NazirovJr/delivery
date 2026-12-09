@@ -11,6 +11,18 @@ certificate by itself). This setup is tested by `tools/smoke_test.py` in CI.
 - A domain for the API, for example `api.dastras.tj`, with an **A record**
   pointing to the server's IP.
 
+What the compose file does so this fits on that server:
+
+- **Redis keeps its data.** It is the Celery queue (reminders, push, SMS) and websocket pub/sub, so it writes an
+  append-only file (AOF, flushed every second) to the `redisdata` volume: queued tasks survive a restart. It is
+  capped at 256 MB with `noeviction` (when full it refuses writes instead of dropping queue keys).
+- **Logs are rotated**: every container keeps at most 5 files of 10 MB, so logs cannot fill the disk.
+- **Memory limits** stop one container from taking the whole 4 GB (and the OOM killer from picking Postgres):
+  `db` 1g, `web` 768m, `worker` 512m, `beat` 256m, `redis` 320m, `caddy` 128m, `migrate` 512m. On a bigger server
+  raise them in `.env`, e.g. `DASTRAS_DB_MEM=2g`, `DASTRAS_WEB_MEM=1536m` (also `DASTRAS_WORKER_MEM`,
+  `DASTRAS_BEAT_MEM`, `DASTRAS_REDIS_MEM`, `DASTRAS_CADDY_MEM`, `DASTRAS_MIGRATE_MEM`), then `docker compose up -d`.
+  If you raise `redis`, raise `--maxmemory` in `docker-compose.yml` too.
+
 ## 1. Install Docker (once)
 
 ```bash
@@ -117,17 +129,44 @@ and the default demo users.)
   30 3 * * * /srv/delivery/backend/deploy/backup.sh >> /var/log/dastras-backup.log 2>&1
   ```
   Settings (environment of the cron job, all optional):
-  - `BACKUP_RCLONE_REMOTE` - off-site copy, e.g. `s3:bucket/dastras`. Without it the
-    script warns that backups are local only. Set it up once with `rclone config`
-    (any provider; <https://rclone.org/docs/>) and test with `rclone lsd <remote>:`.
-    The same retention is applied on the remote.
+  - `BACKUP_RCLONE_REMOTE` - off-site copy, e.g. `s3:bucket/dastras`. Set it up once with
+    `rclone config` (any provider; <https://rclone.org/docs/>) and test with `rclone lsd <remote>:`.
+    The same retention is applied on the remote. **Without it the backup counts as incomplete:**
+    the files stay in `backups/`, but the script exits 3, sends no success ping and calls
+    `BACKUP_PING_URL/fail`, because a copy on the same server is lost with it. Encrypt the
+    off-site copy with an rclone `crypt` remote (`rclone config`, type `crypt` wrapping the
+    bucket) and use that remote here; keep its password outside the server.
+  - `BACKUP_ALLOW_LOCAL_ONLY=1` - accept a local-only backup (test stand, CI): warning
+    instead of the failure, success ping as usual. Do not set it in production.
   - `BACKUP_ALERT_URL` - POSTed on failure; `BACKUP_PING_URL` - requested on success
     (healthchecks.io: ping URL, and ping URL + `/fail`; it also alarms when the ping stops).
   - `BACKUP_DIR`, `BACKUP_KEEP_DAYS`, `COMPOSE` (compose command, default `docker compose`).
 - **Monthly:** `deploy/restore_check.sh backups/dastras-db-<latest>.dump` restores the dump
-  into a throwaway database, counts users and orders, and drops it. Non-zero exit = the
-  backup is not usable.
+  into a throwaway database, checks that the users, orders, restaurants, wallet entries and
+  `django_migrations` tables exist, that there are users and migrations (and no more
+  migrations than the live database), prints the age of the latest order, and drops it.
+  Non-zero exit = the backup is not usable. No orders is only a warning (new server). CI runs
+  the same backup and check against the test stack on every push.
 - **Update to a new version:** see "Releases" below.
+
+## Monitoring
+
+Three independent signals; point each at a healthchecks.io-style service (or UptimeRobot for the first):
+
+- **Site is up**: an external uptime monitor on `https://<domain>/health` (200 = db and Redis answer).
+- **Celery is alive**: set `HEARTBEAT_PING_URL` in `.env`. The `heartbeat` beat task (every 5 min) requests it, so the
+  pings stop when beat, Redis or the worker is down. Set the check's period to 5 min with a grace of about 10 min.
+- **No order is stuck**: `manage.py check_stuck_orders` reads only the database, so it still works when Celery is
+  down. It exits 1 and lists the orders when a `PENDING` order waited more than 15 min for the merchant
+  (`--pending-minutes`), a delivery order stayed `ACCEPTED` without a courier for 20 min (`--accepted-minutes`), or an
+  `ASSIGNED`/`PICKED` order had no status change for 90 min (`--transit-minutes`). With `STUCK_ORDERS_PING_URL` (or
+  `--ping-url`) it pings the URL when all is well and POSTs the list to `<url>/fail` otherwise. Host cron, every 5 min:
+
+```bash
+*/5 * * * * cd /opt/dastras && docker compose exec -T web python manage.py check_stuck_orders --ping-url "$URL" >/dev/null 2>&1
+```
+
+(`docker compose exec` does not read the host's `.env` as the process environment, so pass `--ping-url` as above.)
 
 ## Background jobs and data retention
 
@@ -139,6 +178,7 @@ they ran, and are cut off after 90 s, so a crashed worker hands its task back. R
 - every minute: re-queues merchant-SMS and "no courier" reminders whose timer was lost (Redis restart). The "no
   courier" reminder repeats every `unassigned_alert_minutes` until a courier is assigned or `UNASSIGNED_ALERT_MAX`
   (default 6) reminders were sent.
+- every 5 minutes: the monitoring heartbeat (see Monitoring).
 - daily 03:30: cleanup of the rows below and expired admin sessions.
 
 | Data | Kept | Why |

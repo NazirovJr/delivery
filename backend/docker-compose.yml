@@ -5,6 +5,11 @@ x-app: &app
   build: .
   env_file: ${ENV_FILE:-.env}
 
+# Docker's json-file logs are unbounded by default: cap them (5 x 10 MB per container).
+x-logging: &logging
+  driver: json-file
+  options: {max-size: "10m", max-file: "5"}
+
 services:
   db:
     image: postgis/postgis:16-3.4
@@ -19,10 +24,23 @@ services:
       timeout: 5s
       retries: 20
     restart: unless-stopped
+    mem_limit: ${DASTRAS_DB_MEM:-1g}
+    logging: *logging
 
+  # Celery broker + websocket pub/sub: AOF keeps queued tasks over restarts; noeviction because a full
+  # memory must refuse writes, never silently drop queue keys.
   redis:
     image: redis:7-alpine
+    command: redis-server --appendonly yes --appendfsync everysec --maxmemory 256mb --maxmemory-policy noeviction
+    volumes: [redisdata:/data]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
     restart: unless-stopped
+    mem_limit: ${DASTRAS_REDIS_MEM:-320m}
+    logging: *logging
 
   # One-shot: applies migrations before web and worker start (no race between workers or restarts).
   migrate:
@@ -33,7 +51,10 @@ services:
     command: python manage.py migrate --noinput
     depends_on:
       db: {condition: service_healthy}
+      redis: {condition: service_healthy}
     restart: "no"
+    mem_limit: ${DASTRAS_MIGRATE_MEM:-512m}
+    logging: *logging
 
   web:
     <<: *app
@@ -46,7 +67,7 @@ services:
     volumes: [media:/app/media]
     depends_on:
       db: {condition: service_healthy}
-      redis: {condition: service_started}
+      redis: {condition: service_healthy}
       migrate: {condition: service_completed_successfully}
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/livez')"]
@@ -55,6 +76,8 @@ services:
       start_period: 60s
       retries: 5
     restart: unless-stopped
+    mem_limit: ${DASTRAS_WEB_MEM:-768m}
+    logging: *logging
 
   worker:
     <<: *app
@@ -64,9 +87,12 @@ services:
     command: celery -A config worker -l info
     depends_on:
       db: {condition: service_healthy}
+      redis: {condition: service_healthy}
       web: {condition: service_healthy}
       migrate: {condition: service_completed_successfully}
     restart: unless-stopped
+    mem_limit: ${DASTRAS_WORKER_MEM:-512m}
+    logging: *logging
 
   # Timed jobs: re-queues lost reminders every minute, daily cleanup. Exactly one instance; the schedule file is throwaway.
   beat:
@@ -77,9 +103,12 @@ services:
     command: celery -A config beat -l info -s /tmp/celerybeat-schedule
     depends_on:
       db: {condition: service_healthy}
+      redis: {condition: service_healthy}
       web: {condition: service_healthy}
       migrate: {condition: service_completed_successfully}
     restart: unless-stopped
+    mem_limit: ${DASTRAS_BEAT_MEM:-256m}
+    logging: *logging
 
   caddy:
     image: caddy:2
@@ -96,6 +125,8 @@ services:
     depends_on:
       web: {condition: service_healthy}
     restart: unless-stopped
+    mem_limit: ${DASTRAS_CADDY_MEM:-128m}
+    logging: *logging
 
 networks:
   default:
@@ -104,5 +135,6 @@ networks:
 
 volumes:
   pgdata:
+  redisdata:
   media:
   caddy_data:
