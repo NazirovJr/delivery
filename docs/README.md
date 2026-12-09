@@ -1,58 +1,89 @@
-# Документация Dastras
+# Dastras documentation
 
-Оглавление всех документов репозитория. Правила для агентов начинаются с
-[`CLAUDE.md`](../CLAUDE.md) в корне.
+The table of contents of all documents in the repository. The rules for agents start with
+[`CLAUDE.md`](../CLAUDE.md) in the root.
 
-## Обзор
+## Overview
 
-| Документ | О чём |
+| Document | What it covers |
 |---|---|
-| [README.md](../README.md) | Что это за проект и карта репозитория |
-| [backend/README.md](../backend/README.md) | Бэкенд: состав, запуск, демо одной командой, тесты |
-| [apps/README.md](../apps/README.md) | Приложения: запуск на телефоне, отличия от Enatega, подготовка к сборке |
-| [design/README.md](../design/README.md) | Дизайн: токены, кит, правила оформления |
-| [design/screens.md](../design/screens.md) | Шаблоны экранов |
+| [README.md](../README.md) | What the project is and the repository map |
+| [backend/README.md](../backend/README.md) | Backend: components, running it, a one-command demo, tests |
+| [apps/README.md](../apps/README.md) | Apps: running on a phone, differences from Enatega, preparing a build |
+| [design/README.md](../design/README.md) | Design: tokens, the kit, style rules |
+| [design/screens.md](../design/screens.md) | Screen templates |
 
-## Архитектура и контракт
+## Architecture and contract
 
-| Документ | О чём |
+| Document | What it covers |
 |---|---|
-| [architecture/overview.md](architecture/overview.md) | Карта системы: компоненты, потоки данных, что где лежит. Читать первым |
-| [architecture/principles.md](architecture/principles.md) | Двенадцать принципов P1–P12: формулировка, причина, образец в коде, способ проверки |
-| [architecture/backend.md](architecture/backend.md) | Бэкенд: приложения Django, слои, жизненный цикл заказа, деньги, задачи Celery, подписки |
-| [architecture/graphql-contract.md](architecture/graphql-contract.md) | Контракт GraphQL: что заморожено, два конвейера проверки, порядок изменения API |
-| [architecture/apps.md](architecture/apps.md) | Четыре приложения, `@dastras/core` и `@dastras/kit`, сессия, push, конфигурация |
-| [office.md](office.md) | Распределение курьеров, заведения офиса, чат, GraphQL-операции офиса, приложение `apps/admin` |
-| [backend/docs/auth.md](../backend/docs/auth.md) | Токены доступа и обновления, правила на сервере и в приложении |
-| [backend/docs/sms-integration.md](../backend/docs/sms-integration.md) | SMS-провайдеры Таджикистана и как они подключены |
+| [architecture/overview.md](architecture/overview.md) | System map: components, data flows, what lives where. Read first |
+| [architecture/principles.md](architecture/principles.md) | Twelve principles P1–P12: the rule, the reason, an example in code, how to check |
+| [architecture/backend.md](architecture/backend.md) | Backend: Django apps, layers, the order lifecycle, money, Celery tasks, subscriptions |
+| [architecture/graphql-contract.md](architecture/graphql-contract.md) | GraphQL contract: what is frozen, the two check pipelines, how to change the API |
+| [architecture/apps.md](architecture/apps.md) | The four apps, `@dastras/core` and `@dastras/kit`, session, push, configuration |
+| [architecture/decisions/](architecture/decisions/README.md) | ADR 1–12: decisions taken, their reason, cost and the condition to revisit |
+| [architecture/security.md](architecture/security.md) | Login, roles and permissions, private fields, limits, file upload, subscriptions, personal data; rules for new code |
+| [office.md](office.md) | Courier assignment, office stores, chat, office GraphQL operations, the `apps/admin` app |
+| [backend/docs/auth.md](../backend/docs/auth.md) | Access and refresh tokens, rules on the server and in the app |
+| [backend/docs/sms-integration.md](../backend/docs/sms-integration.md) | SMS providers of Tajikistan and how they are connected |
 
-## Инфраструктура и релизы
+## Development
 
-| Документ | О чём |
+| Document | What it covers |
 |---|---|
-| [backend/docs/deploy.md](../backend/docs/deploy.md) | Сервер, запуск, бэкапы, мониторинг, staging, деплой по тегу, откат, восстановление |
-| [release.md](release.md) | Выпуск мобильных приложений: версии, EAS, теги, разрешения Android |
+| [development/code-style.md](development/code-style.md) | Code style: general, Python, TypeScript, the customer app's JavaScript; examples in the repository |
+| [development/testing.md](development/testing.md) | Tests: running, fixtures, file prefixes, what must have a test; app tests |
+| [development/recipes.md](development/recipes.md) | Ten typical changes step by step: a GraphQL field and mutation, a model, a status-change effect, Celery, push, a variable, a translation, a screen, a token |
+| [development/workflow.md](development/workflow.md) | Branches, commits, PRs, the definition of done, how to give a task to an agent |
+| [development/i18n.md](development/i18n.md) | How the language is chosen, how to add a string in the backend and in the app, what is checked |
 
-## Продукт и эксплуатация
+## Rules by folder
 
-| Документ | О чём |
+Loaded for an agent automatically together with the root `CLAUDE.md` when it works in the folder.
+
+| Document | What it covers |
 |---|---|
-| [plan.md](plan.md) | План запуска пилота: что готово, блокеры, риски, вопросы владельцу |
-| [city-features.md](city-features.md) | Функции под небольшой город: что добавлено, что настроить, решения владельцу, ограничения |
-| [backend/docs/feature-status.md](../backend/docs/feature-status.md) | Готовность функций по приложениям (срез от 5 декабря 2026) |
-| [backend/docs/office-guide-ru.md](../backend/docs/office-guide-ru.md) | Инструкция сотруднику офиса по работе в админке |
-| [test-week-ru.md](test-week-ru.md) | Сценарии тестовой недели на телефонах |
-| [i18n-review.md](i18n-review.md) | Таджикские строки, ожидающие вычитки носителем |
+| [backend/CLAUDE.md](../backend/CLAUDE.md) | Backend commands, where things are, traps |
+| [apps/CLAUDE.md](../apps/CLAUDE.md) | App commands, where GraphQL documents and translations live, what not to rename |
+| [apps/customer/CLAUDE.md](../apps/customer/CLAUDE.md) | The customer app in JavaScript: minimal edits, the entry point, unused screens |
+| [packages/core/CLAUDE.md](../packages/core/CLAUDE.md) | What lives in `@dastras/core`, how it is connected, how to check exports |
+| [design/CLAUDE.md](../design/CLAUDE.md) | Tokens and their generation, kit component rules |
 
-## История
+## Infrastructure and releases
 
-| Документ | О чём |
+| Document | What it covers |
 |---|---|
-| [audit.md](audit.md) | Аудит кода от 7 декабря 2026 и план исправлений; все фазы закрыты. Архив: читать, чтобы понять причину решения |
+| [infrastructure/rules.md](infrastructure/rules.md) | Rules I1–I18: Actions, image, compose, deploy, backups, environment, EAS; known debt |
+| [infrastructure/ci.md](infrastructure/ci.md) | What each CI job checks and how to repeat it locally; what CI does not do |
+| [infrastructure/environments.md](infrastructure/environments.md) | Five environments, backend and app variables, EAS profiles; what is the same and what differs |
+| [infrastructure/runbook.md](infrastructure/runbook.md) | What to do on a failure: symptom, check, action, what not to do |
+| [backend/docs/deploy.md](../backend/docs/deploy.md) | Server, startup, backups, monitoring, staging, deploy by tag, rollback, restore |
+| [release.md](release.md) | Releasing the mobile apps: versions, EAS, tags, Android permissions |
 
-## Ещё не написано
+## Product and operations
 
-`architecture/security.md`, правила разработки (`development/`), правила
-инфраструктуры (`infrastructure/`), вложенные `CLAUDE.md` и ADR запланированы в
-[agent-docs-plan.md](agent-docs-plan.md), разделы 4 и 8. Каждый новый документ
-добавляется в это оглавление тем же PR.
+| Document | What it covers |
+|---|---|
+| [plan.md](plan.md) | Pilot launch plan: what is ready, blockers, risks, questions for the owner |
+| [city-features.md](city-features.md) | Small-city features: what was added, what to configure, decisions for the owner, limits |
+| [backend/docs/feature-status.md](../backend/docs/feature-status.md) | Feature readiness by app (snapshot of December 5, 2026) |
+| [backend/docs/office-guide.md](../backend/docs/office-guide.md) | A guide for office staff on working in the admin site |
+| [test-week.md](test-week.md) | Test-week scenarios on phones |
+| [i18n-review.md](i18n-review.md) | Tajik strings waiting for a native speaker's review |
+
+## History
+
+| Document | What it covers |
+|---|---|
+| [audit.md](audit.md) | Code audit of December 7, 2026 and the fix plan; all phases are closed. Archive: read it to understand the reason for a decision |
+
+## Machine checks
+
+| What | Where |
+|---|---|
+| Links and backticked paths in the docs exist | `node scripts/check-doc-links.mjs`, runs in CI |
+| Domain apps do not import `apps.api` | `lint-imports` from `backend/`, contract in `backend/.importlinter`, runs in CI |
+| Review of changed code against these rules | reviewer agent and hook: [tools/claude/README.md](../tools/claude/README.md) |
+
+Every new document is added to this index in the same PR.

@@ -1,251 +1,250 @@
-# GraphQL-контракт
+# GraphQL contract
 
-Бэкенд написан под API приложений Enatega, а установленные у людей сборки нельзя заставить
-обновиться. Поэтому схема меняется только добавлением, а каждая правка проходит два
-независимых конвейера проверки. Читай, когда трогаешь `backend/apps/api/` или gql-документы в
-приложениях. Смежное: [`apps/README.md`](../../apps/README.md) (типы),
-[`backend/README.md`](../../backend/README.md) (запуск, тесты),
-[`backend/docs/auth.md`](../../backend/docs/auth.md) (вход, токены).
+The backend is written for the Enatega app API, and builds already installed on people's phones cannot be
+forced to update. So the schema changes only by adding, and every change passes two independent
+check pipelines. Read this when you touch `backend/apps/api/` or the gql documents in the
+apps. Related: [`apps/README.md`](../../apps/README.md) (types), [`backend/README.md`](../../backend/README.md)
+(run, tests), [`backend/docs/auth.md`](../../backend/docs/auth.md) (sign-in, tokens).
 
-## 1. Из чего состоит контракт
+## 1. What the contract consists of
 
-| Что | Где | За что отвечает |
+| What | Where | Responsible for |
 |---|---|---|
-| Схема (SDL) | `backend/apps/api/schema.graphql` | Единственное описание API; `api/schema.py` загружает её, подключает резолверы и парсеры из `PARSERS` |
-| Парсеры ввода | `backend/apps/api/inputs.py` | `PARSERS`: имя скаляра → функция; ошибки — `InputError` |
-| Сериализаторы | `backend/apps/api/serializers.py` | Модель → словарь с ключами, которых ждёт схема (`S.order`, `S.restaurant`…) |
-| Заглушки Enatega | `backend/apps/api/compat.py` | Значения, которых приложения ждут, а данных у нас нет (города, ключи конфигурации) |
-| Транспорт | `api/views.py` (HTTP), `api/ws.py` (WebSocket), `api/auth.py` (`Ctx`) | Эндпоинт, формат ошибок, контекст запроса |
-| Контракт приложений | `backend/contract/` | Операции, извлечённые из кода приложений (раздел 4а) |
+| Schema (SDL) | `backend/apps/api/schema.graphql` | The only description of the API; `api/schema.py` loads it, attaches resolvers and the parsers from `PARSERS` |
+| Input parsers | `backend/apps/api/inputs.py` | `PARSERS`: scalar name -> function; errors are `InputError` |
+| Serializers | `backend/apps/api/serializers.py` | Model -> dict with the keys the schema expects (`S.order`, `S.restaurant`...) |
+| Enatega stubs | `backend/apps/api/compat.py` | Values the apps expect but we have no data for (cities, configuration keys) |
+| Transport | `api/views.py` (HTTP), `api/ws.py` (WebSocket), `api/auth.py` (`Ctx`) | Endpoint, error format, request context |
+| App contract | `backend/contract/` | Operations extracted from the app code (section 4a) |
 
-Резолверы — `backend/apps/api/resolvers/`; все модули регистрируют поля на общих `query` и
-`mutation` из `config.py`. Подписки — `subscriptions.py`.
+Resolvers are in `backend/apps/api/resolvers/`; all modules register fields on the shared `query` and
+`mutation` from `config.py`. Subscriptions are in `subscriptions.py`.
 
-| Модуль | Что обслуживает |
+| Module | What it serves |
 |---|---|
-| `config.py` | Конфигурация, версии, зоны, баннеры, `metricsGeneral`; здесь объявлены `query` и `mutation` |
-| `catalog.py` | Клиент: рестораны рядом, категории, отзывы |
-| `customer.py` | Клиент: вход по OTP, профиль, адреса, заказ, чат, поддержка |
-| `rider.py` | Курьер |
-| `store.py`, `store_menu.py` | Заведение; `store_menu.py` — наши операции меню и персонала |
-| `office.py` | «Dastras Офис» и чат курьера с офисом |
-| `common.py` | `ctx`, `guarded`, `UserError`, лимиты попыток, `window`/`paginate` |
+| `config.py` | Configuration, versions, zones, banners, `metricsGeneral`; `query` and `mutation` are declared here |
+| `catalog.py` | Customer: nearby restaurants, categories, reviews |
+| `customer.py` | Customer: OTP sign-in, profile, addresses, order, chat, support |
+| `rider.py` | Courier |
+| `store.py`, `store_menu.py` | Store; `store_menu.py` holds our menu and staff operations |
+| `office.py` | "Dastras Офис" and the courier's chat with the office |
+| `common.py` | `ctx`, `guarded`, `UserError`, attempt limits, `window`/`paginate` |
 
-## 2. Что заморожено и почему
+## 2. What is frozen and why
 
-Контракт — это то, что отправляют приложения. CI сверяет схему с их исходниками в репозитории,
-а не со сборками, уже стоящими у людей.
+The contract is what the apps send. CI checks the schema against their sources in the repository,
+not against the builds already installed on people's phones.
 
-| Что | Пример из кода | Правило |
+| What | Example from the code | Rule |
 |---|---|---|
-| Имена полей и аргументов | `acceptOrder(_id: ...)`; идентификаторы `_id` во всех типах | Не переименовывать |
-| Опечатки | `toggleAvailablity`, `updateRiderBussinessDetails`, тип `BussinessDetails`, скаляр `BussinessDetailsInput` | Оставить. Правильное написание — новое поле рядом, не замена |
-| Строки статусов | `OrderStatus` в `backend/apps/orders/models.py`: `PENDING`, `ACCEPTED`, `ASSIGNED`, `PICKED`, `DELIVERED`, `CANCELLED`, `CANCELLEDBYREST` | Приложения сравнивают их по строке. Новый статус — только после проверки всех трёх приложений |
-| Порядок координат | `S.point` в `serializers.py`: `coordinates: [lng, lat]` (GeoJSON) | Всегда `[lng, lat]`. Аргументы `latitude`/`longitude` — отдельные именованные |
-| Формы данных | Время работы — `[HH, MM]` строками (`timings` в `inputs.py`); деньги — `Float` в схеме, `Decimal` внутри (`S.money`) | Ключи, типы и формат значений не менять |
-| Скаляры ввода | Список в начале `schema.graphql` | Раздел 3 |
+| Field and argument names | `acceptOrder(_id: ...)`; `_id` identifiers in all types | Do not rename |
+| Typos | `toggleAvailablity`, `updateRiderBussinessDetails`, type `BussinessDetails`, scalar `BussinessDetailsInput` | Keep them. The correct spelling is a new field next to the old one, not a replacement |
+| Status strings | `OrderStatus` in `backend/apps/orders/models.py`: `PENDING`, `ACCEPTED`, `ASSIGNED`, `PICKED`, `DELIVERED`, `CANCELLED`, `CANCELLEDBYREST` | Apps compare them as strings. A new status only after checking all three apps |
+| Coordinate order | `S.point` in `serializers.py`: `coordinates: [lng, lat]` (GeoJSON) | Always `[lng, lat]`. The `latitude`/`longitude` arguments are separate and named |
+| Data shapes | Working hours are `[HH, MM]` as strings (`timings` in `inputs.py`); money is `Float` in the schema, `Decimal` inside (`S.money`) | Do not change keys, types or the value format |
+| Input scalars | The list at the top of `schema.graphql` | Section 3 |
 
-**Добавляющие** изменения безопасны: новое поле в типе ответа (nullable); новая операция
-`Query`, `Mutation` или `Subscription`; новый необязательный аргумент; новый необязательный ключ
-в форме ввода, который принимает парсер.
+**Additive** changes are safe: a new field in a response type (nullable); a new `Query`,
+`Mutation` or `Subscription` operation; a new optional argument; a new optional key
+in an input shape that the parser accepts.
 
-**Ломающие** изменения запрещены: удалить или переименовать поле, аргумент, операцию, скаляр;
-изменить тип; сделать аргумент обязательным (`String` → `String!`); сделать ненулевым поле
-ответа, которое бывает пустым (ошибка обнулит родительский объект); ужесточить парсер
-(обязательный ключ, меньший лимит, более узкий диапазон); изменить формат значения, смысл
-строки статуса, порядок координат.
+**Breaking** changes are forbidden: removing or renaming a field, argument, operation, scalar;
+changing a type; making an argument required (`String` -> `String!`); making a response field
+non-null when it can be empty (an error would null out the parent object); tightening a parser
+(a required key, a smaller limit, a narrower range); changing a value format, the meaning of a
+status string, or the coordinate order.
 
-## 3. Ввод — скаляры
+## 3. Input scalars
 
-Формы ввода Enatega (`AddressInput`, `OrderInput`…) объявлены в SDL как `scalar`, а не `input`
-(комментарий в начале `schema.graphql`): приложения собирают эти объекты в разных местах, и
-лишний или отсутствующий ключ не должен ронять весь запрос. Структуру схема не проверяет, это
-делает Python.
+Enatega input shapes (`AddressInput`, `OrderInput`...) are declared in the SDL as `scalar`, not `input`
+(see the comment at the top of `schema.graphql`): the apps build these objects in different places, and
+an extra or a missing key must not fail the whole request. The schema does not check the structure; Python
+does.
 
-1. `scalar Имя` в `schema.graphql`.
-2. Функция-парсер в `inputs.py` и запись `"Имя": функция` в `PARSERS`.
-3. `schema.py` для каждой записи `PARSERS` создаёт `ScalarType` и вешает парсер и на переменные
-   (`set_value_parser`), и на литералы в тексте запроса (`set_literal_parser`).
-4. Парсер работает до резолвера, возвращает словарь только с известными ключами (лишние
-   отбрасываются) и при проблеме поднимает `InputError`: это `GraphQLError` с
-   `extensions.code = BAD_USER_INPUT` и читаемым сообщением. Резолвер получает очищенный словарь.
+1. `scalar Name` in `schema.graphql`.
+2. A parser function in `inputs.py` and an entry `"Name": function` in `PARSERS`.
+3. For each `PARSERS` entry, `schema.py` creates a `ScalarType` and attaches the parser both to variables
+   (`set_value_parser`) and to literals in the query text (`set_literal_parser`).
+4. The parser runs before the resolver, returns a dict with the known keys only (extra ones
+   are dropped) and on a problem raises `InputError`: a `GraphQLError` with
+   `extensions.code = BAD_USER_INPUT` and a readable message. The resolver gets the cleaned dict.
 
-Скаляр (кроме `JSON`) без записи в `PARSERS` пропускает любое значение без проверки. Перечисления
-(`UserTypeEnum`, `OrderTypeEnum`, `PaymentMethodEnum`) тоже скаляры, их разбирает `enum_text`.
+A scalar (except `JSON`) without an entry in `PARSERS` lets any value through unchecked. Enums
+(`UserTypeEnum`, `OrderTypeEnum`, `PaymentMethodEnum`) are scalars too, `enum_text` parses them.
 
-Образцы парсеров: `review_input`, `order_lines`, `address_input` (общие кирпичики — `obj`, `items`,
-`pk`, `text`, `integer`, `_pick`, `_need`). Операции офиса объявляют обычные `input`
-(`OfficeMerchantInput`): запись в `PARSERS` им не нужна, структуру проверяет схема.
+Parser examples: `review_input`, `order_lines`, `address_input` (shared building blocks: `obj`, `items`,
+`pk`, `text`, `integer`, `_pick`, `_need`). Office operations declare plain `input` types
+(`OfficeMerchantInput`): they need no `PARSERS` entry, the schema checks the structure.
 
-Новая форма в стиле Enatega: пункты 1–2, запись в `scalars` в `tools/codegen/codegen.ts`
-(раздел 4б), тест рядом с `backend/tests/test_arch3_inputs.py`.
+A new Enatega-style shape: steps 1-2, an entry in `scalars` in `tools/codegen/codegen.ts`
+(section 4b), a test next to `backend/tests/test_arch3_inputs.py`.
 
-## 4. Два независимых конвейера проверки
+## 4. Two independent check pipelines
 
-Первый проверяет, что схема принимает документы приложений (Python), второй даёт приложениям
-типы (TypeScript). Меняя API, пройди оба.
+The first checks that the schema accepts the app documents (Python), the second gives the apps
+types (TypeScript). When you change the API, pass both.
 
-### 4а. Контракт (Python)
+### 4a. Contract (Python)
 
-Источник — gql-шаблоны в приложениях и в `packages/core`. Из `backend/`:
+The source is the gql templates in the apps and in `packages/core`. From `backend/`:
 ```bash
-python tools/extract_enatega_ops.py ../apps contract           # пересоздать backend/contract/
-python tools/extract_enatega_ops.py --check ../apps contract   # сверить; код выхода 1 при расхождении
-python tools/validate_contract.py                              # документы против schema.graphql
+python tools/extract_enatega_ops.py ../apps contract           # regenerate backend/contract/
+python tools/extract_enatega_ops.py --check ../apps contract   # compare; exit code 1 on a mismatch
+python tools/validate_contract.py                              # documents against schema.graphql
 ```
 
-Нужен пакет `graphql-core` (в CI — из `requirements-dev.txt`). Обе проверки
-работают без базы данных: запускай их локально.
+The `graphql-core` package is required (in CI, from `requirements-dev.txt`). Both checks
+work without a database: run them locally.
 
-Экстрактор (`backend/tools/extract_enatega_ops.py`) обходит `apps/customer/src`, `apps/courier`,
-`apps/store`, `apps/admin` и `packages/core` — соседа папки `apps/`, отдельный аргумент для него не
-нужен (файлы `.js`, `.jsx`, `.ts`, `.tsx`, кроме `node_modules`, `__tests__`, `singlevendor`), берёт
-текст между обратными кавычками без выражений `${...}` и оставляет шаблоны, начинающиеся с `query`,
-`mutation`, `subscription` или `fragment`; остальные молча пропускает. Не разобранные `graphql-core`
-документы считаются («unparsed»), но `--check` из-за них не падает. Результат: `operations.graphql`
-(операции и фрагменты без повторов) и `fields.json` (по корневому полю: типы аргументов, слитое
-дерево выбора, приложения, файлы). Пути файлов — относительно `apps/`; операции из `packages/core`
-помечены `core`, путь начинается с `../packages/core/`.
+The extractor (`backend/tools/extract_enatega_ops.py`) walks `apps/customer/src`, `apps/courier`,
+`apps/store`, `apps/admin` and `packages/core` (a sibling of the `apps/` folder, it needs no separate
+argument; files `.js`, `.jsx`, `.ts`, `.tsx`, except `node_modules`, `__tests__`, `singlevendor`), takes the
+text between backticks without `${...}` expressions and keeps the templates that start with `query`,
+`mutation`, `subscription` or `fragment`; it silently skips the rest. Documents that `graphql-core` cannot
+parse are counted ("unparsed"), but `--check` does not fail because of them. The result: `operations.graphql`
+(operations and fragments without duplicates) and `fields.json` (per root field: argument types, the merged
+selection tree, apps, files). File paths are relative to `apps/`; operations from `packages/core` are
+marked `core`, and their path starts with `../packages/core/`.
 
-Правила для автора операции:
+Rules for an operation author:
 
-- Документ в обратных кавычках начинается со слова `query`, `mutation`, `subscription` или
-  `fragment`; комментарий или `{` в начале — документ не найден.
-- Не собирай документ из кусков через `${...}`: они вырезаются. Фрагмент объяви отдельным
-  шаблоном `fragment ...`; его имя уникально во всех приложениях (при повторе остаётся последний).
-- Документ лежит в сканируемой папке; операция вне её в контракт не попадает. Из `packages/`
-  сканируется только `core`: общие операции (`REFRESH_TOKEN`, `REVOKE_REFRESH_TOKEN`) держи в
-  `packages/core/apollo/operations.ts`. `design/kit` не сканируется, операций там быть не должно.
+- A document in backticks starts with the word `query`, `mutation`, `subscription` or
+  `fragment`; a comment or `{` at the start means the document is not found.
+- Do not build a document from pieces through `${...}`: they are cut out. Declare a fragment as a separate
+  `fragment ...` template; its name is unique across all apps (on a repeat, the last one stays).
+- The document lives in a scanned folder; an operation outside it does not reach the contract. Of `packages/`
+  only `core` is scanned: keep shared operations (`REFRESH_TOKEN`, `REVOKE_REFRESH_TOKEN`) in
+  `packages/core/apollo/operations.ts`. `design/kit` is not scanned and must hold no operations.
 
-`NOT_IN_V1` в `backend/tools/validate_contract.py` — корневые поля, которые мы сознательно не
-реализуем: `createActivity`, `registerLiveActivitySession`, `removeLiveActivitySession`,
-`uploadImageToS3`, `appleAuthNonce`, `subscriptionPaymentSuccess`. Такие операции (и безымянный
-`getVersions` без `android`) валидатор пропускает. Не добавляй поле в список, чтобы позеленел CI.
-Похожий `SKIP_ROOTS` лежит в `test_contract_smoke.py` (без `subscriptionPaymentSuccess`).
+`NOT_IN_V1` in `backend/tools/validate_contract.py` lists root fields we deliberately do not
+implement: `createActivity`, `registerLiveActivitySession`, `removeLiveActivitySession`,
+`uploadImageToS3`, `appleAuthNonce`, `subscriptionPaymentSuccess`. The validator skips such operations (and an
+anonymous `getVersions` without `android`). Do not add a field to the list to turn CI green.
+A similar `SKIP_ROOTS` lives in `test_contract_smoke.py` (without `subscriptionPaymentSuccess`).
 
-`backend/contract/v1-compact.txt` экстрактор не создаёт, CI его не читает, ссылок на него нет:
-источником истины он не служит.
+The extractor does not create `backend/contract/v1-compact.txt`, CI does not read it, nothing links to it:
+it is not a source of truth.
 
-### 4б. Типы (TypeScript)
+### 4b. Types (TypeScript)
 
-Источник — `schema.graphql` и документы приложений; конфиг — `tools/codegen/codegen.ts`.
+The source is `schema.graphql` and the app documents; the config is `tools/codegen/codegen.ts`.
 ```bash
-cd tools/codegen && npm ci && npm run generate   # пересоздать типы
-cd tools/codegen && npm run check                # сверить без записи (в CI вместо него generate + git diff)
+cd tools/codegen && npm ci && npm run generate   # regenerate the types
+cd tools/codegen && npm run check                # compare without writing (CI runs generate + git diff instead)
 ```
 
-Результат — `apps/{admin,courier,store}/lib/gql/graphql.ts`
-(руками не правится). У `apps/customer` типов нет: он на JavaScript и в `codegen.ts` не упомянут.
+The result is `apps/{admin,courier,store}/lib/gql/graphql.ts`
+(do not edit by hand). `apps/customer` has no types: it is JavaScript and is not mentioned in `codegen.ts`.
 
-Сканируются (`DOCUMENTS` в `codegen.ts`): `admin` и `store` — `lib/apollo/**/*.ts`; `courier` —
-`lib/apollo/**/*.ts` и `lib/api/graphql/**/*.ts`. Операция вне этих папок типов не получит. Типы
-строятся только по операциям (`onlyOperationTypes`), поэтому правка схемы без правки документа
-`graphql.ts` не меняет. Операции остаются текстом `gql` в приложении (на нём стоит конвейер 4а) и
-привязываются к типам через `TypedDocumentNode`.
+Scanned (`DOCUMENTS` in `codegen.ts`): `admin` and `store` - `lib/apollo/**/*.ts`; `courier` -
+`lib/apollo/**/*.ts` and `lib/api/graphql/**/*.ts`. An operation outside these folders gets no types. Types
+are built from operations only (`onlyOperationTypes`), so a schema change without a document change
+does not change `graphql.ts`. Operations stay as `gql` text in the app (pipeline 4a relies on it) and
+are bound to types through `TypedDocumentNode`.
 
-Раздел `scalars` в `codegen.ts` — формы ввода, написанные руками: схема объявляет их скалярами,
-и генератор не знает их структуры. Запись должна повторять то, что читает парсер в `inputs.py`;
-CI их друг с другом не сверяет. Скаляр без записи получит тип по умолчанию.
+The `scalars` section in `codegen.ts` holds hand-written input shapes: the schema declares them as scalars,
+and the generator does not know their structure. An entry must repeat what the parser in `inputs.py` reads;
+CI does not compare the two. A scalar without an entry gets the default type.
 
-`apps/{admin,courier,store}/lib/gql/strict.ts` написан руками и не генерируется: тип `Strict<T>`
-убирает nullable у списков и `_id`, потому что офисные резолверы не отдают `null` в списках.
+`apps/{admin,courier,store}/lib/gql/strict.ts` is hand-written and not generated: the `Strict<T>` type
+removes nullability from lists and `_id`, because office resolvers do not return `null` in lists.
 
-Особенность courier: он отправляет `uploadImageToS3`, которого нет в схеме (он в `NOT_IN_V1`),
-поэтому для него в `codegen.ts` отключено правило `FieldsOnCorrectTypeRule`. Для admin и store
-проверка документов остаётся полной.
+A courier quirk: it sends `uploadImageToS3`, which is not in the schema (it is in `NOT_IN_V1`),
+so the `FieldsOnCorrectTypeRule` rule is turned off for it in `codegen.ts`. For admin and store
+the document check stays full.
 
-## 5. Порядок изменения в одном PR
+## 5. The order of changes in one PR
 
-Схема, парсер, документ, типы и контракт меняются одним PR; сгенерированное коммить.
+The schema, parser, document, types and contract change in one PR; commit the generated files.
 
-### 5.1. Добавить поле в ответ
+### 5.1. Add a field to a response
 
-1. `backend/apps/api/schema.graphql`: поле в нужный тип, nullable.
-2. `backend/apps/api/serializers.py`: ключ в словаре сериализатора этого типа; приватное — через `_gated`.
-3. Если приложение читает поле: добавь его в gql-документ приложения.
-4. Из `tools/codegen/`: `npm run generate`. Из `backend/`: `python tools/extract_enatega_ops.py ../apps contract`, затем `python tools/validate_contract.py`.
-5. Тест на сериализатор или операцию в `backend/tests/`.
+1. `backend/apps/api/schema.graphql`: the field in the right type, nullable.
+2. `backend/apps/api/serializers.py`: a key in the serializer dict of this type; a private one goes through `_gated`.
+3. If an app reads the field: add it to the app's gql document.
+4. From `tools/codegen/`: `npm run generate`. From `backend/`: `python tools/extract_enatega_ops.py ../apps contract`, then `python tools/validate_contract.py`.
+5. A test for the serializer or the operation in `backend/tests/`.
 
-Ловит CI: backend job — `extract_enatega_ops.py --check` (документ изменён, контракт не
-пересоздан), `validate_contract.py` (поля нет в схеме), `pytest`; matrix `apps` — шаг «GraphQL
-types are up to date (tools/codegen)» и `tsc --noEmit`.
+CI catches: the backend job - `extract_enatega_ops.py --check` (the document changed, the contract was not
+regenerated), `validate_contract.py` (the field is not in the schema), `pytest`; the `apps` matrix - the step "GraphQL
+types are up to date (tools/codegen)" and `tsc --noEmit`.
 
-### 5.2. Добавить операцию (query или mutation)
+### 5.2. Add an operation (query or mutation)
 
-1. `schema.graphql`: операция в `type Query` или `type Mutation` (наша — в блок «Dastras additions» или `extend type`).
-2. Резолвер в модуле из раздела 1: `@query.field("имя")` или `@mutation.field("имя")`, имя как в схеме.
-3. Если ввод — скаляр: раздел 3 (пункты 1–2) и `scalars` в `codegen.ts`.
-4. Документ в приложении, в папке, которую видят экстрактор и (для admin, courier, store) `codegen.ts`.
-5. Как в 5.1: `npm run generate`, контракт, `validate_contract.py`.
-6. Тест (раздел 8). Операцию без документа в приложении контракт не покрывает: тест нужен свой.
+1. `schema.graphql`: the operation in `type Query` or `type Mutation` (ours go in the "Dastras additions" block or `extend type`).
+2. A resolver in a module from section 1: `@query.field("name")` or `@mutation.field("name")`, the name as in the schema.
+3. If the input is a scalar: section 3 (steps 1-2) and `scalars` in `codegen.ts`.
+4. A document in the app, in a folder that the extractor and (for admin, courier, store) `codegen.ts` see.
+5. As in 5.1: `npm run generate`, the contract, `validate_contract.py`.
+6. A test (section 8). The contract does not cover an operation without a document in an app: it needs its own test.
 
-Ловит CI: то же, что в 5.1, плюс `test_contract_smoke.py` выполнит операцию и упадёт на
-`Internal server error` или «Cannot query field».
+CI catches: the same as in 5.1, plus `test_contract_smoke.py` runs the operation and fails on
+`Internal server error` or "Cannot query field".
 
-### 5.3. Изменить или добавить форму ввода
+### 5.3. Change or add an input shape
 
-1. `schema.graphql`: новый `scalar` (стиль Enatega) или `input` (наша форма).
-2. `inputs.py`: парсер и запись в `PARSERS`; новый ключ — только необязательный.
-3. `tools/codegen/codegen.ts`, `scalars`: форма в точности как у парсера.
-4. Резолвер читает очищенный словарь, а не сырой ввод.
-5. Документ в приложении, затем как в 5.1: `npm run generate`, контракт, `validate_contract.py`.
-6. Тест парсера в `backend/tests/test_arch3_inputs.py` и на операцию.
+1. `schema.graphql`: a new `scalar` (Enatega style) or `input` (our shape).
+2. `inputs.py`: a parser and an entry in `PARSERS`; a new key must be optional.
+3. `tools/codegen/codegen.ts`, `scalars`: the shape exactly as the parser has it.
+4. The resolver reads the cleaned dict, not the raw input.
+5. A document in the app, then as in 5.1: `npm run generate`, the contract, `validate_contract.py`.
+6. A parser test in `backend/tests/test_arch3_inputs.py` and an operation test.
 
-Ловит CI: `pytest`, шаг «GraphQL types are up to date», `tsc --noEmit`. Соответствие `scalars`
-парсеру CI не проверяет: сверяй вручную.
+CI catches: `pytest`, the step "GraphQL types are up to date", `tsc --noEmit`. CI does not check that `scalars`
+match the parser: compare by hand.
 
-## 6. Как устроен резолвер
+## 6. How a resolver is built
 
-- Резолвер начинается с проверки доступа: `ctx(info).require_user()`, `require_rider()`,
-  `require_office(perm=None)`, `require_restaurant(...)` (методы `Ctx` в `api/auth.py`;
-  `ctx` — из `resolvers/common.py`). Приватные поля сериализатора отдаются через `_gated`.
-- `@guarded` (`common.py`) ставится под `@query.field`/`@mutation.field`. Он превращает
-  `CatalogError`, `OrderError`, `OtpError`, `UserError` и `ValidationError` Django в `GraphQLError`
-  с кодом `BAD_USER_INPUT`. Сообщение пользователю — `UserError(_("…"))`, строка через `gettext`.
-- Коды `extensions.code`: `UNAUTHENTICATED` (нет или недействителен токен), `FORBIDDEN` (нет
-  роли или права), `BAD_USER_INPUT` (ошибка ввода или бизнес-правила).
-- `error_formatter` в `api/views.py`: `GraphQLError` отдаёт сообщение как есть; любое другое
-  исключение логируется, клиенту уходит `Internal server error` (при `DEBUG` — исходный текст).
-  Запрос, не прошедший разбор или валидацию, получает HTTP 400; пакет запросов — не больше `MAX_BATCH = 10`.
-- Пагинация (`common.py`): `window(page, limit, offset, default, maximum)` даёт `(offset, limit)`,
-  `paginate` режет queryset; неверные числа заменяются значениями по умолчанию, а не дают ошибку.
-  Потолки: `settings.MAX_PAGE_SIZE` (100), ленты заказов курьера и заведения —
-  `settings.MAX_FEED_SIZE` (200), офисные заказы — `ORDER_LIMIT` (300) в `office.py`.
+- A resolver starts with an access check: `ctx(info).require_user()`, `require_rider()`,
+  `require_office(perm=None)`, `require_restaurant(...)` (`Ctx` methods in `api/auth.py`;
+  `ctx` is from `resolvers/common.py`). Private serializer fields are returned through `_gated`.
+- `@guarded` (`common.py`) goes under `@query.field`/`@mutation.field`. It turns
+  `CatalogError`, `OrderError`, `OtpError`, `UserError` and Django's `ValidationError` into a `GraphQLError`
+  with the code `BAD_USER_INPUT`. A message for the user is `UserError(_("..."))`, a string through `gettext`.
+- `extensions.code` values: `UNAUTHENTICATED` (no token or an invalid one), `FORBIDDEN` (no
+  role or permission), `BAD_USER_INPUT` (an input error or a business rule).
+- `error_formatter` in `api/views.py`: a `GraphQLError` returns its message as is; any other
+  exception is logged and the client gets `Internal server error` (with `DEBUG`, the original text).
+  A request that fails parsing or validation gets HTTP 400; a batch of requests is at most `MAX_BATCH = 10`.
+- Pagination (`common.py`): `window(page, limit, offset, default, maximum)` gives `(offset, limit)`,
+  `paginate` slices a queryset; wrong numbers are replaced with defaults and do not cause an error.
+  Caps: `settings.MAX_PAGE_SIZE` (100), the courier and store order feeds -
+  `settings.MAX_FEED_SIZE` (200), office orders - `ORDER_LIMIT` (300) in `office.py`.
 
-## 7. Подписки
+## 7. Subscriptions
 
-- Объявлены в `type Subscription` и `extend type Subscription` в `schema.graphql`; реализация —
-  `resolvers/subscriptions.py` (объект `subscription`, его подключает `schema.py`).
-- На каждую подписку две функции. `@subscription.source` проверяет, кто слушает, и отдаёт сообщения
-  канала из `api/pubsub.py`. `@subscription.field` перечитывает состояние из базы и сериализует
-  только запрошенные поля (`_selected`, `_materialize`).
-- Сообщение pub/sub несёт идентификаторы и `origin` (`new`, `update`, `remove`), не содержимое заказа.
-- Транспорт — `api/ws.py`: `graphql-transport-ws` и устаревший `subscriptions-transport-ws`;
-  токен — в payload `connection_init`.
-- Документ подписки идёт в контракт и в `validate_contract.py`; smoke-тест подписки не запускает.
-  Детали реального времени и публикации событий — не здесь.
+- Declared in `type Subscription` and `extend type Subscription` in `schema.graphql`; the implementation is
+  `resolvers/subscriptions.py` (the `subscription` object, which `schema.py` attaches).
+- Each subscription has two functions. `@subscription.source` checks who is listening and yields the messages
+  of a channel from `api/pubsub.py`. `@subscription.field` rereads the state from the database and serializes
+  only the requested fields (`_selected`, `_materialize`).
+- A pub/sub message carries identifiers and `origin` (`new`, `update`, `remove`), not order content.
+- Transport is `api/ws.py`: `graphql-transport-ws` and the legacy `subscriptions-transport-ws`;
+  the token goes in the `connection_init` payload.
+- A subscription document goes into the contract and `validate_contract.py`; the smoke test does not run subscriptions.
+  Realtime details and event publishing are not covered here.
 
-## 8. Тесты контракта
+## 8. Contract tests
 
-| Файл | Что делает |
+| File | What it does |
 |---|---|
-| `backend/tests/contract.py` | Читает `contract/operations.graphql`. `operation(root_field, app=None, name=None)` отдаёт документ приложения с фрагментами и без `@client`-полей; `all_operations()` — все |
-| `backend/tests/test_contract_smoke.py` | `test_every_app_operation_runs`: выполняет каждый query и mutation приложений с правдоподобными переменными под токеном своего приложения |
+| `backend/tests/contract.py` | Reads `contract/operations.graphql`. `operation(root_field, app=None, name=None)` returns an app document with fragments and without `@client` fields; `all_operations()` returns all |
+| `backend/tests/test_contract_smoke.py` | `test_every_app_operation_runs`: runs every app query and mutation with plausible variables under the token of its own app |
 
-Smoke-тест гарантирует: ни один документ приложения не падает с `Internal server error` и не
-отвергается схемой (`Cannot query field`, `Unknown`), выполнено больше 100 операций. Бизнес-ошибки
-(«Order not found») допустимы; правильность результата тест не проверяет.
+The smoke test guarantees: no app document fails with `Internal server error` or is
+rejected by the schema (`Cannot query field`, `Unknown`), and more than 100 operations ran. Business errors
+("Order not found") are fine; the test does not check that the result is correct.
 
-Добавив операцию:
+When you add an operation:
 
-1. Сначала пересоздай `contract/`: тест читает закоммиченный `operations.graphql`, а не исходники приложений.
-2. Если имя переменной не подходит под фиктивные значения, добавь ключ в `ids` фикстуры `world`.
-3. Напиши тест поведения: `from .contract import operation as op`, вызов через фикстуру `api`
-   (образец — `test_order_flow.py`). Для подписок — `test_ws_transport.py`, `test_perf_subscriptions.py`.
+1. First regenerate `contract/`: the test reads the committed `operations.graphql`, not the app sources.
+2. If a variable name does not fit the dummy values, add a key to `ids` of the `world` fixture.
+3. Write a behavior test: `from .contract import operation as op`, a call through the `api` fixture
+   (example: `test_order_flow.py`). For subscriptions: `test_ws_transport.py`, `test_perf_subscriptions.py`.
 
-Полный `pytest` требует PostgreSQL с PostGIS в `DATABASE_URL`.
+A full `pytest` needs PostgreSQL with PostGIS in `DATABASE_URL`.
 
-## 9. Операции офиса
-Операции «Dastras Офис» (`officeLogin`, `officeOrders`…), чат курьера с офисом и `storeMenu`,
-`storeStaff` — наши, у Enatega их нет; лежат в блоках «Dastras additions» и `extend type` в
-`schema.graphql`, правила те же. Описание — в [`docs/office.md`](../office.md).
+## 9. Office operations
+The "Dastras Офис" operations (`officeLogin`, `officeOrders`...), the courier's chat with the office, and `storeMenu`,
+`storeStaff` are ours, Enatega has none; they live in the "Dastras additions" blocks and `extend type` in
+`schema.graphql`, and the same rules apply. The description is in [`docs/office.md`](../office.md).

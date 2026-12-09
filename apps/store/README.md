@@ -1,54 +1,13 @@
-# Enatega Store App
+# Dastras Store
 
-## Requirements
+The app store and restaurant staff use to accept orders and manage the menu. Based on the Enatega store app.
 
-- Node `v20.16.0`
-- npm
-- Xcode for iOS or Android Studio for Android
+- Package: `dastras-store-app`, bundle id `tj.dastras.store`.
+- Stack: Expo SDK 54, React Native, Apollo Client over GraphQL; shared code in `@dastras/core`, UI in `@dastras/kit`.
+- TypeScript, expo-router, NativeWind. Checks: `npm test`, `npm run lint:console`.
+- Needs Node 22 (`.nvmrc`) and npm; native builds need a development build, not Expo Go.
 
-## Development
+Run: copy `.env.example` to `.env`, set `EXPO_PUBLIC_API_URL`, then `npm ci` and `npx expo start`
+(or `npm run android`). Details, demo accounts and the checklist before a store build: [../README.md](../README.md).
 
-```bash
-nvm use
-npm install
-npm run ios
-```
-
-Or:
-
-```bash
-npm run android
-```
-
-## Important
-
-- This is not an Expo Go project
-- It uses `expo-dev-client`, so use a custom dev build on a simulator or emulator
-
-## Production
-
-This app does not currently expose dedicated `build:production` npm scripts.
-Use EAS directly:
-
-```bash
-nvm use
-npm install
-eas build --profile production -p all
-```
-
-Platform-specific builds:
-
-```bash
-eas build --profile production -p ios
-eas build --profile production -p android
-```
-
-## Endpoint setup
-
-This app currently uses the committed values in `environment.ts`.
-Those defaults were left unchanged here to avoid switching local setup between hosted and local backends without confirmation.
-
-## Notes
-
-- Expo SDK: `54`
-- If you need Sentry sourcemap uploads in EAS, set `SENTRY_AUTH_TOKEN` as an EAS secret or environment variable, not in `eas.json`
+Rules for changing the app: [../CLAUDE.md](../CLAUDE.md). Structure: [docs/architecture/apps.md](../../docs/architecture/apps.md).

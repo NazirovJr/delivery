@@ -1,0 +1,61 @@
+# Customer app (apps/customer)
+
+An Enatega fork in JavaScript: no types, no tests, navigation is React Navigation 7. General rules —
+[apps/CLAUDE.md](../CLAUDE.md), structure — [docs/architecture/apps.md](../../docs/architecture/apps.md).
+
+## Edits and checks
+
+- Keep edits minimal and in the style of the neighboring code. Do not format whole files: `npm run format`
+  and `npm run lint:fix` rewrite the whole project and produce a huge diff.
+- There are no types, so `tsc` does not help. The checks are `npm run lint:console` and a bundle build:
+  `EXPO_PUBLIC_API_URL=https://api.example.invalid npx expo export --platform android --output-dir .export-check`.
+  Only the build catches a broken import or a rename.
+- The scripts `check:order-pricing`, `check:ios-privacy`, `check:multivendor-design` check narrow order and iOS invariants.
+- `npm ci` runs `postinstall` (`patch-package`). The `patches/` folder holds fixes to third-party libraries
+  (`@twotalltotems/react-native-otp-input`, `activity-controller`, `react-native-modalize`). Do not delete a
+  patch; when you update a library, recreate it (`npx patch-package <package>`).
+
+## Where things are
+
+- Code is in `src/`: `apollo`, `api`, `components`, `context`, `mode`, `routes`, `screens`, `services`, `ui`, `utils`.
+  Next to it: `App.js`, `i18next.js`, `translations/{ru,tg,en}.js`, `environment.js`.
+- Routes — `src/routes/index.js` (`NavigationStack`, `LocationStack`). A new screen: a folder `src/screens/<Name>/`
+  with a component `<Name>.js` (styles in `styles.js` next to it), then a `NavigationStack.Screen` in `routes/index.js`.
+- GraphQL documents — `src/apollo/queries.js`, `mutations.js`, `subscriptions.js`. Put a new document here or
+  next to the screen: the contract extractor scans all of `src/`.
+- The kit comes through `src/ui/dastras/index.js` (`stepperLabels` is there too). Colors — `src/utils/themeColors.js`
+  (on Dastras tokens) and `useDastras().c`. Do not add a new hex.
+
+## Entry point
+
+In `package.json`, `main` points to `node_modules/expo/AppEntry.js`, which loads `App.js`. The `index.js`
+file in the app root, with `registerRootComponent` and `registerLiveActivityBackgroundHandler`, is not part
+of this chain: neither `package.json` nor `app.config.js` refers to it. Change the root component in
+`App.js`; the code in `index.js` does not run.
+
+## Unused
+
+- The screens `Login`, `Register`, `ForgotPassword`, `SetYourPassword`, `EmailOtp`, `ForgotPasswordOtp` are
+  registered in `src/routes/index.js`, but login is by phone only (`CreateAccount`, `PhoneNumber`, `PhoneOtp`).
+  `useCreateAccount.android.js` and `.ios.js` still lead to `Login` and `Register`. Delete them only in
+  a separate PR that checks every `navigate(...)`.
+
+## Do not copy
+
+- Large files: `src/screens/Checkout/Checkout.js`, `src/screens/Menu/Menu.js`,
+  `src/components/SubCategoryPage/SubCategoryPage.js`, `src/screens/Restaurant/Restaurant.js`,
+  `src/apollo/queries.js`. Do not grow them: move new logic to a hook or a separate component next to them.
+- `splash_claud_assets/`, `AnimatedSplash`.
+
+## Do not rename
+
+Names with `enatega` are storage keys (`enatega-language`, `@enatega/multi/…` in `src/mode/storage.js`),
+native resources (`enatega_logo`, `enatega_rider`) and the `enategamultivendor` scheme in `app.config.js`,
+`plugins/with-rider-call-handler.js`, `src/utils/liveActivityService.js`. Token keys: `customer-token-multi`,
+`customer-refresh-token` (`src/utils/secureToken.js`). A rename logs users out and resets settings on
+installed devices; a migration is needed.
+
+## Translations
+
+Keys are camelCase (`dsNoConnection`), files `translations/{ru,tg,en}.js` and `support.js`; add a string
+in all three languages at once, check with `node scripts/check-i18n.mjs`.

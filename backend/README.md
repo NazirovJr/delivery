@@ -5,18 +5,12 @@ GraphQL API that the MIT-licensed Enatega customer, rider (courier) and store
 (merchant) apps call, so those apps can run on our own server. The Django admin
 is the back office.
 
-Status (5 Dec 2026): phase 1 build. All 104 operations the three apps call in
-multi-vendor mode are implemented and tested against the apps' own GraphQL
-documents. The Docker setup runs a full order over HTTPS in CI
-(`tools/smoke_test.py`). Not yet run against the real apps on a phone, not yet
-connected to real SMS or push providers.
-
 ## What is in here
 
 | Part | Where | Notes |
 |---|---|---|
 | GraphQL schema | `apps/api/schema.graphql` | Field names follow the Enatega apps exactly |
-| Resolvers | `apps/api/resolvers/` | `customer.py`, `rider.py`, `store.py`, `catalog.py`, `config.py`, `subscriptions.py` |
+| Resolvers | `apps/api/resolvers/` | `customer.py`, `rider.py`, `store.py`, `store_menu.py`, `office.py`, `catalog.py`, `config.py`, `subscriptions.py`, `common.py` |
 | Order rules | `apps/orders/services.py` | Prices are recalculated on the server; app totals are ignored |
 | Order states | `apps/orders/models.py` | django-fsm-2: PENDING, ACCEPTED, ASSIGNED, PICKED, DELIVERED, CANCELLED, CANCELLEDBYREST |
 | Sessions | `apps/api/auth.py`, [docs/auth.md](docs/auth.md) | Short access JWT, rotating refresh token, office claim |
@@ -76,12 +70,12 @@ docker compose exec web python manage.py createsuperuser
 Caddy gets HTTPS certificates for `API_DOMAIN` automatically. Full
 step-by-step guide, backups and updates: [docs/deploy.md](docs/deploy.md).
 
-Office staff guide (Russian), daily work in the admin and the money report: [docs/office-guide-ru.md](docs/office-guide-ru.md).
+Office staff guide, daily work in the admin and the money report: [docs/office-guide.md](docs/office-guide.md).
 
 ## Tests
 
 ```bash
-pytest                                  # 14 tests incl. full order flow and every app operation
+pytest                                  # needs PostgreSQL with PostGIS in DATABASE_URL
 python tools/validate_contract.py       # schema check against all app documents
 python tools/extract_enatega_ops.py --check ../apps contract   # committed contract matches the apps
 ruff check .
@@ -105,6 +99,7 @@ python tools/validate_contract.py
 - **Delivery fee:** the same formula the customer app uses (flat fee or rate x
   straight-line km), set in Platform settings. Merchant tax % is per merchant.
 - **Money:** TJS with 2 decimals. Cash on delivery only.
+- **Push:** set `EXPO_ACCESS_TOKEN` if Expo push security is enabled.
 - **Languages:** API messages in Russian (default) or Tajik (`X-App-Language: tg`).
   Admin labels in Russian. Tajik text was machine-written and needs review.
 - **Input objects** are GraphQL scalars validated in Python, so a key the app

@@ -1,51 +1,51 @@
-# Экраны Dastras
+# Dastras screens
 
-Шаблоны экранов дизайн-системы, сверху вниз. Компоненты — из `design/kit` (в приложении `ui/dastras`). Поля экрана `space[4]` (16), между разделами `space[5]`–`space[6]`.
+Screen templates of the design system, top to bottom. Components come from `design/kit` (in the app, `ui/dastras`). Screen margins are `space[4]` (16), between sections `space[5]`–`space[6]`. Texts in quotes are examples of interface strings.
 
-## Приветствие (WelcomeScreen) — первый запуск и вход
+## Welcome (WelcomeScreen) — first launch and login
 
-- Верхние ~60% экрана — атлас `Atlas kind="abr"` (`scale` 1.3), под статус-баром.
-- Поверх ткани по центру — табличка `navy` (`radius.lg`, `shadow.float`, паддинг 16×24) со знаком `Wordmark size="lg" tone="saffron"` и подписью «Пенджикент доверяет».
-- Снизу шит `surface` со скруглением `radius.xl` сверху, паддинг 32/20: `h1` «Хуш омадед!», `bodyLg` (`inkMuted`) «Еда, продукты, лекарства и посылки по Пенджикенту — привезём за 30 минут.», ряд `StatusPill`: `blue`+`clock` «25–35 мин», `blue`+`cash` «Наличными курьеру».
-- Внизу `Button primary lg block` «Войти по номеру телефона» и `Button ghost block` «Сначала посмотреть меню».
+- The top ~60% of the screen is the atlas `Atlas kind="abr"` (`scale` 1.3), under the status bar.
+- Over the fabric, in the center, is a `navy` plate (`radius.lg`, `shadow.float`, padding 16×24) with the mark `Wordmark size="lg" tone="saffron"` and the caption "Panjakent trusts".
+- Below is a `surface` sheet with `radius.xl` rounding on top, padding 32/20: `h1` "Хуш омадед!" (Tajik, "Welcome!"), `bodyLg` (`inkMuted`) "Food, groceries, medicine and parcels across Panjakent — delivered in 30 minutes.", a row of `StatusPill`: `blue`+`clock` "25–35 min", `blue`+`cash` "Cash to the courier".
+- At the bottom `Button primary lg block` "Sign in with a phone number" and `Button ghost block` "Look at the menu first".
 
-## Главная (HomeScreen)
+## Home (HomeScreen)
 
-По порядку: адрес → поиск → четыре сервиса → быстрые фильтры → одна промо-карточка → «Популярное рядом» в две колонки.
+In order: address → search → four services → quick filters → one promo card → "Popular nearby" in two columns.
 
-- `AppBar location` — заголовок адрес («ул. Рудаки, 12»), подзаголовок «Доставка · Пенджикент», справа `IconButton chat` «Поддержка».
-- `SearchField` (по нажатию — экран поиска).
-- Четыре `CategoryTile` в ряд, равной ширины, зазор `space[2]`: Еда `bowl`, Продукты `basket`, Аптека `pharmacy`, Посылки `parcel`.
-- Ряд `Chip`: `clock` «До 30 мин», `scooter` «Доставка 0 сомонӣ», `star` «4,5 и выше», `tag` «Скидки».
-- `PromoCard` (navy, атлас справа): kicker «Только сегодня», заголовок «Плов на всю семью −15%», кнопка «Заказать». Несколько акций — горизонтальный пейджер.
-- `SectionHead` «Популярное рядом» + ссылка «Все»; сетка 2 колонки, зазор `space[3]`, `ProductCard` с бейджем `StatusPill glass star` (рейтинг) или `saffron` (скидка).
-- `CartBar` плавает на `space[4]` над нижней навигацией, пока в корзине что-то есть: счётчик, «Корзина», «Доставка 25–35 мин», сумма.
-- `BottomNav`: Главная `home`, Поиск `search`, Заказы `bag`, Профиль `user`. Корзина — не вкладка, а `CartBar`.
+- `AppBar location` — the title is the address ("Rudaki st., 12"), the subtitle "Delivery · Panjakent", on the right `IconButton chat` "Support".
+- `SearchField` (on tap — the search screen).
+- Four `CategoryTile` in a row, equal width, gap `space[2]`: Food `bowl`, Groceries `basket`, Pharmacy `pharmacy`, Parcels `parcel`.
+- A row of `Chip`: `clock` "Under 30 min", `scooter` "Delivery 0 somoni", `star` "4.5 and above", `tag` "Discounts".
+- `PromoCard` (navy, atlas on the right): kicker "Today only", title "Plov for the whole family −15%", button "Order". Several promos — a horizontal pager.
+- `SectionHead` "Popular nearby" + a link "All"; a 2-column grid, gap `space[3]`, `ProductCard` with a `StatusPill glass star` badge (rating) or `saffron` (discount).
+- `CartBar` floats at `space[4]` above the bottom navigation while the cart is not empty: counter, "Cart", "Delivery 25–35 min", total.
+- `BottomNav`: Home `home`, Search `search`, Orders `bag`, Profile `user`. The cart is not a tab but the `CartBar`.
 
-## Блюдо (DishScreen)
+## Dish (DishScreen)
 
-- Фото на всю ширину ~330px сверху (`PhotoSlot`, без скругления), поверх — `IconButton chevron-left` «Назад» и `IconButton heart` «В избранное».
-- Шит `surface` наезжает на фото (`radius.xl` сверху), паддинг 24/20: ряд `StatusPill neutral` — рейтинг «4,9 · 320 оценок», время «25–35 мин», `blue check` «Открыто»; `h1` название; `bodyLg` (`inkMuted`) описание и ресторан; `h3` «Порция» и `Chip` вариантов (выбранный — `ink`); добавки — `OptionRow multiple` с `trailing` «+5 сомонӣ».
-- Нижняя панель `surfaceRaised` + `shadow.float`: `QuantityStepper size="lg" tone="quiet"` и `Button primary lg` «В корзину» с суммой в `trailing`.
+- A full-width photo of ~330px on top (`PhotoSlot`, no rounding), over it `IconButton chevron-left` "Back" and `IconButton heart` "Favorite".
+- A `surface` sheet overlaps the photo (`radius.xl` on top), padding 24/20: a row of `StatusPill neutral` — rating "4.9 · 320 ratings", time "25–35 min", `blue check` "Open"; `h1` name; `bodyLg` (`inkMuted`) description and restaurant; `h3` "Portion" and `Chip` options (the selected one is `ink`); add-ons — `OptionRow multiple` with `trailing` "+5 somoni".
+- The bottom bar `surfaceRaised` + `shadow.float`: `QuantityStepper size="lg" tone="quiet"` and `Button primary lg` "Add to cart" with the total in `trailing`.
 
-## Корзина (CartScreen)
+## Cart (CartScreen)
 
-- `AppBar` с «Назад», заголовок «Корзина», подзаголовок «Ресторан · 25–35 мин», справа `Button ghost sm` «Очистить».
-- Позиции — `ProductCard layout="row"` со степпером прямо в строке.
-- `h3` «Куда» и `OptionRow pin` с адресом («подъезд 2, кв. 14 · изменить»).
-- `h3` «Оплата» и `OptionRow cash` «Наличными курьеру» / «Подготовьте сдачу» (у нас единственный способ, выбран).
-- Итоги в карточке `surfaceRaised` с обводкой `line`: «Блюда», «Доставка», «Итого» (`price`).
-- Низ: `Button primary lg block` «Оформить заказ» с итогом в `trailing`.
+- `AppBar` with "Back", title "Cart", subtitle "Restaurant · 25–35 min", on the right `Button ghost sm` "Clear".
+- Items — `ProductCard layout="row"` with the stepper right in the row.
+- `h3` "Where to" and `OptionRow pin` with the address ("entrance 2, apt. 14 · change").
+- `h3` "Payment" and `OptionRow cash` "Cash to the courier" / "Have change ready" (our only method, selected).
+- Totals in a `surfaceRaised` card with a `line` outline: "Dishes", "Delivery", "Total" (`price`).
+- Bottom: `Button primary lg block` "Place order" with the total in `trailing`.
 
-## Отслеживание (TrackingScreen)
+## Tracking (TrackingScreen)
 
-- `AppBar` «Назад», «Заказ № 4821», «Чайхана «Саразм» · 2 позиции».
-- Карта ~270px с полями 16 и `radius.lg`; маршрут — `blue`, метки 44px: ресторан (`surfaceRaised` + `bowl`), курьер (`saffron` + `scooter`), дом (`blue` + `home`).
-- Шит `surfaceRaised` (`radius.xl` сверху, `shadow.float`) с тонкой лентой `SheetRibbon` (хан-атлас 6px) по верхнему краю.
-- Строка прогноза: `caption` «Курьер в пути», `h1` «Будет в 12:31», справа `StatusPill saffron scooter` «≈ 7 мин».
-- Карточка курьера `saffronSoft`: аватар-круг `saffron` с `user`, имя `h3`, «Скутер · 7161 СС», `IconButton chat` «Написать курьеру», `IconButton phone blue` «Позвонить курьеру».
-- `OrderTracker`: Заказ принят → Готовится → Курьер в пути → Доставлен; готовые шаги синие с галочкой, текущий — `saffron` с ореолом, прогнозы с «≈».
+- `AppBar` "Back", "Order № 4821", "Chaikhana "Sarazm" · 2 items".
+- A map of ~270px with 16 margins and `radius.lg`; the route is `blue`, 44px markers: restaurant (`surfaceRaised` + `bowl`), courier (`saffron` + `scooter`), home (`blue` + `home`).
+- A `surfaceRaised` sheet (`radius.xl` on top, `shadow.float`) with a thin ribbon `SheetRibbon` (6px khan atlas) along the top edge.
+- The estimate row: `caption` "Courier is on the way", `h1` "Arrives at 12:31", on the right `StatusPill saffron scooter` "≈ 7 min".
+- The courier card `saffronSoft`: a `saffron` circle avatar with `user`, name `h3`, "Scooter · 7161 SS", `IconButton chat` "Message the courier", `IconButton phone blue` "Call the courier".
+- `OrderTracker`: Order accepted → Being prepared → Courier on the way → Delivered; done steps are blue with a check, the current one is `saffron` with a halo, estimates have "≈".
 
-## Курьер и ресторан
+## Courier and restaurant
 
-Отдельных макетов нет — те же правила и компоненты. Курьер: список заказов карточками (`Card`, `StatusPill blue` со статусом, сумма к получению наличными — `price`), одна главная кнопка действия внизу (`Button primary lg block`: «Принять заказ», «Забрал заказ», «Доставил»), на карте маршрут `blue`, метки как на экране отслеживания. Ресторан: новые заказы — `Card` с таймером и `Button primary` «Принять», статусы — `StatusPill`, меню — `ProductCard layout="row"`. Вкладки — `BottomNav` с активной `saffron`-пилюлей.
+There are no separate mockups — the same rules and components. Courier: a list of orders as cards (`Card`, `StatusPill blue` with the status, the amount to collect in cash — `price`), one main action button at the bottom (`Button primary lg block`: "Accept order", "Picked up the order", "Delivered"), the `blue` route on the map, markers as on the tracking screen. Restaurant: new orders — a `Card` with a timer and `Button primary` "Accept", statuses — `StatusPill`, the menu — `ProductCard layout="row"`. Tabs — `BottomNav` with an active `saffron` pill.
