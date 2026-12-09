@@ -24,6 +24,7 @@ import { calculateAmount, calculateDistance } from '../../utils/customFunctions'
 import analytics from '../../utils/analytics'
 import { useTranslation } from 'react-i18next'
 import styles from './styles'
+import { PUSH_MOMENT, usePushPermission } from '../../mode/usePushPermission'
 import { customMapStyle } from '../../utils/customMapStyles'
 import RestaurantMarker from '../../assets/SVG/restaurant-marker'
 import CustomerMarker from '../../assets/SVG/customer-marker'
@@ -213,13 +214,14 @@ function Checkout(props) {
   })
 
   const { data: dataTip } = useQuery(TIPPING, {
-    fetchPolicy: 'cache-first',
+    fetchPolicy: 'cache-and-network',
     nextFetchPolicy: 'cache-first',
     notifyOnNetworkStatusChange: true
   })
 
   // One key per distinct checkout: a double tap or retry resends it, a changed cart/address/payment gets a new one
   const idempotencyRef = useRef(null)
+  const askPushPermission = usePushPermission()
   const [mutateOrder, { loading: mutateOrderLoading }] = useMutation(PLACEORDER, {
     onCompleted,
     onError
@@ -340,6 +342,7 @@ function Checkout(props) {
   function onCompleted(data) {
     idempotencyRef.current = null
     const placedOrder = data?.placeOrder
+    askPushPermission(PUSH_MOMENT.FIRST_ORDER)
     setOrderConfirmedTime(new Date())
     reFetchOrders()
     Analytics.track(Analytics.events.ORDER_PLACED, {

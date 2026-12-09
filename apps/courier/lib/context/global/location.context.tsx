@@ -56,7 +56,8 @@ const LocationActionsContext = React.createContext<LocationActions>({} as Locati
 // high-accuracy profile for live customer and dispatcher tracking.
 const ACTIVE_TRACKING_OPTIONS: Location.LocationOptions = {
   accuracy: Location.Accuracy.High,
-  distanceInterval: 25,
+  // No distance gate: a standing rider still pulses; shouldSendFix does the filtering.
+  distanceInterval: 0,
   timeInterval: 10000,
 };
 

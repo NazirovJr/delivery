@@ -5284,6 +5284,7 @@
     "deliveryCharges": {},
     "isPickedUp": {},
     "preparationTime": {},
+    "completionTime": {},
     "acceptedAt": {},
     "isRinged": {},
     "instructions": {},
@@ -5570,8 +5571,7 @@
  "subscription.subscriptionOrder": {
   "apps": [
    "courier",
-   "customer",
-   "store"
+   "customer"
   ],
   "args": {
    "id": [
@@ -5600,16 +5600,14 @@
     "calculatedAt": {},
     "lastLocationAt": {},
     "version": {}
-   },
-   "isPickedUp": {}
+   }
   },
   "ops": [
    "SubscriptionOrder"
   ],
   "files": [
    "courier/lib/apollo/subscriptions.ts",
-   "customer/src/apollo/subscriptions.js",
-   "store/lib/apollo/subscriptions.ts"
+   "customer/src/apollo/subscriptions.js"
   ]
  },
  "subscription.subscriptionOrderTracking": {

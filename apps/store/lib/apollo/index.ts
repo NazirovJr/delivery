@@ -37,6 +37,7 @@ const setupApollo = ({
     lockKey: tokenKey,
     getLanguage: async () => (await AsyncStorage.getItem("lang")) || "ru",
     cache: new InMemoryCache(),
+    persist: { storage: AsyncStorage, key: `apollo-cache:store:${tokenKey}` },
     extraHeaders: async ({ operation }) => {
       const headers: Record<string, string> = { "user-agent": STORE_PUBLIC_ACCESS_USER_AGENT };
       if (PUBLIC_ACCESS_REQUIRED && !operation?.getContext().headers?.["x-skip-public-auth"]) {
@@ -93,8 +94,7 @@ const setupApollo = ({
     },
   });
 
-  Object.assign(runtime.client, { disposeModeClient: runtime.dispose });
-  return runtime.client;
+  return Object.assign(runtime.client, { disposeModeClient: runtime.dispose, cacheRestored: runtime.restored });
 };
 
 export const disposeApollo = (

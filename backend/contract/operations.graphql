@@ -3375,6 +3375,7 @@ subscription SubscribePlaceOrder($restaurant: String!) {
       deliveryCharges
       isPickedUp
       preparationTime
+      completionTime
       acceptedAt
       isRinged
       instructions
@@ -3395,30 +3396,6 @@ subscription SubscribePlaceOrder($restaurant: String!) {
         available
       }
       discountAmount
-    }
-  }
-}
-
-# store: store/lib/apollo/subscriptions.ts
-subscription SubscriptionOrder($id: String!) {
-  subscriptionOrder(id: $id) {
-    _id
-    orderStatus
-    isPickedUp
-    rider {
-      _id
-    }
-    completionTime
-    preparationTime
-    eta {
-      phase
-      source
-      readyAt
-      estimatedArrivalAt
-      windowStartAt
-      windowEndAt
-      calculatedAt
-      lastLocationAt
     }
   }
 }

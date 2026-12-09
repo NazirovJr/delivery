@@ -26,6 +26,7 @@ const ROUTE_ICONS: Record<string, IconName> = {
   "vehicle-type": "scooter",
   "work-schedule": "clock",
   "bank-management": "card",
+  "phone-setup": "sliders",
   help: "phone",
 };
 

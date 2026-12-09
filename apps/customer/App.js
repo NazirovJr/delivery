@@ -28,6 +28,7 @@ import { NOTIFICATION_TYPES } from './src/utils/enums'
 import { theme as Theme } from './src/utils/themeColors'
 import AnimatedSplashScreen from './src/components/Splash/AnimatedSplashScreen'
 import './i18next'
+import i18next from 'i18next'
 import TextDefault from './src/components/Text/TextDefault/TextDefault'
 import { ErrorBoundary } from './src/components/ErrorBoundary'
 import SentryInit from './src/components/Sentry/SentryInit'
@@ -59,10 +60,13 @@ Notifications.setNotificationHandler({
   }
 })
 
+const UPDATE_TIMEOUT_MS = 10000
+
 export default function App() {
   const reviewModalRef = useRef()
   const clientsRef = useRef(new Map())
   const [appIsReady, setAppIsReady] = useState(false)
+  const [restoredClient, setRestoredClient] = useState(null)
   const [isThemeReady, setIsThemeReady] = useState(false)
   const [orderId, setOrderId] = useState()
   const [reviewAppState, setReviewAppState] = useState(AppState.currentState)
@@ -100,6 +104,15 @@ export default function App() {
     clientsRef.current.set(clientKey, nextClient)
     return nextClient
   }, [GRAPHQL_URL, PUBLIC_ACCESS_REQUIRED, WS_GRAPHQL_URL])
+
+  // Queries wait for the persisted cache (at most ~1 s), otherwise they would start against an empty one.
+  useEffect(() => {
+    let alive = true
+    client.cacheRestored.then(() => alive && setRestoredClient(client))
+    return () => {
+      alive = false
+    }
+  }, [client])
 
   useEffect(() => () => {
     clientsRef.current.forEach(cachedClient => cachedClient.dispose?.())
@@ -219,22 +232,29 @@ export default function App() {
   useEffect(() => {
     // eslint-disable-next-line no-undef
     if (__DEV__) return
+    let timedOut = false
+    const timer = setTimeout(() => {
+      timedOut = true
+      setIsUpdating(false)
+    }, UPDATE_TIMEOUT_MS)
     ;(async () => {
-      const { isAvailable } = await Updates.checkForUpdateAsync()
-      if (isAvailable) {
-        try {
-          setIsUpdating(true)
-          const { isNew } = await Updates.fetchUpdateAsync()
-          if (isNew) {
-            await Updates.reloadAsync()
-          }
-        } catch (error) {
-          logger.error('error while updating app', error)
-        } finally {
-          setIsUpdating(false)
+      try {
+        const { isAvailable } = await Updates.checkForUpdateAsync()
+        if (timedOut || !isAvailable) return
+        setIsUpdating(true)
+        const { isNew } = await Updates.fetchUpdateAsync()
+        // After the timeout we stay on the current version; the fetched update applies on the next start
+        if (isNew && !timedOut) {
+          await Updates.reloadAsync()
         }
+      } catch (error) {
+        logger.error('error while updating app', error)
+      } finally {
+        clearTimeout(timer)
+        setIsUpdating(false)
       }
     })()
+    return () => clearTimeout(timer)
   }, [])
 
   // For Push Notification
@@ -278,11 +298,15 @@ export default function App() {
     return (
       <View style={[styles.flex, styles.mainContainer, { backgroundColor: Theme[theme].startColor }]}>
         <TextDefault textColor={Theme[theme].white} bold>
-          Please wait while app is updating
+          {i18next.t('appUpdating')}
         </TextDefault>
         <ActivityIndicator size='large' color={Theme[theme].white} />
       </View>
     )
+  }
+
+  if (restoredClient !== client) {
+    return <View style={[styles.flex, { backgroundColor: Theme[theme].startColor }]} />
   }
 
   return (

@@ -57,7 +57,7 @@ function NewRestaurantCard(props) {
     client.query({
       query: RESTAURANT,
       variables: { id: restaurantId },
-      fetchPolicy: 'cache-first'
+      fetchPolicy: 'network-only'
     }).catch(() => {})
   }, [client, restaurantId])
 

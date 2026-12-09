@@ -14,6 +14,7 @@ import UserContext from '../../context/User'
 import useGeocoding from '../../ui/hooks/useGeocoding'
 import { AppBar, Button, DText, Icon, IconButton, Press, SheetRibbon, radius, space, useDastras } from '../../ui/dastras'
 import { logger, mapsAvailable } from '@dastras/core'
+import MapFallback from '../../components/MapFallback/MapFallback'
 
 // Default location if current location can't be retrieved
 const DEFAULT_LATITUDE = 39.496
@@ -237,10 +238,7 @@ export default function AddNewAddress(props) {
         />
       </View>
       {!mapsAvailable() ? (
-        <View style={ds.noMap}>
-          <Icon name='pin' size={40} color={c.inkMuted} />
-          <DText variant='body' color='inkMuted' style={{ textAlign: 'center' }}>{t('mapUnavailable')}</DText>
-        </View>
+        <MapFallback message={t('mapUnavailable')} />
       ) : (
       <View style={{ flex: 1 }}>
         <MapView
@@ -367,7 +365,6 @@ const CityModal = React.memo(
 
 const ds = StyleSheet.create({
   pin: { ...StyleSheet.absoluteFillObject, alignItems: 'center', justifyContent: 'center', paddingBottom: 40 + space[6] },
-  noMap: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: space[3], padding: space[5], paddingBottom: space[8] },
   tilt: { position: 'absolute', top: space[3], left: space[3], gap: space[2] },
   sheet: { marginTop: -space[6], borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl, padding: space[5], paddingTop: space[6], gap: space[3] },
   field: { minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: space[2], borderWidth: 1, borderRadius: radius.md, paddingHorizontal: space[3], paddingVertical: space[2] }

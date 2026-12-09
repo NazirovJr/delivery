@@ -179,13 +179,17 @@ const Provider = ({ children }: IRestaurantProviderProps) => {
               return {
                 restaurantOrders: [order, ...restaurantOrders],
               };
-            } else if (origin === "update") {
+            } else if (origin === "update" || origin === "remove") {
+              // "remove" = left the active flow (cancelled/delivered): the
+              // order must still be refreshed in place, not dropped.
+              if (!order) return prev;
               const orderIndex = restaurantOrders.findIndex(
                 (o: IOrder) => o?._id === order?._id,
               );
               // Not in the list yet (e.g. the initial "new" event was missed
               // during a socket reconnect) — add it so the store self-heals.
               if (orderIndex < 0) {
+                if (origin === "remove") return prev;
                 return {
                   restaurantOrders: [order, ...restaurantOrders],
                 };

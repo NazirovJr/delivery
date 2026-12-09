@@ -8,6 +8,7 @@ import { FlashMessage } from '../../../ui/FlashMessage/FlashMessage'
 import UserContext from '../../../context/User'
 import { useNavigation, useRoute } from '@react-navigation/native'
 import AuthContext from '../../../context/Auth'
+import { PUSH_MOMENT, usePushPermission } from '../../../mode/usePushPermission'
 
 import useEnvVars from '../../../../environment'
 
@@ -34,6 +35,7 @@ const usePhoneOtp = () => {
   const navigation = useNavigation()
   const configuration = useContext(ConfigurationContext)
   const route = useRoute()
+  const askPushPermission = usePushPermission()
   const { setTokenAsync, token: currentToken } = useContext(AuthContext)
   const { name, phone, screen, token, prevScreen, signIn } = route?.params || {}
   // Dastras: phone number is the only way to sign in. When nobody is signed
@@ -163,7 +165,8 @@ const usePhoneOtp = () => {
     } else {
       navigation.reset({ index: 0, routes: [getModeHomeRoute()] })
     }
-  }, [navigation, screen, setTokenAsync, t])
+    askPushPermission(PUSH_MOMENT.SIGN_IN)
+  }, [askPushPermission, navigation, screen, setTokenAsync, t])
 
   const onCodeFilled = useCallback(async (otp_code) => {
     if (isPhoneSignIn) {

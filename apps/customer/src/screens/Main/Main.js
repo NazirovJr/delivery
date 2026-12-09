@@ -163,7 +163,7 @@ function Main(props) {
   }, [error, isTransientNetworkError, retriesExhausted, refetchRestaurants])
 
   const { data: banners, refetch: refetchBanners } = useQuery(GET_BANNERS, {
-    fetchPolicy: 'cache-first',
+    fetchPolicy: 'cache-and-network',
     nextFetchPolicy: 'cache-first'
   })
   const { data: allCuisines, refetch: refetchCuisines } = useQuery(GET_CUISINES, {

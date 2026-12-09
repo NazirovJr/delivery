@@ -48,6 +48,7 @@ const setupApollo = () => {
     tokens,
     getLanguage: async () => (await AsyncStorage.getItem("lang")) || "ru",
     cache: createCache(),
+    persist: { storage: AsyncStorage, key: "apollo-cache:admin" },
     onSessionExpired: () => {
       runtime.closeSocket();
       onSessionExpired?.();

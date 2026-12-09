@@ -29,15 +29,21 @@ export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
 function Root() {
   const { scheme } = useDastras();
   const { t } = useTranslation();
-  const client = useMemo(() => setupApollo().client, []);
+  const runtime = useMemo(() => setupApollo(), []);
+  const client = runtime.client;
   const [fontsLoaded] = useFonts(dastrasFonts);
   const [i18nLoaded, setI18nLoaded] = useState(false);
+  const [cacheReady, setCacheReady] = useState(false);
+
+  useEffect(() => {
+    runtime.restored.then(() => setCacheReady(true));
+  }, [runtime]);
 
   useEffect(() => {
     i18nReady.then(() => setI18nLoaded(true));
   }, []);
 
-  const ready = fontsLoaded && i18nLoaded;
+  const ready = fontsLoaded && i18nLoaded && cacheReady;
   useEffect(() => {
     if (ready) SplashScreen.hideAsync().catch(() => {});
   }, [ready]);
