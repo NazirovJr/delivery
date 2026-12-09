@@ -1068,6 +1068,16 @@ msgstr ""
 msgid "Mark as paid out"
 msgstr ""
 
+#: apps/delivery/services.py
+#, python-format
+msgid "Hand the cash over to the office first: you hold %(amount)s"
+msgstr "Аввал пули нақдро ба дафтар супоред: дар дасти шумо %(amount)s"
+
+#: apps/delivery/admin.py
+#, python-format
+msgid "%(rider)s: hand the cash over to the office first: %(amount)s on hand"
+msgstr "%(rider)s: аввал бояд пули нақд ба дафтар супорида шавад, дар даст %(amount)s"
+
 #: apps/delivery/admin.py:75
 #, python-format
 msgid "%(n)s payouts marked as paid"
