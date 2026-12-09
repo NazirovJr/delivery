@@ -65,6 +65,7 @@ function HomeProcessingOrdersMain(props: IOrderTabsComponentProps) {
         orderAmount={item.orderAmount}
         paymentStatus={item.paymentStatus}
         acceptedAt={item.acceptedAt}
+        readyAt={item.readyAt}
         user={item.user}
         eta={item.eta}
       />

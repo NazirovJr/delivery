@@ -24,6 +24,26 @@ export const UPDATE_ORDER_STATUS_RIDER: TypedDocumentNode<G.UpdateOrderStatusRid
   }
 `;
 
+export const RIDER_MARK_ORDER: TypedDocumentNode<G.RiderMarkOrderMutation, G.RiderMarkOrderMutationVariables> = gql`
+  mutation RiderMarkOrder($id: String!, $mark: String!) {
+    riderMarkOrder(id: $id, mark: $mark) {
+      _id
+      orderStatus
+      arrivedAt
+      noAnswerAt
+    }
+  }
+`;
+
+export const RIDER_RELEASE_ORDER: TypedDocumentNode<G.RiderReleaseOrderMutation, G.RiderReleaseOrderMutationVariables> = gql`
+  mutation RiderReleaseOrder($id: String!, $reason: String!) {
+    riderReleaseOrder(id: $id, reason: $reason) {
+      _id
+      orderStatus
+    }
+  }
+`;
+
 export const cancelOrder = `#graphql
           mutation($abortOrderId: String!){
             abortOrder(id: $abortOrderId) {

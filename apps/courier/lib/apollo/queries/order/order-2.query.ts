@@ -68,6 +68,9 @@ fragment NewOrder on Order {
     preparationTime
     deliveryCharges
     acceptedAt
+    readyAt
+    arrivedAt
+    noAnswerAt
     pickedAt
     deliveredAt
     cancelledAt

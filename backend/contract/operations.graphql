@@ -1758,6 +1758,24 @@ mutation UpdateOrderStatusRider($id: String!, $status: String!) {
 }
 
 # courier: courier/lib/apollo/mutations/order.mutation.ts
+mutation RiderMarkOrder($id: String!, $mark: String!) {
+  riderMarkOrder(id: $id, mark: $mark) {
+    _id
+    orderStatus
+    arrivedAt
+    noAnswerAt
+  }
+}
+
+# courier: courier/lib/apollo/mutations/order.mutation.ts
+mutation RiderReleaseOrder($id: String!, $reason: String!) {
+  riderReleaseOrder(id: $id, reason: $reason) {
+    _id
+    orderStatus
+  }
+}
+
+# courier: courier/lib/apollo/mutations/order.mutation.ts
 mutation ReviewOrder($order: String!, $rating: Int!, $description: String) {
   reviewOrder(
     reviewInput: { order: $order, rating: $rating, description: $description }
@@ -2099,6 +2117,9 @@ query RiderOrders {
     orderId
     createdAt
     acceptedAt
+    readyAt
+    arrivedAt
+    noAnswerAt
     pickedAt
     assignedAt
     isPickedUp
@@ -2195,6 +2216,9 @@ query SingleVendorRiderOrders($limit: Int, $offset: Int) {
     orderId
     createdAt
     acceptedAt
+    readyAt
+    arrivedAt
+    noAnswerAt
     pickedAt
     assignedAt
     isPickedUp
@@ -2307,6 +2331,9 @@ subscription SubscriptionZoneOrders($zoneId: String!) {
       _id
       createdAt
       acceptedAt
+      readyAt
+      arrivedAt
+      noAnswerAt
       expectedTime
       pickedAt
       assignedAt
@@ -2390,6 +2417,9 @@ subscription SingleVendorSubscriptionZoneOrders($zoneId: String!) {
       _id
       createdAt
       acceptedAt
+      readyAt
+      arrivedAt
+      noAnswerAt
       expectedTime
       pickedAt
       assignedAt
@@ -2473,6 +2503,9 @@ subscription SubscriptionAssignRider($riderId: String!) {
       orderId
       createdAt
       acceptedAt
+      readyAt
+      arrivedAt
+      noAnswerAt
       pickedAt
       isPickedUp
       deliveredAt
@@ -2555,6 +2588,9 @@ subscription SingleVendorSubscriptionAssignRider($riderId: String!) {
       orderId
       createdAt
       acceptedAt
+      readyAt
+      arrivedAt
+      noAnswerAt
       pickedAt
       isPickedUp
       deliveredAt

@@ -1,11 +1,13 @@
 import BottomSheet, { BottomSheetScrollView, BottomSheetView } from "@gorhom/bottom-sheet";
 import { useRouter } from "expo-router";
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Alert, Dimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { fmtTime } from "@dastras/core";
 import { RIDER_ORDERS, SINGLE_VENDOR_RIDER_ORDERS } from "@/lib/apollo/queries";
+import { useConfiguration } from "@/lib/context/global/configuration.context";
 import { useChatNotifications, useUnreadChat } from "@/lib/context/global/chat-notification.context";
 import { useRiderMode } from "@/lib/context/global/rider-mode.context";
 import { useUserContext } from "@/lib/context/global/user.context";
@@ -27,9 +29,11 @@ import {
 } from "@/lib/ui/dastras";
 import { map_styles } from "@/lib/utils/constants/order-details";
 import { callNumber, linkToMapsApp, orderLandmark } from "@/lib/utils/methods";
+import { getOrderActions } from "@/lib/utils/order-actions";
 import { canDeliverOrderForMode, canPickupOrderForMode, isNewOrderForMode } from "@/lib/utils/order-state";
 
 import { isValidCoordinate } from "./coordinates";
+import { ReleaseSheet } from "./release-sheet";
 
 const { height } = Dimensions.get("window");
 
@@ -55,8 +59,38 @@ export function OrderSheet({ order, tab, restaurantAddressPin, onDelivered }: Or
   const { markChatRead } = useChatNotifications();
   const unreadChat = useUnreadChat(order?._id ?? "");
   const landmark = orderLandmark(order?.deliveryAddress);
-  const { mutateAssignOrder, mutateOrderStatus, loadingAssignOrder, loadingOrderStatus } =
-    useDetails(order);
+  const {
+    mutateAssignOrder,
+    mutateOrderStatus,
+    mutateMarkOrder,
+    mutateReleaseOrder,
+    loadingAssignOrder,
+    loadingOrderStatus,
+    loadingMarkOrder,
+    loadingReleaseOrder,
+  } = useDetails(order);
+  const configuration = useConfiguration();
+  const [releaseOpen, setReleaseOpen] = useState(false);
+  const actions = getOrderActions(order);
+  const busy = loadingOrderStatus || loadingMarkOrder || loadingReleaseOrder;
+
+  const callOffice = () => {
+    const phone = configuration?.officePhone?.trim();
+    if (!phone) {
+      Alert.alert(t("Office phone is not set"));
+      return;
+    }
+    callNumber(phone);
+  };
+
+  const confirmNoAnswer = () =>
+    Alert.alert(t("Customer is not answering?"), t("The customer will get an SMS and the office will be notified."), [
+      { text: t("Cancel"), style: "cancel" },
+      {
+        text: t("Confirm"),
+        onPress: () => mutateMarkOrder({ variables: { id: order._id, mark: "NO_ANSWER" } }),
+      },
+    ]);
 
   const trackerStep =
     order?.orderStatus === "DELIVERED"
@@ -110,6 +144,18 @@ export function OrderSheet({ order, tab, restaurantAddressPin, onDelivered }: Or
                 </View>
                 <StatusPill label={t(order?.orderStatus ?? "")} tone="blue" />
               </View>
+
+              {tab === "processing" && actions.showReadyBanner && (
+                <View
+                  className="flex-row items-center gap-2 rounded-2xl p-3"
+                  style={{ backgroundColor: c.saffronSoft }}
+                >
+                  <Icon name="check" size={20} color={c.ink} />
+                  <DText variant="bodyStrong" style={{ flex: 1 }}>
+                    {t("Order is ready, you can pick it up")}
+                  </DText>
+                </View>
+              )}
 
               {tab !== "new_orders" && (
                 <OrderTracker
@@ -237,13 +283,52 @@ export function OrderSheet({ order, tab, restaurantAddressPin, onDelivered }: Or
                   size="lg"
                   block
                   loading={loadingOrderStatus}
-                  disabled={loadingOrderStatus}
+                  disabled={busy}
                   onPress={() =>
                     mutateOrderStatus({
                       variables: { id: order?._id, status: "PICKED" },
                     })
                   }
                 />
+              )}
+
+              {tab === "processing" && actions.canMarkArrived && (
+                <Button
+                  label={t("I am here")}
+                  variant="secondary"
+                  size="lg"
+                  block
+                  loading={loadingMarkOrder}
+                  disabled={busy}
+                  onPress={() => mutateMarkOrder({ variables: { id: order._id, mark: "ARRIVED" } })}
+                />
+              )}
+
+              {tab === "processing" && !!order.arrivedAt && order.orderStatus === "PICKED" && (
+                <DText variant="caption" color="inkMuted">
+                  {t("You have been here since")} {fmtTime(order.arrivedAt)}
+                </DText>
+              )}
+
+              {tab === "processing" && actions.canMarkNoAnswer && (
+                <Button
+                  label={t("Customer is not answering")}
+                  variant="secondary"
+                  size="lg"
+                  block
+                  loading={loadingMarkOrder}
+                  disabled={busy}
+                  onPress={confirmNoAnswer}
+                />
+              )}
+
+              {tab === "processing" && actions.noAnswerSent && (
+                <View className="gap-3 rounded-2xl p-3" style={{ backgroundColor: c.saffronSoft }}>
+                  <DText variant="bodyStrong">
+                    {t("The office is notified. Wait and call the office if the customer does not come out.")}
+                  </DText>
+                  <Button label={t("Call the office")} variant="secondary" icon="phone" block onPress={callOffice} />
+                </View>
               )}
 
               {tab == "processing" && canDeliverOrderForMode(order, mode) && (
@@ -253,7 +338,7 @@ export function OrderSheet({ order, tab, restaurantAddressPin, onDelivered }: Or
                   size="lg"
                   block
                   loading={loadingOrderStatus}
-                  disabled={loadingOrderStatus}
+                  disabled={busy}
                   onPress={() => {
                     const isUnpaid = order?.paymentStatus !== "PAID";
                     const amountNote = isUnpaid
@@ -305,8 +390,27 @@ export function OrderSheet({ order, tab, restaurantAddressPin, onDelivered }: Or
                   }
                 />
               )}
+              {tab === "processing" && actions.canRelease && (
+                <Button
+                  label={t("Give up the order")}
+                  variant="ghost"
+                  block
+                  disabled={busy}
+                  onPress={() => setReleaseOpen(true)}
+                  style={{ marginTop: 16 }}
+                />
+              )}
             </BottomSheetScrollView>
           </BottomSheetView>
+          <ReleaseSheet
+            visible={releaseOpen}
+            loading={loadingReleaseOrder}
+            onClose={() => setReleaseOpen(false)}
+            onConfirm={async (reason) => {
+              const result = await mutateReleaseOrder({ variables: { id: order._id, reason } });
+              if (result?.data?.riderReleaseOrder) setReleaseOpen(false);
+            }}
+          />
         </BottomSheet>
   );
 }

@@ -132,6 +132,22 @@ Check key parity with `node scripts/check-i18n.mjs`.
 | `Phone setup location text` | Откройте настройки приложения > Геолокация и выберите «Разрешить всегда». | Танзимоти барномаро кушоед > Мавқеъ ва «Ҳамеша иҷозат диҳед»-ро интихоб кунед. |
 | `Battery settings` | Настройки батареи | Танзимоти батарея |
 | `App settings` | Настройки приложения | Танзимоти барнома |
+| `Order returned to the office` | Заказ возвращён в офис | Фармоиш ба дафтар баргардонида шуд |
+| `Order is ready, you can pick it up` | Заказ готов, можно забирать | Фармоиш тайёр аст, метавонед гиред |
+| `Ready` | Готов | Тайёр |
+| `I am here` | Я на месте | Ман дар ҷой ҳастам |
+| `You have been here since` | Вы на месте с | Шумо аз ин вақт дар ҷой ҳастед |
+| `Customer is not answering` | Клиент не отвечает | Муштарӣ ҷавоб намедиҳад |
+| `Customer is not answering?` | Клиент не отвечает? | Муштарӣ ҷавоб намедиҳад? |
+| `The customer will get an SMS and the office will be notified.` | Клиенту уйдёт SMS, офис получит сигнал. | Ба муштарӣ SMS меравад, дафтар огоҳ карда мешавад. |
+| `The office is notified. Wait and call the office if the customer does not come out.` | Офис уведомлён. Подождите и позвоните в офис, если клиент не вышел. | Дафтар огоҳ карда шуд. Интизор шавед ва агар муштарӣ набарояд, ба дафтар занг занед. |
+| `Give up the order` | Отказаться от заказа | Аз фармоиш даст кашидан |
+| `Why are you giving up the order?` | Почему вы отказываетесь от заказа? | Чаро аз фармоиш даст мекашед? |
+| `Describe the reason` | Опишите причину | Сабабро нависед |
+| `Vehicle broke down` | Сломался транспорт | Нақлиёт вайрон шуд |
+| `Too far` | Слишком далеко | Хеле дур аст |
+| `Cannot make it in time` | Не успеваю | Намерасам |
+| `Other` | Другое | Дигар |
 
 ## store (`apps/store/languages/tg.js`)
 

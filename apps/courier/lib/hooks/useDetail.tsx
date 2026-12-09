@@ -17,6 +17,8 @@ import { parseTimestamp } from "@dastras/core";
 import { GET_CONFIGURATION } from "../api/graphql/query/configuration";
 import {
   ASSIGN_ORDER,
+  RIDER_MARK_ORDER,
+  RIDER_RELEASE_ORDER,
   UPDATE_ORDER_STATUS_RIDER,
 } from "../apollo/mutations/order.mutation";
 import { RIDER_EARNINGS_GRAPH } from "../apollo/queries/earnings.query";
@@ -30,10 +32,18 @@ import { useRiderMode } from "../context/global/rider-mode.context";
 import { RIDER_SERVER_MODES } from "../mode/rider-mode";
 import { FlashMessageComponent } from "../ui/useable-components";
 import { IOrder } from "../utils/interfaces/order.interface";
-import type { AssignOrderMutation, UpdateOrderStatusRiderMutation } from "@/lib/gql/graphql";
+import type {
+  AssignOrderMutation,
+  RiderMarkOrderMutation,
+  RiderReleaseOrderMutation,
+  UpdateOrderStatusRiderMutation,
+} from "@/lib/gql/graphql";
 
-// Both order mutations share one onCompleted/update handler.
-type DetailMutationData = AssignOrderMutation & UpdateOrderStatusRiderMutation;
+// All order mutations share one onCompleted/update handler.
+type DetailMutationData = AssignOrderMutation &
+  UpdateOrderStatusRiderMutation &
+  RiderMarkOrderMutation &
+  RiderReleaseOrderMutation;
 
 interface RiderOrdersCacheData {
   riderOrders: IOrder[];
@@ -128,11 +138,25 @@ const useDetails = (orderData: IOrder) => {
     },
   );
 
+  const [mutateMarkOrder, { loading: loadingMarkOrder }] = useMutation(
+    RIDER_MARK_ORDER,
+    { onCompleted, onError, update },
+  );
+
+  const [mutateReleaseOrder, { loading: loadingReleaseOrder }] = useMutation(
+    RIDER_RELEASE_ORDER,
+    { onCompleted, onError, update },
+  );
+
   async function onCompleted(result: DetailMutationData) {
     if (result.updateOrderStatusRider) {
       FlashMessageComponent({
         message: `${t("Order marked as")} ${result.updateOrderStatusRider.orderStatus}`,
       });
+    }
+    if (result.riderReleaseOrder) {
+      FlashMessageComponent({ message: t("Order returned to the office") });
+      router.replace("/(tabs)/home/orders/processing");
     }
     if (result.assignOrder) {
       FlashMessageComponent({
@@ -190,6 +214,39 @@ const useDetails = (orderData: IOrder) => {
         }
       }
     }
+    const released = data?.riderReleaseOrder;
+    if (released) {
+      const existingData = cache.readQuery<RiderOrdersCacheData>({
+        query: riderOrdersQuery,
+      });
+      if (existingData) {
+        cache.writeQuery({
+          query: riderOrdersQuery,
+          data: {
+            riderOrders: existingData.riderOrders.filter(
+              (o: IOrder) => o._id !== released._id,
+            ),
+          },
+        });
+      }
+    }
+    const marked = data?.riderMarkOrder;
+    if (marked) {
+      const existingData = cache.readQuery<RiderOrdersCacheData>({
+        query: riderOrdersQuery,
+      });
+      const index =
+        existingData?.riderOrders.findIndex((o: IOrder) => o._id === marked._id) ?? -1;
+      if (existingData && index > -1) {
+        const next = [...existingData.riderOrders];
+        next[index] = {
+          ...next[index],
+          arrivedAt: marked.arrivedAt,
+          noAnswerAt: marked.noAnswerAt,
+        };
+        cache.writeQuery({ query: riderOrdersQuery, data: { riderOrders: next } });
+      }
+    }
     const updated = data?.updateOrderStatusRider;
     if (updated) {
       const existingData = cache.readQuery<RiderOrdersCacheData>({
@@ -219,6 +276,10 @@ const useDetails = (orderData: IOrder) => {
     errorConfig,
     mutateAssignOrder,
     mutateOrderStatus,
+    mutateMarkOrder,
+    mutateReleaseOrder,
+    loadingMarkOrder,
+    loadingReleaseOrder,
     loadingAssignOrder,
     loadingOrderStatus,
   };

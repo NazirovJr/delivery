@@ -103,6 +103,7 @@ const Order = ({
   orderAmount,
   paymentStatus,
   acceptedAt,
+  readyAt,
   user,
   eta,
   tab,
@@ -206,7 +207,10 @@ const Order = ({
               {orderId}
             </DText>
           </View>
-          <StatusPill label={t(orderStatus)} tone="blue" />
+          <View className="items-end gap-1">
+            <StatusPill label={t(orderStatus)} tone="blue" />
+            {orderStatus === "ASSIGNED" && !!readyAt && <StatusPill label={t("Ready")} tone="saffron" icon="check" />}
+          </View>
         </View>
 
         <View className="mt-3 gap-2">
@@ -308,6 +312,7 @@ const areOrderPropsEqual = (
     prevProps.orderAmount === nextProps.orderAmount &&
     prevProps.paymentStatus === nextProps.paymentStatus &&
     prevProps.acceptedAt === nextProps.acceptedAt &&
+    prevProps.readyAt === nextProps.readyAt &&
     prevProps.restaurant?.name === nextProps.restaurant?.name &&
     prevProps.restaurant?.address === nextProps.restaurant?.address &&
     prevProps.restaurant?.image === nextProps.restaurant?.image &&

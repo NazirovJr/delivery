@@ -106,6 +106,9 @@ export const RIDER_ORDERS = gql`
       orderId
       createdAt
       acceptedAt
+      readyAt
+      arrivedAt
+      noAnswerAt
       pickedAt
       assignedAt
       isPickedUp
@@ -206,6 +209,9 @@ export const SINGLE_VENDOR_RIDER_ORDERS: TypedDocumentNode<G.SingleVendorRiderOr
       orderId
       createdAt
       acceptedAt
+      readyAt
+      arrivedAt
+      noAnswerAt
       pickedAt
       assignedAt
       isPickedUp

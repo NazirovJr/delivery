@@ -48,6 +48,9 @@ query Order($id:String!){
       isPickedUp
       deliveryCharges
       acceptedAt
+      readyAt
+      arrivedAt
+      noAnswerAt
       pickedAt
       deliveredAt
       cancelledAt
@@ -134,6 +137,9 @@ export const myOrders = `#graphql
       isPickedUp
       deliveryCharges
       acceptedAt
+      readyAt
+      arrivedAt
+      noAnswerAt
       pickedAt
       deliveredAt
       cancelledAt

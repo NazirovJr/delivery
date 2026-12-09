@@ -1860,6 +1860,54 @@
    "courier/lib/apollo/mutations/chat.mutation.ts"
   ]
  },
+ "mutation.riderMarkOrder": {
+  "apps": [
+   "courier"
+  ],
+  "args": {
+   "id": [
+    "\"String!\""
+   ],
+   "mark": [
+    "\"String!\""
+   ]
+  },
+  "selection": {
+   "_id": {},
+   "orderStatus": {},
+   "arrivedAt": {},
+   "noAnswerAt": {}
+  },
+  "ops": [
+   "RiderMarkOrder"
+  ],
+  "files": [
+   "courier/lib/apollo/mutations/order.mutation.ts"
+  ]
+ },
+ "mutation.riderReleaseOrder": {
+  "apps": [
+   "courier"
+  ],
+  "args": {
+   "id": [
+    "\"String!\""
+   ],
+   "reason": [
+    "\"String!\""
+   ]
+  },
+  "selection": {
+   "_id": {},
+   "orderStatus": {}
+  },
+  "ops": [
+   "RiderReleaseOrder"
+  ],
+  "files": [
+   "courier/lib/apollo/mutations/order.mutation.ts"
+  ]
+ },
  "mutation.riderSendOfficeMessage": {
   "apps": [
    "courier"
@@ -4643,6 +4691,9 @@
    "orderId": {},
    "createdAt": {},
    "acceptedAt": {},
+   "readyAt": {},
+   "arrivedAt": {},
+   "noAnswerAt": {},
    "pickedAt": {},
    "assignedAt": {},
    "isPickedUp": {},
@@ -5419,6 +5470,9 @@
     "orderId": {},
     "createdAt": {},
     "acceptedAt": {},
+    "readyAt": {},
+    "arrivedAt": {},
+    "noAnswerAt": {},
     "pickedAt": {},
     "isPickedUp": {},
     "deliveredAt": {},
@@ -5782,6 +5836,9 @@
     "_id": {},
     "createdAt": {},
     "acceptedAt": {},
+    "readyAt": {},
+    "arrivedAt": {},
+    "noAnswerAt": {},
     "expectedTime": {},
     "pickedAt": {},
     "assignedAt": {},
