@@ -252,7 +252,8 @@ export const UserProvider = ({ children }: IUserProviderProps) => {
   // poll (the "blink"). Memoized + falls back to the shared EMPTY_ORDERS so the
   // reference stays stable when there are no matching orders.
   const lastGoodOrdersRef = useRef<IOrder[] | null>(null);
-  if (dataAssigned?.riderOrders && !errorAssigned) lastGoodOrdersRef.current = dataAssigned.riderOrders;
+  if (!userId) lastGoodOrdersRef.current = null; // signed out: the next rider must not inherit this list
+  else if (dataAssigned?.riderOrders && !errorAssigned) lastGoodOrdersRef.current = dataAssigned.riderOrders;
   const assignedOrders = useMemo<IOrder[]>(() => {
     const filtered = (
       resolveRiderOrders<IOrder>(dataAssigned?.riderOrders, Boolean(errorAssigned), lastGoodOrdersRef.current) ??
