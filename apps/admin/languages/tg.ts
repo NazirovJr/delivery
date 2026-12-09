@@ -26,7 +26,7 @@ export const tg: Translation = {
     currency: "сомонӣ",
     unknown: "Нишон дода нашудааст",
   },
-  nav: { orders: "Фармоишҳо", couriers: "Курьерҳо", chats: "Чатҳо", merchants: "Муассисаҳо", complaints: "Шикоятҳо", reviews: "Баҳогузориҳо", settings: "Танзимот" },
+  nav: { orders: "Фармоишҳо", couriers: "Курьерҳо", chats: "Чатҳо", merchants: "Муассисаҳо", complaints: "Шикоятҳо", settings: "Танзимот" },
   login: {
     title: "Dastras Офис",
     subtitle: "Вуруди кормандон",

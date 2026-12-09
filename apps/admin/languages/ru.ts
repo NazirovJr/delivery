@@ -24,7 +24,7 @@ export const ru = {
     currency: "сомонӣ",
     unknown: "Не указано",
   },
-  nav: { orders: "Заказы", couriers: "Курьеры", chats: "Чаты", merchants: "Заведения", complaints: "Жалобы", reviews: "Отзывы", settings: "Настройки" },
+  nav: { orders: "Заказы", couriers: "Курьеры", chats: "Чаты", merchants: "Заведения", complaints: "Жалобы", settings: "Настройки" },
   login: {
     title: "Dastras Офис",
     subtitle: "Вход для сотрудников",

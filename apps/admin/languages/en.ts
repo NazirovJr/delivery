@@ -26,7 +26,7 @@ export const en: Translation = {
     currency: "somoni",
     unknown: "Not set",
   },
-  nav: { orders: "Orders", couriers: "Couriers", chats: "Chats", merchants: "Merchants", complaints: "Complaints", reviews: "Reviews", settings: "Settings" },
+  nav: { orders: "Orders", couriers: "Couriers", chats: "Chats", merchants: "Merchants", complaints: "Complaints", settings: "Settings" },
   login: {
     title: "Dastras Office",
     subtitle: "Staff sign-in",

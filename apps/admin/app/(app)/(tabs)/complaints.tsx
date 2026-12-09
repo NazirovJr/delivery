@@ -7,7 +7,7 @@ import { ActivityIndicator, FlatList, RefreshControl, View } from "react-native"
 import { OFFICE_COMPLAINTS } from "@/lib/apollo/documents";
 import { usePaging } from "@/lib/hooks/useOffice";
 import { Empty, ErrorState, Loading, Screen } from "@/lib/ui/common";
-import { AppBar, Card, Chip, ChipRow, DText, space, StatusPill, useDastras } from "@/lib/ui/dastras";
+import { AppBar, Button, Card, Chip, ChipRow, DText, space, StatusPill, useDastras } from "@/lib/ui/dastras";
 import { withCapability } from "@/lib/ui/RequireCapability";
 import { fmtWhen } from "@dastras/core";
 import { categoryKey, ComplaintFilter, complaintVariables, roleKey } from "@/lib/utils/office-ratings";
@@ -28,7 +28,11 @@ function Complaints() {
 
   return (
     <Screen>
-      <AppBar title={t("feedback.complaints")} style={{ paddingHorizontal: space[4] }} />
+      <AppBar
+        title={t("feedback.complaints")}
+        style={{ paddingHorizontal: space[4] }}
+        actions={<Button label={t("feedback.reviews")} variant="quiet" size="sm" icon="star" onPress={() => router.push("/reviews")} />}
+      />
       <View style={{ paddingHorizontal: space[4], paddingBottom: space[2] }}>
         <ChipRow>
           <Chip label={t("feedback.open")} selected={filter === "open"} onPress={() => setFilter("open")} />

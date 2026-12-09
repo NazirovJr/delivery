@@ -40,7 +40,7 @@ function Reviews() {
 
   return (
     <Screen>
-      <AppBar title={t("feedback.reviews")} style={{ paddingHorizontal: space[4] }} />
+      <AppBar title={t("feedback.reviews")} onBack={() => (router.canGoBack() ? router.back() : router.replace("/complaints"))} backLabel={t("common.back")} style={{ paddingHorizontal: space[4] }} />
       <View style={{ paddingHorizontal: space[4], gap: space[2], paddingBottom: space[2] }}>
         <ChipRow>
           {TARGETS.map(([target, label]) => (
