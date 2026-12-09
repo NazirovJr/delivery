@@ -456,3 +456,52 @@ Check key parity with `node scripts/check-i18n.mjs`.
 | `neworder.noRuns` (admin) | Ближайших рейсов нет | Рейсҳои наздик нест |
 | `neworder.issue.delivery` (admin) | зона доставки | минтақаи расонидан |
 | `Delivery area` (courier) | Зона доставки | Минтақаи расонидан |
+
+## admin: courier cash and transfers (`apps/admin/languages/tg.ts`)
+
+| Key | ru | tg |
+|---|---|---|
+| `riders.cashHeld` (admin) | На руках: {{sum}} | Дар даст: {{sum}} |
+| `riders.cashButton` (admin) | Наличные | Пули нақд |
+| `order.payment` (admin) | Оплата | Пардохт |
+| `order.payTransfer` (admin) | Перевод | Интиқол |
+| `order.transferPENDING` (admin) | на проверке | дар санҷиш |
+| `order.transferCONFIRMED` (admin) | подтверждён | тасдиқ шуд |
+| `order.transferREJECTED` (admin) | отклонён | рад шуд |
+| `order.markTransfer` (admin) | Оплачен переводом (предоплата) | Бо интиқол пардохт шуд (пешпардохт) |
+| `order.markTransferConfirm` (admin) | Отметить заказ как оплаченный переводом? | Фармоишро ҳамчун бо интиқол пардохтшуда қайд мекунед? |
+| `order.unmarkTransfer` (admin) | Снять отметку | Нишонро бардоштан |
+| `order.unmarkTransferConfirm` (admin) | Снять отметку об оплате переводом? | Нишони пардохти интиқолро мебардоред? |
+| `order.transferNote` (admin) | Примечание (необязательно) | Эзоҳ (ихтиёрӣ) |
+| `cash.title` (admin) | Наличные | Пули нақд |
+| `cash.held` (admin) | На руках | Дар даст |
+| `cash.today` (admin) | Собрано сегодня | Имрӯз ҷамъ шуд |
+| `cash.pending` (admin) | Переводы на проверке | Интиқолҳо дар санҷиш |
+| `cash.limit` (admin) | Лимит | Ҳад |
+| `cash.noLimit` (admin) | без лимита | бе ҳад |
+| `cash.limitReached` (admin) | Лимит достигнут: новые заказы недоступны | Ба ҳад расид: фармоишҳои нав дастнорасанд |
+| `cash.history` (admin) | Сдача в офис | Супориш ба идора |
+| `cash.historyEmpty` (admin) | Сдач пока не было | Ҳоло супориш набуд |
+| `cash.receivedBy` (admin) | принял(а): {{name}} | қабул кард: {{name}} |
+| `cash.recent` (admin) | Последние заказы | Фармоишҳои охирин |
+| `cash.recentEmpty` (admin) | Доставленных заказов пока нет | Фармоиши расонидашуда ҳоло нест |
+| `cash.accept` (admin) | Принять наличные | Қабули пули нақд |
+| `cash.acceptTitle` (admin) | Принять наличные от курьера | Қабули пули нақд аз курьер |
+| `cash.amount` (admin) | Сумма | Маблағ |
+| `cash.note` (admin) | Примечание (необязательно) | Эзоҳ (ихтиёрӣ) |
+| `cash.acceptConfirm` (admin) | Принять | Қабул кардан |
+| `cash.invalid` (admin) | Введите сумму больше нуля | Маблағро аз сифр зиёд ворид кунед |
+| `cash.tooMuch` (admin) | Больше, чем у курьера на руках | Аз он ки курьер дар даст дорад зиёд аст |
+| `cash.nothing` (admin) | У курьера нет наличных на руках | Курьер пули нақд дар даст надорад |
+| `transfers.title` (admin) | Переводы | Интиқолҳо |
+| `transfers.button` (admin) | Переводы | Интиқолҳо |
+| `transfers.PENDING` (admin) | На проверке | Дар санҷиш |
+| `transfers.CONFIRMED` (admin) | Подтверждённые | Тасдиқшуда |
+| `transfers.REJECTED` (admin) | Отклонённые | Радшуда |
+| `transfers.empty` (admin) | Переводов нет | Интиқол нест |
+| `transfers.courier` (admin) | Курьер: {{name}} | Курьер: {{name}} |
+| `transfers.confirm` (admin) | Подтвердить | Тасдиқ кардан |
+| `transfers.reject` (admin) | Отклонить | Рад кардан |
+| `transfers.confirmTitle` (admin) | Подтвердить перевод? | Интиқолро тасдиқ мекунед? |
+| `transfers.rejectTitle` (admin) | Отклонить перевод? | Интиқолро рад мекунед? |
+| `transfers.note` (admin) | Примечание (необязательно) | Эзоҳ (ихтиёрӣ) |

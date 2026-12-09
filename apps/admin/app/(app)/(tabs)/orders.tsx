@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ActivityIndicator, FlatList, RefreshControl, View } from "react-native";
 
-import { OFFICE_ORDERS } from "@/lib/apollo/documents";
+import { OFFICE_ORDERS, OFFICE_TRANSFERS } from "@/lib/apollo/documents";
 import { ORDERS_PAGE } from "@/lib/apollo/order-cache";
 import { usePaging, useOrderEvents } from "@/lib/hooks/useOffice";
 import { Empty, ErrorState, LiveOffNotice, Loading, Screen } from "@/lib/ui/common";
@@ -36,6 +36,8 @@ function Orders() {
   const lists = { officeQueue: useQueue("officeQueue"), unassigned: useQueue("unassigned"), active: useQueue("active") };
   const { failed: liveOff } = useOrderEvents(() => SEGMENTS.forEach((s) => void lists[s].refresh()));
 
+  const pendingTransfers = useQuery(OFFICE_TRANSFERS, { variables: { status: "PENDING", limit: 100 }, fetchPolicy: "cache-and-network" }).data?.officeTransfers.length ?? 0;
+
   const current = lists[segment];
   const { q } = current;
 
@@ -44,7 +46,12 @@ function Orders() {
       <AppBar
         title={t("orders.title")}
         style={{ paddingHorizontal: space[4] }}
-        actions={<Button label={t("neworder.button")} variant="primary" size="sm" icon="plus" onPress={() => router.push("/order/new")} />}
+        actions={
+          <View style={{ flexDirection: "row", gap: space[2] }}>
+            <Button label={`${t("transfers.button")}${pendingTransfers ? ` · ${pendingTransfers}` : ""}`} variant={pendingTransfers ? "secondary" : "quiet"} size="sm" icon="cash" onPress={() => router.push("/transfers")} />
+            <Button label={t("neworder.button")} variant="primary" size="sm" icon="plus" onPress={() => router.push("/order/new")} />
+          </View>
+        }
       />
       {liveOff ? <LiveOffNotice label={t("common.liveOff")} /> : null}
       <ChipRow style={{ paddingHorizontal: space[4], paddingBottom: space[2] }}>

@@ -17,6 +17,7 @@ export const ORDER_FIELDS = gql`
     taxationAmount
     discountAmount
     paymentMethod
+    transferStatus
     deliveryType
     isPickedUp
     instructions
@@ -289,6 +290,7 @@ export const OFFICE_RIDERS: TypedDocumentNode<Strict<G.OfficeRidersQuery>, G.Off
       locationUpdatedAt
       activeOrders
       unread
+      cashHeld
       rating {
         average
         count
@@ -673,4 +675,96 @@ export const OFFICE_HIDE_RATING: TypedDocumentNode<Strict<G.OfficeHideRatingMuta
     }
   }
   ${RATING_FIELDS}
+`;
+
+export const OFFICE_TRANSFER_SETTINGS: TypedDocumentNode<G.OfficeTransferSettingsQuery, G.OfficeTransferSettingsQueryVariables> = gql`
+  query OfficeTransferSettings {
+    configuration {
+      _id
+      transferEnabled
+    }
+  }
+`;
+
+export const OFFICE_RIDER_CASH: TypedDocumentNode<Strict<G.OfficeRiderCashQuery>, G.OfficeRiderCashQueryVariables> = gql`
+  query OfficeRiderCash($riderId: ID!) {
+    officeRiderCash(riderId: $riderId) {
+      cashHeld
+      cashCollectedToday
+      pendingTransfers
+      cashLimit
+      handIns {
+        _id
+        amount
+        note
+        createdAt
+        receivedByName
+      }
+      recentOrders {
+        _id
+        orderId
+        orderAmount
+        paymentMethod
+        transferStatus
+        deliveredAt
+      }
+    }
+  }
+`;
+
+export const OFFICE_ACCEPT_CASH: TypedDocumentNode<G.OfficeAcceptCashMutation, G.OfficeAcceptCashMutationVariables> = gql`
+  mutation OfficeAcceptCash($riderId: ID!, $amount: Float!, $note: String) {
+    officeAcceptCash(riderId: $riderId, amount: $amount, note: $note) {
+      _id
+      amount
+    }
+  }
+`;
+
+export const OFFICE_TRANSFERS: TypedDocumentNode<Strict<G.OfficeTransfersQuery>, G.OfficeTransfersQueryVariables> = gql`
+  query OfficeTransfers($status: String, $limit: Int) {
+    officeTransfers(status: $status, limit: $limit) {
+      _id
+      amount
+      status
+      riderName
+      note
+      createdAt
+      order {
+        _id
+        orderId
+        restaurant {
+          _id
+          name
+        }
+      }
+    }
+  }
+`;
+
+export const OFFICE_REVIEW_TRANSFER: TypedDocumentNode<G.OfficeReviewTransferMutation, G.OfficeReviewTransferMutationVariables> = gql`
+  mutation OfficeReviewTransfer($id: ID!, $confirm: Boolean!, $note: String) {
+    officeReviewTransfer(id: $id, confirm: $confirm, note: $note) {
+      _id
+      status
+    }
+  }
+`;
+
+export const OFFICE_MARK_TRANSFER: TypedDocumentNode<G.OfficeMarkTransferMutation, G.OfficeMarkTransferMutationVariables> = gql`
+  mutation OfficeMarkTransfer($orderId: ID!, $note: String) {
+    officeMarkTransfer(orderId: $orderId, note: $note) {
+      ...OfficeOrderFields
+    }
+  }
+  ${ORDER_FIELDS}
+`;
+
+export const OFFICE_UNMARK_TRANSFER: TypedDocumentNode<G.OfficeUnmarkTransferMutation, G.OfficeUnmarkTransferMutationVariables> = gql`
+  mutation OfficeUnmarkTransfer($orderId: ID!) {
+    officeUnmarkTransfer(orderId: $orderId) {
+      ...OfficeOrderFields
+    }
+  }
+  ${ORDER_FIELDS}
 `;

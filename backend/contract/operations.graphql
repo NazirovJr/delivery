@@ -3972,6 +3972,7 @@ query OfficeRiders($search: String, $onlineOnly: Boolean, $limit: Int, $offset: 
     locationUpdatedAt
     activeOrders
     unread
+    cashHeld
     rating {
       average
       count
@@ -4243,6 +4244,89 @@ query OfficeRatings($target: String, $maxStars: Int, $limit: Int, $offset: Int) 
 mutation OfficeHideRating($id: ID!, $hidden: Boolean!) {
   officeHideRating(id: $id, hidden: $hidden) {
     ...OfficeRatingFields
+  }
+}
+
+# admin: admin/lib/apollo/documents.ts
+query OfficeTransferSettings {
+  configuration {
+    _id
+    transferEnabled
+  }
+}
+
+# admin: admin/lib/apollo/documents.ts
+query OfficeRiderCash($riderId: ID!) {
+  officeRiderCash(riderId: $riderId) {
+    cashHeld
+    cashCollectedToday
+    pendingTransfers
+    cashLimit
+    handIns {
+      _id
+      amount
+      note
+      createdAt
+      receivedByName
+    }
+    recentOrders {
+      _id
+      orderId
+      orderAmount
+      paymentMethod
+      transferStatus
+      deliveredAt
+    }
+  }
+}
+
+# admin: admin/lib/apollo/documents.ts
+mutation OfficeAcceptCash($riderId: ID!, $amount: Float!, $note: String) {
+  officeAcceptCash(riderId: $riderId, amount: $amount, note: $note) {
+    _id
+    amount
+  }
+}
+
+# admin: admin/lib/apollo/documents.ts
+query OfficeTransfers($status: String, $limit: Int) {
+  officeTransfers(status: $status, limit: $limit) {
+    _id
+    amount
+    status
+    riderName
+    note
+    createdAt
+    order {
+      _id
+      orderId
+      restaurant {
+        _id
+        name
+      }
+    }
+  }
+}
+
+# admin: admin/lib/apollo/documents.ts
+mutation OfficeReviewTransfer($id: ID!, $confirm: Boolean!, $note: String) {
+  officeReviewTransfer(id: $id, confirm: $confirm, note: $note) {
+    _id
+    status
+  }
+}
+
+# admin: admin/lib/apollo/documents.ts
+mutation OfficeMarkTransfer($orderId: ID!, $note: String) {
+  officeMarkTransfer(orderId: $orderId, note: $note) {
+    ...OfficeOrderFields
+  }
+}
+
+# admin: admin/lib/apollo/documents.ts
+mutation OfficeUnmarkTransfer($orderId: ID!) {
+  officeUnmarkTransfer(orderId: $orderId) {
+    ...OfficeOrderFields
   }
 }
 
@@ -4631,6 +4715,7 @@ fragment OfficeOrderFields on Order {
   taxationAmount
   discountAmount
   paymentMethod
+  transferStatus
   deliveryType
   isPickedUp
   instructions

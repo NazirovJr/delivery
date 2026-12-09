@@ -659,6 +659,32 @@
    "store/lib/apollo/mutations/order.mutation.ts"
   ]
  },
+ "mutation.officeAcceptCash": {
+  "apps": [
+   "admin"
+  ],
+  "args": {
+   "riderId": [
+    "\"ID!\""
+   ],
+   "amount": [
+    "\"Float!\""
+   ],
+   "note": [
+    "\"String\""
+   ]
+  },
+  "selection": {
+   "_id": {},
+   "amount": {}
+  },
+  "ops": [
+   "OfficeAcceptCash"
+  ],
+  "files": [
+   "admin/lib/apollo/documents.ts"
+  ]
+ },
  "mutation.officeAcceptOrder": {
   "apps": [
    "admin"
@@ -683,6 +709,7 @@
    "taxationAmount": {},
    "discountAmount": {},
    "paymentMethod": {},
+   "transferStatus": {},
    "deliveryType": {},
    "isPickedUp": {},
    "instructions": {},
@@ -781,6 +808,7 @@
    "taxationAmount": {},
    "discountAmount": {},
    "paymentMethod": {},
+   "transferStatus": {},
    "deliveryType": {},
    "isPickedUp": {},
    "instructions": {},
@@ -879,6 +907,7 @@
    "taxationAmount": {},
    "discountAmount": {},
    "paymentMethod": {},
+   "transferStatus": {},
    "deliveryType": {},
    "isPickedUp": {},
    "instructions": {},
@@ -974,6 +1003,7 @@
    "taxationAmount": {},
    "discountAmount": {},
    "paymentMethod": {},
+   "transferStatus": {},
    "deliveryType": {},
    "isPickedUp": {},
    "instructions": {},
@@ -1120,6 +1150,7 @@
    "taxationAmount": {},
    "discountAmount": {},
    "paymentMethod": {},
+   "transferStatus": {},
    "deliveryType": {},
    "isPickedUp": {},
    "instructions": {},
@@ -1287,6 +1318,105 @@
    "admin/lib/apollo/documents.ts"
   ]
  },
+ "mutation.officeMarkTransfer": {
+  "apps": [
+   "admin"
+  ],
+  "args": {
+   "orderId": [
+    "\"ID!\""
+   ],
+   "note": [
+    "\"String\""
+   ]
+  },
+  "selection": {
+   "_id": {},
+   "orderId": {},
+   "orderStatus": {},
+   "orderAmount": {},
+   "deliveryCharges": {},
+   "deliverySubsidy": {},
+   "deliveryAreaTitle": {},
+   "tipping": {},
+   "taxationAmount": {},
+   "discountAmount": {},
+   "paymentMethod": {},
+   "transferStatus": {},
+   "deliveryType": {},
+   "isPickedUp": {},
+   "instructions": {},
+   "reason": {},
+   "createdAt": {},
+   "acceptedAt": {},
+   "assignedAt": {},
+   "pickedAt": {},
+   "deliveredAt": {},
+   "cancelledAt": {},
+   "readyAt": {},
+   "arrivedAt": {},
+   "noAnswerAt": {},
+   "scheduledFor": {},
+   "releasedAt": {},
+   "restaurant": {
+    "_id": {},
+    "name": {},
+    "phone": {},
+    "address": {},
+    "officeRun": {},
+    "createdByName": {}
+   },
+   "deliveryAddress": {
+    "deliveryAddress": {},
+    "details": {}
+   },
+   "items": {
+    "_id": {},
+    "title": {},
+    "quantity": {},
+    "specialInstructions": {},
+    "variation": {
+     "_id": {},
+     "title": {},
+     "price": {},
+     "discounted": {}
+    },
+    "addons": {
+     "_id": {},
+     "title": {},
+     "options": {
+      "_id": {},
+      "title": {},
+      "price": {}
+     }
+    }
+   },
+   "user": {
+    "_id": {},
+    "name": {},
+    "phone": {}
+   },
+   "rider": {
+    "_id": {},
+    "name": {},
+    "phone": {}
+   },
+   "riderRating": {
+    "average": {},
+    "count": {}
+   },
+   "customerRating": {
+    "average": {},
+    "count": {}
+   }
+  },
+  "ops": [
+   "OfficeMarkTransfer"
+  ],
+  "files": [
+   "admin/lib/apollo/documents.ts"
+  ]
+ },
  "mutation.officeOrderReady": {
   "apps": [
    "admin"
@@ -1308,6 +1438,7 @@
    "taxationAmount": {},
    "discountAmount": {},
    "paymentMethod": {},
+   "transferStatus": {},
    "deliveryType": {},
    "isPickedUp": {},
    "instructions": {},
@@ -1406,6 +1537,7 @@
    "taxationAmount": {},
    "discountAmount": {},
    "paymentMethod": {},
+   "transferStatus": {},
    "deliveryType": {},
    "isPickedUp": {},
    "instructions": {},
@@ -1520,6 +1652,32 @@
   },
   "ops": [
    "OfficeResolveComplaint"
+  ],
+  "files": [
+   "admin/lib/apollo/documents.ts"
+  ]
+ },
+ "mutation.officeReviewTransfer": {
+  "apps": [
+   "admin"
+  ],
+  "args": {
+   "id": [
+    "\"ID!\""
+   ],
+   "confirm": [
+    "\"Boolean!\""
+   ],
+   "note": [
+    "\"String\""
+   ]
+  },
+  "selection": {
+   "_id": {},
+   "status": {}
+  },
+  "ops": [
+   "OfficeReviewTransfer"
   ],
   "files": [
    "admin/lib/apollo/documents.ts"
@@ -1705,6 +1863,102 @@
   },
   "ops": [
    "OfficeSendMessage"
+  ],
+  "files": [
+   "admin/lib/apollo/documents.ts"
+  ]
+ },
+ "mutation.officeUnmarkTransfer": {
+  "apps": [
+   "admin"
+  ],
+  "args": {
+   "orderId": [
+    "\"ID!\""
+   ]
+  },
+  "selection": {
+   "_id": {},
+   "orderId": {},
+   "orderStatus": {},
+   "orderAmount": {},
+   "deliveryCharges": {},
+   "deliverySubsidy": {},
+   "deliveryAreaTitle": {},
+   "tipping": {},
+   "taxationAmount": {},
+   "discountAmount": {},
+   "paymentMethod": {},
+   "transferStatus": {},
+   "deliveryType": {},
+   "isPickedUp": {},
+   "instructions": {},
+   "reason": {},
+   "createdAt": {},
+   "acceptedAt": {},
+   "assignedAt": {},
+   "pickedAt": {},
+   "deliveredAt": {},
+   "cancelledAt": {},
+   "readyAt": {},
+   "arrivedAt": {},
+   "noAnswerAt": {},
+   "scheduledFor": {},
+   "releasedAt": {},
+   "restaurant": {
+    "_id": {},
+    "name": {},
+    "phone": {},
+    "address": {},
+    "officeRun": {},
+    "createdByName": {}
+   },
+   "deliveryAddress": {
+    "deliveryAddress": {},
+    "details": {}
+   },
+   "items": {
+    "_id": {},
+    "title": {},
+    "quantity": {},
+    "specialInstructions": {},
+    "variation": {
+     "_id": {},
+     "title": {},
+     "price": {},
+     "discounted": {}
+    },
+    "addons": {
+     "_id": {},
+     "title": {},
+     "options": {
+      "_id": {},
+      "title": {},
+      "price": {}
+     }
+    }
+   },
+   "user": {
+    "_id": {},
+    "name": {},
+    "phone": {}
+   },
+   "rider": {
+    "_id": {},
+    "name": {},
+    "phone": {}
+   },
+   "riderRating": {
+    "average": {},
+    "count": {}
+   },
+   "customerRating": {
+    "average": {},
+    "count": {}
+   }
+  },
+  "ops": [
+   "OfficeUnmarkTransfer"
   ],
   "files": [
    "admin/lib/apollo/documents.ts"
@@ -3026,6 +3280,7 @@
  },
  "query.configuration": {
   "apps": [
+   "admin",
    "courier",
    "customer",
    "store"
@@ -3049,13 +3304,16 @@
    "freeDeliveryFrom": {},
    "riderAppSentryUrl": {},
    "officePhone": {},
-   "restaurantAppSentryUrl": {}
+   "restaurantAppSentryUrl": {},
+   "transferEnabled": {}
   },
   "ops": [
    "Configuration",
+   "OfficeTransferSettings",
    "StoreConfigurationSmokeTest"
   ],
   "files": [
+   "admin/lib/apollo/documents.ts",
    "courier/lib/api/graphql/query/configuration/index.ts",
    "courier/lib/apollo/queries/resturant/configuration.query.ts",
    "customer/src/apollo/queries.js",
@@ -4115,6 +4373,7 @@
    "taxationAmount": {},
    "discountAmount": {},
    "paymentMethod": {},
+   "transferStatus": {},
    "deliveryType": {},
    "isPickedUp": {},
    "instructions": {},
@@ -4216,6 +4475,7 @@
    "taxationAmount": {},
    "discountAmount": {},
    "paymentMethod": {},
+   "transferStatus": {},
    "deliveryType": {},
    "isPickedUp": {},
    "instructions": {},
@@ -4365,6 +4625,43 @@
    "admin/lib/apollo/documents.ts"
   ]
  },
+ "query.officeRiderCash": {
+  "apps": [
+   "admin"
+  ],
+  "args": {
+   "riderId": [
+    "\"ID!\""
+   ]
+  },
+  "selection": {
+   "cashHeld": {},
+   "cashCollectedToday": {},
+   "pendingTransfers": {},
+   "cashLimit": {},
+   "handIns": {
+    "_id": {},
+    "amount": {},
+    "note": {},
+    "createdAt": {},
+    "receivedByName": {}
+   },
+   "recentOrders": {
+    "_id": {},
+    "orderId": {},
+    "orderAmount": {},
+    "paymentMethod": {},
+    "transferStatus": {},
+    "deliveredAt": {}
+   }
+  },
+  "ops": [
+   "OfficeRiderCash"
+  ],
+  "files": [
+   "admin/lib/apollo/documents.ts"
+  ]
+ },
  "query.officeRiders": {
   "apps": [
    "admin"
@@ -4393,6 +4690,7 @@
    "locationUpdatedAt": {},
    "activeOrders": {},
    "unread": {},
+   "cashHeld": {},
    "rating": {
     "average": {},
     "count": {}
@@ -4425,6 +4723,41 @@
   },
   "ops": [
    "OfficeShopTypes"
+  ],
+  "files": [
+   "admin/lib/apollo/documents.ts"
+  ]
+ },
+ "query.officeTransfers": {
+  "apps": [
+   "admin"
+  ],
+  "args": {
+   "status": [
+    "\"String\""
+   ],
+   "limit": [
+    "\"Int\""
+   ]
+  },
+  "selection": {
+   "_id": {},
+   "amount": {},
+   "status": {},
+   "riderName": {},
+   "note": {},
+   "createdAt": {},
+   "order": {
+    "_id": {},
+    "orderId": {},
+    "restaurant": {
+     "_id": {},
+     "name": {}
+    }
+   }
+  },
+  "ops": [
+   "OfficeTransfers"
   ],
   "files": [
    "admin/lib/apollo/documents.ts"
@@ -6401,6 +6734,7 @@
     "taxationAmount": {},
     "discountAmount": {},
     "paymentMethod": {},
+    "transferStatus": {},
     "deliveryType": {},
     "isPickedUp": {},
     "instructions": {},

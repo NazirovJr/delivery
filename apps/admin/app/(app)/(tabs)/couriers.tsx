@@ -5,7 +5,7 @@ import { ActivityIndicator, FlatList, RefreshControl, View } from "react-native"
 
 import { OfficeRider, usePaging, useRiders } from "@/lib/hooks/useOffice";
 import { Empty, ErrorState, Loading, Screen } from "@/lib/ui/common";
-import { AppBar, Card, Chip, ChipRow, DText, IconButton, SearchField, space, StatusPill, useDastras } from "@/lib/ui/dastras";
+import { AppBar, Card, Chip, ChipRow, DText, formatPrice, IconButton, SearchField, space, StatusPill, useDastras } from "@/lib/ui/dastras";
 import { callNumber } from "@/lib/utils/call-number";
 import { ratingLabel } from "@/lib/utils/office-ratings";
 import { fmtWhen } from "@dastras/core";
@@ -72,8 +72,12 @@ function RiderRow({ rider }: { rider: OfficeRider }) {
           <DText variant="caption" color="inkMuted">
             {rider.locationUpdatedAt ? t("riders.lastSeen", { time: fmtWhen(rider.locationUpdatedAt) }) : t("riders.never")}
           </DText>
+          {rider.cashHeld ? (
+            <DText variant="caption" color="saffron">{t("riders.cashHeld", { sum: formatPrice(rider.cashHeld, t("common.currency")) })}</DText>
+          ) : null}
         </View>
         {rider.unread ? <StatusPill label={String(rider.unread)} tone="saffron" /> : null}
+        <IconButton icon="cash" label={t("riders.cashButton")} onPress={() => router.push({ pathname: "/courier/[id]", params: { id: rider._id } })} />
         <IconButton icon="phone" label={t("common.call")} variant="blue" onPress={() => callNumber(rider.phone)} />
       </View>
     </Card>

@@ -10,9 +10,12 @@ import {
   OFFICE_ASSIGN_RIDER,
   OFFICE_CANCEL_ORDER,
   OFFICE_HANDED_OVER,
+  OFFICE_MARK_TRANSFER,
   OFFICE_ORDER,
   OFFICE_ORDER_READY,
   OFFICE_REJECT_ORDER,
+  OFFICE_TRANSFER_SETTINGS,
+  OFFICE_UNMARK_TRANSFER,
   RIDER_SUGGESTIONS,
 } from "@/lib/apollo/documents";
 import { useAuth } from "@/lib/context/auth";
@@ -27,6 +30,7 @@ import { ratingLabel } from "@/lib/utils/office-ratings";
 import { fmtDateTime, fmtTime } from "@dastras/core";
 import type { RiderSuggestionsQuery } from "@/lib/gql/graphql";
 import type { Strict } from "@/lib/gql/strict";
+import { canMarkTransfer, canUnmarkTransfer, isTransfer, showTransfer } from "@/lib/utils/cash";
 import { itemTotal } from "@/lib/utils/format";
 import { orderMarks, scheduleWhen } from "@/lib/utils/order-marks";
 import { withCapability } from "@/lib/ui/RequireCapability";
@@ -57,9 +61,10 @@ function OrderScreen() {
   });
   const { failed: liveOff } = useOrderEvents(() => void refetch());
 
-  const [sheet, setSheet] = useState<null | "accept" | "reject" | "assign" | "cancel">(null);
+  const [sheet, setSheet] = useState<null | "accept" | "reject" | "assign" | "cancel" | "transfer">(null);
   const [minutes, setMinutes] = useState(20);
   const [reason, setReason] = useState("");
+  const [transferNote, setTransferNote] = useState("");
 
   const fail = (e: ApolloError) => Alert.alert(e.graphQLErrors?.[0]?.message || t("common.error"));
   const done = () => { setSheet(null); setReason(""); };
@@ -68,6 +73,9 @@ function OrderScreen() {
   const [cancel, cancelling] = useMutation(OFFICE_CANCEL_ORDER, { onCompleted: done, onError: fail });
   const [handOver, handingOver] = useMutation(OFFICE_HANDED_OVER, { onError: fail });
   const [markReady, markingReady] = useMutation(OFFICE_ORDER_READY, { onError: fail });
+  const [markTransfer, markingTransfer] = useMutation(OFFICE_MARK_TRANSFER, { onCompleted: () => { setSheet(null); setTransferNote(""); }, onError: fail });
+  const [unmarkTransfer, unmarkingTransfer] = useMutation(OFFICE_UNMARK_TRANSFER, { onError: fail });
+  const transferEnabled = useQuery(OFFICE_TRANSFER_SETTINGS).data?.configuration?.transferEnabled;
   const [assign, assigning] = useMutation(OFFICE_ASSIGN_RIDER, { onCompleted: done, onError: fail });
   const suggestions = useQuery(RIDER_SUGGESTIONS, {
     variables: { orderId: id },
@@ -95,6 +103,9 @@ function OrderScreen() {
   const { marks, noAnswer, merchantSilent, canMarkReady, scheduled, waiting } = orderMarks(order);
   const reasonOk = reason.trim().length > 0;
   const orderId = order._id;
+  const transferShown = showTransfer(transferEnabled, order);
+  const transferMark = canDispatch && canMarkTransfer(transferEnabled, order, isClosed(status));
+  const transferUnmark = canDispatch && canUnmarkTransfer(order, isClosed(status));
   const presets = [t("order.reasonOutOfStock"), t("order.reasonClosed"), t("order.reasonCustomer")];
 
   const confirmAssign = (s: Suggestion) =>
@@ -188,8 +199,31 @@ function OrderScreen() {
           </View>
           <View style={{ flexDirection: "row", alignItems: "center", gap: space[2], marginTop: space[2] }}>
             <Icon name="cash" size={18} color={c.inkMuted} />
-            <DText variant="caption" color="inkMuted">{t("order.cash")}</DText>
+            <DText variant="caption" color="inkMuted">
+              {isTransfer(order)
+                ? `${t("order.payTransfer")}${order.transferStatus ? ` · ${t(`order.transfer${order.transferStatus}`, { defaultValue: order.transferStatus })}` : ""}`
+                : t("order.cash")}
+            </DText>
           </View>
+          {transferShown && (transferMark || transferUnmark) ? (
+            <View style={{ marginTop: space[3] }}>
+              {transferMark ? <Button label={t("order.markTransfer")} variant="secondary" block onPress={() => setSheet("transfer")} /> : null}
+              {transferUnmark ? (
+                <Button
+                  label={t("order.unmarkTransfer")}
+                  variant="quiet"
+                  block
+                  loading={unmarkingTransfer.loading}
+                  onPress={() =>
+                    Alert.alert(t("order.unmarkTransferConfirm"), undefined, [
+                      { text: t("common.cancel"), style: "cancel" },
+                      { text: t("order.unmarkTransfer"), onPress: () => void unmarkTransfer({ variables: { orderId } }) },
+                    ])
+                  }
+                />
+              ) : null}
+            </View>
+          ) : null}
         </Card>
 
         <Row
@@ -285,6 +319,11 @@ function OrderScreen() {
           />
         </Sheet>
       ))}
+
+      <Sheet visible={sheet === "transfer"} title={t("order.markTransferConfirm")} onClose={() => setSheet(null)}>
+        <TextField value={transferNote} onChangeText={setTransferNote} placeholder={t("order.transferNote")} style={{ marginBottom: space[4] }} />
+        <Button label={t("order.markTransfer")} variant="primary" size="lg" block loading={markingTransfer.loading} onPress={() => void markTransfer({ variables: { orderId, note: transferNote.trim() || undefined } })} />
+      </Sheet>
 
       <Sheet visible={sheet === "assign"} title={t("order.assignTitle")} onClose={() => setSheet(null)}>
         {suggestions.loading && !suggestions.data ? (
