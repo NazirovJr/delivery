@@ -89,7 +89,7 @@ This section is for a human and for an orchestrator agent; it does not depend on
 Do not bypass it silently. The rule stays in force until it is changed in the document.
 
 - The violation is unavoidable: record the deviation in the report and in the "Known debt" section of the document where the rule lives.
-  For general rules this is "Known debt: do not take as an example" in the root `CLAUDE.md`.
+  For general rules this is "Known debt: do not copy" in the root `CLAUDE.md`.
 - The rule is outdated or wrong: propose a document change in a separate `docs/…` PR with the reason.
 
 ## Merging

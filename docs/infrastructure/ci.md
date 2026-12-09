@@ -99,7 +99,7 @@ Not every app has tests and lint: `customer` has no `lint` and `test` scripts, `
 - It does not run the apps on a device or emulator; there is no e2e for mobile screens.
 - It does not publish the apps: no `eas submit`, `eas update`, store uploads. `<app>-v<version>` tags start nothing.
 - It does not deploy the backend to a server and does not update staging: the image is only published to GHCR.
-- It does not check Markdown links and documentation.
+- It does not check anchors inside documents or external links; relative links and backticked paths are checked by `scripts/check-doc-links.mjs`.
 - It does not scan dependencies, the image and secrets, and does not run `shellcheck` and `hadolint`.
 - It does not run `tools/smoke_test.py` against a real server: only against the stack inside the job.
 - It does not check `design/kit` and `packages/core` in separate jobs (their `package.json` has no `test` and `lint` scripts): they are checked only through `tsc` and the tests of the apps.
