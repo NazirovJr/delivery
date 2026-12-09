@@ -280,6 +280,9 @@ Check key parity with `node scripts/check-i18n.mjs`.
 | `Delivery` | Доставка | Расонидан |
 | `Own couriers` | Своими курьерами | Бо курерҳои худӣ |
 | `Dastras couriers` | Курьерами Dastras | Бо курерҳои Dastras |
+| `Owner` | Владелец | Соҳиб |
+| `Staff member` | Сотрудник | Корманд |
+| `This action is available to the owner` | Это действие доступно владельцу | Ин амал танҳо барои соҳиб дастрас аст |
 
 ## admin (`apps/admin/languages/tg.ts`)
 

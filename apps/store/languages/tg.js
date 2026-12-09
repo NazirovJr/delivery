@@ -397,4 +397,7 @@ export const tg = {
   "Delivery": "Расонидан",
   "Own couriers": "Бо курерҳои худӣ",
   "Dastras couriers": "Бо курерҳои Dastras",
+  "Owner": "Соҳиб",
+  "Staff member": "Корманд",
+  "This action is available to the owner": "Ин амал танҳо барои соҳиб дастрас аст",
 };

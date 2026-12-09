@@ -426,4 +426,7 @@ export const en = {
   "Delivery": "Delivery",
   "Own couriers": "Own couriers",
   "Dastras couriers": "Dastras couriers",
+  "Owner": "Owner",
+  "Staff member": "Staff member",
+  "This action is available to the owner": "This action is available to the owner",
 };

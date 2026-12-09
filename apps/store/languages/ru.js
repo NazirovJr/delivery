@@ -419,4 +419,7 @@ export const ru = {
   "Delivery": "Доставка",
   "Own couriers": "Своими курьерами",
   "Dastras couriers": "Курьерами Dastras",
+  "Owner": "Владелец",
+  "Staff member": "Сотрудник",
+  "This action is available to the owner": "Это действие доступно владельцу",
 };

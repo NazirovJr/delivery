@@ -1,4 +1,6 @@
 import { useUserContext } from "@/lib/context/global/user.context";
+import useStoreRole from "@/lib/hooks/useStoreRole";
+import { canUse } from "@/lib/utils/methods/role-access";
 import { useTranslation } from "react-i18next";
 import { Pressable, Share, View } from "react-native";
 
@@ -22,6 +24,7 @@ export default function DocumentsSection() {
   const { c } = useDastras();
   const { t } = useTranslation();
   const { dataProfile } = useUserContext();
+  const role = useStoreRole();
   const hasBusinessDetails = !!dataProfile?.hasBusinessDetails;
   const shareUrl = dataProfile?.shareUrl;
 
@@ -32,6 +35,7 @@ export default function DocumentsSection() {
 
   return (
     <View style={{ width: "100%", paddingHorizontal: 16, gap: 16 }}>
+      {canUse(role, "bankDetails") && (
       <Card style={{ gap: 12 }}>
         <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
           <DText variant="h3">{t("Bank Details")}</DText>
@@ -47,6 +51,7 @@ export default function DocumentsSection() {
           onPress={() => router.push("/bank-management")}
         />
       </Card>
+      )}
 
       {!!shareUrl && (
         <Card style={{ gap: 12 }}>
