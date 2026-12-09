@@ -38,6 +38,7 @@
 | Документ | О чём |
 |---|---|
 | [plan.md](plan.md) | План запуска пилота: что готово, блокеры, риски, вопросы владельцу |
+| [city-features.md](city-features.md) | Функции под небольшой город: что добавлено, что настроить, решения владельцу, ограничения |
 | [backend/docs/feature-status.md](../backend/docs/feature-status.md) | Готовность функций по приложениям (срез от 5 декабря 2026) |
 | [backend/docs/office-guide-ru.md](../backend/docs/office-guide-ru.md) | Инструкция сотруднику офиса по работе в админке |
 | [test-week-ru.md](test-week-ru.md) | Сценарии тестовой недели на телефонах |
