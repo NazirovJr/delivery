@@ -387,6 +387,47 @@ export const OFFICE_ORDER_READY: TypedDocumentNode<G.OfficeOrderReadyMutation, G
   ${ORDER_FIELDS}
 `;
 
+export const OFFICE_CUSTOMER_LOOKUP: TypedDocumentNode<Strict<G.OfficeCustomerLookupQuery>, G.OfficeCustomerLookupQueryVariables> = gql`
+  query OfficeCustomerLookup($phone: String!) {
+    officeCustomerLookup(phone: $phone) {
+      user {
+        _id
+        name
+        phone
+      }
+      addresses {
+        _id
+        label
+        deliveryAddress
+        details
+        latitude
+        longitude
+      }
+      ordersCount
+      lastOrders {
+        _id
+        orderId
+        restaurantName
+        orderAmount
+        createdAt
+        deliveryAddress
+        details
+        latitude
+        longitude
+      }
+    }
+  }
+`;
+
+export const OFFICE_CREATE_ORDER: TypedDocumentNode<Strict<G.OfficeCreateOrderMutation>, G.OfficeCreateOrderMutationVariables> = gql`
+  mutation OfficeCreateOrder($input: OfficeOrderInput!) {
+    officeCreateOrder(input: $input) {
+      ...OfficeOrderFields
+    }
+  }
+  ${ORDER_FIELDS}
+`;
+
 export const OFFICE_MERCHANTS: TypedDocumentNode<Strict<G.OfficeMerchantsQuery>, G.OfficeMerchantsQueryVariables> = gql`
   query OfficeMerchants($search: String, $limit: Int, $offset: Int) {
     officeMerchants(search: $search, limit: $limit, offset: $offset) {

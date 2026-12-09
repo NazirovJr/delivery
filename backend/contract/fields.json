@@ -877,6 +877,89 @@
    "admin/lib/apollo/documents.ts"
   ]
  },
+ "mutation.officeCreateOrder": {
+  "apps": [
+   "admin"
+  ],
+  "args": {
+   "input": [
+    "\"OfficeOrderInput!\""
+   ]
+  },
+  "selection": {
+   "_id": {},
+   "orderId": {},
+   "orderStatus": {},
+   "orderAmount": {},
+   "deliveryCharges": {},
+   "tipping": {},
+   "taxationAmount": {},
+   "discountAmount": {},
+   "paymentMethod": {},
+   "deliveryType": {},
+   "isPickedUp": {},
+   "instructions": {},
+   "reason": {},
+   "createdAt": {},
+   "acceptedAt": {},
+   "assignedAt": {},
+   "pickedAt": {},
+   "deliveredAt": {},
+   "cancelledAt": {},
+   "readyAt": {},
+   "arrivedAt": {},
+   "noAnswerAt": {},
+   "restaurant": {
+    "_id": {},
+    "name": {},
+    "phone": {},
+    "address": {},
+    "officeRun": {},
+    "createdByName": {}
+   },
+   "deliveryAddress": {
+    "deliveryAddress": {},
+    "details": {}
+   },
+   "items": {
+    "_id": {},
+    "title": {},
+    "quantity": {},
+    "specialInstructions": {},
+    "variation": {
+     "_id": {},
+     "title": {},
+     "price": {},
+     "discounted": {}
+    },
+    "addons": {
+     "_id": {},
+     "title": {},
+     "options": {
+      "_id": {},
+      "title": {},
+      "price": {}
+     }
+    }
+   },
+   "user": {
+    "_id": {},
+    "name": {},
+    "phone": {}
+   },
+   "rider": {
+    "_id": {},
+    "name": {},
+    "phone": {}
+   }
+  },
+  "ops": [
+   "OfficeCreateOrder"
+  ],
+  "files": [
+   "admin/lib/apollo/documents.ts"
+  ]
+ },
  "mutation.officeDeleteAddon": {
   "apps": [
    "admin"
@@ -3387,6 +3470,49 @@
   },
   "ops": [
    "OfficeChat"
+  ],
+  "files": [
+   "admin/lib/apollo/documents.ts"
+  ]
+ },
+ "query.officeCustomerLookup": {
+  "apps": [
+   "admin"
+  ],
+  "args": {
+   "phone": [
+    "\"String!\""
+   ]
+  },
+  "selection": {
+   "user": {
+    "_id": {},
+    "name": {},
+    "phone": {}
+   },
+   "addresses": {
+    "_id": {},
+    "label": {},
+    "deliveryAddress": {},
+    "details": {},
+    "latitude": {},
+    "longitude": {}
+   },
+   "ordersCount": {},
+   "lastOrders": {
+    "_id": {},
+    "orderId": {},
+    "restaurantName": {},
+    "orderAmount": {},
+    "createdAt": {},
+    "deliveryAddress": {},
+    "details": {},
+    "latitude": {},
+    "longitude": {}
+   }
+  },
+  "ops": [
+   "OfficeCustomerLookup"
   ],
   "files": [
    "admin/lib/apollo/documents.ts"

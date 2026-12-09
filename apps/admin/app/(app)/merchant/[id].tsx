@@ -2,16 +2,15 @@ import { useMutation, useQuery } from "@apollo/client";
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { mapsAvailable } from "@dastras/core";
 import { Alert, ScrollView, View } from "react-native";
-import MapView, { MapPressEvent, Marker, MarkerDragStartEndEvent } from "react-native-maps";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { OFFICE_MERCHANT, OFFICE_SAVE_MERCHANT, OFFICE_SHOP_TYPES, OFFICE_ZONES } from "@/lib/apollo/documents";
 import { alertError, Merchant, numText, parseNumber } from "@/lib/hooks/useMerchants";
 import { Empty, ErrorState, Loading, Screen, TextField } from "@/lib/ui/common";
-import { AppBar, Button, Card, Chip, ChipRow, DText, radius, SectionHead, space, useDastras } from "@/lib/ui/dastras";
+import { AppBar, Button, Card, Chip, ChipRow, DText, SectionHead, space, useDastras } from "@/lib/ui/dastras";
 import { Field, PhotoField, Toggle } from "@/lib/ui/form";
+import { PinMap } from "@/lib/ui/PinMap";
 import { withCapability } from "@/lib/ui/RequireCapability";
 
 const PENJIKENT = { latitude: 39.496, longitude: 67.61 };
@@ -134,8 +133,6 @@ function MerchantForm({ merchant }: { merchant: Merchant | null }) {
     });
   };
 
-  const movePin = (e: MarkerDragStartEndEvent | MapPressEvent) => setPin(e.nativeEvent.coordinate);
-
   return (
     <Screen>
       <AppBar title={merchant ? t("mform.titleEdit") : t("mform.titleNew")} subtitle={merchant?.name} onBack={() => router.back()} backLabel={t("common.back")} style={{ paddingHorizontal: space[4] }} />
@@ -156,18 +153,7 @@ function MerchantForm({ merchant }: { merchant: Merchant | null }) {
         <Field label={t("mform.address")}>
           <TextField value={address} onChangeText={setAddress} multiline style={{ minHeight: 64, textAlignVertical: "top" }} />
         </Field>
-        {mapsAvailable() && <Field label={t("mform.pin")} hint={t("mform.pinHint")}>
-          <View style={{ height: 240, borderRadius: radius.md, overflow: "hidden", borderWidth: 1, borderColor: c.line }}>
-            <MapView
-              style={{ flex: 1 }}
-              initialRegion={{ ...pin, latitudeDelta: 0.01, longitudeDelta: 0.01 }}
-              onPress={movePin}
-              toolbarEnabled={false}
-            >
-              <Marker draggable coordinate={pin} onDragEnd={movePin} />
-            </MapView>
-          </View>
-        </Field>}
+        <PinMap label={t("mform.pin")} hint={t("mform.pinHint")} pin={pin} onChange={setPin} />
         <Field label={t("mform.zone")}>
           <ChipRow style={{ paddingHorizontal: 0 }}>
             <Chip label={t("mform.zoneByAddress")} selected={zoneId == null} onPress={() => setZoneId(null)} />

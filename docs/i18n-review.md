@@ -189,3 +189,66 @@ Check key parity with `node scripts/check-i18n.mjs`.
 | `orders.tagReady` | Готов | Тайёр |
 | `orders.tagArrived` | На месте | Дар ҷой |
 | `orders.tagNoAnswer` | Не отвечает | Ҷавоб намедиҳад |
+| `neworder.button` | Новый заказ | Фармоиши нав |
+| `neworder.title` | Новый заказ | Фармоиши нав |
+| `neworder.customer` | Клиент | Муштарӣ |
+| `neworder.phone` | Телефон | Телефон |
+| `neworder.find` | Найти | Ёфтан |
+| `neworder.lookupFailed` | Не удалось найти клиента. Проверьте связь и повторите. | Муштарӣ ёфт нашуд. Алоқаро санҷед ва бори дигар кӯшиш кунед. |
+| `neworder.noName` | Без имени | Бе ном |
+| `neworder.ordersCount` | Заказов: {{n}} | Шумораи фармоишҳо: {{n}} |
+| `neworder.savedAddresses` | Сохранённые адреса | Суроғаҳои захирашуда |
+| `neworder.lastOrders` | Прошлые заказы | Фармоишҳои пештара |
+| `neworder.sameAsLast` | Как в прошлый раз | Мисли дафъаи пеш |
+| `neworder.newCustomer` | Клиента с таким номером нет — укажите имя, аккаунт создастся сам. | Муштарӣ бо ин рақам нест — ном нависед, ҳисоб худаш сохта мешавад. |
+| `neworder.name` | Имя | Ном |
+| `neworder.merchant` | Заведение | Муассиса |
+| `neworder.chosen` | Выбрано: {{name}} | Интихобшуда: {{name}} |
+| `neworder.merchantClosed` | Закрыто или не принимает заказы | Пӯшида аст ё фармоиш қабул намекунад |
+| `neworder.changeMerchant` | Сменить заведение? Корзина будет очищена. | Муассисаро иваз мекунед? Сабад тоза мешавад. |
+| `neworder.change` | Сменить | Иваз кардан |
+| `neworder.items` | Блюда | Хӯрокҳо |
+| `neworder.menuError` | Не удалось загрузить меню. | Меню боргирӣ нашуд. |
+| `neworder.menuEmpty` | В меню нет блюд | Дар меню хӯрок нест |
+| `neworder.outOfStock` | Нет в наличии | Нест |
+| `neworder.from` | от | аз |
+| `neworder.variation` | Вариант | Навъ |
+| `neworder.required` | Обязательно: от {{min}} до {{max}} | Ҳатмӣ: аз {{min}} то {{max}} |
+| `neworder.optional` | Необязательно, до {{max}} | Ҳатмӣ нест, то {{max}} |
+| `neworder.chooseAddon` | Выберите добавки: {{title}} | Иловаҳоро интихоб кунед: {{title}} |
+| `neworder.itemNote` | Комментарий к блюду | Ёддошт ба хӯрок |
+| `neworder.quantity` | Количество | Миқдор |
+| `neworder.less` | Меньше | Камтар |
+| `neworder.more` | Больше | Бештар |
+| `neworder.addToCart` | Добавить · {{price}} | Илова кардан · {{price}} |
+| `neworder.cart` | Корзина | Сабад |
+| `neworder.cartEmpty` | Корзина пуста | Сабад холӣ аст |
+| `neworder.remove` | Убрать | Хориҷ кардан |
+| `neworder.delivery` | Доставка | Расонидан |
+| `neworder.toAddress` | Доставка по адресу | Расонидан ба суроға |
+| `neworder.pickup` | Самовывоз | Худ мегирад |
+| `neworder.address` | Адрес | Суроға |
+| `neworder.details` | Ориентир | Ишора |
+| `neworder.pin` | Точка на карте | Нуқта дар харита |
+| `neworder.pinHint` | Перетащите булавку или коснитесь карты | Сӯзанро кашед ё харитаро ламс кунед |
+| `neworder.pinMissing` | Коснитесь карты, чтобы поставить точку доставки | Харитаро ламс кунед, то нуқтаи расонидан гузошта шавад |
+| `neworder.otherRecipient` | Получает другой человек | Шахси дигар мегирад |
+| `neworder.recipientName` | Имя получателя | Номи гиранда |
+| `neworder.recipientPhone` | Телефон получателя | Телефони гиранда |
+| `neworder.comment` | Комментарий к заказу | Ёддошт ба фармоиш |
+| `neworder.summary` | Итого | Ҳамагӣ |
+| `neworder.itemsSum` | Сумма блюд | Маблағи хӯрокҳо |
+| `neworder.total` | Итого | Ҳамагӣ |
+| `neworder.serverTotal` | Доставку и итоговую сумму посчитает сервер | Нархи расонидан ва маблағи умумиро сервер ҳисоб мекунад |
+| `neworder.submit` | Оформить заказ | Фармоишро қабул кардан |
+| `neworder.missing` | Не хватает: {{list}} | Намерасад: {{list}} |
+| `neworder.networkError` | Нет связи. Нажмите ещё раз — повторный заказ не создастся. | Алоқа нест. Боз пахш кунед — фармоиши дубора сохта намешавад. |
+| `neworder.placed` | Заказ {{id}} оформлен | Фармоиши {{id}} қабул шуд |
+| `neworder.openOrder` | Открыть заказ | Кушодани фармоиш |
+| `neworder.issue.phone` | телефон клиента | телефони муштарӣ |
+| `neworder.issue.name` | имя клиента | номи муштарӣ |
+| `neworder.issue.restaurant` | заведение | муассиса |
+| `neworder.issue.cart` | блюда | хӯрокҳо |
+| `neworder.issue.address` | адрес | суроға |
+| `neworder.issue.pin` | точка на карте | нуқта дар харита |
+| `neworder.issue.recipientPhone` | телефон получателя | телефони гиранда |

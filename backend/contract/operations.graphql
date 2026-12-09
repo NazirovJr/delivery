@@ -3789,6 +3789,44 @@ mutation OfficeOrderReady($orderId: ID!) {
 }
 
 # admin: admin/lib/apollo/documents.ts
+query OfficeCustomerLookup($phone: String!) {
+  officeCustomerLookup(phone: $phone) {
+    user {
+      _id
+      name
+      phone
+    }
+    addresses {
+      _id
+      label
+      deliveryAddress
+      details
+      latitude
+      longitude
+    }
+    ordersCount
+    lastOrders {
+      _id
+      orderId
+      restaurantName
+      orderAmount
+      createdAt
+      deliveryAddress
+      details
+      latitude
+      longitude
+    }
+  }
+}
+
+# admin: admin/lib/apollo/documents.ts
+mutation OfficeCreateOrder($input: OfficeOrderInput!) {
+  officeCreateOrder(input: $input) {
+    ...OfficeOrderFields
+  }
+}
+
+# admin: admin/lib/apollo/documents.ts
 query OfficeMerchants($search: String, $limit: Int, $offset: Int) {
   officeMerchants(search: $search, limit: $limit, offset: $offset) {
     ...OfficeMerchantFields

@@ -8,7 +8,7 @@ import { OFFICE_ORDERS } from "@/lib/apollo/documents";
 import { ORDERS_PAGE } from "@/lib/apollo/order-cache";
 import { usePaging, useOrderEvents } from "@/lib/hooks/useOffice";
 import { Empty, ErrorState, LiveOffNotice, Loading, Screen } from "@/lib/ui/common";
-import { AppBar, Card, Chip, ChipRow, DText, formatPrice, Icon, space, StatusPill, useDastras } from "@/lib/ui/dastras";
+import { AppBar, Button, Card, Chip, ChipRow, DText, formatPrice, Icon, space, StatusPill, useDastras } from "@/lib/ui/dastras";
 import { OfficeOrder, OfficeRunPill, OrderStatusPill } from "@/lib/ui/order-parts";
 import { fmtWhen } from "@dastras/core";
 import { noAnswerFirst, orderMarks } from "@/lib/utils/order-marks";
@@ -41,7 +41,11 @@ function Orders() {
 
   return (
     <Screen>
-      <AppBar title={t("orders.title")} style={{ paddingHorizontal: space[4] }} />
+      <AppBar
+        title={t("orders.title")}
+        style={{ paddingHorizontal: space[4] }}
+        actions={<Button label={t("neworder.button")} variant="primary" size="sm" icon="plus" onPress={() => router.push("/order/new")} />}
+      />
       {liveOff ? <LiveOffNotice label={t("common.liveOff")} /> : null}
       <ChipRow style={{ paddingHorizontal: space[4], paddingBottom: space[2] }}>
         {SEGMENTS.map((s) => {
