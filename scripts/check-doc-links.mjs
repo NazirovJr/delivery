@@ -12,7 +12,7 @@ const HISTORICAL = new Set([
   "docs/plan.md",
   "docs/agent-docs-plan.md",
   "backend/docs/feature-status.md",
-  "docs/test-week-ru.md",
+  "docs/test-week.md",
 ]);
 
 // Paths a document names on purpose although they do not exist.

@@ -67,8 +67,8 @@ Loaded for an agent automatically together with the root `CLAUDE.md` when it wor
 |---|---|
 | [plan.md](plan.md) | Pilot launch plan: what is ready, blockers, risks, questions for the owner |
 | [backend/docs/feature-status.md](../backend/docs/feature-status.md) | Feature readiness by app (snapshot of December 5, 2026) |
-| [backend/docs/office-guide-ru.md](../backend/docs/office-guide-ru.md) | A guide for office staff on working in the admin site (in Russian) |
-| [test-week-ru.md](test-week-ru.md) | Test-week scenarios on phones (in Russian) |
+| [backend/docs/office-guide.md](../backend/docs/office-guide.md) | A guide for office staff on working in the admin site |
+| [test-week.md](test-week.md) | Test-week scenarios on phones |
 | [i18n-review.md](i18n-review.md) | Tajik strings waiting for a native speaker's review |
 
 ## History

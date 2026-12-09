@@ -84,7 +84,7 @@ accounts, money, people and the owner's decisions (section 9).
 3. **A week on real phones in Panjakent.** The full cycle: order → restaurant
    accepted → courier picked up → delivered, on cheap Android phones, with weak mobile
    internet, with the courier's screen off. Special attention: background location,
-   the new-order sound in the restaurant app, websocket reconnection. Scenarios and criteria: [`docs/test-week-ru.md`](test-week-ru.md).
+   the new-order sound in the restaurant app, websocket reconnection. Scenarios and criteria: [`docs/test-week.md`](test-week.md).
 4. **SMS.** An OsonSMS account, registration of the sender "Dastras", a whitelist of the
    server IP, a delivery check on Tcell, MegaFon, ZET-Mobile, Babilon. BudgetSMS as a
    fallback.

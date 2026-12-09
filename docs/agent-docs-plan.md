@@ -59,12 +59,12 @@ a dated snapshot.
 | `backend/docs/auth.md` | Current | Leave, link from `security.md` |
 | `backend/docs/feature-status.md` | A snapshot from 5 December | Update or merge into `docs/plan.md` |
 | `backend/docs/enatega-app-changes.md` | 25 lines, a pointer stub | Delete, move the link |
-| `backend/docs/sms-integration.md`, `office-guide-ru.md` | Reference for people | Leave |
+| `backend/docs/sms-integration.md`, `office-guide.md` | Reference for people | Leave |
 | `apps/README.md` | The table has three apps out of four | Update |
 | `apps/{customer,courier,store}/README.md` | Enatega text: "Expo SDK 53", "Enatega Rider App" | Rewrite in 15–20 lines each or delete in favor of `apps/README.md` |
 | `apps/courier/AUDIT-REMEDIATION-*.md`, `apps/customer/QUAL-012_BACKEND_INSTRUCTIONS.md` | Enatega leftovers | Delete |
 | `design/README.md` | Says "three apps" | Fix |
-| `docs/plan.md`, `audit.md`, `office.md`, `release.md`, `test-week-ru.md`, `i18n-review.md` | Current | Leave; mark `audit.md` as an archive |
+| `docs/plan.md`, `audit.md`, `office.md`, `release.md`, `test-week.md`, `i18n-review.md` | Current | Leave; mark `audit.md` as an archive |
 | `CLAUDE.md`, architecture documents, development rules, ADRs, PR template | None | Write (sections 4–5) |
 
 ## 4. Target structure
