@@ -1509,6 +1509,29 @@
    "customer/src/apollo/mutations.js"
   ]
  },
+ "mutation.refreshToken": {
+  "apps": [
+   "core"
+  ],
+  "args": {
+   "token": [
+    "\"String!\""
+   ]
+  },
+  "selection": {
+   "userId": {},
+   "token": {},
+   "tokenExpiration": {},
+   "refreshToken": {},
+   "refreshTokenExpiration": {}
+  },
+  "ops": [
+   "RefreshToken"
+  ],
+  "files": [
+   "../packages/core/apollo/operations.ts"
+  ]
+ },
  "mutation.registerLiveActivitySession": {
   "apps": [
    "customer"
@@ -1716,6 +1739,23 @@
   "files": [
    "courier/lib/apollo/mutations/order.mutation.ts",
    "customer/src/apollo/mutations.js"
+  ]
+ },
+ "mutation.revokeRefreshToken": {
+  "apps": [
+   "core"
+  ],
+  "args": {
+   "token": [
+    "\"String!\""
+   ]
+  },
+  "selection": {},
+  "ops": [
+   "RevokeRefreshToken"
+  ],
+  "files": [
+   "../packages/core/apollo/operations.ts"
   ]
  },
  "mutation.riderLogin": {
