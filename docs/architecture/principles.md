@@ -75,7 +75,7 @@
 
 - Почему: иначе домен нельзя использовать и тестировать без GraphQL, а циклы импорта ломают запуск.
 - Образец: `backend/apps/catalog/services.py` и `backend/apps/support/` не импортируют `apps.api`.
-- Как проверить: из `backend/` — `grep -rn "apps.api" apps/accounts apps/core apps/catalog apps/orders apps/delivery apps/support --include=*.py`. Результат должен совпасть с исключениями ниже.
+- Как проверить: из `backend/` — `lint-imports` (контракт и белый список `ignore_imports` — в `backend/.importlinter`, шаг есть в CI). Новый импорт `apps.api` из домена роняет проверку; запись в белый список не добавляй.
 - Исключения (известный долг, новых не добавлять; не копируй эти файлы как образец):
 
 | Файл | Что импортирует |

@@ -44,6 +44,7 @@ jobs:
       - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends gdal-bin gettext
       - run: pip install -r requirements-dev.txt
       - run: ruff check .
+      - run: lint-imports
       - run: python manage.py makemigrations --check --dry-run
       - run: python manage.py compilemessages --ignore=.venv
       - run: python tools/extract_enatega_ops.py --check ../apps contract

@@ -19,6 +19,7 @@ uvicorn config.asgi:application --reload --port 8000
 
 ```bash
 ruff check .
+lint-imports
 python manage.py makemigrations --check --dry-run
 python tools/extract_enatega_ops.py --check ../apps contract
 python tools/validate_contract.py
@@ -60,6 +61,7 @@ pytest --cov=apps --cov-fail-under=87
 - **Переводы правятся в словаре `T` в `tools/translations.py`, не в `.po` руками:** следующий запуск скрипта
   перезапишет `msgstr`. Новый `msgid` скрипт не добавляет: порядок — `../docs/development/i18n.md`.
 - **`ruff format` не настроен.** Не форматируй файлы целиком: дифф станет нечитаемым. Только `ruff check .`.
+- **Новый импорт `apps.api` из доменного приложения не пройдёт CI (`lint-imports`); запись в белый список `.importlinter` не добавляй.**
 - **Миграции в `apps/*/migrations` из `ruff` исключены**, а CI сверяет их через `makemigrations --check`.
 - **Тестам нужен настоящий PostGIS.** SQLite и обычный PostgreSQL не подходят: геополя и `select_for_update`.
 - **Без `REDIS_URL` Celery работает в eager-режиме** (задачи идут сразу, в процессе): так устроены тесты.

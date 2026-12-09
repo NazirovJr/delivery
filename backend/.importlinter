@@ -1,0 +1,22 @@
+[importlinter]
+root_package = apps
+
+[importlinter:contract:domain-not-api]
+name = Domain apps do not import the GraphQL layer (apps.api)
+type = forbidden
+source_modules =
+    apps.accounts
+    apps.core
+    apps.catalog
+    apps.orders
+    apps.delivery
+    apps.support
+forbidden_modules =
+    apps.api
+# Known debt (docs/architecture/principles.md, P8): exact pairs only, never add new ones.
+ignore_imports =
+    apps.orders.events -> apps.api.pubsub
+    apps.delivery.services -> apps.api.pubsub
+    apps.delivery.office_chat -> apps.api.pubsub
+    apps.core.maps -> apps.api.views
+    apps.accounts.signals -> apps.api.auth
