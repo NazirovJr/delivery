@@ -291,6 +291,21 @@ def merchant_accept(order_id, restaurant, actor, minutes=None) -> Order:
 
 
 @transaction.atomic
+def merchant_ready(order_id, restaurant, actor) -> Order:
+    """The merchant says the order can be collected. Repeating it changes and sends nothing."""
+    order = _locked(order_id)
+    _check_restaurant(order, restaurant, actor)
+    if order.order_status not in (OrderStatus.ACCEPTED, OrderStatus.ASSIGNED):
+        raise OrderError(_("This order can no longer be changed this way"))
+    if order.ready_at is None:
+        order.ready_at = timezone.now()
+        order.save()
+        events.order_changed(order, "update", actor=actor, note="ready", skip=("customer", "dispatch"))
+        events.order_ready(order)
+    return order
+
+
+@transaction.atomic
 def merchant_reject(order_id, restaurant, actor, reason) -> Order:
     order = _locked(order_id)
     _check_restaurant(order, restaurant, actor)
@@ -443,6 +458,48 @@ def rider_set_status(order_id, rider, actor, status) -> Order:
         raise OrderError(_("Unknown status"))
     order.save()
     events.order_changed(order, "update" if status == OrderStatus.PICKED else "remove", actor=actor, note=status.lower())
+    return order
+
+
+@transaction.atomic
+def rider_mark(order_id, rider, actor, mark) -> Order:
+    """Courier marks 'at the address' or 'customer does not answer' on an order they carry. Repeats do nothing."""
+    order = _locked(order_id)
+    if order.rider_id != rider.pk:
+        raise OrderError(_("This order is not assigned to you"))
+    mark = (mark or "").upper()
+    if mark not in ("ARRIVED", "NO_ANSWER"):
+        raise OrderError(_("Unknown status"))
+    if order.order_status != OrderStatus.PICKED:
+        raise OrderError(_("This order can no longer be changed this way"))
+    field = "arrived_at" if mark == "ARRIVED" else "no_answer_at"
+    if mark == "NO_ANSWER" and order.arrived_at is None:
+        raise OrderError(_("Mark that you have arrived first"))
+    if getattr(order, field) is None:
+        setattr(order, field, timezone.now())
+        order.save()
+        events.order_changed(order, "update", actor=actor, note=mark.lower(), skip=("customer", "dispatch"))
+        events.courier_marked(order, mark)
+    return order
+
+
+@transaction.atomic
+def rider_release(order_id, rider, actor, reason) -> Order:
+    """A courier gives back an order they have not picked up yet; it goes looking for another courier."""
+    order = _locked(order_id)
+    if order.rider_id != rider.pk:
+        raise OrderError(_("This order is not assigned to you"))
+    reason = (reason or "").strip()[:255]
+    if not reason:
+        raise OrderError(_("Give a reason"))
+    if order.order_status == OrderStatus.PICKED:
+        raise OrderError(_("The order is already picked up. Contact the office"))
+    _guard(order.unassign)
+    order.save()
+    order.declined_riders.add(rider)
+    events.rider_unassigned(order, rider)
+    events.order_changed(order, "update", actor=actor, note=f"courier {rider.pk} released: {reason}", skip=("customer",))
+    events.courier_released(order)
     return order
 
 

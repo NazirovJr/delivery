@@ -1809,3 +1809,18 @@ msgstr "Вақти корӣ"
 #: apps/core/templates/core/menu_page.html
 msgid "Menu"
 msgstr "Меню"
+
+msgid "Alert the office if a merchant does not accept a new order after (minutes)"
+msgstr "Ба идора хабар додан, агар муассиса фармоиши навро дар давоми (дақиқа) қабул накунад"
+
+msgid "0 turns the alert off. Does not apply to merchants run by the office."
+msgstr "0 огоҳиро хомӯш мекунад. Ба муассисаҳое, ки дафтар идора мекунад, дахл надорад."
+
+msgid "Mark that you have arrived first"
+msgstr "Аввал қайд кунед, ки расидаед"
+
+msgid "Give a reason"
+msgstr "Сабабро нависед"
+
+msgid "The order is already picked up. Contact the office"
+msgstr "Фармоиш аллакай гирифта шудааст. Бо дафтар тамос гиред"

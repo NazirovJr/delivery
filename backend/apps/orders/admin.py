@@ -109,7 +109,7 @@ class OrderAdmin(ModelAdmin):
         "discount_amount", "delivery_charges", "tipping", "taxation_amount", "order_amount", "paid_amount",
         "commission_rate", "coupon", "is_picked_up", "instructions", "reason", "order_date", "expected_time",
         "preparation_time", "completion_time", "accepted_at", "assigned_at", "picked_at", "delivered_at",
-        "cancelled_at", "created_at", "suggested_couriers", "merchant_phone", "rider_phone",
+        "cancelled_at", "ready_at", "arrived_at", "no_answer_at", "created_at", "suggested_couriers", "merchant_phone", "rider_phone",
     ]
     fieldsets = [
         (None, {"fields": ["order_id", "order_status", "rider", "rider_phone", "suggested_couriers", "user",
@@ -120,7 +120,8 @@ class OrderAdmin(ModelAdmin):
                                        "delivery_charges", "tipping", "taxation_amount", "order_amount",
                                        "paid_amount", "commission_rate", "coupon"]}),
         (_("Times"), {"fields": ["created_at", "order_date", "accepted_at", "preparation_time", "assigned_at",
-                                 "picked_at", "delivered_at", "cancelled_at", "expected_time", "completion_time"]}),
+                                 "picked_at", "delivered_at", "cancelled_at", "ready_at", "arrived_at", "no_answer_at",
+                                 "expected_time", "completion_time"]}),
     ]
 
     def has_add_permission(self, request):

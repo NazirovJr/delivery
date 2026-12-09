@@ -1807,3 +1807,18 @@ msgstr "Часы работы"
 #: apps/core/templates/core/menu_page.html
 msgid "Menu"
 msgstr "Меню"
+
+msgid "Alert the office if a merchant does not accept a new order after (minutes)"
+msgstr "Сообщить в офис, если заведение не приняло новый заказ за (минут)"
+
+msgid "0 turns the alert off. Does not apply to merchants run by the office."
+msgstr "0 выключает оповещение. Не относится к заведениям, которые ведёт офис."
+
+msgid "Mark that you have arrived first"
+msgstr "Сначала отметьте, что вы на месте"
+
+msgid "Give a reason"
+msgstr "Укажите причину"
+
+msgid "The order is already picked up. Contact the office"
+msgstr "Заказ уже забран. Свяжитесь с офисом"

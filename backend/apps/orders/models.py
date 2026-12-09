@@ -74,12 +74,18 @@ class Order(FSMModelMixin, models.Model):
     picked_at = models.DateTimeField(null=True, blank=True)
     delivered_at = models.DateTimeField(null=True, blank=True)
     cancelled_at = models.DateTimeField(null=True, blank=True)
+    ready_at = models.DateTimeField(null=True, blank=True)
+    arrived_at = models.DateTimeField(null=True, blank=True)
+    no_answer_at = models.DateTimeField(null=True, blank=True)
+    # Couriers who gave this order back: not offered it again, but may still take it by hand
+    declined_riders = models.ManyToManyField("delivery.Rider", blank=True, related_name="declined_orders")
     # Client-generated per checkout attempt, so a double tap or retry returns the same order
     idempotency_key = models.CharField(max_length=64, null=True, blank=True)
     # Bookkeeping for the timed reminders (apps.orders.tasks), so a repeated or recovered task never double-sends
     merchant_sms_sent_at = models.DateTimeField(null=True, blank=True, editable=False)
     unassigned_alerts = models.PositiveSmallIntegerField(default=0, editable=False)
     unassigned_alert_at = models.DateTimeField(null=True, blank=True, editable=False)
+    unaccepted_alert_at = models.DateTimeField(null=True, blank=True, editable=False)
     is_ringed = models.BooleanField(default=True)
     is_rider_ringed = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
@@ -124,6 +130,11 @@ class Order(FSMModelMixin, models.Model):
     def assign(self, rider):
         self.rider = rider
         self.assigned_at = timezone.now()
+
+    @transition(order_status, source=OrderStatus.ASSIGNED, target=OrderStatus.ACCEPTED)
+    def unassign(self):
+        self.rider = None
+        self.assigned_at = None
 
     @transition(
         order_status,

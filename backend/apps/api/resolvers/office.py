@@ -141,6 +141,13 @@ def resolve_office_accept(obj, info, orderId, minutes=None):
     return S.order(services.merchant_accept(_order_id(orderId), None, user, minutes))
 
 
+@mutation.field("officeOrderReady")
+@guarded
+def resolve_office_ready(obj, info, orderId):
+    user = _need(info, "dispatch")
+    return S.order(services.merchant_ready(_order_id(orderId), None, user))
+
+
 @mutation.field("officeRejectOrder")
 @guarded
 def resolve_office_reject(obj, info, orderId, reason):

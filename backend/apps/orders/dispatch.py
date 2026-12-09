@@ -30,6 +30,7 @@ def rider_suggestions(order):
     now = timezone.now()
     riders = (
         Rider.objects.filter(zone_id=order.zone_id, is_active=True, available=True)
+        .exclude(declined_orders=order)
         .select_related("user")
         .annotate(load=Count("orders", filter=Q(orders__order_status__in=LOAD_STATUSES)),
                   last_assigned=Max("orders__assigned_at"))

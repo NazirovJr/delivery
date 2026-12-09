@@ -81,7 +81,9 @@ def test_sweep_recovers_a_lost_alert_and_does_not_double_send(zone, restaurant, 
     assert tasks.sweep_reminders_task() == 0  # the next repeat is a full interval away
 
 
-def test_sweep_recovers_a_lost_merchant_sms_once(zone, restaurant, customer):
+def test_sweep_recovers_a_lost_merchant_sms_once(zone, restaurant, customer, config):
+    config.unaccepted_alert_minutes = 0  # this test is about the SMS only
+    config.save()
     order = place(customer, restaurant)
     ConsoleSender.sent.clear()
     assert tasks.sweep_reminders_task() == 0  # just placed

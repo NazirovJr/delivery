@@ -77,6 +77,13 @@ def resolve_accept(obj, info, _id, time=None):
     return S.order(services.merchant_accept(_id, r, ctx(info).user, time))
 
 
+@mutation.field("storeOrderReady")
+@guarded
+def resolve_store_ready(obj, info, orderId):
+    r = _mine(info)
+    return S.order(services.merchant_ready(orderId, r, ctx(info).user))
+
+
 @mutation.field("cancelOrder")
 @guarded
 def resolve_cancel(obj, info, _id, reason):

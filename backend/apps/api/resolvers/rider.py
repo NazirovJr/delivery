@@ -101,6 +101,20 @@ def resolve_rider_status(obj, info, id, status):
     return S.order(services.rider_set_status(id, rider, ctx(info).user, status))
 
 
+@mutation.field("riderMarkOrder")
+@guarded
+def resolve_rider_mark(obj, info, id, mark):
+    rider = ctx(info).require_rider()
+    return S.order(services.rider_mark(id, rider, ctx(info).user, mark))
+
+
+@mutation.field("riderReleaseOrder")
+@guarded
+def resolve_rider_release(obj, info, id, reason):
+    rider = ctx(info).require_rider()
+    return S.order(services.rider_release(id, rider, ctx(info).user, reason))
+
+
 @mutation.field("updateRiderLocation")
 @guarded
 def resolve_location(obj, info, latitude, longitude, accuracy=None, heading=None, speed=None, deviceTimestamp=None):

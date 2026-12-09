@@ -26,11 +26,11 @@ CLAIM_SLACK = timedelta(seconds=5)  # a countdown task may fire a moment before 
 
 
 @shared_task(**RETRY)
-def fan_out_order_event(order_pk, origin):
+def fan_out_order_event(order_pk, origin, skip=()):
     """Push, SMS, notification and dispatch after an order change; queued on commit by events.order_changed."""
     from . import events
 
-    events._fan_out(order_pk, origin)
+    events._fan_out(order_pk, origin, skip)
 
 
 @shared_task(**RETRY)
@@ -64,6 +64,38 @@ def schedule_merchant_sms_fallback(order_pk):
     minutes = Configuration.get().merchant_sms_fallback_minutes
     if minutes:
         merchant_sms_fallback_task.apply_async((order_pk,), countdown=minutes * 60)
+
+
+@shared_task(**RETRY)
+def unaccepted_alert_task(order_pk):
+    """A merchant has not accepted a new order for a while: the office should call them."""
+    from apps.core.models import Configuration
+
+    from .events import _push_office
+    from .models import Order, OrderStatus
+
+    order = Order.objects.select_related("restaurant").filter(pk=order_pk).first()
+    if order is None or order.order_status != OrderStatus.PENDING or order.unaccepted_alert_at or order.restaurant.office_run:
+        return "skipped"
+    minutes = Configuration.get().unaccepted_alert_minutes
+    now = timezone.now()
+    if not minutes or now < order.created_at + timedelta(minutes=minutes) - CLAIM_SLACK:
+        return "skipped"
+    if not Order.objects.filter(pk=order.pk, unaccepted_alert_at__isnull=True).update(unaccepted_alert_at=now):
+        return "skipped"
+    _push_office(order, "Заведение не принимает заказ",
+                 f"{order.restaurant.name}, тел. {order.restaurant.phone}: {order.order_id}. Позвоните в заведение")
+    return "sent"
+
+
+def schedule_unaccepted_alert(order_pk):
+    from apps.core.models import Configuration
+
+    if settings.CELERY_TASK_ALWAYS_EAGER:
+        return  # no broker in dev/tests
+    minutes = Configuration.get().unaccepted_alert_minutes
+    if minutes:
+        unaccepted_alert_task.apply_async((order_pk,), countdown=minutes * 60)
 
 
 @shared_task(**RETRY)
@@ -140,6 +172,16 @@ def sweep_reminders_task():
         ).values_list("pk", flat=True)[:SWEEP_BATCH]
         for pk in pending:
             merchant_sms_fallback_task.delay(pk)
+            queued += 1
+    if config.unaccepted_alert_minutes:
+        due = now - timedelta(minutes=config.unaccepted_alert_minutes) + CLAIM_SLACK
+        has_staff = Exists(Restaurant.staff.through.objects.filter(restaurant_id=OuterRef("restaurant_id")))
+        unaccepted = Order.objects.filter(
+            has_staff, order_status=OrderStatus.PENDING, unaccepted_alert_at__isnull=True, created_at__lte=due,
+            created_at__gte=now - timedelta(days=1),
+        ).values_list("pk", flat=True)[:SWEEP_BATCH]
+        for pk in unaccepted:
+            unaccepted_alert_task.delay(pk)
             queued += 1
     if config.unassigned_alert_minutes:
         due = now - timedelta(minutes=config.unassigned_alert_minutes) + CLAIM_SLACK

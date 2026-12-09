@@ -27,7 +27,7 @@ class ConfigurationAdmin(ModelAdmin):
         ("Money", {"fields": ["currency", "currency_symbol", "cost_type", "delivery_rate",
                               "rider_share_of_delivery_fee", "default_commission_rate"]}),
         ("Sign-in", {"fields": ["skip_mobile_verification", "skip_email_verification"]}),
-        ("Merchants", {"fields": ["merchant_sms_fallback_minutes"]}),
+        ("Merchants", {"fields": ["merchant_sms_fallback_minutes", "unaccepted_alert_minutes"]}),
         ("Dispatch", {"fields": ["dispatch_mode", "max_rider_load", "office_phone", "unassigned_alert_minutes",
                                  "dispatcher_phone"]}),
         ("Apps", {"fields": ["customer_app_version_android", "customer_app_version_ios", "rider_app_version",

@@ -184,6 +184,8 @@ type Mutation {
   toggleAvailablity(id: String): Rider
   assignOrder(id: String!): Order
   updateOrderStatusRider(id: String!, status: String!): Order
+  riderMarkOrder(id: String!, mark: String!): Order
+  riderReleaseOrder(id: String!, reason: String!): Order
   updateRiderLocation(
     latitude: String!
     longitude: String!
@@ -217,6 +219,7 @@ type Mutation {
   storeSetFoodVisible(foodId: ID!, visible: Boolean!): Food
   storeSetVariationPrice(variationId: ID!, price: Float!): Variation
   storeAddCategory(title: String!): Category
+  storeOrderReady(orderId: ID!): Order!
   storeAddFood(categoryId: ID!, title: String!, price: Float!, description: String): Food
   storeAddStaff(username: String!, password: String!, name: String): StaffMember
   storeRemoveStaff(id: ID!): Boolean
@@ -670,6 +673,9 @@ type Order {
   acceptedAt: String
   assignedAt: String
   pickedAt: String
+  readyAt: String
+  arrivedAt: String
+  noAnswerAt: String
   deliveredAt: String
   cancelledAt: String
   scheduledAt: String
@@ -1172,6 +1178,7 @@ extend type Mutation {
   setDispatchSettings(mode: String, officePhone: String, maxRiderLoad: Int): DispatchSettings!
   officeAssignRider(orderId: ID!, riderId: ID!): Order!
   officeAcceptOrder(orderId: ID!, minutes: Int): Order!
+  officeOrderReady(orderId: ID!): Order!
   officeRejectOrder(orderId: ID!, reason: String!): Order!
   officeHandedOver(orderId: ID!): Order!
   officeCancelOrder(orderId: ID!, reason: String!): Order!
