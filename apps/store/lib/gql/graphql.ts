@@ -39,6 +39,29 @@ export type Scalars = {
   VehicleDetailsInput: { input: { number?: string | number | null; image?: string | number | null }; output: { number?: string | number | null; image?: string | number | null }; }
 };
 
+export type ErrandInput = {
+  address: Scalars['AddressInput']['input'];
+  /** the customer's estimate of the purchase */
+  budget?: InputMaybe<Scalars['Float']['input']>;
+  details: Scalars['String']['input'];
+  idempotencyKey?: InputMaybe<Scalars['String']['input']>;
+  instructions?: InputMaybe<Scalars['String']['input']>;
+  /** SHOPPING | PARCEL */
+  kind: Scalars['String']['input'];
+  /** SENDER | RECIPIENT (a parcel) */
+  payer?: InputMaybe<Scalars['String']['input']>;
+  pickup?: InputMaybe<ErrandPickupInput>;
+  recipient?: InputMaybe<RecipientInput>;
+  scheduledFor?: InputMaybe<Scalars['String']['input']>;
+  tipping?: InputMaybe<Scalars['Float']['input']>;
+};
+
+export type ErrandPickupInput = {
+  address?: InputMaybe<Scalars['String']['input']>;
+  latitude?: InputMaybe<Scalars['Float']['input']>;
+  longitude?: InputMaybe<Scalars['Float']['input']>;
+};
+
 export type OfficeAddonInput = {
   description?: InputMaybe<Scalars['String']['input']>;
   id?: InputMaybe<Scalars['ID']['input']>;
@@ -48,6 +71,23 @@ export type OfficeAddonInput = {
   quantityMinimum: Scalars['Int']['input'];
   restaurantId: Scalars['ID']['input'];
   title: Scalars['String']['input'];
+};
+
+export type OfficeErrandInput = {
+  address: Scalars['AddressInput']['input'];
+  budget?: InputMaybe<Scalars['Float']['input']>;
+  details: Scalars['String']['input'];
+  idempotencyKey?: InputMaybe<Scalars['String']['input']>;
+  instructions?: InputMaybe<Scalars['String']['input']>;
+  kind: Scalars['String']['input'];
+  name?: InputMaybe<Scalars['String']['input']>;
+  payer?: InputMaybe<Scalars['String']['input']>;
+  /** the customer's phone; an account is created if there is none */
+  phone: Scalars['String']['input'];
+  pickup?: InputMaybe<ErrandPickupInput>;
+  recipient?: InputMaybe<RecipientInput>;
+  scheduledFor?: InputMaybe<Scalars['String']['input']>;
+  tipping?: InputMaybe<Scalars['Float']['input']>;
 };
 
 export type OfficeFoodInput = {

@@ -101,6 +101,116 @@ mutation PlaceOrder($restaurant: String!, $orderInput: [OrderInput!]!, $paymentM
     paymentMethod
     paidAmount
     orderAmount
+    kind
+    errandDetails
+    pickupAddress
+    pickupLocation {
+      coordinates
+    }
+    errandBudget
+    purchaseAmount
+    payer
+    amountToCollect
+    orderStatus
+    orderDate
+    expectedTime
+    scheduledFor
+    releasedAt
+    isPickedUp
+    recipientName
+    recipientPhone
+    readyAt
+    arrivedAt
+    noAnswerAt
+    tipping
+    taxationAmount
+    createdAt
+    completionTime
+    preparationTime
+    deliveryCharges
+    acceptedAt
+    pickedAt
+    deliveredAt
+    cancelledAt
+    assignedAt
+    instructions
+    discountAmount
+  }
+}
+
+# customer: customer/src/apollo/mutations.js
+mutation PlaceErrand($input: ErrandInput!) {
+  placeErrand(input: $input) {
+    _id
+    orderId
+    restaurant {
+      _id
+      name
+      image
+      address
+      location {
+        coordinates
+      }
+    }
+    deliveryAddress {
+      location {
+        coordinates
+      }
+      deliveryAddress
+      id
+    }
+    items {
+      _id
+      title
+      food
+      description
+      image
+      quantity
+      variation {
+        _id
+        title
+        price
+        discounted
+      }
+      addons {
+        _id
+        options {
+          _id
+          title
+          description
+          price
+        }
+        title
+        description
+        quantityMinimum
+        quantityMaximum
+      }
+    }
+    user {
+      _id
+      name
+      phone
+    }
+    rider {
+      _id
+      name
+    }
+    review {
+      _id
+    }
+    paymentMethod
+    paidAmount
+    orderAmount
+    kind
+    errandDetails
+    pickupAddress
+    pickupLocation {
+      coordinates
+    }
+    errandBudget
+    purchaseAmount
+    payer
+    amountToCollect
     orderStatus
     orderDate
     expectedTime
@@ -317,6 +427,16 @@ mutation ReviewOrder($order: String!, $rating: Int!, $description: String) {
     paymentMethod
     paidAmount
     orderAmount
+    kind
+    errandDetails
+    pickupAddress
+    pickupLocation {
+      coordinates
+    }
+    errandBudget
+    purchaseAmount
+    payer
+    amountToCollect
     orderStatus
     tipping
     taxationAmount
@@ -809,6 +929,16 @@ query Order($id: String!) {
     ownDelivery
     transferStatus
     orderAmount
+    kind
+    errandDetails
+    pickupAddress
+    pickupLocation {
+      coordinates
+    }
+    errandBudget
+    purchaseAmount
+    payer
+    amountToCollect
     orderDate
     expectedTime
     scheduledFor
@@ -945,6 +1075,16 @@ query Orders($offset: Int) {
     transferStatus
     paidAmount
     orderAmount
+    kind
+    errandDetails
+    pickupAddress
+    pickupLocation {
+      coordinates
+    }
+    errandBudget
+    purchaseAmount
+    payer
+    amountToCollect
     orderStatus
     paymentStatus
     tipping
@@ -1008,6 +1148,8 @@ query Configuration {
     transferAccount
     transferRecipient
     transferNote
+    errandEnabled
+    errandMaxPurchase
   }
 }
 
@@ -1613,11 +1755,40 @@ query DeliveryQuote($restaurant: String!, $latitude: Float!, $longitude: Float!,
   }
 }
 
+# customer: customer/src/apollo/queries.js
+query ErrandQuote($kind: String!, $latitude: Float!, $longitude: Float!, $pickupLatitude: Float, $pickupLongitude: Float) {
+  errandQuote(
+    kind: $kind
+    latitude: $latitude
+    longitude: $longitude
+    pickupLatitude: $pickupLatitude
+    pickupLongitude: $pickupLongitude
+  ) {
+    available
+    fee
+    baseFee
+    areaTitle
+    runTimes
+    nextRuns
+    message
+  }
+}
+
 # customer: customer/src/apollo/subscriptions.js
 subscription SubscriptionOrder($id: String!) {
   subscriptionOrder(id: $id) {
     _id
     orderStatus
+    kind
+    errandDetails
+    pickupAddress
+    pickupLocation {
+      coordinates
+    }
+    errandBudget
+    purchaseAmount
+    payer
+    amountToCollect
     recipientName
     recipientPhone
     readyAt
@@ -1762,6 +1933,16 @@ subscription OrderStatusChanged($userId: String!) {
       paymentMethod
       paidAmount
       orderAmount
+      kind
+      errandDetails
+      pickupAddress
+      pickupLocation {
+        coordinates
+      }
+      errandBudget
+      purchaseAmount
+      payer
+      amountToCollect
       orderStatus
       paymentStatus
       tipping
@@ -1856,6 +2037,7 @@ query Configuration {
     transferAccount
     transferRecipient
     transferNote
+    errandMaxPurchase
   }
 }
 
@@ -1964,6 +2146,15 @@ mutation RiderUnmarkTransfer($id: String!) {
     _id
     paymentMethod
     transferStatus
+  }
+}
+
+# courier: courier/lib/apollo/mutations/order.mutation.ts
+mutation RiderSetPurchase($id: String!, $amount: Float!) {
+  riderSetPurchase(id: $id, amount: $amount) {
+    _id
+    purchaseAmount
+    amountToCollect
   }
 }
 
@@ -2436,6 +2627,16 @@ query RiderOrders {
     source
     paidAmount
     orderAmount
+    amountToCollect
+    kind
+    errandDetails
+    pickupAddress
+    pickupLocation {
+      coordinates
+    }
+    errandBudget
+    purchaseAmount
+    payer
     paymentStatus
     orderStatus
     tipping
@@ -2551,6 +2752,16 @@ query SingleVendorRiderOrders($limit: Int, $offset: Int) {
     source
     paidAmount
     orderAmount
+    amountToCollect
+    kind
+    errandDetails
+    pickupAddress
+    pickupLocation {
+      coordinates
+    }
+    errandBudget
+    purchaseAmount
+    payer
     paymentStatus
     orderStatus
     orderState
@@ -2708,6 +2919,16 @@ subscription SubscriptionZoneOrders($zoneId: String!) {
       source
       paidAmount
       orderAmount
+      amountToCollect
+      kind
+      errandDetails
+      pickupAddress
+      pickupLocation {
+        coordinates
+      }
+      errandBudget
+      purchaseAmount
+      payer
       paymentStatus
       orderStatus
       tipping
@@ -2800,6 +3021,16 @@ subscription SingleVendorSubscriptionZoneOrders($zoneId: String!) {
       source
       paidAmount
       orderAmount
+      amountToCollect
+      kind
+      errandDetails
+      pickupAddress
+      pickupLocation {
+        coordinates
+      }
+      errandBudget
+      purchaseAmount
+      payer
       paymentStatus
       orderStatus
       orderState
@@ -2890,6 +3121,16 @@ subscription SubscriptionAssignRider($riderId: String!) {
       source
       paidAmount
       orderAmount
+      amountToCollect
+      kind
+      errandDetails
+      pickupAddress
+      pickupLocation {
+        coordinates
+      }
+      errandBudget
+      purchaseAmount
+      payer
       paymentStatus
       orderStatus
       tipping
@@ -2981,6 +3222,16 @@ subscription SingleVendorSubscriptionAssignRider($riderId: String!) {
       source
       paidAmount
       orderAmount
+      amountToCollect
+      kind
+      errandDetails
+      pickupAddress
+      pickupLocation {
+        coordinates
+      }
+      errandBudget
+      purchaseAmount
+      payer
       paymentStatus
       orderStatus
       orderState
@@ -4223,6 +4474,42 @@ mutation OfficeCreateOrder($input: OfficeOrderInput!) {
 }
 
 # admin: admin/lib/apollo/documents.ts
+mutation OfficeCreateErrand($input: OfficeErrandInput!) {
+  officeCreateErrand(input: $input) {
+    ...OfficeOrderFields
+  }
+}
+
+# admin: admin/lib/apollo/documents.ts
+query ErrandQuote($kind: String!, $latitude: Float!, $longitude: Float!, $pickupLatitude: Float, $pickupLongitude: Float) {
+  errandQuote(
+    kind: $kind
+    latitude: $latitude
+    longitude: $longitude
+    pickupLatitude: $pickupLatitude
+    pickupLongitude: $pickupLongitude
+  ) {
+    available
+    fee
+    baseFee
+    freeFrom
+    areaTitle
+    runTimes
+    nextRuns
+    message
+  }
+}
+
+# admin: admin/lib/apollo/documents.ts
+query OfficeErrandSettings {
+  configuration {
+    _id
+    errandEnabled
+    errandMaxPurchase
+  }
+}
+
+# admin: admin/lib/apollo/documents.ts
 query OfficeMerchants($search: String, $limit: Int, $offset: Int) {
   officeMerchants(search: $search, limit: $limit, offset: $offset) {
     ...OfficeMerchantFields
@@ -4775,6 +5062,16 @@ fragment NewOrder on Order {
   transferStatus
   paidAmount
   orderAmount
+  kind
+  errandDetails
+  pickupAddress
+  pickupLocation {
+    coordinates
+  }
+  errandBudget
+  purchaseAmount
+  payer
+  amountToCollect
   orderStatus
   orderDate
   expectedTime
@@ -4832,6 +5129,16 @@ fragment OfficeOrderFields on Order {
   deliveryType
   isPickedUp
   ownDelivery
+  kind
+  errandDetails
+  pickupAddress
+  pickupLocation {
+    coordinates
+  }
+  errandBudget
+  purchaseAmount
+  payer
+  amountToCollect
   instructions
   reason
   createdAt

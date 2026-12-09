@@ -713,6 +713,16 @@
    "deliveryType": {},
    "isPickedUp": {},
    "ownDelivery": {},
+   "kind": {},
+   "errandDetails": {},
+   "pickupAddress": {},
+   "pickupLocation": {
+    "coordinates": {}
+   },
+   "errandBudget": {},
+   "purchaseAmount": {},
+   "payer": {},
+   "amountToCollect": {},
    "instructions": {},
    "reason": {},
    "createdAt": {},
@@ -813,6 +823,16 @@
    "deliveryType": {},
    "isPickedUp": {},
    "ownDelivery": {},
+   "kind": {},
+   "errandDetails": {},
+   "pickupAddress": {},
+   "pickupLocation": {
+    "coordinates": {}
+   },
+   "errandBudget": {},
+   "purchaseAmount": {},
+   "payer": {},
+   "amountToCollect": {},
    "instructions": {},
    "reason": {},
    "createdAt": {},
@@ -913,6 +933,16 @@
    "deliveryType": {},
    "isPickedUp": {},
    "ownDelivery": {},
+   "kind": {},
+   "errandDetails": {},
+   "pickupAddress": {},
+   "pickupLocation": {
+    "coordinates": {}
+   },
+   "errandBudget": {},
+   "purchaseAmount": {},
+   "payer": {},
+   "amountToCollect": {},
    "instructions": {},
    "reason": {},
    "createdAt": {},
@@ -985,6 +1015,113 @@
    "admin/lib/apollo/documents.ts"
   ]
  },
+ "mutation.officeCreateErrand": {
+  "apps": [
+   "admin"
+  ],
+  "args": {
+   "input": [
+    "\"OfficeErrandInput!\""
+   ]
+  },
+  "selection": {
+   "_id": {},
+   "orderId": {},
+   "orderStatus": {},
+   "orderAmount": {},
+   "deliveryCharges": {},
+   "deliverySubsidy": {},
+   "deliveryAreaTitle": {},
+   "tipping": {},
+   "taxationAmount": {},
+   "discountAmount": {},
+   "paymentMethod": {},
+   "transferStatus": {},
+   "deliveryType": {},
+   "isPickedUp": {},
+   "ownDelivery": {},
+   "kind": {},
+   "errandDetails": {},
+   "pickupAddress": {},
+   "pickupLocation": {
+    "coordinates": {}
+   },
+   "errandBudget": {},
+   "purchaseAmount": {},
+   "payer": {},
+   "amountToCollect": {},
+   "instructions": {},
+   "reason": {},
+   "createdAt": {},
+   "acceptedAt": {},
+   "assignedAt": {},
+   "pickedAt": {},
+   "deliveredAt": {},
+   "cancelledAt": {},
+   "readyAt": {},
+   "arrivedAt": {},
+   "noAnswerAt": {},
+   "scheduledFor": {},
+   "releasedAt": {},
+   "restaurant": {
+    "_id": {},
+    "name": {},
+    "phone": {},
+    "address": {},
+    "officeRun": {},
+    "createdByName": {}
+   },
+   "deliveryAddress": {
+    "deliveryAddress": {},
+    "details": {}
+   },
+   "items": {
+    "_id": {},
+    "title": {},
+    "quantity": {},
+    "specialInstructions": {},
+    "variation": {
+     "_id": {},
+     "title": {},
+     "price": {},
+     "discounted": {}
+    },
+    "addons": {
+     "_id": {},
+     "title": {},
+     "options": {
+      "_id": {},
+      "title": {},
+      "price": {}
+     }
+    }
+   },
+   "user": {
+    "_id": {},
+    "name": {},
+    "phone": {}
+   },
+   "rider": {
+    "_id": {},
+    "name": {},
+    "phone": {}
+   },
+   "riderRating": {
+    "average": {},
+    "count": {}
+   },
+   "customerRating": {
+    "average": {},
+    "count": {}
+   }
+  },
+  "ops": [
+   "OfficeCreateErrand"
+  ],
+  "files": [
+   "admin/lib/apollo/documents.ts"
+  ]
+ },
  "mutation.officeCreateOrder": {
   "apps": [
    "admin"
@@ -1010,6 +1147,16 @@
    "deliveryType": {},
    "isPickedUp": {},
    "ownDelivery": {},
+   "kind": {},
+   "errandDetails": {},
+   "pickupAddress": {},
+   "pickupLocation": {
+    "coordinates": {}
+   },
+   "errandBudget": {},
+   "purchaseAmount": {},
+   "payer": {},
+   "amountToCollect": {},
    "instructions": {},
    "reason": {},
    "createdAt": {},
@@ -1158,6 +1305,16 @@
    "deliveryType": {},
    "isPickedUp": {},
    "ownDelivery": {},
+   "kind": {},
+   "errandDetails": {},
+   "pickupAddress": {},
+   "pickupLocation": {
+    "coordinates": {}
+   },
+   "errandBudget": {},
+   "purchaseAmount": {},
+   "payer": {},
+   "amountToCollect": {},
    "instructions": {},
    "reason": {},
    "createdAt": {},
@@ -1351,6 +1508,16 @@
    "deliveryType": {},
    "isPickedUp": {},
    "ownDelivery": {},
+   "kind": {},
+   "errandDetails": {},
+   "pickupAddress": {},
+   "pickupLocation": {
+    "coordinates": {}
+   },
+   "errandBudget": {},
+   "purchaseAmount": {},
+   "payer": {},
+   "amountToCollect": {},
    "instructions": {},
    "reason": {},
    "createdAt": {},
@@ -1448,6 +1615,16 @@
    "deliveryType": {},
    "isPickedUp": {},
    "ownDelivery": {},
+   "kind": {},
+   "errandDetails": {},
+   "pickupAddress": {},
+   "pickupLocation": {
+    "coordinates": {}
+   },
+   "errandBudget": {},
+   "purchaseAmount": {},
+   "payer": {},
+   "amountToCollect": {},
    "instructions": {},
    "reason": {},
    "createdAt": {},
@@ -1545,6 +1722,16 @@
    "deliveryType": {},
    "isPickedUp": {},
    "ownDelivery": {},
+   "kind": {},
+   "errandDetails": {},
+   "pickupAddress": {},
+   "pickupLocation": {
+    "coordinates": {}
+   },
+   "errandBudget": {},
+   "purchaseAmount": {},
+   "payer": {},
+   "amountToCollect": {},
    "instructions": {},
    "reason": {},
    "createdAt": {},
@@ -1645,6 +1832,16 @@
    "deliveryType": {},
    "isPickedUp": {},
    "ownDelivery": {},
+   "kind": {},
+   "errandDetails": {},
+   "pickupAddress": {},
+   "pickupLocation": {
+    "coordinates": {}
+   },
+   "errandBudget": {},
+   "purchaseAmount": {},
+   "payer": {},
+   "amountToCollect": {},
    "instructions": {},
    "reason": {},
    "createdAt": {},
@@ -2000,6 +2197,16 @@
    "deliveryType": {},
    "isPickedUp": {},
    "ownDelivery": {},
+   "kind": {},
+   "errandDetails": {},
+   "pickupAddress": {},
+   "pickupLocation": {
+    "coordinates": {}
+   },
+   "errandBudget": {},
+   "purchaseAmount": {},
+   "payer": {},
+   "amountToCollect": {},
    "instructions": {},
    "reason": {},
    "createdAt": {},
@@ -2119,6 +2326,118 @@
    "customer/src/apollo/mutations.js"
   ]
  },
+ "mutation.placeErrand": {
+  "apps": [
+   "customer"
+  ],
+  "args": {
+   "input": [
+    "\"ErrandInput!\""
+   ]
+  },
+  "selection": {
+   "_id": {},
+   "orderId": {},
+   "restaurant": {
+    "_id": {},
+    "name": {},
+    "image": {},
+    "address": {},
+    "location": {
+     "coordinates": {}
+    }
+   },
+   "deliveryAddress": {
+    "location": {
+     "coordinates": {}
+    },
+    "deliveryAddress": {},
+    "id": {}
+   },
+   "items": {
+    "_id": {},
+    "title": {},
+    "food": {},
+    "description": {},
+    "image": {},
+    "quantity": {},
+    "variation": {
+     "_id": {},
+     "title": {},
+     "price": {},
+     "discounted": {}
+    },
+    "addons": {
+     "_id": {},
+     "options": {
+      "_id": {},
+      "title": {},
+      "description": {},
+      "price": {}
+     },
+     "title": {},
+     "description": {},
+     "quantityMinimum": {},
+     "quantityMaximum": {}
+    }
+   },
+   "user": {
+    "_id": {},
+    "name": {},
+    "phone": {}
+   },
+   "rider": {
+    "_id": {},
+    "name": {}
+   },
+   "review": {
+    "_id": {}
+   },
+   "paymentMethod": {},
+   "paidAmount": {},
+   "orderAmount": {},
+   "kind": {},
+   "errandDetails": {},
+   "pickupAddress": {},
+   "pickupLocation": {
+    "coordinates": {}
+   },
+   "errandBudget": {},
+   "purchaseAmount": {},
+   "payer": {},
+   "amountToCollect": {},
+   "orderStatus": {},
+   "orderDate": {},
+   "expectedTime": {},
+   "scheduledFor": {},
+   "releasedAt": {},
+   "isPickedUp": {},
+   "recipientName": {},
+   "recipientPhone": {},
+   "readyAt": {},
+   "arrivedAt": {},
+   "noAnswerAt": {},
+   "tipping": {},
+   "taxationAmount": {},
+   "createdAt": {},
+   "completionTime": {},
+   "preparationTime": {},
+   "deliveryCharges": {},
+   "acceptedAt": {},
+   "pickedAt": {},
+   "deliveredAt": {},
+   "cancelledAt": {},
+   "assignedAt": {},
+   "instructions": {},
+   "discountAmount": {}
+  },
+  "ops": [
+   "PlaceErrand"
+  ],
+  "files": [
+   "customer/src/apollo/mutations.js"
+  ]
+ },
  "mutation.placeOrder": {
   "apps": [
    "customer"
@@ -2228,6 +2547,16 @@
    "paymentMethod": {},
    "paidAmount": {},
    "orderAmount": {},
+   "kind": {},
+   "errandDetails": {},
+   "pickupAddress": {},
+   "pickupLocation": {
+    "coordinates": {}
+   },
+   "errandBudget": {},
+   "purchaseAmount": {},
+   "payer": {},
+   "amountToCollect": {},
    "orderStatus": {},
    "orderDate": {},
    "expectedTime": {},
@@ -2508,6 +2837,16 @@
    "paymentMethod": {},
    "paidAmount": {},
    "orderAmount": {},
+   "kind": {},
+   "errandDetails": {},
+   "pickupAddress": {},
+   "pickupLocation": {
+    "coordinates": {}
+   },
+   "errandBudget": {},
+   "purchaseAmount": {},
+   "payer": {},
+   "amountToCollect": {},
    "orderStatus": {},
    "tipping": {},
    "taxationAmount": {},
@@ -2675,6 +3014,30 @@
   ],
   "files": [
    "courier/lib/apollo/mutations/chat.mutation.ts"
+  ]
+ },
+ "mutation.riderSetPurchase": {
+  "apps": [
+   "courier"
+  ],
+  "args": {
+   "id": [
+    "\"String!\""
+   ],
+   "amount": [
+    "\"Float!\""
+   ]
+  },
+  "selection": {
+   "_id": {},
+   "purchaseAmount": {},
+   "amountToCollect": {}
+  },
+  "ops": [
+   "RiderSetPurchase"
+  ],
+  "files": [
+   "courier/lib/apollo/mutations/order.mutation.ts"
   ]
  },
  "mutation.riderUnmarkTransfer": {
@@ -3482,12 +3845,15 @@
    "transferAccount": {},
    "transferRecipient": {},
    "transferNote": {},
+   "errandEnabled": {},
+   "errandMaxPurchase": {},
    "riderAppSentryUrl": {},
    "officePhone": {},
    "restaurantAppSentryUrl": {}
   },
   "ops": [
    "Configuration",
+   "OfficeErrandSettings",
    "OfficeTransferSettings",
    "StoreConfigurationSmokeTest"
   ],
@@ -3620,6 +3986,46 @@
    "store/lib/apollo/queries/earnings.query.ts",
    "store/lib/apollo/queries/store.query.ts",
    "store/scripts/check-single-vendor-store-auth.js"
+  ]
+ },
+ "query.errandQuote": {
+  "apps": [
+   "admin",
+   "customer"
+  ],
+  "args": {
+   "kind": [
+    "\"String!\""
+   ],
+   "latitude": [
+    "\"Float!\""
+   ],
+   "longitude": [
+    "\"Float!\""
+   ],
+   "pickupLatitude": [
+    "\"Float\""
+   ],
+   "pickupLongitude": [
+    "\"Float\""
+   ]
+  },
+  "selection": {
+   "available": {},
+   "fee": {},
+   "baseFee": {},
+   "areaTitle": {},
+   "runTimes": {},
+   "nextRuns": {},
+   "message": {},
+   "freeFrom": {}
+  },
+  "ops": [
+   "ErrandQuote"
+  ],
+  "files": [
+   "admin/lib/apollo/documents.ts",
+   "customer/src/apollo/queries.js"
   ]
  },
  "query.fetchAllShopTypes": {
@@ -4563,6 +4969,16 @@
    "deliveryType": {},
    "isPickedUp": {},
    "ownDelivery": {},
+   "kind": {},
+   "errandDetails": {},
+   "pickupAddress": {},
+   "pickupLocation": {
+    "coordinates": {}
+   },
+   "errandBudget": {},
+   "purchaseAmount": {},
+   "payer": {},
+   "amountToCollect": {},
    "instructions": {},
    "reason": {},
    "createdAt": {},
@@ -4666,6 +5082,16 @@
    "deliveryType": {},
    "isPickedUp": {},
    "ownDelivery": {},
+   "kind": {},
+   "errandDetails": {},
+   "pickupAddress": {},
+   "pickupLocation": {
+    "coordinates": {}
+   },
+   "errandBudget": {},
+   "purchaseAmount": {},
+   "payer": {},
+   "amountToCollect": {},
    "instructions": {},
    "reason": {},
    "createdAt": {},
@@ -5047,6 +5473,16 @@
    "ownDelivery": {},
    "transferStatus": {},
    "orderAmount": {},
+   "kind": {},
+   "errandDetails": {},
+   "pickupAddress": {},
+   "pickupLocation": {
+    "coordinates": {}
+   },
+   "errandBudget": {},
+   "purchaseAmount": {},
+   "payer": {},
+   "amountToCollect": {},
    "orderDate": {},
    "expectedTime": {},
    "scheduledFor": {},
@@ -5192,6 +5628,16 @@
    "transferStatus": {},
    "paidAmount": {},
    "orderAmount": {},
+   "kind": {},
+   "errandDetails": {},
+   "pickupAddress": {},
+   "pickupLocation": {
+    "coordinates": {}
+   },
+   "errandBudget": {},
+   "purchaseAmount": {},
+   "payer": {},
+   "amountToCollect": {},
    "orderStatus": {},
    "paymentStatus": {},
    "tipping": {},
@@ -6025,6 +6471,16 @@
    "source": {},
    "paidAmount": {},
    "orderAmount": {},
+   "amountToCollect": {},
+   "kind": {},
+   "errandDetails": {},
+   "pickupAddress": {},
+   "pickupLocation": {
+    "coordinates": {}
+   },
+   "errandBudget": {},
+   "purchaseAmount": {},
+   "payer": {},
    "paymentStatus": {},
    "orderStatus": {},
    "tipping": {},
@@ -6615,6 +7071,16 @@
     "paymentMethod": {},
     "paidAmount": {},
     "orderAmount": {},
+    "kind": {},
+    "errandDetails": {},
+    "pickupAddress": {},
+    "pickupLocation": {
+     "coordinates": {}
+    },
+    "errandBudget": {},
+    "purchaseAmount": {},
+    "payer": {},
+    "amountToCollect": {},
     "orderStatus": {},
     "paymentStatus": {},
     "tipping": {},
@@ -6855,6 +7321,16 @@
     "source": {},
     "paidAmount": {},
     "orderAmount": {},
+    "amountToCollect": {},
+    "kind": {},
+    "errandDetails": {},
+    "pickupAddress": {},
+    "pickupLocation": {
+     "coordinates": {}
+    },
+    "errandBudget": {},
+    "purchaseAmount": {},
+    "payer": {},
     "paymentStatus": {},
     "orderStatus": {},
     "tipping": {},
@@ -6981,6 +7457,16 @@
     "deliveryType": {},
     "isPickedUp": {},
     "ownDelivery": {},
+    "kind": {},
+    "errandDetails": {},
+    "pickupAddress": {},
+    "pickupLocation": {
+     "coordinates": {}
+    },
+    "errandBudget": {},
+    "purchaseAmount": {},
+    "payer": {},
+    "amountToCollect": {},
     "instructions": {},
     "reason": {},
     "createdAt": {},
@@ -7067,6 +7553,16 @@
   "selection": {
    "_id": {},
    "orderStatus": {},
+   "kind": {},
+   "errandDetails": {},
+   "pickupAddress": {},
+   "pickupLocation": {
+    "coordinates": {}
+   },
+   "errandBudget": {},
+   "purchaseAmount": {},
+   "payer": {},
+   "amountToCollect": {},
    "recipientName": {},
    "recipientPhone": {},
    "readyAt": {},
@@ -7249,6 +7745,16 @@
     "source": {},
     "paidAmount": {},
     "orderAmount": {},
+    "amountToCollect": {},
+    "kind": {},
+    "errandDetails": {},
+    "pickupAddress": {},
+    "pickupLocation": {
+     "coordinates": {}
+    },
+    "errandBudget": {},
+    "purchaseAmount": {},
+    "payer": {},
     "paymentStatus": {},
     "orderStatus": {},
     "tipping": {},
