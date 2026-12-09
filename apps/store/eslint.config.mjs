@@ -73,13 +73,8 @@ export default [
       "react-hooks/exhaustive-deps": "off",
     },
   },
-  {
-    files: ["lib/utils/methods/git-hooks/**/*.ts"],
-    rules: {
-      "no-console": "off",
-    },
-  },
   pluginJs.configs.recommended,
   ...tseslint.configs.recommended,
   // reactPlugin.configs.flat.recommended,
+  { files: ["scripts/**"], rules: { "no-console": "off" } },
 ];

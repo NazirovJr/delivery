@@ -4,6 +4,7 @@ import { ru } from "./ru";
 
 export const tg = {
   ...ru,
+  "No connection": "Пайвастшавӣ нест",
   "continue": "Идома додан",
   "Wallet": "Ҳамён",
   "Home": "Асосӣ",
@@ -287,6 +288,7 @@ export const tg = {
   "You are currently unavailable": "Шумо ҳоло дастрас нестед",
   "Your wallet is currently empty": "Ҳамёни шумо ҳоло холӣ аст",
   "Orders": "Фармоишҳо",
+  "New orders": "Фармоишҳои нав",
   "Set Preparation Time": "Вақти омодасозиро муқаррар кунед",
   "Show Details": "Нишон додани тафсилот",
   "Hide Details": "Пинҳон кардани тафсилот",
@@ -329,4 +331,6 @@ export const tg = {
   "mins": "дақ",
   "Out of stock": "Дар анбор нест",
   "Close": "Пӯшидан",
+  "Store app logo": "Логотипи барномаи мағоза",
+  "Your order is confirmed. We're waiting for a rider to accept and deliver your order.": "Фармоиш тасдиқ шуд. Мунтазири курьер ҳастем, то онро қабул карда расонад.",
 };

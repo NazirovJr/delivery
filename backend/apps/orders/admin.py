@@ -1,9 +1,13 @@
+from django import forms
 from django.contrib import admin, messages
 from django.utils import timezone
+from django.utils.html import format_html, format_html_join
 from django.utils.translation import gettext_lazy as _
 from unfold.admin import ModelAdmin, TabularInline
 
-from . import services
+from apps.core.admin import call_link
+
+from . import dispatch, services
 from .models import ACTIVE_STATUSES, ChatMessage, Order, OrderEvent, OrderItem, Refund
 
 
@@ -40,10 +44,23 @@ class ChatInline(TabularInline):
         return False
 
 
+class RefundFormSet(forms.BaseInlineFormSet):
+    def clean(self):
+        super().clean()
+        new = sum((f.cleaned_data.get("amount") or 0 for f in self.forms
+                   if f.cleaned_data and not f.cleaned_data.get("DELETE") and not f.instance.pk), 0)
+        order = self.instance
+        if new and order.pk:
+            done = sum((r.amount for r in order.refunds.all()), 0)
+            if done + new > order.order_amount:
+                raise forms.ValidationError(_("The refund must be more than 0 and not more than the order total."))
+
+
 class RefundInline(TabularInline):
     """Record money given back after delivery. Rows cannot be edited later: add a correcting row instead."""
 
     model = Refund
+    formset = RefundFormSet
     extra = 0
     can_delete = False
     fields = ["created_at", "amount", "charged_to", "reason", "created_by"]
@@ -61,13 +78,16 @@ class ActiveFilter(admin.SimpleListFilter):
     parameter_name = "state"
 
     def lookups(self, request, model_admin):
-        return [("active", _("In progress")), ("unassigned", _("Waiting for a courier"))]
+        return [("active", _("In progress")), ("unassigned", _("Waiting for a courier")),
+                ("office_queue", _("Office queue: merchant without an account"))]
 
     def queryset(self, request, qs):
         if self.value() == "active":
             return qs.filter(order_status__in=ACTIVE_STATUSES)
         if self.value() == "unassigned":
             return qs.filter(order_status="ACCEPTED", rider__isnull=True, is_picked_up=False)
+        if self.value() == "office_queue":
+            return qs.filter(order_status="PENDING", restaurant__staff__isnull=True)
         return qs
 
 
@@ -82,17 +102,18 @@ class OrderAdmin(ModelAdmin):
     date_hierarchy = "created_at"
     autocomplete_fields = ["rider"]
     inlines = [ItemInline, RefundInline, EventInline, ChatInline]
-    actions = ["cancel_orders"]
+    actions = ["accept_for_merchant", "reject_for_merchant", "cancel_orders"]
     readonly_fields = [
         "order_id", "user", "restaurant", "zone", "order_status", "delivery_address", "delivery_details",
         "delivery_label", "delivery_location", "payment_method", "payment_status", "items_total",
         "discount_amount", "delivery_charges", "tipping", "taxation_amount", "order_amount", "paid_amount",
         "commission_rate", "coupon", "is_picked_up", "instructions", "reason", "order_date", "expected_time",
         "preparation_time", "completion_time", "accepted_at", "assigned_at", "picked_at", "delivered_at",
-        "cancelled_at", "created_at",
+        "cancelled_at", "created_at", "suggested_couriers", "merchant_phone", "rider_phone",
     ]
     fieldsets = [
-        (None, {"fields": ["order_id", "order_status", "rider", "user", "restaurant", "zone", "reason"]}),
+        (None, {"fields": ["order_id", "order_status", "rider", "rider_phone", "suggested_couriers", "user",
+                           "restaurant", "merchant_phone", "zone", "reason"]}),
         (_("Delivery"), {"fields": ["is_picked_up", "delivery_address", "delivery_details", "delivery_label",
                                     "delivery_location", "instructions"]}),
         (_("Money (TJS)"), {"fields": ["payment_method", "payment_status", "items_total", "discount_amount",
@@ -104,6 +125,27 @@ class OrderAdmin(ModelAdmin):
 
     def has_add_permission(self, request):
         return False
+
+    @admin.display(description=_("merchant phone"))
+    def merchant_phone(self, obj):
+        return call_link(obj.restaurant.phone)
+
+    @admin.display(description=_("courier phone"))
+    def rider_phone(self, obj):
+        return call_link(obj.rider.user.phone) if obj.rider_id else "–"
+
+    @admin.display(description=_("Suggested couriers"))
+    def suggested_couriers(self, obj):
+        """Online couriers of the zone, best first: pick one in the courier field above and save."""
+        if obj.order_status not in ("ACCEPTED", "ASSIGNED") or obj.is_picked_up:
+            return "–"
+        rows = dispatch.rider_suggestions(obj)
+        if not rows:
+            return _("No courier is online in this zone.")
+        return format_html_join(
+            format_html("<br>"), "{}. <b>{}</b> · {} · {}",
+            ((n, s["rider"], _("%(km)s km") % {"km": s["distance_km"]} if s["distance_km"] is not None else _("unknown distance"),
+              _("orders: %(n)s") % {"n": s["active_orders"]}) for n, s in enumerate(rows, 1)))
 
     @admin.display(description=_("Waiting"))
     def waiting(self, obj):
@@ -124,15 +166,37 @@ class OrderAdmin(ModelAdmin):
         formset.save_m2m()
 
     def save_model(self, request, obj, form, change):
+        # The only editable field is the courier, and it goes through the service (row lock, checks, event).
+        # Never save the stale form instance: status and money may have changed since it was opened.
         if change and "rider" in form.changed_data and obj.rider_id:
             try:
-                services.staff_assign(obj.pk, obj.rider, request.user)
+                services.staff_assign(obj.pk, obj.rider, request.user, reassign=True)
             except services.OrderError as e:
                 messages.error(request, str(e))
-            return
-        super().save_model(request, obj, form, change)
 
-    @admin.action(description=_("Cancel selected orders"))
+    @admin.action(description=_("Accept for the merchant (usual preparation time)"), permissions=["change"])
+    def accept_for_merchant(self, request, queryset):
+        done = 0
+        for o in queryset:
+            try:
+                services.merchant_accept(o.pk, None, request.user)
+                done += 1
+            except services.OrderError as e:
+                messages.warning(request, f"{o.order_id}: {e}")
+        messages.success(request, _("%(n)s orders accepted") % {"n": done})
+
+    @admin.action(description=_("Reject for the merchant"), permissions=["change"])
+    def reject_for_merchant(self, request, queryset):
+        done = 0
+        for o in queryset:
+            try:
+                services.merchant_reject(o.pk, None, request.user, "Заведение не может принять заказ")
+                done += 1
+            except services.OrderError as e:
+                messages.warning(request, f"{o.order_id}: {e}")
+        messages.success(request, _("%(n)s orders rejected") % {"n": done})
+
+    @admin.action(description=_("Cancel selected orders"), permissions=["change"])
     def cancel_orders(self, request, queryset):
         done = 0
         for o in queryset:
@@ -161,4 +225,7 @@ class RefundAdmin(ModelAdmin):
         super().save_model(request, obj, form, change)
 
     def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
         return False

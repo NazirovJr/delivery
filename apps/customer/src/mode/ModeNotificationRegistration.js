@@ -1,50 +1,30 @@
 import { gql, useMutation } from '@apollo/client'
-import Constants from 'expo-constants'
-import * as Device from 'expo-device'
-import * as Notifications from 'expo-notifications'
-import { useContext, useEffect, useMemo } from 'react'
+import { useContext, useEffect } from 'react'
 
 import { pushToken } from '../apollo/mutations'
 import UserContext from '../context/User'
-import { PUSH_NOTIFICATION_TOKEN } from '../singlevendor/apollo/mutations'
-import { useAppMode } from './AppModeContext'
-import { APP_MODES } from './constants'
+import { logger, registerForPush } from '@dastras/core'
 
-const MULTIVENDOR_PUSH_TOKEN = gql`
+const PUSH_TOKEN = gql`
   ${pushToken}
 `
 
 const ModeNotificationRegistration = () => {
-  const { mode } = useAppMode()
   const { profile } = useContext(UserContext)
-  const document = useMemo(
-    () => mode === APP_MODES.SINGLE
-      ? PUSH_NOTIFICATION_TOKEN
-      : MULTIVENDOR_PUSH_TOKEN,
-    [mode]
-  )
-  const [registerToken] = useMutation(document)
+  const [registerToken] = useMutation(PUSH_TOKEN)
 
   useEffect(() => {
-    if (!profile?._id || !Device.isDevice) return
+    if (!profile?._id) return
 
     let cancelled = false
     const register = async() => {
       try {
-        const { status } = await Notifications.getPermissionsAsync()
-        if (status !== 'granted') return
-
-        const projectId = Constants.expoConfig?.extra?.eas?.projectId
-        if (!projectId) return
-        const token = await Notifications.getExpoPushTokenAsync({ projectId })
-        if (!cancelled && token?.data) {
-          await registerToken({ variables: { token: token.data } })
+        const token = await registerForPush({ askPermission: false, androidChannel: false })
+        if (!cancelled && token) {
+          await registerToken({ variables: { token } })
         }
       } catch (error) {
-        console.warn(
-          `Notification registration failed for ${mode}:`,
-          error?.message || error
-        )
+        logger.warn('Notification registration failed')
       }
     }
 
@@ -52,7 +32,7 @@ const ModeNotificationRegistration = () => {
     return () => {
       cancelled = true
     }
-  }, [mode, profile?._id, registerToken])
+  }, [profile?._id, registerToken])
 
   return null
 }

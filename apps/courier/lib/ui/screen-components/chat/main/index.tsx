@@ -210,7 +210,7 @@ export default function ChatMain() {
         messageContainerRef={messageContainerRef}
         user={{
           _id: profile?._id ?? "",
-          name: profile?.name,
+          name: profile?.name ?? undefined,
         }}
         alwaysShowSend
         renderBubble={renderBubble}
@@ -245,6 +245,7 @@ export default function ChatMain() {
           paddingBottom: space[3],
         }}
         listViewProps={{
+          // @ts-expect-error valid FlatList prop missing from ListViewProps typing
           keyboardDismissMode:
             Platform.OS === "ios" ? "interactive" : "on-drag",
           maintainVisibleContentPosition: {

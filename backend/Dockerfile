@@ -12,8 +12,8 @@ WORKDIR /app
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 COPY . .
-RUN DJANGO_SECRET_KEY=build python manage.py collectstatic --noinput \
-    && DJANGO_SECRET_KEY=build python manage.py compilemessages --ignore=.venv
+RUN DJANGO_DEBUG=1 python manage.py collectstatic --noinput \
+    && DJANGO_DEBUG=1 python manage.py compilemessages --ignore=.venv
 
 RUN useradd --system app && mkdir -p /app/media && chown -R app /app/media
 USER app

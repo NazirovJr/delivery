@@ -3,12 +3,12 @@ import React, { useState, useEffect, useContext, useRef, useCallback, useMemo } 
 import { View, ScrollView, StatusBar, Platform, Alert, TextInput, Dimensions, StyleSheet } from 'react-native'
 import { useMutation, useQuery } from '@apollo/client'
 import gql from 'graphql-tag'
+import * as Crypto from 'expo-crypto'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Modalize } from 'react-native-modalize'
 import { getTipping } from '../../apollo/queries'
 import { applyCoupon, placeOrder } from '../../apollo/mutations'
 import { scale } from '../../utils/scaling'
-import { stripeCurrencies, paypalCurrencies } from '../../utils/currencies'
 import { theme } from '../../utils/themeColors'
 import MapView, { Marker, PROVIDER_DEFAULT } from 'react-native-maps'
 import ThemeContext from '../../ui/ThemeContext/ThemeContext'
@@ -35,15 +35,13 @@ import { WrongAddressModal } from '../../components/Checkout/WrongAddressModal'
 import { calculateOrderPricing } from '../../utils/orderPricing'
 import { populateCart } from '../../utils/populateCart'
 import LiveActivityService from '../../utils/liveActivityService'
-import { APP_MODES } from '../../mode/constants'
-import { recordOrderOrigin } from '../../mode/orderOrigin'
-import { useModeSensitiveOperation } from '../../mode/AppModeContext'
 
 import useNetworkStatus from '../../utils/useNetworkStatus'
 import ErrorView from '../../components/ErrorView/ErrorView'
 import useMultivendorTheme from '../../ui/designSystem/useMultivendorTheme'
 import { SkeletonBlock } from '../../ui/designSystem'
 import { AppBar, Button, Card, Chip, ChipRow, DText, Icon, IconButton, OptionRow, SheetRibbon, formatPrice, radius, space, useDastras } from '../../ui/dastras'
+import { logger, mapsAvailable } from '@dastras/core'
 
 // Constants
 const PLACEORDER = gql`
@@ -90,7 +88,6 @@ function Checkout(props) {
 
   const { loading, data } = useRestaurant(cartRestaurant)
   const [loadingOrder, setLoadingOrder] = useState(false)
-  useModeSensitiveOperation(loadingOrder)
   const restaurantCoordinates = data?.restaurant?.location?.coordinates
   const latOrigin = Number(restaurantCoordinates?.[1])
   const lonOrigin = Number(restaurantCoordinates?.[0])
@@ -221,6 +218,8 @@ function Checkout(props) {
     notifyOnNetworkStatusChange: true
   })
 
+  // One key per distinct checkout: a double tap or retry resends it, a changed cart/address/payment gets a new one
+  const idempotencyRef = useRef(null)
   const [mutateOrder, { loading: mutateOrderLoading }] = useMutation(PLACEORDER, {
     onCompleted,
     onError
@@ -315,21 +314,21 @@ function Checkout(props) {
   if (!connect) return <ErrorView refetchFunctions={[]} />
   const showAvailablityMessage = () => {
     Alert.alert(
-      '',
-      `${data?.restaurant.name} closed at the moment`,
+      data?.restaurant?.name || '',
+      t('restaurantClosed'),
       [
         {
-          text: 'Go back to restaurants',
+          text: t('backToRestaurants'),
           onPress: () => {
             props?.navigation.navigate({
               name: 'Main',
-              merge: true
+              merge: true, pop: true
             })
           },
           style: 'cancel'
         },
         {
-          text: 'close',
+          text: t('close'),
           onPress: () => {},
           style: 'cancel'
         }
@@ -339,8 +338,8 @@ function Checkout(props) {
   }
 
   function onCompleted(data) {
+    idempotencyRef.current = null
     const placedOrder = data?.placeOrder
-    void recordOrderOrigin(placedOrder, APP_MODES.MULTI)
     setOrderConfirmedTime(new Date())
     reFetchOrders()
     Analytics.track(Analytics.events.ORDER_PLACED, {
@@ -364,7 +363,7 @@ function Checkout(props) {
           orderId: placedOrder._id.toString(),
           displayOrderId: placedOrder.orderId.toString()
         }).catch((error) => {
-          console.warn('Live Activity could not be started', error?.message)
+          logger.warn('Live Activity could not be started', error)
         })
       }
       // Pop the Cart/CartAddress/Checkout screens off the stack (Main is
@@ -378,43 +377,17 @@ function Checkout(props) {
         order: data?.placeOrder
       })
       clearCart()
-    } else if (paymentMode === 'PAYPAL') {
-      props?.navigation.replace('Paypal', {
-        _id: data?.placeOrder.orderId,
-        currency: configuration.currency
-      })
-    } else if (paymentMode === 'STRIPE') {
-      props?.navigation.replace('StripeCheckout', {
-        _id: data?.placeOrder.orderId,
-        amount: data?.placeOrder.orderAmount,
-        email: data?.placeOrder.user.email,
-        currency: configuration.currency
-      })
     }
   }
   function onError(error) {
     setLoadingOrder(false)
-    if (error?.graphQLErrors?.length) {
-      if (error.graphQLErrors[0].message === "Sorry! we can't deliver to your address." || error.graphQLErrors[0].message === 'Delivery zone not found') {
-        setisModalVisible(true)
-      }
-    } else {
-      FlashMessage({
-        message: error.message
-      })
+    const message = error?.graphQLErrors?.[0]?.message
+    if (message === "Sorry! we can't deliver to your address." || message === 'Delivery zone not found') {
+      setisModalVisible(true)
+      return
     }
-    if (error?.networkError) {
-      if (error?.networkError.statusCode === 502) {
-        FlashMessage({
-          message: 'Server is currently unavailable. Please try again later.'
-        })
-      }
-      if (error?.networkError.statusCode === 504) {
-        FlashMessage({
-          message: 'Request timed out. Please try again.'
-        })
-      }
-    }
+    // Order errors (closed, out of stock, minimum order, zone) come from the server already translated
+    FlashMessage({ message: message || t('networkError'), duration: 4000 })
   }
 
   function calculateTip() {
@@ -473,16 +446,6 @@ function Checkout(props) {
     return true
   }
 
-  function checkPaymentMethod(currency) {
-    if (paymentMode === 'STRIPE') {
-      return stripeCurrencies.find((val) => val.currency === currency)
-    }
-    if (paymentMode === 'PAYPAL') {
-      return paypalCurrencies.find((val) => val.currency === currency)
-    }
-    return true
-  }
-
   function transformOrder(cartData) {
     return cartData?.map((food) => {
       return {
@@ -501,64 +464,63 @@ function Checkout(props) {
   }
   async function onPayment() {
     try {
-      if (checkPaymentMethod(configuration.currency)) {
-        const items = transformOrder(cart)
-        const orderVariables = {
-          restaurant: cartRestaurant,
-          orderInput: items,
-          paymentMethod: paymentMode,
-          couponCode: coupon ? coupon.title : null,
-          tipping: +calculateTip(),
-          taxationAmount: +taxCalculation(),
-          orderDate: orderDate,
-          isPickedUp: isPickup,
-          deliveryCharges: isPickup ? 0 : deliveryCharges,
-          instructions
-        }
-
-        if (isPickup) {
-          // For pickup, use the location from context
-          orderVariables.address = {
-            label: 'Current Location',
-            deliveryAddress: 'Pickup',
-            details: 'User will pick up the order',
-            longitude: '' + location.longitude,
-            latitude: '' + location.latitude
-          }
-        } else {
-          // For delivery, use the selected address.
-          // Re-derive the demo flag from `isDemoDeliveryLocation` (demo mode +
-          // valid coords) instead of reading it off the location object. The
-          // `isDemoDefaultLocation`/`demoZoneId` fields only exist on the
-          // location built by LocationProvider and are lost the moment the user
-          // re-selects an address from the header sheet — which made a second
-          // order fail with "can't deliver to your address" until the app was
-          // killed. Falling back to the configured demo zone keeps the bypass
-          // consistent in real time.
-          orderVariables.address = {
-            label: location.label,
-            deliveryAddress: location.deliveryAddress,
-            details: location.details,
-            longitude: '' + location.longitude,
-            latitude: '' + location.latitude,
-            isDemoDefaultLocation:
-              isDemoDeliveryLocation || !!location.isDemoDefaultLocation,
-            demoZoneId:
-              location.demoZoneId || configuration?.customerDemoZoneId || null
-          }
-        }
-
-        await mutateOrder({ variables: orderVariables })
-        setLoadingOrder(false)
-        setIsPickup(false)
-      } else {
-        FlashMessage({
-          message: t('paymentNotSupported')
-        })
-        setLoadingOrder(false)
+      const items = transformOrder(cart)
+      const orderVariables = {
+        restaurant: cartRestaurant,
+        orderInput: items,
+        paymentMethod: paymentMode,
+        couponCode: coupon ? coupon.title : null,
+        tipping: +calculateTip(),
+        taxationAmount: +taxCalculation(),
+        orderDate: orderDate,
+        isPickedUp: isPickup,
+        deliveryCharges: isPickup ? 0 : deliveryCharges,
+        instructions
       }
+
+      if (isPickup) {
+        // For pickup, use the location from context
+        orderVariables.address = {
+          label: 'Current Location',
+          deliveryAddress: 'Pickup',
+          details: 'User will pick up the order',
+          longitude: '' + location.longitude,
+          latitude: '' + location.latitude
+        }
+      } else {
+        // For delivery, use the selected address.
+        // Re-derive the demo flag from `isDemoDeliveryLocation` (demo mode +
+        // valid coords) instead of reading it off the location object. The
+        // `isDemoDefaultLocation`/`demoZoneId` fields only exist on the
+        // location built by LocationProvider and are lost the moment the user
+        // re-selects an address from the header sheet — which made a second
+        // order fail with "can't deliver to your address" until the app was
+        // killed. Falling back to the configured demo zone keeps the bypass
+        // consistent in real time.
+        orderVariables.address = {
+          label: location.label,
+          deliveryAddress: location.deliveryAddress,
+          details: location.details,
+          longitude: '' + location.longitude,
+          latitude: '' + location.latitude,
+          isDemoDefaultLocation:
+            isDemoDeliveryLocation || !!location.isDemoDefaultLocation,
+          demoZoneId:
+            location.demoZoneId || configuration?.customerDemoZoneId || null
+        }
+      }
+
+      const fingerprint = JSON.stringify({ ...orderVariables, orderDate: null })
+      if (idempotencyRef.current?.fingerprint !== fingerprint) {
+        idempotencyRef.current = { fingerprint, key: Crypto.randomUUID() }
+      }
+      orderVariables.idempotencyKey = idempotencyRef.current.key
+
+      await mutateOrder({ variables: orderVariables })
+      setLoadingOrder(false)
+      setIsPickup(false)
     } catch (error) {
-      console.error('Error placing order:', error)
+      logger.error('Error placing order', error)
     }
   }
 
@@ -666,7 +628,7 @@ function Checkout(props) {
             >
               <View>
                 <View style={styles(currentTheme).mapCard}>
-                  {initialRegion ? (
+                  {initialRegion && mapsAvailable() ? (
                     <View style={styles(currentTheme).mapView}>
                       <MapView
                         ref={checkoutMapRef}
@@ -738,7 +700,7 @@ function Checkout(props) {
                     onPress={() => onModalOpen(calenderModalRef)}
                   />
 
-                  <Instructions theme={currentTheme} title={'Instruction for the restaurant'} message={instructions} />
+                  <Instructions theme={currentTheme} title={t('orderComment')} message={instructions} />
 
                   {isLoggedIn && profile && (
                     <View style={ds.block}>

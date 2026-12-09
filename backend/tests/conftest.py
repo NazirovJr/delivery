@@ -19,6 +19,7 @@ def _settings(settings):
     settings.REDIS_URL = ""
     settings.SMS_BACKEND = "console"
     settings.PUSH_BACKEND = "console"
+    settings.DEMO_MODE = True  # tests seed the demo data
     settings.CELERY_TASK_ALWAYS_EAGER = True
     settings.JWT_SECRET = "test-secret-key-that-is-long-enough-for-hs256"
     cache.clear()  # sign-in failure counters must not leak between tests
@@ -111,4 +112,7 @@ def customer(db):
 
 
 def token_for(user, **extra):
+    """An access token; staff get the office claim unless a test says otherwise."""
+    if user.is_staff:
+        extra.setdefault("office", True)
     return issue_token(user, **extra)[0]

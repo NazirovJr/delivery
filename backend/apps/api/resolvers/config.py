@@ -1,20 +1,12 @@
 from ariadne import MutationType, QueryType
 
+from apps.api import compat
 from apps.api import serializers as S
 from apps.api.auth import issue_public_token
 from apps.core.models import Banner, Configuration, Cuisine, ShopType, Tipping, Zone
 
 query = QueryType()
 mutation = MutationType()
-
-# Cities offered by the customer app's city picker. Panjakent first; more
-# Tajik cities are added here when we expand.
-CITIES = {
-    "TJ": [
-        {"id": "panjakent", "name": "Панҷакент / Пенджикент", "latitude": 39.4952, "longitude": 67.6093},
-    ]
-}
-
 
 @query.field("configuration")
 @query.field("publicConfiguration")
@@ -32,13 +24,8 @@ def resolve_configuration(*_):
         # our own /terms and /privacy pages unless the admin set other addresses
         "termsAndConditions": c.terms_and_conditions or _site_url("terms"),
         "privacyPolicy": c.privacy_policy or _site_url("privacy"),
-        "publishableKey": "",
-        "appAmplitudeApiKey": "",
-        "customerAppSentryUrl": "",
-        "riderAppSentryUrl": "",
-        "restaurantAppSentryUrl": "",
-        "enableCustomerDemoMode": False,
-        "customerDemoZoneId": None,
+        **compat.CONFIGURATION,
+        "officePhone": c.office_phone or c.dispatcher_phone or None,
     }
 
 
@@ -61,7 +48,7 @@ def resolve_tips(*_):
 @query.field("taxes")
 def resolve_taxes(*_):
     # Tax is set per merchant (Restaurant.tax), as the apps compute it.
-    return {"_id": "1", "taxationCharges": 0, "enabled": False}
+    return compat.TAXES
 
 
 @query.field("zones")
@@ -104,7 +91,7 @@ def resolve_shop_types(*_):
 
 @query.field("getCountryByIso")
 def resolve_country(*_, iso):
-    return {"cities": CITIES.get((iso or "").upper(), [])}
+    return {"cities": compat.CITIES.get((iso or "").upper(), [])}
 
 
 @mutation.field("metricsGeneral")

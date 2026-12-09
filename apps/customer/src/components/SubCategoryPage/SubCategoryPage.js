@@ -20,6 +20,7 @@ import { scale } from '../../utils/scaling'
 import SearchOverlay from '../SearchOverlay/searchOverlay'
 import CategoryPageHeader from './CategoryHeader/CategoryHeader'
 import FoodItem from './FoodItem/FoodItem'
+import { logger } from '@dastras/core'
 
 const SCREEN_WIDTH = Dimensions.get('window').width
 const ITEM_WIDTH = 180
@@ -36,7 +37,7 @@ const debugLog = (message, type = 'info') => {
         : type === 'warning'
           ? '⚠️'
           : 'ℹ️'
-  console.log(`${prefix} [${timestamp}] ${message}`)
+  logger.debug(`${prefix} [${timestamp}] ${message}`)
 }
 
 const CategoryTabsSkeleton = () => (

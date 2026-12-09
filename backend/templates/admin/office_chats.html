@@ -1,0 +1,67 @@
+{% extends 'admin/base.html' %}
+{% load i18n %}
+
+{% block title %}{{ title }} | {{ site_title|default:_('Django site admin') }}{% endblock %}
+
+{% block branding %}
+    {% include "unfold/helpers/site_branding.html" %}
+{% endblock %}
+
+{% block content %}
+<div class="flex flex-col lg:flex-row gap-6 mb-8">
+    <div class="lg:w-80 flex flex-col gap-2">
+        <h2 class="font-semibold text-important">{% trans "Courier chats" %}</h2>
+        {% for rider, last, unread in threads %}
+            <a href="{% url 'office_chats' rider.pk %}"
+               class="block border rounded-default p-3 border-base-200 dark:border-base-700 {% if current and current.pk == rider.pk %}bg-base-100 dark:bg-base-800{% endif %}">
+                <div class="flex justify-between gap-2">
+                    <b>{{ rider }}</b>
+                    {% if unread %}<span class="bg-primary-600 text-white rounded-full px-2 text-xs">{{ unread }}</span>{% endif %}
+                </div>
+                <div class="text-sm text-font-subtle-light dark:text-font-subtle-dark truncate">{{ last.message }}</div>
+                <div class="text-xs text-font-subtle-light dark:text-font-subtle-dark">{{ last.created_at|date:"d.m H:i" }}</div>
+            </a>
+        {% empty %}
+            <p class="text-sm">{% trans "No messages from couriers yet." %}</p>
+        {% endfor %}
+    </div>
+    <div class="grow flex flex-col gap-3">
+        {% if current %}
+            <div class="flex items-center justify-between">
+                <h2 class="font-semibold text-important">{{ current }}</h2>
+                {% if current.user.phone %}
+                    <a class="text-primary-600 font-semibold" href="tel:{{ current.user.phone }}">{{ current.user.phone }} · {% trans "Call" %}</a>
+                {% endif %}
+            </div>
+            <div class="flex flex-col gap-2 border rounded-default p-3 border-base-200 dark:border-base-700">
+                {% for m in thread %}
+                    <div class="max-w-[80%] rounded-default px-3 py-2 text-sm {% if m.from_office %}self-end bg-primary-600 text-white{% else %}self-start bg-base-100 dark:bg-base-800{% endif %}">
+                        <div>{{ m.message|linebreaksbr }}</div>
+                        <div class="text-xs opacity-70">{{ m.sender.name|default:m.sender.username }} · {{ m.created_at|date:"d.m H:i" }}</div>
+                    </div>
+                {% empty %}
+                    <p class="text-sm">{% trans "No messages yet." %}</p>
+                {% endfor %}
+            </div>
+            {% if perms.delivery.add_officemessage %}
+            <form method="post" class="flex flex-col gap-2">
+                {% csrf_token %}
+                <textarea name="message" id="reply" rows="3" maxlength="2000" required
+                          class="border border-base-200 dark:border-base-700 rounded-default p-2 w-full"
+                          placeholder="{% trans 'Reply to the courier' %}"></textarea>
+                <button type="submit" class="self-start bg-primary-600 text-white font-semibold rounded-default px-4 py-2">{% trans "Send" %}</button>
+            </form>
+            {% endif %}
+        {% else %}
+            <p>{% trans "Pick a courier on the left." %}</p>
+        {% endif %}
+    </div>
+</div>
+<script>
+  // refresh every 10 s, but never while a reply is being typed
+  setInterval(function () {
+    var box = document.getElementById('reply');
+    if (!box || !box.value) { location.reload(); }
+  }, 10000);
+</script>
+{% endblock %}

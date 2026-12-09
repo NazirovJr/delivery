@@ -24,6 +24,9 @@
         "ecmaVersion": 11,
         "sourceType": "module"
     },
+    "overrides": [
+        { "files": ["scripts/**"], "rules": { "no-console": "off" } }
+    ],
     "plugins": [
         "react"
     ],
@@ -33,6 +36,7 @@
             "named": "never",
             "asyncArrow": "never"
         }],
-        "react/prop-types": 0
+        "react/prop-types": 0,
+        "no-console": "error"
     }
 }

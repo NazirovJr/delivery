@@ -70,9 +70,11 @@ export default [
       "@typescript-eslint/explicit-function-return-type": "off",
       "@typescript-eslint/no-explicit-any": "warn",
       "react-hooks/exhaustive-deps": "warn",
+      "no-console": "error",
     },
   },
   pluginJs.configs.recommended,
   ...tseslint.configs.recommended,
   // reactPlugin.configs.flat.recommended,
+  { files: ["scripts/**"], rules: { "no-console": "off" } },
 ];

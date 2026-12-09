@@ -10,8 +10,8 @@ import { AppBar, Card, Chip, ChipRow, DText, Icon, SectionHead, Spinner, StatusP
 import useNetworkStatus from '../../utils/useNetworkStatus'
 import ErrorView from '../../components/ErrorView/ErrorView'
 
+import { fmtRelative } from '@dastras/core'
 import {
-  calculateDaysAgo,
   groupAndCount,
   sortReviews
 } from '../../utils/customFunctions'
@@ -145,7 +145,7 @@ const Reviews = ({ navigation, route }) => {
               name={review.order?.user?.name}
               description={review.description}
               rating={review.rating}
-              date={calculateDaysAgo(review.createdAt)}
+              date={fmtRelative(review.createdAt)}
             />
           ))}
           {sorted.length === 0 && (

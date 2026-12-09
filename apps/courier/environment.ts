@@ -9,28 +9,22 @@ import {
 
 // Dastras: set EXPO_PUBLIC_API_URL (for example https://api.dastras.tj) in .env
 // or eas.json. Without it, a development build uses a backend on this computer.
+if (!__DEV__ && !/^https:\/\//.test(process.env.EXPO_PUBLIC_API_URL ?? "") && process.env.EXPO_PUBLIC_ALLOW_HTTP_API !== "1") {
+  throw new Error("EXPO_PUBLIC_API_URL must be set to an https:// URL in release builds (EXPO_PUBLIC_ALLOW_HTTP_API=1 allows http for a local backend).");
+}
 const API_URL = (process.env.EXPO_PUBLIC_API_URL || "http://localhost:8000").replace(/\/+$/, "");
 const MULTI_GRAPHQL_URL = process.env.EXPO_PUBLIC_GRAPHQL_URL ?? `${API_URL}/graphql`;
 const MULTI_WS_GRAPHQL_URL =
   process.env.EXPO_PUBLIC_WS_GRAPHQL_URL ?? `${API_URL.replace(/^http/, "ws")}/graphql`;
+// Single-vendor endpoints fall back to our own API, never a third-party host.
 const SINGLE_GRAPHQL_URL =
-  process.env.EXPO_PUBLIC_SINGLE_VENDOR_GRAPHQL_URL;
+  process.env.EXPO_PUBLIC_SINGLE_VENDOR_GRAPHQL_URL ?? MULTI_GRAPHQL_URL;
 const SINGLE_WS_GRAPHQL_URL =
-  process.env.EXPO_PUBLIC_SINGLE_VENDOR_WS_GRAPHQL_URL;
+  process.env.EXPO_PUBLIC_SINGLE_VENDOR_WS_GRAPHQL_URL ?? MULTI_WS_GRAPHQL_URL;
 
-const singleVendorGraphqlUrl = () => {
-  if (!__DEV__ && (!SINGLE_GRAPHQL_URL || !SINGLE_GRAPHQL_URL.startsWith("https://"))) {
-    throw new Error("EXPO_PUBLIC_SINGLE_VENDOR_GRAPHQL_URL must use HTTPS in release builds.");
-  }
-  return SINGLE_GRAPHQL_URL ?? "https://enatega-multivendor-api-production-9b09.up.railway.app/graphql";
-};
+const singleVendorGraphqlUrl = () => SINGLE_GRAPHQL_URL;
 
-const singleVendorWsUrl = () => {
-  if (!__DEV__ && (!SINGLE_WS_GRAPHQL_URL || !SINGLE_WS_GRAPHQL_URL.startsWith("wss://"))) {
-    throw new Error("EXPO_PUBLIC_SINGLE_VENDOR_WS_GRAPHQL_URL must use WSS in release builds.");
-  }
-  return SINGLE_WS_GRAPHQL_URL ?? "wss://enatega-multivendor-api-production-9b09.up.railway.app/graphql";
-};
+const singleVendorWsUrl = () => SINGLE_WS_GRAPHQL_URL;
 
 let devMessagesLoaded = false;
 

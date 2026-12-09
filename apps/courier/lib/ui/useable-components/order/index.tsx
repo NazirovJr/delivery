@@ -7,7 +7,7 @@ import {
   useChatNotifications,
   useUnreadChat,
 } from "@/lib/context/global/chat-notification.context";
-import { useLocationContext } from "@/lib/context/global/location.context";
+import { useLocationValue } from "@/lib/context/global/location.context";
 import {
   Button,
   Card,
@@ -24,7 +24,8 @@ import {
   IOrderComponentProps,
 } from "@/lib/utils/interfaces/order.interface";
 import { calculateDistance } from "@/lib/utils/methods/custom-functions";
-import { formatTimestampTime } from "@/lib/utils/methods/date-time";
+import { orderLandmark } from "@/lib/utils/methods";
+import { fmtTime } from "@dastras/core";
 
 const AVERAGE_SPEED_KMH = 25;
 
@@ -97,6 +98,7 @@ const Order = ({
   orderStatus,
   restaurant,
   deliveryAddress,
+  instructions,
   paymentMethod,
   orderAmount,
   paymentStatus,
@@ -112,7 +114,8 @@ const Order = ({
     acceptedAt,
   } as IOrder);
   const router = useRouter();
-  const { location: riderLocation } = useLocationContext();
+  const { location: riderLocation } = useLocationValue();
+  const landmark = orderLandmark(deliveryAddress);
 
   const riderLat = Number(riderLocation?.latitude);
   const riderLng = Number(riderLocation?.longitude);
@@ -148,13 +151,13 @@ const Order = ({
   }
 
   const distanceLabel =
-    distanceKm !== null ? formatDistance(distanceKm) : "—";
+    distanceKm !== null ? formatDistance(distanceKm, { m: t("Unit m"), km: t("Unit km") }) : "—";
   const etaMinutes =
     distanceKm !== null
       ? Math.max(1, Math.round((distanceKm / AVERAGE_SPEED_KMH) * 60))
       : null;
-  const backendEtaWindowStart = formatTimestampTime(eta?.windowStartAt);
-  const backendEtaWindowEnd = formatTimestampTime(eta?.windowEndAt);
+  const backendEtaWindowStart = fmtTime(eta?.windowStartAt);
+  const backendEtaWindowEnd = fmtTime(eta?.windowEndAt);
   const backendEtaWindow =
     backendEtaWindowStart && backendEtaWindowEnd
       ? `${backendEtaWindowStart}–${backendEtaWindowEnd}`
@@ -227,6 +230,16 @@ const Order = ({
               <DText variant="caption" numberOfLines={2}>
                 {deliveryAddress.deliveryAddress || "—"}
               </DText>
+              {!!landmark && (
+                <DText variant="caption" color="inkMuted" numberOfLines={2}>
+                  {t("Landmark")}: {landmark}
+                </DText>
+              )}
+              {!!instructions?.trim() && (
+                <DText variant="caption" color="inkMuted" numberOfLines={2}>
+                  {t("Order comment")}: {instructions}
+                </DText>
+              )}
             </View>
           </View>
         </View>

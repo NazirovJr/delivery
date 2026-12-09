@@ -1,4 +1,5 @@
 export const ru = {
+  "No connection": "Нет соединения",
   continue: "Продолжить",
   Wallet: "Кошелек",
   Home: "Главная",
@@ -309,6 +310,7 @@ export const ru = {
   "You are currently unavailable": "Вы сейчас недоступны",
   "Your wallet is currently empty": "Ваш кошелек в настоящее время пуст",
   Orders: "Заказы",
+  "New orders": "Новые заказы",
   "Set Preparation Time": "Установить время подготовки",
   "Show Details": "Показать детали",
   "Hide Details": "Скрыть детали",
@@ -351,4 +353,6 @@ export const ru = {
   "mins": "мин",
   "Out of stock": "Нет в наличии",
   "Close": "Закрыть",
+  "Store app logo": "Логотип приложения магазина",
+  "Your order is confirmed. We're waiting for a rider to accept and deliver your order.": "Заказ подтверждён. Ждём курьера, который примет и доставит его.",
 };

@@ -41,3 +41,23 @@ export const SINGLE_VENDOR_SEND_CHAT_MESSAGE = gql`
     }
   }
 `;
+
+export const SEND_OFFICE_MESSAGE = gql`
+  mutation RiderSendOfficeMessage($message: String!) {
+    riderSendOfficeMessage(message: $message) {
+    _id
+    riderId
+    message
+    fromOffice
+    senderName
+    isRead
+    createdAt
+    }
+  }
+`;
+
+export const MARK_OFFICE_CHAT_READ = gql`
+  mutation RiderMarkOfficeChatRead {
+    riderMarkOfficeChatRead
+  }
+`;

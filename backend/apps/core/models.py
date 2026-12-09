@@ -1,6 +1,8 @@
 from django.contrib.gis.db import models
 from django.utils.translation import gettext_lazy as _
 
+from .validators import non_negative, percent_validators
+
 
 class Configuration(models.Model):
     """Platform-wide settings (one row). Edited in the admin."""
@@ -9,18 +11,26 @@ class Configuration(models.Model):
         FIXED = "fixed", _("Flat fee")
         PER_KM = "perKM", _("Per kilometre")
 
+    class DispatchMode(models.TextChoices):
+        SELF = "SELF", _("Couriers take orders themselves")
+        RECOMMEND = "RECOMMEND", _("System recommends, the office assigns")
+        AUTO = "AUTO", _("System assigns by itself")
+
     currency = models.CharField(max_length=8, default="TJS")
     currency_symbol = models.CharField(max_length=8, default="смн")
     cost_type = models.CharField(
         _("delivery fee type"), max_length=8, choices=CostType.choices, default=CostType.FIXED,
         help_text=_("Same formula the customer app uses: flat fee, or rate x straight-line km."),
     )
-    delivery_rate = models.DecimalField(_("delivery fee / rate per km"), max_digits=10, decimal_places=2, default=10)
+    delivery_rate = models.DecimalField(_("delivery fee / rate per km"), max_digits=10, decimal_places=2, default=10,
+                                        validators=non_negative)
     rider_share_of_delivery_fee = models.DecimalField(
-        _("courier share of delivery fee, %"), max_digits=5, decimal_places=2, default=100
+        _("courier share of delivery fee, %"), max_digits=5, decimal_places=2, default=100,
+        validators=percent_validators,
     )
     default_commission_rate = models.DecimalField(
-        _("default merchant commission, %"), max_digits=5, decimal_places=2, default=10
+        _("default merchant commission, %"), max_digits=5, decimal_places=2, default=10,
+        validators=percent_validators,
     )
     terms_and_conditions = models.URLField(blank=True)
     privacy_policy = models.URLField(blank=True)
@@ -42,6 +52,17 @@ class Configuration(models.Model):
         _("Office phone for alerts (SMS)"), max_length=32, blank=True,
         help_text=_("For example +992 92 000 0000. Empty: no SMS, the order still shows as late in the admin."),
     )
+    dispatch_mode = models.CharField(
+        _("who assigns couriers"), max_length=10, choices=DispatchMode.choices, default=DispatchMode.SELF
+    )
+    office_phone = models.CharField(
+        _("Office phone for couriers"), max_length=32, blank=True,
+        help_text=_("Shown to couriers for calls. Empty: the alert phone above is used."),
+    )
+    max_rider_load = models.PositiveSmallIntegerField(
+        _("Orders a courier can carry at once"), default=2,
+        help_text=_("Automatic assignment skips couriers with this many orders or more."),
+    )
 
     class Meta:
         verbose_name = _("platform settings")
@@ -60,7 +81,7 @@ class Zone(models.Model):
     title = models.CharField(_("title"), max_length=100)
     description = models.CharField(_("description"), max_length=255, blank=True)
     area = models.PolygonField(_("area"), geography=True)
-    tax = models.DecimalField(_("tax, %"), max_digits=5, decimal_places=2, default=0)
+    tax = models.DecimalField(_("tax, %"), max_digits=5, decimal_places=2, default=0, validators=percent_validators)
     is_active = models.BooleanField(_("active"), default=True)
 
     class Meta:

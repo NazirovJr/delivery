@@ -1,7 +1,10 @@
 """Every back-office page renders for a superuser."""
+from datetime import timedelta
+
 import pytest
 from django.contrib import admin
 from django.urls import reverse
+from django.utils import timezone
 
 from apps.accounts.models import User
 
@@ -85,6 +88,7 @@ def test_unassigned_alert_texts_the_office(restaurant, menu, rider, customer, co
         order_input=[{"food": menu["food"].pk, "variation": menu["variation"].pk, "quantity": 1}],
         address={"latitude": PANJAKENT[1], "longitude": PANJAKENT[0], "deliveryAddress": "x"})
     services.merchant_accept(o.pk, restaurant, None, 10)
+    o.__class__.objects.filter(pk=o.pk).update(accepted_at=timezone.now() - timedelta(minutes=10))
     assert tasks.unassigned_alert_task(o.pk) == "sent"
     assert ConsoleSender.sent[-1][0] == "+992920000000" and o.order_id in ConsoleSender.sent[-1][1]
     services.rider_take(o.pk, rider, rider.user)
@@ -136,7 +140,7 @@ def test_full_demo_data(db, client):
 
     call_command("seed_demo", "--full", stdout=open("/dev/null", "w"))
     orders = Order.objects.count()
-    assert Restaurant.objects.filter(is_active=True).count() == 6
+    assert Restaurant.objects.filter(is_active=True).count() == 7
     assert Rider.objects.count() == 3
     assert orders > 30 and Order.objects.filter(order_status="DELIVERED").count() > 25
     assert Review.objects.exists()
@@ -144,7 +148,7 @@ def test_full_demo_data(db, client):
     assert pizza.name_tg == "Питсаи «Зарафшон»" and pizza.opening_times[0]["times"][0]["startTime"] == ["10", "00"]
 
     call_command("seed_demo", "--full", stdout=open("/dev/null", "w"))  # safe to run again
-    assert Restaurant.objects.count() == 6 and Order.objects.count() == orders
+    assert Restaurant.objects.count() == 7 and Order.objects.count() == orders
 
     client.force_login(User.objects.get(username="admin"))
     page = client.get(reverse("money_report"), {"from": "2000-01-01"}, HTTP_ACCEPT_LANGUAGE="ru").content.decode()

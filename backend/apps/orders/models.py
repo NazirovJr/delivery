@@ -1,8 +1,9 @@
 from django.conf import settings
 from django.contrib.gis.db import models
+from django.core.validators import MaxValueValidator, MinValueValidator
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
-from django_fsm import FSMField, transition
+from django_fsm import FSMField, FSMModelMixin, transition
 
 
 class OrderStatus(models.TextChoices):
@@ -24,7 +25,12 @@ class PaymentMethod(models.TextChoices):
     COD = "COD", _("Cash on delivery")
 
 
-class Order(models.Model):
+class PaymentStatus(models.TextChoices):
+    PENDING = "PENDING", _("Pending")
+    PAID = "PAID", _("Paid")
+
+
+class Order(FSMModelMixin, models.Model):
     """One customer order from one merchant. Money in TJS with 2 decimals."""
 
     order_id = models.CharField(_("order number"), max_length=20, unique=True)
@@ -32,7 +38,7 @@ class Order(models.Model):
     restaurant = models.ForeignKey("catalog.Restaurant", on_delete=models.PROTECT, related_name="orders")
     zone = models.ForeignKey("core.Zone", on_delete=models.PROTECT, related_name="orders")
     rider = models.ForeignKey(
-        "delivery.Rider", null=True, blank=True, on_delete=models.SET_NULL, related_name="orders"
+        "delivery.Rider", null=True, blank=True, on_delete=models.PROTECT, related_name="orders"
     )
     # Address snapshot (the customer may edit or delete the saved address later)
     delivery_address = models.CharField(max_length=255)
@@ -41,7 +47,7 @@ class Order(models.Model):
     delivery_location = models.PointField(geography=True)
 
     payment_method = models.CharField(max_length=10, choices=PaymentMethod.choices, default=PaymentMethod.COD)
-    payment_status = models.CharField(max_length=10, default="PENDING")  # PENDING | PAID
+    payment_status = models.CharField(max_length=10, choices=PaymentStatus.choices, default=PaymentStatus.PENDING)
     items_total = models.DecimalField(max_digits=12, decimal_places=2)
     discount_amount = models.DecimalField(max_digits=12, decimal_places=2, default=0)
     delivery_charges = models.DecimalField(max_digits=12, decimal_places=2, default=0)
@@ -49,10 +55,12 @@ class Order(models.Model):
     taxation_amount = models.DecimalField(max_digits=12, decimal_places=2, default=0)
     order_amount = models.DecimalField(_("total to collect"), max_digits=12, decimal_places=2)
     paid_amount = models.DecimalField(max_digits=12, decimal_places=2, default=0)
-    commission_rate = models.DecimalField(max_digits=5, decimal_places=2, default=0)
+    commission_rate = models.DecimalField(
+        max_digits=5, decimal_places=2, default=0, validators=[MinValueValidator(0), MaxValueValidator(100)]
+    )
     coupon = models.ForeignKey("catalog.Coupon", null=True, blank=True, on_delete=models.SET_NULL)
 
-    order_status = FSMField(default=OrderStatus.PENDING, choices=OrderStatus.choices, protected=False)
+    order_status = FSMField(default=OrderStatus.PENDING, choices=OrderStatus.choices, protected=True)
     is_picked_up = models.BooleanField(_("customer collects"), default=False)
     instructions = models.TextField(blank=True)
     reason = models.CharField(_("cancel reason"), max_length=255, blank=True)
@@ -66,6 +74,12 @@ class Order(models.Model):
     picked_at = models.DateTimeField(null=True, blank=True)
     delivered_at = models.DateTimeField(null=True, blank=True)
     cancelled_at = models.DateTimeField(null=True, blank=True)
+    # Client-generated per checkout attempt, so a double tap or retry returns the same order
+    idempotency_key = models.CharField(max_length=64, null=True, blank=True)
+    # Bookkeeping for the timed reminders (apps.orders.tasks), so a repeated or recovered task never double-sends
+    merchant_sms_sent_at = models.DateTimeField(null=True, blank=True, editable=False)
+    unassigned_alerts = models.PositiveSmallIntegerField(default=0, editable=False)
+    unassigned_alert_at = models.DateTimeField(null=True, blank=True, editable=False)
     is_ringed = models.BooleanField(default=True)
     is_rider_ringed = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
@@ -75,7 +89,20 @@ class Order(models.Model):
         verbose_name = _("order")
         verbose_name_plural = _("orders")
         ordering = ["-created_at"]
-        indexes = [models.Index(fields=["order_status", "zone"])]
+        indexes = [
+            models.Index(fields=["order_status", "zone"]),
+            models.Index(fields=["rider", "order_status"], name="order_rider_status_idx"),
+            models.Index(fields=["restaurant", "order_status", "-created_at"], name="order_rest_status_created_idx"),
+            models.Index(fields=["user", "-created_at"], name="order_user_created_idx"),
+            models.Index(fields=["delivered_at"], name="order_delivered_at_idx"),
+        ]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["user", "idempotency_key"],
+                condition=models.Q(idempotency_key__isnull=False),
+                name="order_user_idempotency_key_uniq",
+            ),
+        ]
 
     def __str__(self):
         return self.order_id
@@ -98,7 +125,12 @@ class Order(models.Model):
         self.rider = rider
         self.assigned_at = timezone.now()
 
-    @transition(order_status, source=[OrderStatus.ACCEPTED, OrderStatus.ASSIGNED], target=OrderStatus.PICKED)
+    @transition(
+        order_status,
+        source=[OrderStatus.ACCEPTED, OrderStatus.ASSIGNED],
+        target=OrderStatus.PICKED,
+        conditions=[lambda o: o.is_picked_up or o.rider_id is not None],  # delivery needs a courier
+    )
     def pick(self):
         self.picked_at = timezone.now()
 
@@ -107,7 +139,7 @@ class Order(models.Model):
         self.delivered_at = timezone.now()
         self.completion_time = self.delivered_at
         self.paid_amount = self.order_amount
-        self.payment_status = "PAID"
+        self.payment_status = PaymentStatus.PAID
 
     @transition(order_status, source=OrderStatus.PENDING, target=OrderStatus.CANCELLEDBYREST)
     def reject(self, reason):
@@ -131,10 +163,11 @@ class OrderItem(models.Model):
     description = models.TextField(blank=True)
     image = models.CharField(max_length=255, blank=True)
     quantity = models.PositiveSmallIntegerField()
-    # Snapshots at order time: {"_id", "title", "price", "discounted"}
+    # Snapshots at order time: {"_id", "title", "price", "discounted"}; money as Decimal strings ("0.10"),
+    # rows from before may hold floats: readers accept both.
     variation = models.JSONField()
     # [{"_id", "title", "description", "quantityMinimum", "quantityMaximum",
-    #   "options": [{"_id", "title", "description", "price"}]}]
+    #   "options": [{"_id", "title", "description", "price"}]}]; price as above
     addons = models.JSONField(default=list)
     special_instructions = models.CharField(max_length=255, blank=True)
     unit_price = models.DecimalField(max_digits=12, decimal_places=2)
@@ -169,6 +202,7 @@ class ChatMessage(models.Model):
 
     class Meta:
         ordering = ["created_at"]
+        indexes = [models.Index(fields=["order", "created_at"], name="chat_order_created_idx")]
 
 
 class Refund(models.Model):
@@ -195,14 +229,39 @@ class Refund(models.Model):
         verbose_name = _("refund")
         verbose_name_plural = _("refunds")
         ordering = ["-created_at"]
+        constraints = [models.CheckConstraint(condition=models.Q(amount__gt=0), name="refund_amount_positive")]
 
     def __str__(self):
         return f"{self.order} −{self.amount}"
 
     def clean(self):
-        from django.core.exceptions import ValidationError
+        # Inside the admin's transaction the order lock is held until the refund is saved.
+        if self.order_id:
+            self._validate_against_order()
 
-        if self.order_id and self.order.order_status != OrderStatus.DELIVERED:
+    def _validate_against_order(self):
+        """Under a lock on the order: delivered, and refunds so far + this one <= what the customer paid (order_amount)."""
+        from django.core.exceptions import ValidationError
+        from django.db.models import Sum
+
+        order = Order.objects.select_for_update().get(pk=self.order_id)
+        if order.order_status != OrderStatus.DELIVERED:
             raise ValidationError(_("Only a delivered order can be refunded. Cancel an order that is not delivered."))
-        if self.amount is not None and self.order_id and not 0 < self.amount <= self.order.order_amount:
+        if self.amount is None:
+            return
+        done = Refund.objects.filter(order=order).exclude(pk=self.pk).aggregate(s=Sum("amount"))["s"] or 0
+        if self.amount <= 0 or done + self.amount > order.order_amount:
             raise ValidationError(_("The refund must be more than 0 and not more than the order total."))
+
+    def save(self, *args, **kwargs):
+        from django.db import transaction
+
+        from apps.delivery.wallet import record_refund
+
+        if self._state.adding:
+            with transaction.atomic():
+                self._validate_against_order()
+                super().save(*args, **kwargs)
+                record_refund(self)
+            return
+        return super().save(*args, **kwargs)

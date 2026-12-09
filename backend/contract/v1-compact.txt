@@ -99,7 +99,7 @@ query.banners() [app]
 query.chat(order:"ID!") [app,rider]
   {id message image user{id name} createdAt}
 query.configuration() [app,rider,store]
-  {_id currency currencySymbol deliveryRate twilioEnabled appAmplitudeApiKey customerAppSentryUrl termsAndConditions privacyPolicy skipMobileVerification skipEmailVerification costType publishableKey enableCustomerDemoMode customerDemoZoneId riderAppSentryUrl restaurantAppSentryUrl}
+  {_id currency currencySymbol deliveryRate twilioEnabled customerAppSentryUrl termsAndConditions privacyPolicy skipMobileVerification skipEmailVerification costType publishableKey enableCustomerDemoMode customerDemoZoneId riderAppSentryUrl restaurantAppSentryUrl}
 query.cuisines() [app]
   {_id name description image shopType}
 query.earnings(userType:"UserTypeEnum", userId:"String", orderType:"OrderTypeEnum", paymentMethod:"PaymentMethodEnum", pagination:"PaginationInput", dateFilter:"DateFilter") [store]
@@ -145,7 +145,7 @@ query.popularItems(restaurantId:"String!") [app]
 query.profile() [app]
   {_id name phone phoneIsVerified email emailIsVerified notificationToken isActive isOrderNotification isOfferNotification addresses{_id label deliveryAddress details location{coordinates} selected} favourite userType stripe_plan_id}
 query.publicConfiguration() [app]
-  {_id currency currencySymbol deliveryRate twilioEnabled appAmplitudeApiKey customerAppSentryUrl termsAndConditions privacyPolicy skipMobileVerification skipEmailVerification costType publishableKey}
+  {_id currency currencySymbol deliveryRate twilioEnabled customerAppSentryUrl termsAndConditions privacyPolicy skipMobileVerification skipEmailVerification costType publishableKey}
 query.recentOrderRestaurants(latitude:"Float!", longitude:"Float!") [app]
   {_id name image deliveryTime tax shopType reviewData{total ratings reviews{_id rating}} categories{_id title}}
 query.recentOrderRestaurantsPreview(latitude:"Float!", longitude:"Float!") [app]

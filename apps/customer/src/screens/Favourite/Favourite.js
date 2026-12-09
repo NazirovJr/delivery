@@ -12,6 +12,7 @@ import ErrorView from '../../components/ErrorView/ErrorView'
 import NewRestaurantCard from '../../components/Main/RestaurantCard/NewRestaurantCard'
 import useNetworkStatus from '../../utils/useNetworkStatus'
 import { AppBar, Button, DText, PhotoSlot, Spinner, space, useDastras } from '../../ui/dastras'
+import { logger } from '@dastras/core'
 
 const RESTAURANTS = gql`
   ${FavouriteRestaurant}
@@ -52,7 +53,7 @@ function Favourite() {
 
   useEffect(() => {
     if (error) {
-      console.error('Error fetching favourite restaurants:', error)
+      logger.error('Error fetching favourite restaurants', error)
     }
   }, [error])
 
@@ -91,7 +92,7 @@ function Favourite() {
             <PhotoSlot icon='heart' tone='saffron' ratio={1} style={{ width: 88 }} />
             <DText variant='h3'>{t('titleEmptyFav')}</DText>
             <DText variant='body' color='inkMuted' style={{ textAlign: 'center' }}>{t('emptyFavDesc')}</DText>
-            <Button variant='primary' size='lg' label={t('emptyFavBtn')} onPress={() => navigation.navigate({ name: 'Main', merge: true })} />
+            <Button variant='primary' size='lg' label={t('emptyFavBtn')} onPress={() => navigation.navigate({ name: 'Main', merge: true, pop: true })} />
           </View>
         }
         renderItem={({ item }) => (

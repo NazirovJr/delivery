@@ -3,24 +3,8 @@ import { View, Platform, StyleSheet } from 'react-native'
 import DatePicker, {
   DateTimePickerAndroid
 } from '@react-native-community/datetimepicker'
+import { fmtDateTime } from '@dastras/core'
 import { DText, Icon, Press, space, useDastras } from '../../ui/dastras'
-
-const formatPickupDate = (value) => {
-  const date = value ? new Date(value) : null
-
-  if (!date || Number.isNaN(date.getTime())) return ''
-
-  const month = String(date.getMonth() + 1).padStart(2, '0')
-  const day = date.getDate()
-  const year = date.getFullYear()
-  const time = new Intl.DateTimeFormat('en-US', {
-    hour: 'numeric',
-    minute: '2-digit',
-    hour12: true
-  }).format(date).toLowerCase()
-
-  return `${month}-${day}-${year}, ${time}`
-}
 
 function PickUp(props) {
   const { c } = useDastras()
@@ -54,7 +38,7 @@ function PickUp(props) {
     <View style={ds.root}>
       <Press disabled={Platform.OS === 'ios'} onPress={onEditPress} style={ds.dateRow}>
         <DText variant={Platform.OS === 'android' ? 'h2' : 'bodyStrong'} style={{ color: textColor }}>
-          {formatPickupDate(props?.orderDate)}
+          {fmtDateTime(props?.orderDate)}
         </DText>
         {Platform.OS === 'android' && <Icon name='edit' size={22} color={textColor} />}
       </Press>

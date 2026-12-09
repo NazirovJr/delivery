@@ -1,0 +1,121 @@
+# Tajik strings written for review
+
+These tg strings were added in APP-12 (i18n key sync, audit A17) by the developer, not by a native speaker. Please have a Tajik speaker check them. Russian text is given next to each for context. English text for keys that were only missing in `en` is the key itself and is not listed.
+
+Check key parity with `node scripts/check-i18n.mjs`.
+
+## customer (`apps/customer/translations/tg.js`)
+
+| Key | ru | tg |
+|---|---|---|
+| `darkTheme` | Тёмная тема | Мавзӯи торик |
+| `hoursUnavailable` | Часы недоступны | Соатҳо дастнорасанд |
+| `scheduleNotAvailable` | Расписание недоступно | Ҷадвал дастнорас аст |
+| `securityAndSettings` | Безопасность и настройки | Амният ва танзимот |
+| `managePasswordLanguagePreferences` | Управляйте паролем, языком и настройками конфиденциальности | Рамз, забон ва танзимоти махфиятро идора кунед |
+| `edit_name_subtitle` | Обновите имя, отображаемое в вашем аккаунте. | Номи дар ҳисоби шумо нишондодашавандаро нав кунед. |
+| `changePasswordDescription` | Выберите надёжный пароль, чтобы защитить аккаунт. | Барои ҳифзи ҳисоб рамзи боэътимод интихоб кунед. |
+| `oauthLoginDetected` | Обнаружен вход через {{provider}} | Воридшавӣ тавассути {{provider}} ошкор шуд |
+| `oauthPasswordChangeMessage` | Пароль управляется через {{provider}}. Измените его в аккаунте {{provider}}. | Рамз тавассути {{provider}} идора мешавад. Онро дар ҳисоби {{provider}} тағйир диҳед. |
+| `verification_code_msg` | Мы отправим код подтверждения на этот номер. | Мо рамзи тасдиқро ба ин рақам мефиристем. |
+| `multiVendor` | Несколько продавцов | Якчанд фурӯшанда |
+| `singleVendor` | Один продавец | Як фурӯшанда |
+| `applePay` | Apple Pay | Apple Pay |
+| `googlePay` | Google Pay | Google Pay |
+| `payUsingApplePay` | Оплата через Apple Pay | Пардохт тавассути Apple Pay |
+| `payUsingGooglePay` | Оплата через Google Pay | Пардохт тавассути Google Pay |
+| `payUsingPaypal` | Оплата через PayPal | Пардохт тавассути PayPal |
+| `cart` | Корзина | Сабад |
+| `yourItems` | Ваши товары | Маҳсулоти шумо |
+| `yourCartIsEmpty` | Корзина пуста | Сабад холӣ аст |
+| `emptyCartDescription` | Добавьте что-нибудь по душе, чтобы начать. | Барои оғоз чизеро, ки ба шумо маъқул аст, илова кунед. |
+| `goToCheckout` | Перейти к оформлению | Гузариш ба расмикунӣ |
+| `itemAddedToCart` | Товар добавлен в корзину | Маҳсулот ба сабад илова шуд |
+| `out_of_stock_label` | Нет в наличии | Дар анбор нест |
+| `viewVouchers` | Посмотреть промокоды | Дидани промокодҳо |
+| `enterVoucher` | Введите промокод | Промокодро ворид кунед |
+| `smallOrderFeeTitle` | Сбор за малый заказ | Ҳаққи фармоиши хурд |
+| `deliveryDiscount` | Скидка на доставку | Тахфиф барои расонидан |
+| `confirmNewPassword` | Подтвердите новый пароль | Рамзи навро тасдиқ кунед |
+| `enterCurrentPassword` | Введите текущий пароль | Рамзи ҷорӣро ворид кунед |
+| `enterNewPassword` | Введите новый пароль | Рамзи нав ворид кунед |
+| `enterConfirmNewPassword` | Подтвердите новый пароль | Рамзи навро тасдиқ кунед |
+| `incorrectPassword` | Текущий пароль неверный. | Рамзи ҷорӣ нодуруст аст. |
+| `passwordMismatch` | Пароли не совпадают. | Рамзҳо мувофиқат намекунанд. |
+| `passwordTooShort` | Пароль должен содержать не менее 6 символов. | Рамз бояд на камтар аз 6 аломат дошта бошад. |
+| `success` | Успешно | Бомуваффақият |
+| `ok` | ОК | Хуб |
+| `errorOccurred` | Что-то пошло не так. Попробуйте ещё раз. | Чизе нодуруст шуд. Дубора кӯшиш кунед. |
+| `defaultLanguage` | Язык по умолчанию | Забони пешфарз |
+| `locationError` | Не удалось определить ваше местоположение. | Ҷойгиршавии шумо муайян карда нашуд. |
+| `unableToGetLocation` | Не удалось получить ваше местоположение. | Ҷойгиршавии шуморо гирифтан имконнопазир аст. |
+| `offlineTitle` | Вы не в сети | Шумо онлайн нестед |
+| `offlineBadge` | Не в сети | Офлайн |
+| `startShopping` | Начать покупки | Харидро оғоз кунед |
+| `found` | найдено | ёфт шуд |
+| `billed` | выставлен счёт | ҳисоб пешниҳод шуд |
+| `thanksForUsing` | Спасибо, что пользуетесь приложением. | Ташаккур барои истифодаи барнома. |
+| `isRTL` | false | false |
+| `orderComment` | Комментарий к заказу | Шарҳ ба фармоиш |
+| `addressRequired` | Укажите адрес | Суроғаро ворид кунед |
+| `addressPlaceholder` | Улица, дом, квартира | Кӯча, хона, манзил |
+| `landmarkTitle` | Ориентир / как найти | Нишона / чӣ тавр ёфтан |
+| `landmarkPlaceholder` | Рядом с чем, этаж, цвет ворот, как пройти | Назди чӣ, ошёна, ранги дарвоза, чӣ тавр даромадан |
+| `restaurantClosed` (ru changed, tg kept: still says "restaurant", needs a generic "merchant") | Заведение сейчас закрыто | Тарабхона муваққатан баста аст |
+
+## customer support (`apps/customer/translations/support.js`, new `tg` block; was falling back to ru)
+
+| Key | tg |
+|---|---|
+| `tickets_fetch_error_message` | Ҳангоми боркунии муроҷиатҳои шумо хато рух дод. Баъдтар дубора кӯшиш кунед. |
+| `your_customer_support_tickets_label` | Муроҷиатҳои шумо ба дастгирӣ 🎟️ |
+| `in_progress_status_label` | Дар иҷро |
+| `created_label` | Сохта шуд |
+| `no_tickets_found_label` | Муроҷиат ёфт нашуд |
+| `no_support_tickets_yet_message` | Шумо ҳанӯз ягон муроҷиат ба дастгирӣ накардаед. |
+| `support_ticket_created_successfully` | Муроҷиати шумо бомуваффақият сохта шуд |
+| `failed_to_create_support_ticket` | Муроҷиатро сохтан муяссар нашуд |
+| `select_reason_for_inquiry` | Сабаби муроҷиатро интихоб кунед |
+| `provide_order_idprovide_order_id` | Рақами фармоишро ворид кунед |
+| `provide_title_for_inquiry` | Сарлавҳаи муроҷиатро ворид кунед |
+| `provide_description_of_issue` | Тавсифи мушкилиро ворид кунед |
+| `order_related_label` | Марбут ба фармоиш |
+| `others_label` | Дигар |
+| `still_need_help_label` | Ҳанӯз кӯмак лозим аст? |
+| `support_team_available_message` | Дастаи дастгирии мо барои посух ба ҳама саволу мушкилоти шумо омода аст. |
+| `chat_with_person_button` | Гуфтугӯ бо оператор |
+| `support_modal_title` | Дастгирӣ |
+| `hi_label` | Салом |
+| `email_label` | Почтаи электронӣ |
+| `whats_your_issue_about_label` | Муроҷиати шумо дар бораи чист? |
+| `order_id_label` | Рақами фармоиш |
+| `enter_order_id_placeholder` | Рақами фармоишро ворид кунед |
+| `title_label` | Сарлавҳа |
+| `enter_title_for_inquiry_placeholder` | Сарлавҳаи муроҷиатро ворид кунед |
+| `tell_us_more_about_issue_label` | Дар бораи мушкил муфассалтар нависед |
+| `describe_issue_in_detail_placeholder` | Мушкилиро муфассал тавсиф кунед... |
+| `send_button` | Фиристодан |
+| `failed_to_load_messages` | Паёмҳо бор нашуданд |
+| `failed_to_send_message` | Паёмро фиристодан муяссар нашуд |
+| `support_chat_title` | Чати дастгирӣ |
+| `order_issue_title` | Мушкили фармоиш |
+| `ticket_description_label` | Тавсифи муроҷиат |
+| `no_messages_yet` | Ҳанӯз паём нест |
+| `ticket_closed_cannot_send` | Ин муроҷиат баста шудааст. Паёми нав фиристода наметавонед. |
+| `type_your_message_here_placeholder` | Паёми худро дар ин ҷо нависед... |
+
+## courier (`apps/courier/languages/tg.js`)
+
+| Key | ru | tg |
+|---|---|---|
+| `Rider app logo` | Логотип приложения курьера | Логотипи барномаи курьер |
+| `View order details` | Посмотреть детали заказа | Дидани тафсилоти фармоиш |
+| `Landmark` | Ориентир | Нишона |
+| `Order comment` | Комментарий к заказу | Шарҳ ба фармоиш |
+
+## store (`apps/store/languages/tg.js`)
+
+| Key | ru | tg |
+|---|---|---|
+| `Store app logo` | Логотип приложения магазина | Логотипи барномаи мағоза |
+| `Your order is confirmed. We're waiting for a rider to accept and deliver your order.` | Заказ подтверждён. Ждём курьера, который примет и доставит его. | Фармоиш тасдиқ шуд. Мунтазири курьер ҳастем, то онро қабул карда расонад. |

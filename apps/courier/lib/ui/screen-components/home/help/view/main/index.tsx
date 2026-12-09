@@ -1,59 +1,28 @@
+import { useConfiguration } from "@/lib/context/global/configuration.context";
+import { useOfficeChat } from "@/lib/hooks/useOfficeChat";
 import { Button, DText, useDastras } from "@/lib/ui/dastras";
 import { FAQs } from "@/lib/utils/constants";
-import * as Linking from "expo-linking";
+import { callNumber } from "@/lib/utils/methods";
+import { useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
-import { FlatList, Platform, View } from "react-native";
+import { Alert, FlatList, View } from "react-native";
 import HelpAccordian from "../../accordian";
 
 export default function HelpMain() {
   // Hooks
   const { c } = useDastras();
   const { t } = useTranslation();
+  const router = useRouter();
+  const configuration = useConfiguration();
+  const { unread } = useOfficeChat({ live: false });
 
-  const openWhatsAppStore = () => {
-    const appStoreUrl =
-      "https://apps.apple.com/app/whatsapp-messenger/id310633997";
-    const playStoreUrl =
-      "https://play.google.com/store/apps/details?id=com.whatsapp";
-
-    const storeUrl = Platform.OS === "ios" ? appStoreUrl : playStoreUrl;
-
-    Linking.canOpenURL(storeUrl)
-      .then((supported) => {
-        if (supported) {
-          Linking.openURL(storeUrl);
-        } else {
-          console.log("Cannot open URL:", storeUrl);
-        }
-      })
-      .catch((err) => console.log("Error opening URL:", err));
-  };
-
-  const openWhatsAppChat = async () => {
-    try {
-      const phoneNumber = "+1(307)776%E2%80%918999";
-
-      if (Platform.OS === "android") {
-        const androidUrl = `whatsapp://send?phone=${phoneNumber}`;
-        const status = await Linking.openURL(androidUrl);
-
-        if (!status) {
-          openWhatsAppStore();
-        }
-      } else if (Platform.OS === "ios") {
-        const iosUrl = `https://wa.me/${phoneNumber.replace("+", "")}`;
-
-        const supported = await Linking.canOpenURL(iosUrl);
-        if (supported) {
-          await Linking.openURL(iosUrl);
-        } else {
-          openWhatsAppStore();
-        }
-      }
-    } catch (error) {
-      console.log("Error opening URL", error);
-      openWhatsAppStore();
+  const callOffice = () => {
+    const phone = configuration?.officePhone?.trim();
+    if (!phone) {
+      Alert.alert(t("Office phone is not set"));
+      return;
     }
+    callNumber(phone);
   };
 
   return (
@@ -76,14 +45,24 @@ export default function HelpMain() {
         />
       </View>
 
-      <View className="w-full px-4">
+      <View className="w-full px-4 gap-3">
         <Button
-          label={t("whatsAppText")}
+          label={unread ? `${t("Write to the office")} (${unread})` : t("Write to the office")}
           variant="primary"
           size="lg"
           block
           icon="chat"
-          onPress={openWhatsAppChat}
+          onPress={() =>
+            router.navigate({ pathname: "/chat", params: { office: "1" } })
+          }
+        />
+        <Button
+          label={t("Call the office")}
+          variant="secondary"
+          size="lg"
+          block
+          icon="phone"
+          onPress={callOffice}
         />
       </View>
     </View>

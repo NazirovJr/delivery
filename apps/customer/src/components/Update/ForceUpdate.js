@@ -5,6 +5,7 @@ import { gql, useQuery } from '@apollo/client'
 import { getVersions } from '../../apollo/queries'
 import { useTranslation } from 'react-i18next'
 import { Button, DText, radius, space, useDastras } from '../../ui/dastras'
+import { logger } from '@dastras/core'
 
 const VERSIONS = gql`
   ${getVersions}
@@ -54,14 +55,17 @@ const ForceUpdate = () => {
 
   const handleUpdate = async() => {
     try {
+      // The App Store id exists only once the app is published; set it via EAS env.
+      const iosId = process.env.EXPO_PUBLIC_IOS_APP_STORE_ID
       const storeUrl =
         Platform.OS === 'ios'
-          ? 'https://apps.apple.com/pk/app/enatega-multivendor/id1526488093'
-          : 'https://play.google.com/store/apps/details?id=com.enatega.multivendor&pli=1'
+          ? iosId && `https://apps.apple.com/app/id${iosId}`
+          : 'https://play.google.com/store/apps/details?id=tj.dastras.customer'
+      if (!storeUrl) return
 
       await Linking.openURL(storeUrl)
     } catch (err) {
-      console.error('Error opening store URL:', err)
+      logger.error('Error opening store URL', err)
     }
   }
 

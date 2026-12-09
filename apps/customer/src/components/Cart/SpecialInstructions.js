@@ -29,7 +29,7 @@ export const SpecialInstructions = ({ theme, instructions, onSubmitInstructions,
       >
         <Icon name='chat' size={22} color={c.inkMuted} />
         <View style={ds.copy}>
-          <DText variant='bodyStrong' style={align}>{t('AddMessageforRestaurant')}</DText>
+          <DText variant='bodyStrong' style={align}>{t('orderComment')}</DText>
           <DText variant='caption' color='inkMuted' numberOfLines={2} style={align}>
             {instructions || t('specialRequest')}
           </DText>

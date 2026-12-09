@@ -16,6 +16,7 @@ import { AppBar, Button, DText, IconButton, OptionRow, PhotoSlot, space, useDast
 
 import useNetworkStatus from '../../utils/useNetworkStatus'
 import ErrorView from '../../components/ErrorView/ErrorView'
+import { logger } from '@dastras/core'
 
 const DELETE_ADDRESS = gql`
   ${deleteAddress}
@@ -101,6 +102,8 @@ function Addresses() {
     setDeleteModalVisible(false)
     navigation.navigate('AddNewAddress', {
       id: address._id,
+      deliveryAddress: address.deliveryAddress,
+      details: address.details,
       longitude: +longitude, // Convert string to number
       latitude: +latitude,
       prevScreen: 'Addresses'
@@ -110,10 +113,9 @@ function Addresses() {
   const confirmSingleDelete = async() => {
     await mutate({ variables: { id: selectedAddressId._id } })
       .then((response) => {
-        console.log('Mutation success:', response)
       })
       .catch((error) => {
-        console.log('Mutation error:', error)
+        logger.error('Mutation error', error)
       })
     setSelectedAddressId(null)
     setDeleteModalVisible(false)

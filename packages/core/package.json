@@ -1,0 +1,15 @@
+{
+  "name": "@dastras/core",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Dastras shared app code (non-UI): logger, later the Apollo factory and formatting",
+  "main": "index.ts",
+  "types": "index.ts",
+  "peerDependencies": {
+    "@apollo/client": "^3.14.0",
+    "graphql": "^16.8.1",
+    "graphql-ws": "^6.0.3",
+    "react": "*",
+    "react-native": "*"
+  }
+}

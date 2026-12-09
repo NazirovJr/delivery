@@ -1,4 +1,5 @@
-import { gql } from "@apollo/client";
+import { gql, type TypedDocumentNode } from "@apollo/client";
+import type * as G from "@/lib/gql/graphql";
 
 export const EDIT_RIDER = gql`
   mutation EditRider($riderInput: RiderInput!) {
@@ -35,7 +36,7 @@ export const UPDATE_LOCATION = gql`
   }
 `;
 
-export const UPDATE_LOCATION_MULTI_VENDOR = gql`
+export const UPDATE_LOCATION_MULTI_VENDOR: TypedDocumentNode<G.UpdateRiderLocationMutation, G.UpdateRiderLocationMutationVariables> = gql`
   mutation UpdateRiderLocation(
     $latitude: String!
     $longitude: String!
@@ -57,7 +58,7 @@ export const UPDATE_LOCATION_MULTI_VENDOR = gql`
   }
 `;
 
-export const UPDATE_AVAILABILITY = gql`
+export const UPDATE_AVAILABILITY: TypedDocumentNode<G.ToggleRiderMutation, G.ToggleRiderMutationVariables> = gql`
   mutation ToggleRider($id: String!) {
     toggleAvailablity(id: $id) {
       _id

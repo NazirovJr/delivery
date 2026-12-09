@@ -18,6 +18,7 @@ import {
   TouchableWithoutFeedback,
   View,
 } from "react-native";
+import { logger } from "@dastras/core";
 
 const daysOfWeek = ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"];
 
@@ -108,7 +109,7 @@ export default function ScheduleScreen() {
       // FlashMessageComponent({
       //   message: error?.message || t("Something went wrong"),
       // });
-      console.log("error work0schedule", error);
+      logger.error("error work0schedule", error);
     }
   };
 

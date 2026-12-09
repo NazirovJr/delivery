@@ -8,6 +8,7 @@ import { useApolloClient, useMutation } from '@apollo/client'
 import { reviewOrder } from '../../apollo/mutations'
 import { useTranslation } from 'react-i18next'
 import CachedImage from '../CachedImage'
+import { logger } from '@dastras/core'
 
 const SCREEN_HEIGHT = Dimensions.get('screen').height
 const BASE_MODAL_HEIGHT = Math.min(Math.floor(SCREEN_HEIGHT * 0.38), 320)
@@ -35,7 +36,7 @@ function Review({ onOverlayPress, onClosed, onSubmitted, orderId, rating }, ref)
     onSubmitted?.()
   }
   function onError(error) {
-    console.log(JSON.stringify(error))
+    logger.error('Review: request failed', error)
   }
   const client = useApolloClient()
   const [loading, setLoading] = useState(false)
@@ -63,7 +64,7 @@ function Review({ onOverlayPress, onClosed, onSubmitted, orderId, rating }, ref)
     }).then((result) => {
       if (isActive) setOrder(result?.data?.order)
     }).catch((error) => {
-      if (isActive) console.error('Error loading review order:', error)
+      if (isActive) logger.error('Error loading review order', error)
     })
 
     return () => {
@@ -80,7 +81,7 @@ function Review({ onOverlayPress, onClosed, onSubmitted, orderId, rating }, ref)
         variables: { order: orderId, description, rating: ratingRef.current }
       })
     } catch (error) {
-      console.error('Error submitting review:', error)
+      logger.error('Error submitting review', error)
     } finally {
       setLoading(false)
     }

@@ -1,26 +1,24 @@
 """Courier (rider) app."""
-from collections import OrderedDict
 from datetime import timedelta
-from decimal import Decimal
 
+from django.conf import settings
 from django.contrib.auth import get_user_model
-from django.contrib.gis.geos import Point
-from django.db import transaction
 from django.db.models import Q
 from django.utils import timezone
-from django.utils.dateparse import parse_date
 from django.utils.translation import gettext as _
 
-from apps.api import pubsub
+from apps.api import inputs
 from apps.api import serializers as S
-from apps.api.auth import issue_token
+from apps.api.auth import MONEY_PERMS, issue_session, session_payload
 from apps.core.models import Configuration
+from apps.core.validators import is_id
+from apps.delivery import services as wallet_services
 from apps.delivery.models import Rider, WithdrawRequest
-from apps.delivery.wallet import restaurant_wallet, rider_earning, rider_wallet
+from apps.delivery.wallet import earning_days
 from apps.orders import services
 from apps.orders.models import ACTIVE_STATUSES, Order, OrderStatus
 
-from .common import UserError, as_dict, authenticate_throttled, ctx, guarded
+from .common import UserError, as_dict, authenticate_throttled, ctx, guarded, paginate, window
 from .config import mutation, query
 
 User = get_user_model()
@@ -41,14 +39,13 @@ def resolve_rider_login(obj, info, username=None, password=None, notificationTok
     if timeZone:
         rider.time_zone = timeZone[:40]
         rider.save(update_fields=["time_zone"])
-    token, exp = issue_token(user)
-    return {"userId": str(rider.pk), "token": token, "tokenExpiration": exp.timestamp(), "isActive": True,
+    return {"userId": str(rider.pk), **session_payload(*issue_session(user)), "isActive": True,
             "name": user.name, "phone": user.phone_str}
 
 
 def _me(info, rider_id=None):
     rider = ctx(info).require_rider()
-    if rider_id and str(rider_id) != str(rider.pk) and not ctx(info).user.is_staff:
+    if rider_id and str(rider_id) != str(rider.pk) and not ctx(info).is_office:
         raise UserError(_("Rider not found"))
     return rider
 
@@ -62,22 +59,23 @@ def resolve_rider(obj, info, id=None):
     # customer app: the courier of one of my orders (name, phone, location)
     if user is None or not id:
         return None
-    rd = Rider.objects.select_related("user").filter(pk=id, orders__user=user,
+    rd = Rider.objects.select_related("user").filter(pk=inputs.pk(id), orders__user=user,
                                                      orders__order_status__in=ACTIVE_STATUSES).first()
     return S.rider(rd) if rd else None
 
 
 @query.field("riderOrders")
+@guarded
 def resolve_rider_orders(obj, info, limit=None, offset=None):
     """Own active and recent orders, plus unassigned orders waiting in the zone."""
     rider = ctx(info).require_rider()
     since = timezone.now() - timedelta(days=2)
     cond = Q(rider=rider) & (Q(order_status__in=ACTIVE_STATUSES) | Q(updated_at__gte=since))
-    if rider.available:
+    # RECOMMEND: the office assigns, couriers are not offered anything; AUTO: only what no courier fit is offered
+    if rider.available and rider.is_active and Configuration.get().dispatch_mode != Configuration.DispatchMode.RECOMMEND:
         cond |= Q(zone_id=rider.zone_id, order_status=OrderStatus.ACCEPTED, rider__isnull=True, is_picked_up=False)
-    qs = Order.objects.filter(cond).select_related("restaurant", "user", "rider__user").order_by("-created_at")
-    off = int(offset or 0)
-    return [S.order(o) for o in qs[off: off + int(limit or 100)]]
+    qs = S.orders_qs(Order.objects.filter(cond)).order_by("-created_at")
+    return [S.order(o) for o in paginate(qs, limit=limit, offset=offset, default=100, maximum=settings.MAX_FEED_SIZE)]
 
 
 @mutation.field("toggleAvailablity")
@@ -107,19 +105,7 @@ def resolve_rider_status(obj, info, id, status):
 @guarded
 def resolve_location(obj, info, latitude, longitude, accuracy=None, heading=None, speed=None, deviceTimestamp=None):
     rider = ctx(info).require_rider()
-    try:
-        p = Point(float(longitude), float(latitude), srid=4326)
-    except (TypeError, ValueError):
-        raise UserError("Bad coordinates")
-    rider.location = p
-    rider.location_accuracy, rider.location_heading, rider.location_speed = accuracy, heading, speed
-    rider.location_updated_at = timezone.now()
-    rider.save(update_fields=["location", "location_accuracy", "location_heading", "location_speed",
-                              "location_updated_at"])
-    payload = {"rider": rider.pk}
-    transaction.on_commit(lambda: pubsub.publish(pubsub.ch_rider_location(rider.pk), payload))
-    for oid in rider.orders.filter(order_status__in=[OrderStatus.ASSIGNED, OrderStatus.PICKED]).values_list("pk", flat=True):
-        transaction.on_commit(lambda oid=oid: pubsub.publish(pubsub.ch_order(oid), {"order": oid, "origin": "location"}))
+    wallet_services.update_location(rider, latitude, longitude, accuracy, heading, speed)
     return {"_id": str(rider.pk)}
 
 
@@ -144,16 +130,7 @@ def resolve_edit_rider(obj, info, riderInput):
 @guarded
 def resolve_schedule(obj, info, riderId, workSchedule, timeZone):
     rider = _me(info, riderId)
-    clean = []
-    for d in workSchedule or []:
-        d = as_dict(d, "workSchedule")
-        clean.append({
-            "day": str(d.get("day", ""))[:3].upper(),
-            "enabled": bool(d.get("enabled")),
-            "slots": [{"startTime": str(s.get("startTime", ""))[:5], "endTime": str(s.get("endTime", ""))[:5]}
-                      for s in d.get("slots") or [] if isinstance(s, dict)],
-        })
-    rider.work_schedule = clean
+    rider.work_schedule = inputs.items(workSchedule, "workSchedule", 7)  # cleaned by DayScheduleInput
     rider.time_zone = (timeZone or rider.time_zone)[:40]
     rider.save(update_fields=["work_schedule", "time_zone"])
     return S.rider(rider)
@@ -178,45 +155,27 @@ mutation.set_field("updateRiderVehicleDetails", _json_update("vehicle_details", 
 
 # ---------------- money ----------------
 
-def _range(startDate, endDate):
-    start = parse_date(startDate[:10]) if startDate else None
-    end = parse_date(endDate[:10]) if endDate else None
-    return start, end
-
-
-def _group_by_day(orders, entry):
-    days = OrderedDict()
-    for o in orders:
-        day = timezone.localtime(o.delivered_at or o.updated_at).date().isoformat()
-        days.setdefault(day, []).append(entry(o))
-    return days
-
-
 @query.field("riderEarningsGraph")
 @guarded
 def resolve_rider_earnings(obj, info, riderId, page=None, limit=None, startDate=None, endDate=None):
     rider = _me(info, riderId)
-    config = Configuration.get()
-    qs = Order.objects.filter(rider=rider, order_status=OrderStatus.DELIVERED).order_by("-delivered_at")
-    start, end = _range(startDate, endDate)
-    if start:
-        qs = qs.filter(delivered_at__date__gte=start)
-    if end:
-        qs = qs.filter(delivered_at__date__lte=end)
 
-    def entry(o):
+    def entry(e):
+        o = e.order
         return {
             "tip": float(o.tipping),
-            "deliveryFee": float(rider_earning(o, config) - o.tipping),
-            "totalEarnings": float(rider_earning(o, config)),
+            "deliveryFee": float(e.amount - o.tipping),
+            "totalEarnings": float(e.amount),
             "date": S.iso(o.delivered_at),
             "orderDetails": {"orderId": o.order_id, "orderType": "PICKUP" if o.is_picked_up else "DELIVERY",
                              "paymentMethod": o.payment_method},
         }
 
-    days = _group_by_day(qs, entry)
+    offset, size = window(page, limit, default=10)
+    total_days, days = earning_days({"rider": rider}, startDate, endDate, offset, size)
     out = []
-    for day, items in days.items():
+    for day, rows in days.items():
+        items = [entry(e) for e in rows]
         out.append({
             "_id": day, "date": day,
             "totalEarningsSum": round(sum(i["totalEarnings"] for i in items), 2),
@@ -225,9 +184,7 @@ def resolve_rider_earnings(obj, info, riderId, page=None, limit=None, startDate=
             "totalHours": None,
             "earningsArray": items,
         })
-    limit = limit or 10
-    start_i = max((page or 1) - 1, 0) * limit
-    return {"totalCount": len(out), "earnings": out[start_i: start_i + limit]}
+    return {"totalCount": total_days, "earnings": out}
 
 
 @query.field("riderCurrentWithdrawRequest")
@@ -241,21 +198,15 @@ def resolve_rider_withdraw(obj, info, riderId=None):
 @guarded
 def resolve_create_withdraw(obj, info, requestAmount, userId=None):
     user = ctx(info).require_user()
-    amount = Decimal(str(requestAmount)).quantize(Decimal("0.01"))
+    amount = inputs.money(requestAmount, _("The amount"))
     if amount <= 0:
         raise UserError(_("Enter an amount"))
     rider = getattr(user, "rider", None)
     if rider is not None:
-        owner, wallet = {"rider": rider}, rider_wallet(rider)
+        owner = rider
     else:
-        r = ctx(info).require_restaurant(userId if userId and str(userId).isdigit() else None)
-        owner, wallet = {"restaurant": r}, restaurant_wallet(r)
-    if WithdrawRequest.objects.filter(status=WithdrawRequest.Status.REQUESTED, **owner).exists():
-        raise UserError(_("You already have a payout request in progress"))
-    if amount > Decimal(str(wallet["current"])):
-        raise UserError(_("The amount is more than your balance"))
-    w = WithdrawRequest.objects.create(request_amount=amount, **owner)
-    return S.withdraw_request(w)
+        owner = ctx(info).require_restaurant(userId if is_id(userId) else None, MONEY_PERMS)
+    return S.withdraw_request(wallet_services.request_withdraw(owner, amount))
 
 
 @query.field("transactionHistory")

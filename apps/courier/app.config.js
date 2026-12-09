@@ -19,7 +19,7 @@ module.exports = {
     name: 'Dastras Courier',
     description:
       'Dastras courier app: take delivery orders in Panjakent.',
-    version: '1.1.95',
+    version: '1.0.0',
     slug: 'dastras-courier',
     orientation: 'portrait',
     icon: './lib/assets/images/icon.png',
@@ -76,12 +76,15 @@ module.exports = {
         }
       ],
       'expo-font',
-      'expo-secure-store'
+      'expo-secure-store',
+      // new-order channel sound (packages/core/device/push.ts)
+      ['expo-notifications', { sounds: ['./lib/assets/sound/beep3.mp3'] }]
     ],
     platforms: ['ios', 'android'],
     ios: {
       supportsTablet: true,
       bundleIdentifier: 'tj.dastras.courier',
+      buildNumber: '1',
       config: {
         ...(iosGoogleMapsApiKey ? { googleMapsApiKey: iosGoogleMapsApiKey } : {})
       },
@@ -96,7 +99,7 @@ module.exports = {
       }
     },
     android: {
-      versionCode: 96,
+      versionCode: 1,
       ...(fs.existsSync(googleServicesFile) ? { googleServicesFile: './google-services.json' } : {}),
       config: {
         googleMaps: {
@@ -104,6 +107,13 @@ module.exports = {
         }
       },
       package: 'tj.dastras.courier',
+      // No feature records audio, draws over other apps or takes photos with the camera;
+      // libraries and the Expo template add these to the merged manifest.
+      blockedPermissions: [
+        'android.permission.RECORD_AUDIO',
+        'android.permission.SYSTEM_ALERT_WINDOW',
+        'android.permission.CAMERA'
+      ],
       icon: './lib/assets/images/appIcon.png',
       adaptiveIcon: {
         foregroundImage: './lib/assets/images/appIcon.png',
@@ -112,7 +122,8 @@ module.exports = {
     },
     ...(process.env.EAS_OWNER ? { owner: process.env.EAS_OWNER } : {}),
     extra: {
-      eas: easProjectId ? { projectId: easProjectId } : {}
+      eas: easProjectId ? { projectId: easProjectId } : {},
+      ...require('../../packages/core/maps-config')(androidGoogleMapsApiKey)
     },
     experiments: {
       typedRoutes: true

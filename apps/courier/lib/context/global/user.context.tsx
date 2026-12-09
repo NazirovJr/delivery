@@ -10,7 +10,9 @@ import {
 // Interface
 import {
   IRiderProfileResponse,
+  IUserActions,
   IUserContextProps,
+  IUserValue,
   IUserProviderProps,
 } from "@/lib/utils/interfaces";
 // API
@@ -36,8 +38,10 @@ import { useRiderMode } from "@/lib/context/global/rider-mode.context";
 import { RIDER_SERVER_MODES } from "@/lib/mode/rider-mode";
 import { isNewOrderForMode } from "@/lib/utils/order-state";
 import { AuthContext } from "@/lib/context/global/auth.context";
+import { logger } from "@dastras/core";
 
-const UserContext = createContext<IUserContextProps>({} as IUserContextProps);
+const UserContext = createContext<IUserValue>({} as IUserValue);
+const UserActionsContext = createContext<IUserActions>({} as IUserActions);
 
 // Stable reference for the "no orders" case so consumers don't see a new []
 // (and re-render) on every provider render.
@@ -87,7 +91,7 @@ export const UserProvider = ({ children }: IUserProviderProps) => {
     variables: {
       id: userId,
     },
-  }) as QueryResult<IRiderProfileResponse | undefined, { id: string }>;
+  });
 
   const {
     loading: loadingAssigned,
@@ -217,14 +221,14 @@ export const UserProvider = ({ children }: IUserProviderProps) => {
         unsubZoneOrder?.();
       } catch (err) {
         if (__DEV__) {
-          console.log("err in unsubZoneOrder", err);
+          logger.error("err in unsubZoneOrder", err);
         }
       }
       try {
         unsubAssignOrder();
       } catch (err) {
         if (__DEV__) {
-          console.log("err in unsubAssignOrder", err);
+          logger.error("err in unsubAssignOrder", err);
         }
       }
     };
@@ -282,27 +286,20 @@ export const UserProvider = ({ children }: IUserProviderProps) => {
   // subscriptions); without this, every consumer re-rendered each time. The
   // setModalVisible / setRiderOrderEarnings state setters are referentially
   // stable per React, so they're intentionally omitted from the dependency list.
-  const contextValue = useMemo<IUserContextProps>(
+  const contextValue = useMemo<IUserValue>(
     () => ({
       modalVisible,
       riderOrderEarnings,
-      setModalVisible,
-      setRiderOrderEarnings,
       userId,
-      setUserId,
       loadingProfile,
       errorProfile,
       dataProfile: dataProfile?.rider ?? null,
       loadingAssigned,
       errorAssigned,
       assignedOrders,
-      refetchAssigned,
-      loadMoreAssigned,
       hasMoreAssigned,
-      refetchProfile,
       networkStatusAssigned,
     }),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
     [
       modalVisible,
       riderOrderEarnings,
@@ -313,18 +310,29 @@ export const UserProvider = ({ children }: IUserProviderProps) => {
       loadingAssigned,
       errorAssigned,
       assignedOrders,
-      refetchAssigned,
-      loadMoreAssigned,
       hasMoreAssigned,
-      refetchProfile,
       networkStatusAssigned,
     ],
   );
+  const actions = useMemo<IUserActions>(
+    () => ({ setModalVisible, setRiderOrderEarnings, setUserId, refetchAssigned, loadMoreAssigned, refetchProfile }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [refetchAssigned, loadMoreAssigned, refetchProfile],
+  );
 
   return (
-    <UserContext.Provider value={contextValue}>{children}</UserContext.Provider>
+    <UserActionsContext.Provider value={actions}>
+      <UserContext.Provider value={contextValue}>{children}</UserContext.Provider>
+    </UserActionsContext.Provider>
   );
 };
 export const UserConsumer = UserContext.Consumer;
-export const useUserContext = () => useContext(UserContext);
+export const useUserActions = () => useContext(UserActionsContext);
+// Values and actions together; prefer useUserValue / useUserActions when only one is needed.
+export const useUserValue = () => useContext(UserContext);
+export const useUserContext = (): IUserContextProps => {
+  const value = useContext(UserContext);
+  const actions = useContext(UserActionsContext);
+  return useMemo(() => ({ ...value, ...actions }), [value, actions]);
+};
 export default UserContext;

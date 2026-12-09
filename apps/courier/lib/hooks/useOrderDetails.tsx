@@ -4,7 +4,7 @@ import { useNavigation } from "@react-navigation/native";
 
 import getEnvVars from "@/environment";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { useLocationContext } from "../context/global/location.context";
+import { useLocationValue } from "../context/global/location.context";
 import { Icon, Press, useDastras } from "../ui/dastras";
 import UserContext from "../context/global/user.context";
 
@@ -24,7 +24,7 @@ const useOrderDetail = () => {
     assignedOrders?.find((o) => o._id === params?.itemId),
   );
   const { GOOGLE_MAPS_KEY } = getEnvVars();
-  const { location } = useLocationContext();
+  const { location } = useLocationValue();
 
   const [distance, setDistance] = useState<number | null>(null);
   const [duration, setDuration] = useState<number | null>(null);
@@ -53,15 +53,15 @@ const useOrderDetail = () => {
   const deliveryAddressPin = {
     label: "Delivery Address",
     location: {
-      latitude: +order?.deliveryAddress?.location?.coordinates[1] || 0,
-      longitude: +order?.deliveryAddress?.location?.coordinates[0] || 0,
+      latitude: Number(order?.deliveryAddress?.location?.coordinates?.[1]) || 0,
+      longitude: Number(order?.deliveryAddress?.location?.coordinates?.[0]) || 0,
     },
   };
   const restaurantAddressPin = {
     label: "Restaurant Address",
     location: {
-      latitude: +order?.restaurant?.location?.coordinates[1] || 0,
-      longitude: +order?.restaurant?.location?.coordinates[0] || 0,
+      latitude: Number(order?.restaurant?.location?.coordinates?.[1]) || 0,
+      longitude: Number(order?.restaurant?.location?.coordinates?.[0]) || 0,
     },
   };
   const locationPin = {

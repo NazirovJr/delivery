@@ -1,7 +1,7 @@
 import { ORDER_STATUS_ENUM } from "../../enums";
 import { IRestaurantProfile, IReview } from "../../interfaces";
 import { IOrder } from "../../interfaces/order.interface";
-import { parseTimestamp } from "../date-time";
+import { parseTimestamp } from "@dastras/core";
 function calculateDistance(
   latS: number,
   lonS: number,
@@ -28,7 +28,7 @@ const calulateRemainingTime = (order: IOrder) => {
   const expectedTime = [
     ORDER_STATUS_ENUM.ACCEPTED,
     ORDER_STATUS_ENUM.ASSIGNED,
-  ].includes(order?.orderStatus)
+  ].includes(order?.orderStatus ?? "")
     ? order?.preparationTime
     : order?.completionTime;
   const expectedAt = parseTimestamp(expectedTime);

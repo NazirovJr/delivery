@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react'
 import { Alert, FlatList, StyleSheet, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useTranslation } from 'react-i18next'
-import { DText, Icon, IconButton, ProductCard, SearchField, radius, space, useDastras } from '../../ui/dastras'
+import { DText, Icon, IconButton, ProductCard, SearchField, radius, space, useDastras, stepperLabels } from '../../ui/dastras'
 import { escapeRegExp } from '../../utils/regex'
 import { isOpen } from '../../utils/customFunctions'
 import OutOfStockModal from '../OutOfStockModal/OutOfStockModal'
@@ -60,6 +60,7 @@ const SearchOverlay = ({ isVisible, onClose, restaurant, navigation }) => {
         price={variation.price ?? 0}
         oldPrice={variation.discounted > 0 ? variation.price + variation.discounted : null}
         addLabel={t('dsAdd')}
+        stepperLabels={stepperLabels(t)}
         onPress={() => onPressItem(item)}
         onAdd={item.isOutOfStock ? undefined : () => onPressItem(item)}
         style={item.isOutOfStock ? { opacity: 0.5 } : null}
@@ -77,6 +78,7 @@ const SearchOverlay = ({ isVisible, onClose, restaurant, navigation }) => {
           autoFocus
           style={{ flex: 1 }}
           placeholder={t('dsSearchIn', { name: restaurant?.name ?? '' })}
+          accessibilityLabel={t('dsSearchIn', { name: restaurant?.name ?? '' })}
           value={search}
           onChangeText={setSearch}
           onClear={search ? () => setSearch('') : undefined}

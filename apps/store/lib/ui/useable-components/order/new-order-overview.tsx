@@ -1,7 +1,7 @@
 import { DText, useDastras } from "@/lib/ui/dastras";
 import { IOrder } from "@/lib/utils/interfaces/order.interface";
 import { linkToMapsApp } from "@/lib/utils/methods";
-import { parseTimestamp } from "@/lib/utils/methods/date-time";
+import { fmtDateTimeLong, parseTimestamp } from "@dastras/core";
 import { StyleSheet, TouchableOpacity, View } from "react-native";
 import { useTranslation } from "react-i18next";
 
@@ -24,13 +24,7 @@ const OrderFact = ({ label, value, isRTL }: IOrderFactProps) => {
   );
 };
 
-const formatDateTime = (value: unknown) =>
-  parseTimestamp(value)?.toLocaleString(undefined, {
-    day: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
-    month: "short",
-  }) ?? "—";
+const formatDateTime = (value: unknown) => fmtDateTimeLong(value, { withYear: false }) || "—";
 
 const NewOrderOverview = ({ order }: { order: IOrder }) => {
   const { c } = useDastras();

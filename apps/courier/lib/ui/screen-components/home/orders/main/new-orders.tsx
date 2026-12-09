@@ -1,11 +1,11 @@
 /* eslint-disable @typescript-eslint/no-require-imports */
 import { NetworkStatus } from "@apollo/client";
 import { ListRenderItem } from "@shopify/flash-list";
-import { useCallback, useContext, useMemo } from "react";
+import { useCallback, useMemo } from "react";
 import { Dimensions, StyleSheet, View } from "react-native";
 
 // Context
-import UserContext from "@/lib/context/global/user.context";
+import { useUserContext } from "@/lib/context/global/user.context";
 // UI
 import Order from "@/lib/ui/useable-components/order";
 // Constants
@@ -23,10 +23,6 @@ import { useRiderMode } from "@/lib/context/global/rider-mode.context";
 import { isNewOrderForMode } from "@/lib/utils/order-state";
 
 const { height } = Dimensions.get("window");
-// Approximate rendered height (px) of an Order card (incl. "Assign me" button),
-// used by FlashList for layout estimation
-const ORDER_CARD_ESTIMATED_HEIGHT = 580;
-
 export default function HomeNewOrdersMain(props: IOrderTabsComponentProps) {
   // Props
   const { route } = props;
@@ -41,7 +37,7 @@ export default function HomeNewOrdersMain(props: IOrderTabsComponentProps) {
     dataProfile,
     refetchAssigned,
     networkStatusAssigned,
-  } = useContext(UserContext);
+  } = useUserContext();
 
   // Orders are purely derived from assignedOrders — memoize instead of the old
   // useState + useEffect pattern (which double-rendered on every subscription
@@ -64,6 +60,7 @@ export default function HomeNewOrdersMain(props: IOrderTabsComponentProps) {
         orderStatus={item.orderStatus}
         restaurant={item.restaurant}
         deliveryAddress={item.deliveryAddress}
+        instructions={item.instructions}
         paymentMethod={item.paymentMethod}
         orderAmount={item.orderAmount}
         paymentStatus={item.paymentStatus}
@@ -113,7 +110,6 @@ export default function HomeNewOrdersMain(props: IOrderTabsComponentProps) {
     >
       <FlashList
         data={orders}
-        estimatedItemSize={ORDER_CARD_ESTIMATED_HEIGHT}
         keyExtractor={keyExtractor}
         showsVerticalScrollIndicator={false}
         alwaysBounceVertical

@@ -17,10 +17,11 @@ export interface IRiderEarningsResponse {
   }
 }
 
+// Fields of the TransactionHistory query (nullable in the schema).
 export interface IRiderTransaction {
-  status: string
-  amountTransferred: number
-  createdAt: string
+  status?: string | null
+  amountTransferred?: number | null
+  createdAt?: string | null
 }
 
 export interface IRiderTransactionHistoryResponse {

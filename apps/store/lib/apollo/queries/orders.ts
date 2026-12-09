@@ -1,6 +1,7 @@
-import { gql } from "@apollo/client";
+import { gql, type TypedDocumentNode } from "@apollo/client";
+import type * as G from "@/lib/gql/graphql";
 
-export const GET_ORDERS =
+export const GET_ORDERS: TypedDocumentNode<G.OrdersQuery, G.OrdersQueryVariables> =
   // @multi-vendor-only
   gql`
     query Orders {

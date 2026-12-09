@@ -2,6 +2,7 @@
 import json
 from types import SimpleNamespace
 
+import pytest
 from asgiref.sync import async_to_sync, sync_to_async
 from django.core.cache import cache
 from django.test import Client
@@ -120,6 +121,7 @@ def test_phone_change_needs_an_sms_check(api, customer):
     assert str(customer.phone) == VICTIM and customer.phone_is_verified
 
 
+@pytest.mark.django_db(transaction=True)  # subscription DB reads run in pool threads
 def test_only_the_customer_of_a_current_order_can_track_its_courier(restaurant, menu, rider, customer, store_user):
     stranger = User.objects.create(username="+992900000041", phone="+992900000041", role=User.Role.CUSTOMER)
     can = async_to_sync(_can_track_rider)
@@ -140,6 +142,7 @@ def test_only_the_customer_of_a_current_order_can_track_its_courier(restaurant, 
     assert not can(customer, rider.pk)
 
 
+@pytest.mark.django_db(transaction=True)  # subscription DB reads run in pool threads
 def test_rider_location_stream_ends_when_rights_are_lost(restaurant, menu, rider, customer, store_user, monkeypatch):
     order = _place(customer, restaurant, menu)
     services.merchant_accept(order.pk, restaurant, store_user)

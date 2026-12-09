@@ -16,7 +16,7 @@ compose() { ENV_FILE=$ENV docker compose -p dastras-demo --env-file "$ENV" -f do
 case "${1:-start}" in
   stop)  compose stop; exit 0 ;;
   reset) compose down -v; rm -f "$ENV"; exit 0 ;;
-  logs)  compose logs -f web worker; exit 0 ;;
+  logs)  compose logs -f web worker beat; exit 0 ;;
   start) ;;
   *) echo "usage: $0 [start|stop|reset|logs]"; exit 2 ;;
 esac
@@ -28,6 +28,8 @@ if [ ! -f "$ENV" ]; then
 DJANGO_SECRET_KEY=$(rand 50)
 JWT_SECRET=$(rand 50)
 DJANGO_DEBUG=0
+DASTRAS_DEMO=1
+CORS_ALLOW_ALL_ORIGINS=1
 SECURE_COOKIES=0
 DJANGO_ALLOWED_HOSTS=*
 PUBLIC_BASE_URL=http://localhost:8000

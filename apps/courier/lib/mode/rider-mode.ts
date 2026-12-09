@@ -32,6 +32,9 @@ const RIDER_STORAGE_MIGRATION_KEY = "@enatega/rider/server-storage-migrated-v1";
 export const getRiderTokenKey = (mode: RiderServerMode) =>
   `enatega-rider-${mode.toLowerCase()}-token`;
 
+export const getRiderRefreshKey = (mode: RiderServerMode) =>
+  `enatega-rider-${mode.toLowerCase()}-refresh-token`;
+
 export const getRiderIdKey = (mode: RiderServerMode) =>
   `enatega-rider-${mode.toLowerCase()}-id`;
 
