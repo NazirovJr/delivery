@@ -63,8 +63,9 @@ Django и четыре мобильных приложения на Expo. При
 | Модели, сервисы, заказы, деньги, Celery, подписки | `docs/architecture/backend.md` |
 | Код приложений, `packages/core`, сессию, push | `docs/architecture/apps.md` |
 | Операции офиса, `apps/admin`, распределение курьеров | `docs/office.md` |
-| Вход, токены, сессии | `backend/docs/auth.md` |
-| `Dockerfile`, `docker-compose*.yml`, `backend/deploy/`, `.github/` | `backend/docs/deploy.md` |
+| Вход, токены, роли, приватные поля, лимиты | `docs/architecture/security.md`, `backend/docs/auth.md` |
+| Любой код: стиль, что обязано иметь тест | `docs/development/code-style.md`, `docs/development/testing.md` |
+| `Dockerfile`, `docker-compose*.yml`, `backend/deploy/`, `.github/` | `docs/infrastructure/rules.md`, `docs/infrastructure/ci.md`, `backend/docs/deploy.md` |
 | `eas.json`, `app.config.js`, версии и релизы приложений | `docs/release.md` |
 | Экраны, цвета, компоненты | `design/README.md` |
 | Причину старого решения или исправления | `docs/audit.md`, `docs/plan.md` |
@@ -117,4 +118,3 @@ node scripts/check-i18n.mjs
 - Тексты push в `orders/events.py` зашиты по-русски мимо `gettext`.
 - Цвета в `tailwind.config.js` приложений и в `customer/src/utils/themeColors.js`
   скопированы руками. Новый цвет бери из кита.
-- В `apps/customer` нет типов и тестов: правки минимальные, проверка — сборка бандла.

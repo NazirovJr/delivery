@@ -22,14 +22,36 @@
 | [architecture/backend.md](architecture/backend.md) | Бэкенд: приложения Django, слои, жизненный цикл заказа, деньги, задачи Celery, подписки |
 | [architecture/graphql-contract.md](architecture/graphql-contract.md) | Контракт GraphQL: что заморожено, два конвейера проверки, порядок изменения API |
 | [architecture/apps.md](architecture/apps.md) | Четыре приложения, `@dastras/core` и `@dastras/kit`, сессия, push, конфигурация |
+| [architecture/security.md](architecture/security.md) | Вход, роли и права, приватные поля, лимиты, загрузка файлов, подписки, персональные данные; правила для нового кода |
 | [office.md](office.md) | Распределение курьеров, заведения офиса, чат, GraphQL-операции офиса, приложение `apps/admin` |
 | [backend/docs/auth.md](../backend/docs/auth.md) | Токены доступа и обновления, правила на сервере и в приложении |
 | [backend/docs/sms-integration.md](../backend/docs/sms-integration.md) | SMS-провайдеры Таджикистана и как они подключены |
+
+## Разработка
+
+| Документ | О чём |
+|---|---|
+| [development/code-style.md](development/code-style.md) | Стиль кода: общее, Python, TypeScript, JavaScript клиента; образцы в репозитории |
+| [development/testing.md](development/testing.md) | Тесты: запуск, фикстуры, префиксы файлов, что обязано иметь тест; тесты приложений |
+
+## Правила по папкам
+
+Подгружаются агенту автоматически вместе с корневым `CLAUDE.md`, когда он работает в папке.
+
+| Документ | О чём |
+|---|---|
+| [backend/CLAUDE.md](../backend/CLAUDE.md) | Команды бэкенда, где что лежит, ловушки |
+| [apps/CLAUDE.md](../apps/CLAUDE.md) | Команды приложений, где лежат GraphQL-документы и переводы, что не переименовывать |
+| [apps/customer/CLAUDE.md](../apps/customer/CLAUDE.md) | Клиент на JavaScript: минимальные правки, точка входа, неиспользуемые экраны |
+| [packages/core/CLAUDE.md](../packages/core/CLAUDE.md) | Что лежит в `@dastras/core`, как он подключён, чем проверять экспорт |
+| [design/CLAUDE.md](../design/CLAUDE.md) | Токены и их генерация, правила компонентов кита |
 
 ## Инфраструктура и релизы
 
 | Документ | О чём |
 |---|---|
+| [infrastructure/rules.md](infrastructure/rules.md) | Правила I1–I18: Actions, образ, compose, деплой, бэкапы, окружение, EAS; известный долг |
+| [infrastructure/ci.md](infrastructure/ci.md) | Что проверяет каждый job CI и как повторить это локально; чего CI не делает |
 | [backend/docs/deploy.md](../backend/docs/deploy.md) | Сервер, запуск, бэкапы, мониторинг, staging, деплой по тегу, откат, восстановление |
 | [release.md](release.md) | Выпуск мобильных приложений: версии, EAS, теги, разрешения Android |
 
@@ -51,7 +73,7 @@
 
 ## Ещё не написано
 
-`architecture/security.md`, правила разработки (`development/`), правила
-инфраструктуры (`infrastructure/`), вложенные `CLAUDE.md` и ADR запланированы в
-[agent-docs-plan.md](agent-docs-plan.md), разделы 4 и 8. Каждый новый документ
+`development/workflow.md`, `i18n.md` и `recipes.md`, `infrastructure/environments.md`
+и `runbook.md`, ADR и машинные проверки запланированы в
+[agent-docs-plan.md](agent-docs-plan.md), разделы 4, 7 и 8. Каждый новый документ
 добавляется в это оглавление тем же PR.

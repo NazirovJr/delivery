@@ -21,7 +21,7 @@
 ## Компоненты кита
 
 - Цвета, отступы, радиусы, шрифты — только из `tokens.ts`: цвет через `useDastras().c`, остальное через `space`,
-  `radius`, `type`. В `design/kit/*.tsx` нет hex-литералов; не вноси их.
+  `radius`, `type`. В `design/kit/*.tsx` hex-литералов нет, кроме цвета по умолчанию у `Icon`; новых не вноси.
 - Подписи и тексты — обязательные пропсы: `label` у `Button` и `IconButton`, `backLabel` у `AppBar` (при `onBack`),
   `addLabel` и `stepperLabels` у `ProductCard`, `placeholder` и `accessibilityLabel` у `SearchField`,
   `clearLabel` и `filterLabel` при `onClear` и `onFilter`. Значений по умолчанию на русском нет: приложение
