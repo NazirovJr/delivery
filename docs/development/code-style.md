@@ -54,10 +54,12 @@
 - **Не собирай фразу `f`-строкой внутри `_()`.** Подстановки делай после вызова `_()`: иначе строка не найдётся
   в словаре.
 - **Перевод живёт в словаре `T` в `backend/tools/translations.py`:** ключ — английская строка, значение —
-  кортеж (русский, таджикский). Файлы `backend/locale/*/LC_MESSAGES/django.po` заполняются из него командой
-  `python tools/translations.py` (из `backend/`); руками `.po` не правь, скрипт перезапишет. Затем
+  кортеж (русский, таджикский). Команда `python tools/translations.py` (из `backend/`) подставляет из него
+  `msgstr` в уже существующие записи `backend/locale/*/LC_MESSAGES/django.po`; новый `msgid` она не добавляет,
+  порядок — в [`i18n.md`](i18n.md). Переводы в `.po` руками не правь, скрипт перезапишет. Затем
   `python manage.py compilemessages --ignore=.venv`: файлы `.mo` в git не лежат.
-- **Язык запроса выбирает заголовок `X-App-Language`** (`language_from` в `backend/apps/api/views.py`).
+- **Язык запроса — `tg` или `ru`** (`language_from` в `backend/apps/api/views.py`): сервер читает заголовок
+  `X-App-Language`, затем `Accept-Language`; приложения шлют второй. Английского перевода на сервере нет.
 - **Известный долг:** тексты push в `backend/apps/orders/events.py` зашиты по-русски. Не копируй этот приём.
 
 ### Деньги

@@ -22,8 +22,9 @@
 Формат: `Область: что изменилось и зачем`, одно предложение на английском. Причина нужна: по одному «что» непонятно,
 зачем правка. Область — модуль или приложение, которое меняется:
 
-- бэкенд: `Orders`, `API`, `Security`, `Push`, `Ops`, `Backup`, `Compose`, `Contract`, `Tests`;
-- приложения: `Customer`, `Courier`, `Store`, `Admin`, `Core`, `Maps`;
+- бэкенд: `Orders`, `API`, `Security`, `Push`, `Ops`, `Backup`, `Compose`, `Contract`, `Tests`, `Backend` (когда
+  правка шире одного модуля);
+- приложения: `Customer`, `Courier`, `Store`, `Admin`, `Office app`, `Core`, `Kit`, `Maps`, `Apps` (сразу несколько);
 - прочее: `Docs`, `CI`, `Dependabot`.
 
 Новую область заводи, только если подходящей нет. Примеры из `git log`:

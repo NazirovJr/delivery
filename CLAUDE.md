@@ -41,7 +41,7 @@ Django и четыре мобильных приложения на Expo. При
    форма в `tools/codegen/codegen.ts` (`scalars`) → документ в приложении и типы →
    контракт. Шаги 2 и 3 нужны, если менялся ввод.
 7. **Строка для пользователя сразу на трёх языках:** ru, tg, en в приложении; на
-   бэкенде — английский исходник в `gettext` и перевод в `backend/tools/translations.py`.
+   бэкенде — исходник в `gettext`, перевод в `backend/tools/translations.py` (`docs/development/i18n.md`).
 8. **Секреты только в окружении.** Новая переменная — это правка `config/settings.py`
    и `.env.example` в одном PR. Значений по умолчанию, опасных в проде, не бывает.
 9. **Общая логика приложений — в `@dastras/core`, общий UI — в `@dastras/kit`.**
@@ -64,11 +64,12 @@ Django и четыре мобильных приложения на Expo. При
 | Код приложений, `packages/core`, сессию, push | `docs/architecture/apps.md` |
 | Операции офиса, `apps/admin`, распределение курьеров | `docs/office.md` |
 | Вход, токены, роли, приватные поля, лимиты | `docs/architecture/security.md`, `backend/docs/auth.md` |
-| Любой код: стиль, что обязано иметь тест | `docs/development/code-style.md`, `docs/development/testing.md` |
+| Любой код: стиль, тесты, ветки, коммиты, PR | `docs/development/code-style.md`, `docs/development/testing.md`, `docs/development/workflow.md` |
 | `Dockerfile`, `docker-compose*.yml`, `backend/deploy/`, `.github/` | `docs/infrastructure/rules.md`, `docs/infrastructure/ci.md`, `backend/docs/deploy.md` |
+| Переменные окружения, сбой на сервере | `docs/infrastructure/environments.md`, `docs/infrastructure/runbook.md` |
 | `eas.json`, `app.config.js`, версии и релизы приложений | `docs/release.md` |
 | Экраны, цвета, компоненты | `design/README.md` |
-| Причину старого решения или исправления | `docs/audit.md`, `docs/plan.md` |
+| Причину старого решения или исправления | `docs/architecture/decisions/`, `docs/audit.md`, `docs/plan.md` |
 
 ## Сгенерированные файлы
 
@@ -77,7 +78,7 @@ Django и четыре мобильных приложения на Expo. При
 | `backend/contract/*` | gql-документы в `apps/` и `packages/core` | из `backend/`: `python tools/extract_enatega_ops.py ../apps contract` |
 | `apps/{admin,courier,store}/lib/gql/graphql.ts` | `backend/apps/api/schema.graphql` | из `tools/codegen/`: `npm ci && npm run generate` |
 | `design/kit/tokens.ts` | `design/tokens.json` | из корня: `node design/gen-tokens.mjs` |
-| `backend/locale/*/LC_MESSAGES/django.po` | `backend/tools/translations.py` | из `backend/`: `python tools/translations.py` |
+| `msgstr` в `backend/locale/*/LC_MESSAGES/django.po` | `backend/tools/translations.py` | из `backend/`: `python tools/translations.py` |
 
 ## Проверки перед коммитом
 
@@ -104,9 +105,8 @@ node scripts/check-i18n.mjs
 
 ## Договорённости
 
-- Ветки: `feat/…`, `fix/…`, `chore/…`, `docs/…`.
-- Коммит: «Область: что изменилось и зачем», одно предложение на английском.
-  Пример: `Orders: auto-assign no longer takes over an order a courier already holds`.
+- Ветки: `feat/…`, `fix/…`, `chore/…`, `docs/…`. Коммит: «Область: что изменилось и зачем», одно
+  предложение на английском: `Orders: auto-assign no longer takes over an order a courier already holds`.
 - Документ правится в том же PR, что и код, который его меняет.
 - Комментарии и сообщения в коде — на английском; документы в `docs/` — на русском.
 

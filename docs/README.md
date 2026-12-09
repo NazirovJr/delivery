@@ -22,6 +22,7 @@
 | [architecture/backend.md](architecture/backend.md) | Бэкенд: приложения Django, слои, жизненный цикл заказа, деньги, задачи Celery, подписки |
 | [architecture/graphql-contract.md](architecture/graphql-contract.md) | Контракт GraphQL: что заморожено, два конвейера проверки, порядок изменения API |
 | [architecture/apps.md](architecture/apps.md) | Четыре приложения, `@dastras/core` и `@dastras/kit`, сессия, push, конфигурация |
+| [architecture/decisions/](architecture/decisions/README.md) | ADR 1–12: принятые решения, их причина, цена и условие пересмотра |
 | [architecture/security.md](architecture/security.md) | Вход, роли и права, приватные поля, лимиты, загрузка файлов, подписки, персональные данные; правила для нового кода |
 | [office.md](office.md) | Распределение курьеров, заведения офиса, чат, GraphQL-операции офиса, приложение `apps/admin` |
 | [backend/docs/auth.md](../backend/docs/auth.md) | Токены доступа и обновления, правила на сервере и в приложении |
@@ -33,6 +34,8 @@
 |---|---|
 | [development/code-style.md](development/code-style.md) | Стиль кода: общее, Python, TypeScript, JavaScript клиента; образцы в репозитории |
 | [development/testing.md](development/testing.md) | Тесты: запуск, фикстуры, префиксы файлов, что обязано иметь тест; тесты приложений |
+| [development/workflow.md](development/workflow.md) | Ветки, коммиты, PR, определение готовности, как ставить задачу агенту |
+| [development/i18n.md](development/i18n.md) | Как выбирается язык, как добавить строку на бэкенде и в приложении, что проверяется |
 
 ## Правила по папкам
 
@@ -52,6 +55,8 @@
 |---|---|
 | [infrastructure/rules.md](infrastructure/rules.md) | Правила I1–I18: Actions, образ, compose, деплой, бэкапы, окружение, EAS; известный долг |
 | [infrastructure/ci.md](infrastructure/ci.md) | Что проверяет каждый job CI и как повторить это локально; чего CI не делает |
+| [infrastructure/environments.md](infrastructure/environments.md) | Пять окружений, переменные бэкенда и приложений, профили EAS; что совпадает и что различается |
+| [infrastructure/runbook.md](infrastructure/runbook.md) | Что делать при сбое: симптом, проверка, действие, чего делать нельзя |
 | [backend/docs/deploy.md](../backend/docs/deploy.md) | Сервер, запуск, бэкапы, мониторинг, staging, деплой по тегу, откат, восстановление |
 | [release.md](release.md) | Выпуск мобильных приложений: версии, EAS, теги, разрешения Android |
 
@@ -73,7 +78,7 @@
 
 ## Ещё не написано
 
-`development/workflow.md`, `i18n.md` и `recipes.md`, `infrastructure/environments.md`
-и `runbook.md`, ADR и машинные проверки запланированы в
-[agent-docs-plan.md](agent-docs-plan.md), разделы 4, 7 и 8. Каждый новый документ
+`development/recipes.md` (пошаговые рецепты типовых правок), чистка устаревших документов
+и машинные проверки (ссылки в CI, агент-ревьюер, import-linter) запланированы в
+[agent-docs-plan.md](agent-docs-plan.md), разделы 4, 7 и 8, тикеты DOC-11 и DOC-15…18. Каждый новый документ
 добавляется в это оглавление тем же PR.

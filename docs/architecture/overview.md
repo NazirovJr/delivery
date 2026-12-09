@@ -132,10 +132,10 @@ sequenceDiagram
 | `backend/apps/support/` | Обращения в поддержку и сообщения в них |
 | `backend/apps/api/` | GraphQL: `schema.graphql`, `schema.py`, `resolvers/` (по ролям: `customer`, `rider`, `store`, `store_menu`, `office`, `catalog`, `config`, `subscriptions`), `inputs.py`, `serializers.py`, `auth.py`, `pubsub.py`, `ws.py`, `views.py`, `compat.py` (значения, которых ждёт Enatega) |
 | `backend/tests/` | pytest на настоящем PostGIS. `conftest.py` — фикстуры, `contract.py` — операции приложений для `test_contract_smoke.py` |
-| `backend/tools/` | `extract_enatega_ops.py` и `validate_contract.py` (контракт), `translations.py` (словарь переводов и генерация `.po`), `smoke_test.py` (сквозная проверка стека) |
+| `backend/tools/` | `extract_enatega_ops.py` и `validate_contract.py` (контракт), `translations.py` (словарь переводов, заполняет `.po`), `smoke_test.py` (сквозная проверка стека) |
 | `backend/contract/` | Сгенерированный контракт: `operations.graphql`, `fields.json`, `v1-compact.txt`. Руками не правится |
 | `backend/deploy/` | `Caddyfile` и файлы деплоя ([`backend/docs/deploy.md`](../../backend/docs/deploy.md)) |
-| `backend/locale/` | Файлы `.po` для ru и tg (английский — исходник в коде); генерируются из `tools/translations.py` |
+| `backend/locale/` | Файлы `.po` для ru и tg (английский — исходник в коде); переводы в них подставляет `tools/translations.py`, порядок — `docs/development/i18n.md` |
 
 ### Приложения и общий код
 

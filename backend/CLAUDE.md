@@ -58,7 +58,7 @@ pytest --cov=apps --cov-fail-under=87
   его подставит любой клиент и обойдёт лимиты входа.
 - **Новая модель с деньгами или правами — в auditlog:** `CoreConfig.ready` в `apps/core/apps.py`.
 - **Переводы правятся в словаре `T` в `tools/translations.py`, не в `.po` руками:** следующий запуск скрипта
-  перезапишет `.po`.
+  перезапишет `msgstr`. Новый `msgid` скрипт не добавляет: порядок — `../docs/development/i18n.md`.
 - **`ruff format` не настроен.** Не форматируй файлы целиком: дифф станет нечитаемым. Только `ruff check .`.
 - **Миграции в `apps/*/migrations` из `ruff` исключены**, а CI сверяет их через `makemigrations --check`.
 - **Тестам нужен настоящий PostGIS.** SQLite и обычный PostgreSQL не подходят: геополя и `select_for_update`.
