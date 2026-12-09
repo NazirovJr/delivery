@@ -17,7 +17,7 @@ Enatega — в [apps/README.md](../../apps/README.md).
 | Стили | `StyleSheet` | NativeWind 4 | NativeWind 4 | NativeWind 4 |
 | Состояние | Context (`src/context`) + кэш Apollo | Context (`lib/context`) + кэш Apollo | Context + кэш Apollo | Context + кэш Apollo |
 | Тесты | нет | jest-expo | jest-expo | jest-expo |
-| Имя в `package.json` | `enatega-full-app` | `mobile-architecture` | `enatega-store-app` | `dastras-office-app` |
+| Имя в `package.json` | `dastras-customer-app` | `dastras-courier-app` | `dastras-store-app` | `dastras-office-app` |
 | `name` / `slug` в `app.config.js` | Dastras / `dastras` | Dastras Courier / `dastras-courier` | Dastras Store / `dastras-store` | Dastras Офис / `dastras-office` |
 | bundle id и `package` | `tj.dastras.customer` | `tj.dastras.courier` | `tj.dastras.store` | `tj.dastras.office` |
 | Схема URL | `dastras` | `dastras-courier` | `dastras-store` | `dastras-office` |

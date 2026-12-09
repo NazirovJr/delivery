@@ -5,12 +5,14 @@
 | `customer/` | Dastras | Customers | Phone number + SMS code |
 | `courier/` | Dastras Courier | Couriers | Username + password from the admin |
 | `store/` | Dastras Store | Restaurant / shop staff | Username + password from the admin |
+| `admin/` | Dastras Офис | Dispatchers and office staff | Office staff account, see [../docs/office.md](../docs/office.md) |
 
-All three are based on the open-source Enatega apps (MIT licence, see
+Customer, courier and store are based on the open-source Enatega apps (MIT licence, see
 [LICENSE-enatega](LICENSE-enatega)), imported from
 `github.com/enatega/food-delivery-multivendor` at commit `d9eb29e`
-(7 Oct 2026). They are React Native + Expo apps and talk to our backend in
-`../backend` over GraphQL.
+(7 Oct 2026). `admin` is our own. All four are React Native + Expo (SDK 54) apps and talk to our
+backend in `../backend` over GraphQL. Node 22 (`.nvmrc`). Rules for changing the apps:
+[CLAUDE.md](CLAUDE.md).
 
 ## Run an app on a phone (development)
 
@@ -80,7 +82,7 @@ Types for admin, courier and store are generated from `backend/apps/api/schema.g
 
 ## Checks done
 
-`npx expo export --platform android` bundles all three apps. The customer
+`npx expo export --platform android` bundles all four apps. The customer
 app's sign-in documents are covered by the backend tests
 (`backend/tests/test_order_flow.py::test_customer_app_phone_sign_in`), and
 `backend/tools/validate_contract.py` checks every GraphQL document in these

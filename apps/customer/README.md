@@ -1,54 +1,13 @@
-# Enatega Customer App
+# Dastras (customer app)
 
-## Requirements
+The app customers use to browse stores, order and track delivery. Based on the Enatega customer app; sign-in by phone number and SMS code.
 
-- Node `v20.16.0`
-- npm
-- Xcode for iOS or Android Studio for Android
+- Package: `dastras-customer-app`, bundle id `tj.dastras.customer`.
+- Stack: Expo SDK 54, React Native, Apollo Client over GraphQL; shared code in `@dastras/core`, UI in `@dastras/kit`.
+- JavaScript (no types or tests), React Navigation. Builds: `npm run build:staging`, `npm run build:production` (EAS).
+- Needs Node 22 (`.nvmrc`) and npm; native builds need a development build, not Expo Go.
 
-## Development
+Run: copy `.env.example` to `.env`, set `EXPO_PUBLIC_API_URL`, then `npm ci` and `npx expo start`
+(or `npm run android`). Details, demo accounts and the checklist before a store build: [../README.md](../README.md).
 
-```bash
-nvm use
-npm install
-npm run ios
-```
-
-Or:
-
-```bash
-npm run android
-```
-
-## Important
-
-- This is not an Expo Go project
-- It uses native modules including `expo-dev-client` and `react-native-maps`
-- Run it with a custom dev build on a simulator or emulator
-
-## Production
-
-Use the existing EAS build scripts:
-
-```bash
-nvm use
-npm install
-npm run build:production
-```
-
-Platform-specific builds:
-
-```bash
-npm run build:production:ios
-npm run build:production:android
-```
-
-## Endpoint setup
-
-The app currently uses the committed environment config in `environment.config.js`.
-That file still controls whether local development targets the hosted API or a local backend.
-
-## Notes
-
-- Expo SDK: `53`
-- If sourcemap upload is needed in CI, provide Sentry credentials through environment variables instead of committing tokens
+Rules for changing the app: [../CLAUDE.md](../CLAUDE.md) and [CLAUDE.md](CLAUDE.md). Structure: [docs/architecture/apps.md](../../docs/architecture/apps.md).

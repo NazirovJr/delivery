@@ -1,6 +1,6 @@
 # Дизайн Dastras
 
-Источник — дизайн-система Dastras (артефакт «Dastras»: синий атлас и один акцент, жёлтый курьера). Здесь — её перенос в React Native для трёх приложений.
+Источник — дизайн-система Dastras (артефакт «Dastras»: синий атлас и один акцент, жёлтый курьера). Здесь — её перенос в React Native для четырёх приложений.
 
 - `tokens.json` — токены из дизайн-системы как есть (цвета светлой и тёмной темы, шрифты, отступы, радиусы, тени).
 - `kit/` — UI-кит на React Native: `tokens.ts` (те же токены), `DText`, `Icon` (линейный набор 24px), `Atlas` (абровый и хан-атлас), `Button`, `IconButton`, `AppBar`, `SearchField`, `Chip`, `StatusPill`, `QuantityStepper`, `Card`, `CategoryTile`, `PromoCard`, `PhotoSlot`, `ProductCard`, `CartBar`, `OptionRow`, `OrderTracker`, `BottomNav`, `formatPrice`.
