@@ -132,6 +132,8 @@ export const en: Translation = {
     ownDeliveryHint: "The venue collects the money from the customer",
     markDelivered: "Mark as delivered",
     markDeliveredConfirm: "Mark the order as delivered? The venue may have forgotten to.",
+    sentOut: "Sent out with the merchant's courier",
+    sentOutConfirm: "Mark that the merchant sent the order out with its own courier?",
     done: "Done",
     back: "Back",
   },

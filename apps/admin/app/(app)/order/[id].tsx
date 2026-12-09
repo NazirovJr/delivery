@@ -99,7 +99,8 @@ function OrderScreen() {
   const status = order.orderStatus ?? "";
   const cur = t("common.currency");
   const canDispatch = can("dispatch");
-  const canHandOver = canDispatch && !!order.isPickedUp && status === "ACCEPTED";
+  const canHandOver = canDispatch && (!!order.isPickedUp || !!order.ownDelivery) && status === "ACCEPTED";
+  const handKey = order.isPickedUp ? "handedOver" : "sentOut";
   const canCancel = canDispatch && !isClosed(status) && status !== "PENDING";
   const { marks, noAnswer, merchantSilent, canMarkReady, scheduled, waiting, ownDelivery, canAssign: assignable, canMarkDelivered } = orderMarks(order);
   const canAssign = canDispatch && assignable;
@@ -264,15 +265,15 @@ function OrderScreen() {
           ) : null}
           {canHandOver ? (
             <Button
-              label={t("order.handedOver")}
+              label={t(`order.${handKey}`)}
               variant="primary"
               size="lg"
               block
               loading={handingOver.loading}
               onPress={() =>
-                Alert.alert(t("order.handedOverConfirm"), undefined, [
+                Alert.alert(t(`order.${handKey}Confirm`), undefined, [
                   { text: t("common.cancel"), style: "cancel" },
-                  { text: t("order.handedOver"), onPress: () => void handOver({ variables: { orderId } }) },
+                  { text: t(`order.${handKey}`), onPress: () => void handOver({ variables: { orderId } }) },
                 ])
               }
             />
