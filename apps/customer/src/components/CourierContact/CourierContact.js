@@ -11,6 +11,7 @@ const CourierContact = ({ order, total, unread = false, onOpenChat, style }) => 
   const { c } = useDastras()
   const navigation = useNavigation()
   const rider = order?.rider
+  const rating = order?.riderRating
   if (!rider) return null
 
   const openChat = () => {
@@ -25,7 +26,7 @@ const CourierContact = ({ order, total, unread = false, onOpenChat, style }) => 
       </View>
       <View style={styles.name}>
         <DText variant='h3' numberOfLines={1}>{rider.name}</DText>
-        <DText variant='caption' color='inkMuted'>{t('dsRCourier')}</DText>
+        <DText variant='caption' color='inkMuted'>{rating?.count > 0 ? `${t('dsRCourier')} · ★ ${rating.average.toFixed(1)} · ${rating.count}` : t('dsRCourier')}</DText>
       </View>
       <IconButton icon='chat' label={t('dsChatCourier')} badge={unread ? 1 : undefined} onPress={openChat} />
       <IconButton icon='phone' variant='blue' label={t('dsRCallCourier')} onPress={() => callNumber(rider.phone)} />

@@ -536,6 +536,43 @@ mutation VerifyOtp($otp: String!, $email: String, $phone: String) {
   }
 }
 
+# customer: customer/src/apollo/mutations.js
+mutation RateOrder($orderId: ID!, $target: String!, $stars: Int!, $comment: String) {
+  rateOrder(orderId: $orderId, target: $target, stars: $stars, comment: $comment) {
+    orderId
+    canRate
+    myRatings {
+      target
+      stars
+      comment
+    }
+    riderRating {
+      average
+      count
+    }
+  }
+}
+
+# customer: customer/src/apollo/mutations.js
+mutation FileComplaint($orderId: ID!, $about: String!, $category: String!, $text: String!) {
+  fileComplaint(
+    orderId: $orderId
+    about: $about
+    category: $category
+    text: $text
+  ) {
+    _id
+    orderId
+    about
+    category
+    text
+    status
+    resolution
+    createdAt
+    closedAt
+  }
+}
+
 # customer: customer/src/apollo/publicAccess.js
 mutation MetricsGeneral {
   metricsGeneral {
@@ -742,6 +779,25 @@ query Order($id: String!) {
         }
       }
     }
+    rider {
+      _id
+      name
+      phone
+    }
+    review {
+      _id
+      rating
+    }
+    canRate
+    myRatings {
+      target
+      stars
+      comment
+    }
+    riderRating {
+      average
+      count
+    }
     user {
       _id
       name
@@ -765,6 +821,21 @@ query Order($id: String!) {
     deliveredAt
     cancelledAt
     assignedAt
+  }
+}
+
+# customer: customer/src/apollo/queries.js
+query MyComplaints($limit: Int, $offset: Int) {
+  myComplaints(limit: $limit, offset: $offset) {
+    _id
+    orderId
+    about
+    category
+    text
+    status
+    resolution
+    createdAt
+    closedAt
   }
 }
 
@@ -846,6 +917,16 @@ query Orders($offset: Int) {
       _id
       name
       phone
+    }
+    canRate
+    myRatings {
+      target
+      stars
+      comment
+    }
+    riderRating {
+      average
+      count
     }
     review {
       _id

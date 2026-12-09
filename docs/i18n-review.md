@@ -296,3 +296,36 @@ Check key parity with `node scripts/check-i18n.mjs`.
 | `sched.dayTomorrow` | Завтра | Пагоҳ |
 | `sched.noSlots` | В ближайшие 7 дней заведение не работает | Дар 7 рӯзи наздик муассиса кор намекунад |
 | `neworder.issue.time` | время доставки | вақти расонидан |
+
+## customer: courier rating and complaints (`apps/customer/translations/tg.js`)
+
+| Key | ru | tg |
+|---|---|---|
+| `rtRateCourier` | Оцените курьера | Курьерро баҳо диҳед |
+| `rtCourierComment` | Комментарий курьеру (необязательно) | Шарҳ барои курьер (ихтиёрӣ) |
+| `rtAlreadyRated` | Ваша оценка: {{stars}} из 5 | Баҳои шумо: {{stars}} аз 5 |
+| `cmpButton` | Пожаловаться | Шикоят кардан |
+| `cmpTitle` | Жалоба | Шикоят |
+| `cmpAbout` | На кого жалоба? | Шикоят аз кӣ? |
+| `cmpAbout_RESTAURANT` | Заведение | Муассиса |
+| `cmpAbout_RIDER` | Курьер | Курьер |
+| `cmpAbout_PLATFORM` | Сервис | Хидмат |
+| `cmpCategory` | Что случилось? | Чӣ рӯй дод? |
+| `cmpCat_RUDE` | Грубость | Дурушти |
+| `cmpCat_LATE` | Опоздание | Дер расид |
+| `cmpCat_ITEMS` | Не то или не всё привезли | Нодуруст ё нопурра овард |
+| `cmpCat_MONEY` | Проблема с деньгами | Мушкилӣ бо пул |
+| `cmpCat_NO_SHOW` | Не приехал | Наомад |
+| `cmpCat_UNSAFE` | Небезопасно | Номуносиб |
+| `cmpCat_OTHER` | Другое | Дигар |
+| `cmpText` | Опишите, что произошло | Тавсиф кунед, чӣ рӯй дод |
+| `cmpTextHint` | Не менее {{count}} символов | Ақаллан {{count}} аломат |
+| `cmpSubmit` | Отправить жалобу | Фиристодани шикоят |
+| `cmpSent` | Жалоба отправлена, офис рассмотрит | Шикоят фиристода шуд, офис баррасӣ мекунад |
+| `cmpDone` | Готово | Тайёр |
+| `cmpMine` | Мои жалобы | Шикоятҳои ман |
+| `cmpNone` | Жалоб пока нет | Ҳоло шикоят нест |
+| `cmpOrder` | Заказ {{id}} | Фармоиши {{id}} |
+| `cmpStatusOpen` | На рассмотрении | Дар баррасӣ |
+| `cmpStatusClosed` | Рассмотрена | Баррасӣ шуд |
+| `cmpResolution` | Решение офиса | Қарори офис |

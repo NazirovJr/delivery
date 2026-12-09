@@ -1,11 +1,13 @@
 import React, { forwardRef, useEffect, useRef, useState } from 'react'
 import { Dimensions, Platform, StyleSheet, TextInput, View } from 'react-native'
 import { Modalize } from 'react-native-modalize'
-import { Button, DText, Icon, IconButton, Press, radius, space, type, useDastras } from '../../ui/dastras'
+import { Button, DText, IconButton, radius, space, type, useDastras } from '../../ui/dastras'
 import { order } from '../../apollo/queries'
 import gql from 'graphql-tag'
 import { useApolloClient, useMutation } from '@apollo/client'
-import { reviewOrder } from '../../apollo/mutations'
+import { reviewOrder, rateOrder } from '../../apollo/mutations'
+import StarRating from '../StarRating/StarRating'
+import { FlashMessage } from '../../ui/FlashMessage/FlashMessage'
 import { useTranslation } from 'react-i18next'
 import CachedImage from '../CachedImage'
 import { logger } from '@dastras/core'
@@ -19,8 +21,11 @@ const ORDER = gql`${order}`
 const REVIEWORDER = gql`
   ${reviewOrder}
 `
+const RATEORDER = gql`
+  ${rateOrder}
+`
 
-function Review({ onOverlayPress, onClosed, onSubmitted, orderId, rating }, ref) {
+function Review({ onOverlayPress, onClosed, onSubmitted, orderId, rating, reviewed = false }, ref) {
   const { t } = useTranslation()
   const { c } = useDastras()
 
@@ -28,20 +33,25 @@ function Review({ onOverlayPress, onClosed, onSubmitted, orderId, rating }, ref)
   const contentRef = useRef(null)
   const [description, setDescription] = useState('')
   const [selectedRating, setSelectedRating] = useState(rating || 0)
-  const [mutate] = useMutation(REVIEWORDER, { variables: { order: orderId, description, rating: ratingRef.current }, onCompleted, onError })
+  const [courierStars, setCourierStars] = useState(0)
+  const [courierComment, setCourierComment] = useState('')
+  const [mutate] = useMutation(REVIEWORDER)
+  const [mutateRate] = useMutation(RATEORDER)
 
   function onCompleted() {
     setDescription('')
+    setCourierComment('')
     ref?.current?.close()
     onSubmitted?.()
-  }
-  function onError(error) {
-    logger.error('Review: request failed', error)
   }
   const client = useApolloClient()
   const [loading, setLoading] = useState(false)
   const [order, setOrder] = useState()
-  const isFeedbackVisible = selectedRating > 0
+  const showRestaurant = !reviewed
+  const canRateRider = !!order?.rider && !!order?.canRate?.includes('RIDER')
+  const riderGiven = order?.myRatings?.find((r) => r.target === 'RIDER')
+  const hasCourierSection = canRateRider || !!riderGiven
+  const isFeedbackVisible = (showRestaurant && selectedRating > 0) || courierStars > 0
   const onSelectRating = (nextRating) => {
     ratingRef.current = nextRating
     setSelectedRating(nextRating)
@@ -51,6 +61,7 @@ function Review({ onOverlayPress, onClosed, onSubmitted, orderId, rating }, ref)
     const nextRating = rating || 0
     ratingRef.current = nextRating
     setSelectedRating(nextRating)
+    setCourierStars(0)
   }, [orderId, rating])
 
   useEffect(() => {
@@ -72,16 +83,29 @@ function Review({ onOverlayPress, onClosed, onSubmitted, orderId, rating }, ref)
     }
   }, [client, orderId])
 
+  const focusInput = () => {
+    ref?.current?.open('top')
+    requestAnimationFrame(() => {
+      contentRef.current?.scrollToEnd({ animated: true })
+    })
+  }
+
   const onSubmit = async() => {
     if (loading) return
     setLoading(true)
 
     try {
-      await mutate({
-        variables: { order: orderId, description, rating: ratingRef.current }
-      })
+      if (showRestaurant && ratingRef.current > 0) {
+        await mutate({ variables: { order: orderId, description, rating: ratingRef.current } })
+      }
+      if (canRateRider && courierStars > 0) {
+        await mutateRate({ variables: { orderId, target: 'RIDER', stars: courierStars, comment: courierComment.trim() || null } })
+      }
+      client.query({ query: ORDER, variables: { id: orderId }, fetchPolicy: 'network-only' }).catch(() => {})
+      onCompleted()
     } catch (error) {
       logger.error('Error submitting review', error)
+      FlashMessage({ message: error.message })
     } finally {
       setLoading(false)
     }
@@ -89,7 +113,7 @@ function Review({ onOverlayPress, onClosed, onSubmitted, orderId, rating }, ref)
   return (
     <Modalize
       snapPoint={SNAP_HEIGHT}
-      modalHeight={isFeedbackVisible ? EXPANDED_MODAL_HEIGHT : BASE_MODAL_HEIGHT}
+      modalHeight={isFeedbackVisible || hasCourierSection ? EXPANDED_MODAL_HEIGHT : BASE_MODAL_HEIGHT}
       handlePosition='inside'
       ref={ref}
       contentRef={contentRef}
@@ -127,56 +151,63 @@ function Review({ onOverlayPress, onClosed, onSubmitted, orderId, rating }, ref)
           />
         </View>
 
-        <StarRating numberOfStars={5} onSelect={onSelectRating} selectedRating={selectedRating} />
+        {showRestaurant && (
+          <>
+            <StarRating onChange={onSelectRating} value={selectedRating} />
+            {selectedRating > 0 && (
+              <View style={ds.feedback}>
+                <DText variant='h3'>{t('tellAboutExp')} {order?.restaurant?.name}</DText>
+                <TextInput
+                  placeholder={t('typeHere')}
+                  placeholderTextColor={c.inkMuted}
+                  value={description}
+                  onChangeText={(text) => setDescription(text)}
+                  multiline
+                  textAlignVertical='top'
+                  scrollEnabled
+                  onFocus={focusInput}
+                  style={[ds.input, { color: c.ink, backgroundColor: c.surfaceSunken, borderColor: c.line }]}
+                />
+              </View>
+            )}
+          </>
+        )}
+
+        {hasCourierSection && (
+          <View style={ds.feedback}>
+            <DText variant='h3'>{t('rtRateCourier')}{order?.rider?.name ? `: ${order.rider.name}` : ''}</DText>
+            {riderGiven ? (
+              <>
+                <StarRating readOnly value={riderGiven.stars} />
+                <DText variant='caption' color='inkMuted'>{t('rtAlreadyRated', { stars: riderGiven.stars })}</DText>
+              </>
+            ) : (
+              <>
+                <StarRating onChange={setCourierStars} value={courierStars} />
+                {courierStars > 0 && (
+                  <TextInput
+                    placeholder={t('rtCourierComment')}
+                    placeholderTextColor={c.inkMuted}
+                    value={courierComment}
+                    onChangeText={setCourierComment}
+                    multiline
+                    maxLength={500}
+                    textAlignVertical='top'
+                    scrollEnabled
+                    onFocus={focusInput}
+                    style={[ds.input, { color: c.ink, backgroundColor: c.surfaceSunken, borderColor: c.line }]}
+                  />
+                )}
+              </>
+            )}
+          </View>
+        )}
 
         {isFeedbackVisible && (
-          <View style={ds.feedback}>
-            <DText variant='h3'>{t('tellAboutExp')} {order?.restaurant?.name}</DText>
-            <TextInput
-              placeholder={t('typeHere')}
-              placeholderTextColor={c.inkMuted}
-              value={description}
-              onChangeText={(text) => setDescription(text)}
-              multiline
-              textAlignVertical='top'
-              scrollEnabled
-              onFocus={() => {
-                ref?.current?.open('top')
-                requestAnimationFrame(() => {
-                  contentRef.current?.scrollToEnd({ animated: true })
-                })
-              }}
-              style={[ds.input, { color: c.ink, backgroundColor: c.surfaceSunken, borderColor: c.line }]}
-            />
-            <Button variant='primary' size='lg' block label={t('submit')} loading={loading} disabled={loading} onPress={onSubmit} />
-          </View>
+          <Button variant='primary' size='lg' block label={t('submit')} loading={loading} disabled={loading} onPress={onSubmit} />
         )}
       </View>
     </Modalize>
-  )
-}
-
-const StarRating = ({ numberOfStars = 5, onSelect, selectedRating = 0 }) => {
-  const { t } = useTranslation()
-  const { c } = useDastras()
-  const stars = Array.from({ length: numberOfStars }, (_, index) => index + 1)
-  return (
-    <View style={ds.stars}>
-      {stars.map(index => {
-        const on = index <= selectedRating
-        return (
-          <Press
-            key={`star-${index}`}
-            accessibilityRole='button'
-            accessibilityLabel={`${t('dsRate')} ${index}`}
-            onPress={() => onSelect(index)}
-            style={[ds.star, { backgroundColor: on ? c.saffron : c.surfaceSunken }]}
-          >
-            <Icon name='star' size={26} strokeWidth={2} color={on ? c.onSaffron : c.inkMuted} />
-          </Press>
-        )
-      })}
-    </View>
   )
 }
 
@@ -187,8 +218,6 @@ const ds = StyleSheet.create({
   summary: { flexDirection: 'row', alignItems: 'center', gap: space[3] },
   summaryText: { flex: 1, minWidth: 0, gap: 2 },
   image: { height: 64, width: 82, borderRadius: radius.sm },
-  stars: { flexDirection: 'row', justifyContent: 'space-between', gap: space[2] },
-  star: { flex: 1, height: 52, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center' },
   feedback: { gap: space[3] },
   input: { minHeight: 96, borderWidth: 1, borderRadius: radius.md, paddingHorizontal: space[3], paddingVertical: space[3], ...type.body }
 })

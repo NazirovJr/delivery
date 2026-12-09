@@ -81,6 +81,9 @@ const Item = ({ item, navigation, onPressReview }) => {
           </View>
         </View>
       )}
+      {!cancelled && item.canRate?.includes('RIDER') && !!item.rider && (
+        <Button variant='secondary' size='sm' icon='scooter' label={t('rtRateCourier')} onPress={() => onPressReview(item, 0)} />
+      )}
     </Card>
   )
 }

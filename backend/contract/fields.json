@@ -504,6 +504,42 @@
    "customer/src/apollo/mutations.js"
   ]
  },
+ "mutation.fileComplaint": {
+  "apps": [
+   "customer"
+  ],
+  "args": {
+   "orderId": [
+    "\"ID!\""
+   ],
+   "about": [
+    "\"String!\""
+   ],
+   "category": [
+    "\"String!\""
+   ],
+   "text": [
+    "\"String!\""
+   ]
+  },
+  "selection": {
+   "_id": {},
+   "orderId": {},
+   "about": {},
+   "category": {},
+   "text": {},
+   "status": {},
+   "resolution": {},
+   "createdAt": {},
+   "closedAt": {}
+  },
+  "ops": [
+   "FileComplaint"
+  ],
+  "files": [
+   "customer/src/apollo/mutations.js"
+  ]
+ },
  "mutation.forgotPassword": {
   "apps": [
    "customer"
@@ -1712,6 +1748,44 @@
   },
   "ops": [
    "PushToken"
+  ],
+  "files": [
+   "customer/src/apollo/mutations.js"
+  ]
+ },
+ "mutation.rateOrder": {
+  "apps": [
+   "customer"
+  ],
+  "args": {
+   "orderId": [
+    "\"ID!\""
+   ],
+   "target": [
+    "\"String!\""
+   ],
+   "stars": [
+    "\"Int!\""
+   ],
+   "comment": [
+    "\"String\""
+   ]
+  },
+  "selection": {
+   "orderId": {},
+   "canRate": {},
+   "myRatings": {
+    "target": {},
+    "stars": {},
+    "comment": {}
+   },
+   "riderRating": {
+    "average": {},
+    "count": {}
+   }
+  },
+  "ops": [
+   "RateOrder"
   ],
   "files": [
    "customer/src/apollo/mutations.js"
@@ -3236,6 +3310,36 @@
    "customer/src/apollo/queries.js"
   ]
  },
+ "query.myComplaints": {
+  "apps": [
+   "customer"
+  ],
+  "args": {
+   "limit": [
+    "\"Int\""
+   ],
+   "offset": [
+    "\"Int\""
+   ]
+  },
+  "selection": {
+   "_id": {},
+   "orderId": {},
+   "about": {},
+   "category": {},
+   "text": {},
+   "status": {},
+   "resolution": {},
+   "createdAt": {},
+   "closedAt": {}
+  },
+  "ops": [
+   "MyComplaints"
+  ],
+  "files": [
+   "customer/src/apollo/queries.js"
+  ]
+ },
  "query.nearByRestaurants": {
   "apps": [
    "customer"
@@ -4049,6 +4153,25 @@
      }
     }
    },
+   "rider": {
+    "_id": {},
+    "name": {},
+    "phone": {}
+   },
+   "review": {
+    "_id": {},
+    "rating": {}
+   },
+   "canRate": {},
+   "myRatings": {
+    "target": {},
+    "stars": {},
+    "comment": {}
+   },
+   "riderRating": {
+    "average": {},
+    "count": {}
+   },
    "user": {
     "_id": {},
     "name": {},
@@ -4177,6 +4300,16 @@
     "_id": {},
     "name": {},
     "phone": {}
+   },
+   "canRate": {},
+   "myRatings": {
+    "target": {},
+    "stars": {},
+    "comment": {}
+   },
+   "riderRating": {
+    "average": {},
+    "count": {}
    },
    "review": {
     "_id": {},

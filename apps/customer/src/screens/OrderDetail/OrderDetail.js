@@ -478,6 +478,9 @@ function OrderDetail(props) {
             <Button variant='danger' block label={t('cancelOrder')} onPress={cancelModalToggle} />
           </View>
         )}
+        <View style={ds.section}>
+          <Button variant='quiet' block label={t('cmpButton')} onPress={() => navigation.navigate('Complaint', { orderId: order?._id, hasRider: !!order?.rider })} />
+        </View>
       </ScrollView>
       <CancelModal theme={currentTheme} modalVisible={cancelModalVisible} setModalVisible={cancelModalToggle} cancelOrder={cancelOrder} loading={loadingCancel} orderStatus={order?.orderStatus} />
     </View>

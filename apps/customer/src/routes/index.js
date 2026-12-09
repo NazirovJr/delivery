@@ -17,6 +17,8 @@ import MyOrders from '../screens/MyOrders/MyOrders'
 import Cart from '../screens/Cart/Cart'
 import SaveAddress from '../screens/SaveAddress/SaveAddress'
 import RateAndReview from '../screens/RateAndReview/RateAndReview'
+import Complaint from '../screens/Complaint/Complaint'
+import MyComplaints from '../screens/MyComplaints/MyComplaints'
 import Help from '../screens/Help/Help'
 import CustomerSupport from '../screens/CustomerSupport/CustomerSupport'
 import Profile from '../screens/Profile/Profile'
@@ -212,6 +214,8 @@ function MainNavigator() {
       <NavigationStack.Screen name='About' component={About} options={{ header: () => null, ...SLIDE_RIGHT_WITH_CURVE_ANIM }} />
       <NavigationStack.Screen name='Reviews' component={Reviews} options={SLIDE_RIGHT_WITH_CURVE_ANIM} />
       <NavigationStack.Screen name='RateAndReview' component={RateAndReview} />
+      <NavigationStack.Screen name='Complaint' component={Complaint} options={SLIDE_RIGHT_WITH_CURVE_ANIM} />
+      <NavigationStack.Screen name='MyComplaints' component={MyComplaints} options={SLIDE_RIGHT_WITH_CURVE_ANIM} />
 
 
       {/* Authentication Login */}

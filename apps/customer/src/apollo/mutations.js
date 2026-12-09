@@ -484,3 +484,18 @@ export const VERIFY_OTP = gql`
     }
 }
 `
+
+export const rateOrder = `mutation RateOrder($orderId:ID!,$target:String!,$stars:Int!,$comment:String){
+  rateOrder(orderId:$orderId,target:$target,stars:$stars,comment:$comment){
+    orderId
+    canRate
+    myRatings{ target stars comment }
+    riderRating{ average count }
+  }
+}`
+
+export const fileComplaint = `mutation FileComplaint($orderId:ID!,$about:String!,$category:String!,$text:String!){
+  fileComplaint(orderId:$orderId,about:$about,category:$category,text:$text){
+    _id orderId about category text status resolution createdAt closedAt
+  }
+}`

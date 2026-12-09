@@ -466,6 +466,18 @@ export const order = `query Order($id:String!){
         }
       }
     }
+    rider{
+      _id
+      name
+      phone
+    }
+    review{
+      _id
+      rating
+    }
+    canRate
+    myRatings{ target stars comment }
+    riderRating{ average count }
     user{
       _id
       name
@@ -500,6 +512,12 @@ const orderEtaFields = `
     encodedPolyline calculatedAt lastLocationAt version
   }
 `
+
+export const myComplaints = `query MyComplaints($limit:Int,$offset:Int){
+  myComplaints(limit:$limit,offset:$offset){
+    _id orderId about category text status resolution createdAt closedAt
+  }
+}`
 
 export const orderTracking = `query OrderTracking($id:ID!){
   orderTracking(id:$id){
@@ -570,6 +588,9 @@ export const myOrders = `query Orders($offset:Int){
       name
       phone
     }
+    canRate
+    myRatings{ target stars comment }
+    riderRating{ average count }
     review{
       _id
       rating
@@ -669,6 +690,9 @@ const ordersFieldsBody = `
       name
       phone
     }
+    canRate
+    myRatings{ target stars comment }
+    riderRating{ average count }
     review{
       _id
       rating
