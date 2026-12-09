@@ -370,4 +370,10 @@ export const en = {
   Show: "Show",
   Hide: "Hide",
   "Out of stock": "Out of stock",
+  "Order Ready": "Order Ready",
+  "Ready": "Ready",
+  "Failed to mark order ready": "Failed to mark order ready",
+  "Share menu": "Share menu",
+  "Menu of {{name}}: {{url}}": "Menu of {{name}}: {{url}}",
+  "Share menu description": "Link to your venue's public menu page",
 };

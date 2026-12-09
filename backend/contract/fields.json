@@ -2015,6 +2015,27 @@
    "store/lib/apollo/mutations/store-menu.mutation.ts"
   ]
  },
+ "mutation.storeOrderReady": {
+  "apps": [
+   "store"
+  ],
+  "args": {
+   "orderId": [
+    "\"ID!\""
+   ]
+  },
+  "selection": {
+   "_id": {},
+   "orderStatus": {},
+   "readyAt": {}
+  },
+  "ops": [
+   "StoreOrderReady"
+  ],
+  "files": [
+   "store/lib/apollo/mutations/order.mutation.ts"
+  ]
+ },
  "mutation.storeRemoveStaff": {
   "apps": [
    "store"
@@ -4153,6 +4174,7 @@
    "username": {},
    "isActive": {},
    "slug": {},
+   "shareUrl": {},
    "commissionRate": {},
    "notificationToken": {},
    "enableNotification": {},
@@ -4277,6 +4299,7 @@
     "version": {}
    },
    "acceptedAt": {},
+   "readyAt": {},
    "isRinged": {},
    "instructions": {},
    "rider": {
@@ -5246,6 +5269,7 @@
     "preparationTime": {},
     "completionTime": {},
     "acceptedAt": {},
+    "readyAt": {},
     "isRinged": {},
     "instructions": {},
     "eta": {

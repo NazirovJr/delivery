@@ -363,4 +363,10 @@ export const ru = {
   "Close": "Закрыть",
   "Store app logo": "Логотип приложения магазина",
   "Your order is confirmed. We're waiting for a rider to accept and deliver your order.": "Заказ подтверждён. Ждём курьера, который примет и доставит его.",
+  "Order Ready": "Заказ готов",
+  "Ready": "Готов",
+  "Failed to mark order ready": "Не удалось отметить заказ готовым",
+  "Share menu": "Поделиться меню",
+  "Menu of {{name}}: {{url}}": "Меню {{name}}: {{url}}",
+  "Share menu description": "Ссылка на публичную страницу меню вашего заведения",
 };

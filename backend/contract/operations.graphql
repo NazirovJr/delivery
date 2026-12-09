@@ -2762,6 +2762,15 @@ mutation OrderPickedUp($_id: String!) {
   }
 }
 
+# store: store/lib/apollo/mutations/order.mutation.ts
+mutation StoreOrderReady($orderId: ID!) {
+  storeOrderReady(orderId: $orderId) {
+    _id
+    orderStatus
+    readyAt
+  }
+}
+
 # store: store/lib/apollo/mutations/store-menu.mutation.ts
 mutation StoreSetFoodStock($foodId: ID!, $outOfStock: Boolean!) {
   storeSetFoodStock(foodId: $foodId, outOfStock: $outOfStock) {
@@ -3001,6 +3010,7 @@ query Orders {
       lastLocationAt
     }
     acceptedAt
+    readyAt
     isRinged
     instructions
     rider {
@@ -3093,6 +3103,7 @@ query SingleVendorStoreOrders($offset: Int, $limit: Int) {
     isPickedUp
     preparationTime
     acceptedAt
+    readyAt
     isRinged
     instructions
     eta {
@@ -3211,6 +3222,7 @@ query StoreProfile($restaurantId: String!) {
     isActive
     isAvailable
     slug
+    shareUrl
     commissionRate
     tax
     notificationToken
@@ -3244,6 +3256,7 @@ query SingleVendorStoreProfile($restaurantId: String!) {
     isActive
     isAvailable
     slug
+    shareUrl
     commissionRate
     tax
     notificationToken
@@ -3377,6 +3390,7 @@ subscription SubscribePlaceOrder($restaurant: String!) {
       preparationTime
       completionTime
       acceptedAt
+      readyAt
       isRinged
       instructions
       eta {

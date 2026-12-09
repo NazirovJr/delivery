@@ -1,6 +1,6 @@
 import { useUserContext } from "@/lib/context/global/user.context";
 import { useTranslation } from "react-i18next";
-import { Pressable, View } from "react-native";
+import { Pressable, Share, View } from "react-native";
 
 import { useApptheme } from "@/lib/context/theme.context";
 import { Button, Card, DText, StatusPill, useDastras } from "@/lib/ui/dastras";
@@ -23,6 +23,12 @@ export default function DocumentsSection() {
   const { t } = useTranslation();
   const { dataProfile } = useUserContext();
   const hasBusinessDetails = !!dataProfile?.hasBusinessDetails;
+  const shareUrl = dataProfile?.shareUrl;
+
+  const onShareMenu = () =>
+    Share.share({
+      message: t("Menu of {{name}}: {{url}}", { name: dataProfile?.name, url: shareUrl }),
+    });
 
   return (
     <View style={{ width: "100%", paddingHorizontal: 16, gap: 16 }}>
@@ -41,6 +47,14 @@ export default function DocumentsSection() {
           onPress={() => router.push("/bank-management")}
         />
       </Card>
+
+      {!!shareUrl && (
+        <Card style={{ gap: 12 }}>
+          <DText variant="h3">{t("Share menu")}</DText>
+          <DText color="inkMuted">{t("Share menu description")}</DText>
+          <Button label={t("Share menu")} variant="secondary" block onPress={onShareMenu} />
+        </Card>
+      )}
 
       <Card style={{ gap: 4 }}>
         <DText variant="h3">{t("Other Details")}</DText>

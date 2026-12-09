@@ -7,6 +7,7 @@ export interface IRestaurantProfile {
   orderId: number;
   orderPrefix: string;
   slug: string;
+  shareUrl?: string | null;
   name: string;
   image: string;
   logo: string;

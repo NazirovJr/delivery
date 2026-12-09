@@ -22,6 +22,7 @@ import {
 import { useSoundContext } from "@/lib/context/global/sound.context";
 import useCancelOrder from "@/lib/hooks/useCancelOrder";
 import useOrderPickedUp from "@/lib/hooks/useOrderPickedUp";
+import useOrderReady from "@/lib/hooks/useOrderReady";
 import { useTranslation } from "react-i18next";
 
 interface IOrderProps {
@@ -54,6 +55,7 @@ const Order = ({
   const { t } = useTranslation();
   const { cancelOrder, loading: loadingCancelOrder } = useCancelOrder();
   const { pickedUp, loading: loadingPicked } = useOrderPickedUp();
+  const { markReady, loading: loadingReady } = useOrderReady();
   const [declineOpen, setDeclineOpen] = useState(false);
 
   // Ref
@@ -102,6 +104,10 @@ const Order = ({
     await cancelOrder(order._id, reason);
     setDeclineOpen(false);
   };
+
+  const canMarkReady =
+    ["ACCEPTED", "ASSIGNED"].includes(order.orderStatus ?? "") && !order.readyAt;
+  const readyTime = fmtTime(order.readyAt);
 
   const onPickupOrder = () => {
     pickedUp(order._id);
@@ -156,6 +162,14 @@ const Order = ({
           </View>
           <View accessibilityLabel={`${t("Status")}: ${t(order?.orderStatus ?? "")}`}>
             <StatusPill label={t(order?.orderStatus ?? "")} tone="blue" />
+            {order.readyAt && (
+              <View style={{ marginTop: 6 }}>
+                <StatusPill
+                  label={`${t("Ready")}${readyTime ? ` · ${readyTime}` : ""}`}
+                  tone="saffron"
+                />
+              </View>
+            )}
           </View>
         </View>
 
@@ -303,6 +317,20 @@ const Order = ({
               </View>
             </View>
 
+            {canMarkReady && (
+              <View style={styles.actionRow}>
+                <Button
+                  label={t("Order Ready")}
+                  variant="primary"
+                  size="lg"
+                  loading={loadingReady}
+                  disabled={loadingReady}
+                  onPress={() => markReady(order._id)}
+                  style={styles.actionButton}
+                />
+              </View>
+            )}
+
             {order.orderStatus === "ACCEPTED" && order.isPickedUp && (
               <View style={styles.actionRow}>
                 <Button
@@ -334,6 +362,7 @@ export default memo(Order, (prevProps, nextProps) => {
   if (prevProps.order.updatedAt !== nextProps.order.updatedAt) return false;
   if (prevProps.order.orderStatus !== nextProps.order.orderStatus) return false;
   if (prevProps.order.isPickedUp !== nextProps.order.isPickedUp) return false;
+  if (prevProps.order.readyAt !== nextProps.order.readyAt) return false;
   if (prevProps.order.rider?._id !== nextProps.order.rider?._id) return false;
   if (prevProps.order.preparationTime !== nextProps.order.preparationTime) {
     return false;

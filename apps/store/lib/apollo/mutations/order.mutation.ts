@@ -43,3 +43,13 @@ export const PICK_UP_ORDER: TypedDocumentNode<G.OrderPickedUpMutation, G.OrderPi
     }
   }
 `;
+
+export const STORE_ORDER_READY: TypedDocumentNode<G.StoreOrderReadyMutation, G.StoreOrderReadyMutationVariables> = gql`
+  mutation StoreOrderReady($orderId: ID!) {
+    storeOrderReady(orderId: $orderId) {
+      _id
+      orderStatus
+      readyAt
+    }
+  }
+`;

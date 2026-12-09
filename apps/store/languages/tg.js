@@ -341,4 +341,10 @@ export const tg = {
   "Close": "Пӯшидан",
   "Store app logo": "Логотипи барномаи мағоза",
   "Your order is confirmed. We're waiting for a rider to accept and deliver your order.": "Фармоиш тасдиқ шуд. Мунтазири курьер ҳастем, то онро қабул карда расонад.",
+  "Order Ready": "Фармоиш тайёр аст",
+  "Ready": "Тайёр",
+  "Failed to mark order ready": "Тайёр шудани фармоиш муяссар нашуд",
+  "Share menu": "Менюро мубодила кунед",
+  "Menu of {{name}}: {{url}}": "Меню {{name}}: {{url}}",
+  "Share menu description": "Истинод ба саҳифаи оммавии менюи муассисаи шумо",
 };

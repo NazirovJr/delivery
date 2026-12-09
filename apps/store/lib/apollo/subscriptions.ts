@@ -84,6 +84,7 @@ export const SUBSCRIBE_PLACE_ORDER = gql`
         preparationTime
         completionTime
         acceptedAt
+        readyAt
         isRinged
         instructions
         eta {
