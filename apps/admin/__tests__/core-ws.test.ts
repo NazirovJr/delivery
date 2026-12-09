@@ -197,6 +197,45 @@ describe("websocket link", () => {
   });
 });
 
+describe("refetch after reconnect", () => {
+  const setupWith = (onReconnected: () => void) => {
+    const runtime = createApolloClient({
+      httpUri: "http://x/graphql",
+      wsUri: "ws://x/graphql",
+      tokens: memoryTokens("old", "r1"),
+      getLanguage: () => "ru",
+      onSessionExpired: jest.fn(),
+      cache: new InMemoryCache(),
+      fetch: (async () => ({ ok: true, status: 200, text: async () => JSON.stringify(refreshOk), json: async () => refreshOk })) as unknown as typeof fetch,
+      WebSocketImpl: FakeWS,
+      onReconnected,
+    });
+    runtime.client.subscribe({ query: SUB }).subscribe({});
+    return runtime;
+  };
+  const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+  it("a network drop refetches once; the first connect and a token-rotation reconnect do not", async () => {
+    const onReconnected = jest.fn();
+    const runtime = setupWith(onReconnected);
+    await until(() => FakeWS.instances[0]?.subscribeId);
+    await wait(1200);
+    expect(onReconnected).not.toHaveBeenCalled();
+
+    expect(await runtime.session.refresh("old")).toBe("ok");
+    await until(() => FakeWS.instances[1]?.subscribeId);
+    await wait(1200);
+    expect(onReconnected).not.toHaveBeenCalled();
+
+    FakeWS.instances[1].onclose?.({ code: 1006, reason: "", wasClean: false });
+    await until(() => FakeWS.instances[2]?.subscribeId);
+    await until(() => onReconnected.mock.calls.length === 1, 3000);
+    await wait(1200);
+    expect(onReconnected).toHaveBeenCalledTimes(1);
+    runtime.dispose();
+  }, 15_000);
+});
+
 describe("backoff", () => {
   it("grows exponentially, is capped at 30 s and keeps jitter", () => {
     expect(wsBackoffMs(0, () => 1)).toBe(500);

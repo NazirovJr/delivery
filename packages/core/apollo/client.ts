@@ -18,6 +18,7 @@ import { Platform } from "react-native";
 import { createClient } from "graphql-ws";
 
 import { logger } from "../logger";
+import { createReconnectRefetcher } from "./reconnect";
 import { AuthSession, createAuthSession, isSessionErrorCode } from "./session";
 import type { TokenStorage } from "./tokens";
 
@@ -50,6 +51,9 @@ export interface CreateApolloClientOptions {
   WebSocketImpl?: unknown;
   // Same key = same refresh token: sessions that share it share one in-flight exchange (see AuthSession).
   lockKey?: string;
+  // After the socket reconnects on its own (not the first connect, not our token-rotation reconnect).
+  // Default: refetch the active queries, so what happened during the gap shows up.
+  onReconnected?: (client: ApolloClient<NormalizedCacheObject>) => Promise<unknown> | void;
 }
 
 export interface ApolloRuntime {
@@ -169,6 +173,10 @@ export const createApolloClient = (options: CreateApolloClientOptions): ApolloRu
   let lastSent: string | null = null;
   let handshaking = 0;
   let ending = false;
+  const reconnected = createReconnectRefetcher(async () => {
+    if (options.onReconnected) await options.onReconnected(client);
+    else await client.refetchQueries({ include: "active" });
+  });
   const wsClient = createClient({
     url: options.wsUri,
     lazy: true,
@@ -199,7 +207,9 @@ export const createApolloClient = (options: CreateApolloClientOptions): ApolloRu
       connecting: () => {
         ending = false;
       },
+      connected: () => reconnected.onConnected(),
       closed: (event) => {
+        reconnected.onClosed();
         const code = (event as { code?: number } | null)?.code;
         if (code === WS_FORBIDDEN || code === WS_UNAUTHORIZED) rejected = lastSent;
       },
@@ -208,7 +218,10 @@ export const createApolloClient = (options: CreateApolloClientOptions): ApolloRu
   const wsLink = new GraphQLWsLink(wsClient);
 
   // terminate() makes every live subscription reconnect (through connectionParams, so with the new token) and resubscribe.
-  const reconnectSocket = () => wsClient.terminate();
+  const reconnectSocket = () => {
+    reconnected.markSelfInitiated();
+    wsClient.terminate();
+  };
   // A refresh inside the handshake itself is already picked up by it.
   session.onRefreshed(() => {
     if (!handshaking) reconnectSocket();
@@ -315,10 +328,12 @@ export const createApolloClient = (options: CreateApolloClientOptions): ApolloRu
     reconnectSocket,
     closeSocket: () => {
       ending = true;
+      reconnected.markSelfInitiated();
       wsClient.terminate();
     },
     dispose: () => {
       ending = true;
+      reconnected.dispose();
       Promise.resolve(wsClient.dispose()).catch((error) => logger.warn("Failed to close the WebSocket", error));
       client.stop();
     },
