@@ -1,119 +1,119 @@
-# Runbook: что делать, когда сломалось
+# Runbook: what to do when something breaks
 
-Формат: симптом, проверка, действие, чего делать нельзя. Для дежурного и для агента с доступом к серверу. Все команды `docker compose` запускаются на сервере из `backend/` боевого стека (`/srv/delivery/backend`); staging — из своей папки или с `-p dastras-staging`. Правила — [`rules.md`](rules.md) (I1…I18), переменные — [`environments.md`](environments.md), выкат, откат и восстановление — [`backend/docs/deploy.md`](../../backend/docs/deploy.md).
+Format: symptom, check, action, what not to do. For the on-call person and for an agent with server access. All `docker compose` commands run on the server from `backend/` of the production stack (`/srv/delivery/backend`); staging runs from its own folder or with `-p dastras-staging`. Rules: [`rules.md`](rules.md) (I1…I18), variables: [`environments.md`](environments.md), deploy, rollback and restore: [`backend/docs/deploy.md`](../../backend/docs/deploy.md).
 
-## Прежде чем что-то менять на сервере
+## Before you change anything on the server
 
-1. Сделай бэкап: `deploy/backup.sh`; убедись, что он завершился с кодом 0 (код 3 — копии вне сервера нет, I10). Дамп проверяет `deploy/restore_check.sh <файл>`.
-2. Перед правкой `.env` сохрани копию (`cp .env .env.bak-$(date +%Y%m%d-%H%M)`); правь только нужную строку. Секреты в чат и логи не копируй.
-3. Сначала читай: `docker compose ps -a`, `docker compose logs --since 30m <сервис>`. Перезапуск без причины стирает улики и обрывает вебсокеты.
-4. Только с явного разрешения владельца, письменно в этой задаче: `docker compose down -v`, `docker volume rm`, `docker system prune --volumes`, `FLUSHALL`/`FLUSHDB` в Redis, `DROP DATABASE`, восстановление из дампа поверх боевой базы, откат миграций, правка строк в БД руками, смена `DJANGO_SECRET_KEY` или `JWT_SECRET` (разлогинит всех).
-5. Не запускай второй `beat` и не добавляй `-B` к `worker` (I6). Не публикуй порт 8000 (I8).
-6. Записывай, что сделал и во сколько: для разбора и для следующего дежурного.
+1. Make a backup: `deploy/backup.sh`; make sure it finished with code 0 (code 3 means there is no copy off the server, I10). Check the dump with `deploy/restore_check.sh <file>`.
+2. Before editing `.env`, save a copy (`cp .env .env.bak-$(date +%Y%m%d-%H%M)`); edit only the line you need. Do not copy secrets into chat or logs.
+3. Read first: `docker compose ps -a`, `docker compose logs --since 30m <service>`. A restart without a reason erases evidence and drops websockets.
+4. Only with the owner's explicit permission, in writing in this task: `docker compose down -v`, `docker volume rm`, `docker system prune --volumes`, `FLUSHALL`/`FLUSHDB` in Redis, `DROP DATABASE`, restoring from a dump over the production database, rolling back migrations, editing DB rows by hand, changing `DJANGO_SECRET_KEY` or `JWT_SECRET` (it logs everyone out).
+5. Do not start a second `beat` and do not add `-B` to `worker` (I6). Do not publish port 8000 (I8).
+6. Write down what you did and when: for the review and for the next on-call person.
 
-## Где смотреть
+## Where to look
 
-- Логи: `docker compose logs -f --since 15m web worker beat`; отдельно `migrate`, `db`, `redis`, `caddy`. Формат — JSON, по строке на объект (`ts`, `level`, `logger`, `msg`, `request_id`, `exc`); ротация 5 файлов по 10 МБ на контейнер.
-- Request id: каждый ответ несёт заголовок `X-Request-ID`. Задачи, поставленные из запроса, пишут тот же id в `worker`: `docker compose logs --since 24h web worker | grep <id>`.
-- Sentry (если задан `SENTRY_DSN`): события с тегом `request_id`.
-- Состояние: `docker compose ps -a`, `docker compose images` (какой тег запущен), `docker stats --no-stream`.
+- Logs: `docker compose logs -f --since 15m web worker beat`; separately `migrate`, `db`, `redis`, `caddy`. The format is JSON, one object per line (`ts`, `level`, `logger`, `msg`, `request_id`, `exc`); rotation is 5 files of 10 MB per container.
+- Request id: every response carries an `X-Request-ID` header. Tasks queued from a request write the same id in `worker`: `docker compose logs --since 24h web worker | grep <id>`.
+- Sentry (if `SENTRY_DSN` is set): events with the `request_id` tag.
+- State: `docker compose ps -a`, `docker compose images` (which tag is running), `docker stats --no-stream`.
 
-## `/health` красный или сайт недоступен
+## `/health` is red or the site is unavailable
 
-Эндпоинтов здоровья два (`backend/apps/api/views.py`, маршруты в `config/urls.py`):
+There are two health endpoints (`backend/apps/api/views.py`, routes in `config/urls.py`):
 
-| Эндпоинт | Что проверяет | Ответ |
+| Endpoint | What it checks | Response |
 |---|---|---|
-| `GET /livez` | процесс отвечает; больше ничего. По нему работает healthcheck `web` | `200 {"ok": true}` |
-| `GET /health` | БД (`SELECT 1`) и, если задан `REDIS_URL`, Redis (`PING`) | `200 {"ok": true}` или `503 {"ok": false, "failed": ["db"\|"redis"]}` |
+| `GET /livez` | the process answers; nothing else. The `web` healthcheck uses it | `200 {"ok": true}` |
+| `GET /health` | the DB (`SELECT 1`) and, if `REDIS_URL` is set, Redis (`PING`) | `200 {"ok": true}` or `503 {"ok": false, "failed": ["db"\|"redis"]}` |
 
-Оба исключены из HTTPS-редиректа. Внешний монитор смотрит на `/health`; доступность Celery и застрявшие заказы отслеживают отдельные сигналы (`deploy.md`, раздел «Monitoring»).
+Both are excluded from the HTTPS redirect. The external monitor watches `/health`; Celery availability and stuck orders are tracked by separate signals (`deploy.md`, section "Monitoring").
 
-- Проверка: `curl -s -w ' %{http_code}\n' https://<домен>/health`. Изнутри: `docker compose exec -T web python -c "import urllib.request as u; print(u.urlopen('http://localhost:8000/health').read())"` (при 503 Python покажет `HTTPError`).
-- Нет ответа вообще: `docker compose ps -a`; `caddy` и `web` должны быть `Up`, `web` — `healthy`. Затем `docker compose logs --since 15m caddy web`.
-- `failed: ["db"]`: `docker compose ps db`, `docker compose logs --since 15m db`, `docker compose exec -T db pg_isready -U dastras -d dastras`. Часто это диск (см. ниже) или нехватка памяти: `docker stats --no-stream`, `docker inspect -f '{{.State.OOMKilled}}' <контейнер>`.
-- `failed: ["redis"]`: раздел «Redis».
-- `web` не `healthy` или перезапускается: `docker compose logs --tail 100 web`. Старт отвергают настройки (`ImproperlyConfigured`: слабые или совпадающие `DJANGO_SECRET_KEY`/`JWT_SECRET`, `OTP_TEST_NUMBERS` без `DASTRAS_DEMO`, нет `REDIS_URL`): исправь `.env` (с копией) и `docker compose up -d --wait`.
-- Действие: перезапуск упавшего сервиса `docker compose restart <сервис>`; после смены `.env` — `docker compose up -d --wait`.
-- Нельзя: публиковать 8000 «чтобы проверить»; запускать `docker compose down -v`; выкатывать новую версию как лечение, пока причина неизвестна.
-- Ошибки 429 у всех клиентов сразу: лимиты считаются по адресу клиента, а `FORWARDED_ALLOW_IPS` у `web` должен совпадать с адресом `caddy` (`DASTRAS_PROXY_IP`, по умолчанию `172.29.77.10`). Сверь `docker compose config | grep -E "FORWARDED_ALLOW_IPS|ipv4_address"` (I8).
+- Check: `curl -s -w ' %{http_code}\n' https://<domain>/health`. From inside: `docker compose exec -T web python -c "import urllib.request as u; print(u.urlopen('http://localhost:8000/health').read())"` (on 503 Python shows `HTTPError`).
+- No response at all: `docker compose ps -a`; `caddy` and `web` must be `Up`, `web` must be `healthy`. Then `docker compose logs --since 15m caddy web`.
+- `failed: ["db"]`: `docker compose ps db`, `docker compose logs --since 15m db`, `docker compose exec -T db pg_isready -U dastras -d dastras`. Often this is the disk (see below) or lack of memory: `docker stats --no-stream`, `docker inspect -f '{{.State.OOMKilled}}' <container>`.
+- `failed: ["redis"]`: the "Redis" section.
+- `web` is not `healthy` or keeps restarting: `docker compose logs --tail 100 web`. The settings reject the start (`ImproperlyConfigured`: weak or equal `DJANGO_SECRET_KEY`/`JWT_SECRET`, `OTP_TEST_NUMBERS` without `DASTRAS_DEMO`, no `REDIS_URL`): fix `.env` (with a copy) and `docker compose up -d --wait`.
+- Action: restart the failed service with `docker compose restart <service>`; after changing `.env`, `docker compose up -d --wait`.
+- Do not: publish 8000 "to check"; run `docker compose down -v`; deploy a new version as a cure while the cause is unknown.
+- 429 errors for all clients at once: limits are counted by the client address, and `FORWARDED_ALLOW_IPS` on `web` must equal the `caddy` address (`DASTRAS_PROXY_IP`, `172.29.77.10` by default). Compare `docker compose config | grep -E "FORWARDED_ALLOW_IPS|ipv4_address"` (I8).
 
-## Заказы застряли в статусе
+## Orders are stuck in a status
 
-- Проверка: `docker compose exec -T web python manage.py check_stuck_orders`. Код выхода 1 и список заказов: `PENDING` дольше 15 минут (заведение не ответило), `ACCEPTED` без курьера дольше 20, `ASSIGNED`/`PICKED` без смены статуса дольше 90. Пороги — `--pending-minutes`, `--accepted-minutes`, `--transit-minutes`. Команда читает только БД и работает при упавших Redis и Celery.
-- Если застряло много заказов сразу, виновата инфраструктура, а не люди: `docker compose ps worker beat redis`, `docker compose logs --since 30m worker beat`. Напоминания и SMS заведению ставят задачи Celery; раз в минуту `beat` пересоздаёт потерянные (`sweep_reminders_task`).
-- Если один заказ: открой его в офисе или админке (`docs/office.md`), смотри журнал событий, позвони заведению или курьеру. «Нет курьера» — напоминание офису повторяется до `UNASSIGNED_ALERT_MAX` раз.
-- Действие: смена статуса, переназначение курьера и отмена — только через офис или админку: они вызывают функции `backend/apps/orders/services.py` (блокировка, проверка перехода, событие, кошелёк). Если `worker` или `beat` лежали — подними (`docker compose up -d --wait`), через минуту `beat` досрочно подберёт напоминания.
-- Нельзя: `UPDATE orders_order SET order_status…` или правка через `manage.py shell` в обход `services.py` (правило 2 корневого [`CLAUDE.md`](../../CLAUDE.md)): пропускаются блокировка, события и кошелёк. Запускать второй `beat`. Чистить Redis «чтобы пересоздать напоминания».
+- Check: `docker compose exec -T web python manage.py check_stuck_orders`. Exit code 1 and a list of orders: `PENDING` longer than 15 minutes (the store did not answer), `ACCEPTED` without a courier longer than 20, `ASSIGNED`/`PICKED` without a status change longer than 90. The thresholds are `--pending-minutes`, `--accepted-minutes`, `--transit-minutes`. The command reads only the DB and works when Redis and Celery are down.
+- If many orders are stuck at once, the infrastructure is to blame, not people: `docker compose ps worker beat redis`, `docker compose logs --since 30m worker beat`. Reminders and SMS to a store are queued by Celery tasks; once a minute `beat` recreates lost ones (`sweep_reminders_task`).
+- If it is one order: open it in the office or admin (`docs/office.md`), read the event journal, call the store or the courier. For "no courier" the reminder to the office repeats up to `UNASSIGNED_ALERT_MAX` times.
+- Action: a status change, courier reassignment and cancellation only through the office or admin: they call the functions in `backend/apps/orders/services.py` (lock, transition check, event, wallet). If `worker` or `beat` were down, bring them up (`docker compose up -d --wait`); within a minute `beat` picks up the reminders early.
+- Do not: `UPDATE orders_order SET order_status…` or an edit through `manage.py shell` that bypasses `services.py` (rule 2 of the root [`CLAUDE.md`](../../CLAUDE.md)): the lock, events and wallet are skipped. Do not start a second `beat`. Do not clear Redis "to recreate the reminders".
 
-## Push не уходят
+## Push is not delivered
 
-- Проверка 1, режим: `grep PUSH_BACKEND .env`. `console` пишет `PUSH …` в лог и никуда не отправляет: на staging так и задумано (I18), на проде это ошибка конфигурации.
-- Проверка 2, логи: `docker compose logs --since 30m worker | grep -i push`. Строки `push batch of N failed` — сбой Expo (сеть, лимит, токен); `could not queue push` — не удалось поставить задачу (Redis). Задача `send_pushes_task` повторяется до 5 раз с нарастающей паузой.
-- Проверка 3, очередь: раздел «Redis». Если `worker` не `Up`, push копятся в очереди и уйдут после его старта.
-- Проверка 4, адресат: приложение зарегистрировало Expo push-токен пользователя; у курьера и заведения канал `new-order` и звук `beep3.mp3` (правило 10).
-- Действие: `PUSH_BACKEND=expo` и при необходимости `EXPO_ACCESS_TOKEN` в `.env` (с копией), затем `docker compose up -d --wait`.
-- Нельзя: на staging включать `expo` (уйдёт настоящим клиентам, I18). Отправлять push из `shell` при живых клиентах.
+- Check 1, mode: `grep PUSH_BACKEND .env`. `console` writes `PUSH …` to the log and sends nothing: on staging this is intended (I18), on production it is a configuration error.
+- Check 2, logs: `docker compose logs --since 30m worker | grep -i push`. Lines `push batch of N failed` are an Expo failure (network, limit, token); `could not queue push` means the task could not be queued (Redis). The `send_pushes_task` task retries up to 5 times with a growing pause.
+- Check 3, queue: the "Redis" section. If `worker` is not `Up`, pushes pile up in the queue and go out after it starts.
+- Check 4, recipient: the app registered the user's Expo push token; for a courier and a store, the `new-order` channel and the `beep3.mp3` sound (rule 10).
+- Action: `PUSH_BACKEND=expo` and, if needed, `EXPO_ACCESS_TOKEN` in `.env` (with a copy), then `docker compose up -d --wait`.
+- Do not: turn on `expo` on staging (it would go to real customers, I18). Send push from `shell` while clients are live.
 
-## SMS не уходят (нет кодов входа)
+## SMS is not delivered (no login codes)
 
-- Проверка 1, режим: `grep -E "SMS_BACKEND|OSONSMS|BUDGETSMS" .env | sed 's/=.*/=…/'` (значения не показывай). `console` печатает `SMS to <номер>: <текст>` в лог вместо отправки: `docker compose logs --since 10m web worker | grep "SMS to"`.
-- Проверка 2, сбой провайдера: `docker compose logs --since 30m web worker | grep -i "sms via"`; строка `SMS via <провайдер> failed` — ответ провайдера; при `failover` затем идёт второй провайдер, и ошибка выбрасывается, если упали оба. Проверь баланс и логин/токен в кабинете провайдера.
-- Проверка 3, лимиты: клиент получил отказ «слишком много» — `OTP_MAX_SENDS_PER_WINDOW` (3 за `OTP_SEND_WINDOW_MINUTES`, 10) и `OTP_MAX_ATTEMPTS` (5 попыток ввода). Это защита, не сбой. Коды хранятся `OTP_RETENTION_DAYS` (7).
-- Действие: исправить ключи в `.env` (с копией), `docker compose up -d --wait`. Временный обход при сбое одного провайдера: `SMS_BACKEND=failover` (нужны ключи обоих).
-- Нельзя: включать `OTP_TEST_NUMBERS` в проде: сервер не стартует, а будучи обойдённым, даст вход любому (I16). Включать `DASTRAS_DEMO=1` как обход.
+- Check 1, mode: `grep -E "SMS_BACKEND|OSONSMS|BUDGETSMS" .env | sed 's/=.*/=…/'` (do not show the values). `console` prints `SMS to <number>: <text>` to the log instead of sending: `docker compose logs --since 10m web worker | grep "SMS to"`.
+- Check 2, provider failure: `docker compose logs --since 30m web worker | grep -i "sms via"`; the line `SMS via <provider> failed` is the provider's answer; with `failover` the second provider goes next, and the error is raised if both failed. Check the balance and login/token in the provider's console.
+- Check 3, limits: a client got a "too many" refusal: `OTP_MAX_SENDS_PER_WINDOW` (3 per `OTP_SEND_WINDOW_MINUTES`, 10) and `OTP_MAX_ATTEMPTS` (5 entry attempts). This is protection, not a failure. Codes are kept for `OTP_RETENTION_DAYS` (7).
+- Action: fix the keys in `.env` (with a copy), `docker compose up -d --wait`. A temporary workaround when one provider fails: `SMS_BACKEND=failover` (needs the keys of both).
+- Do not: turn on `OTP_TEST_NUMBERS` in production: the server will not start, and if bypassed it would give anyone a login (I16). Turn on `DASTRAS_DEMO=1` as a workaround.
 
-## `migrate` упал при выкате
+## `migrate` failed during a deploy
 
-- Проверка: `docker compose ps -a` (`migrate` не `Exited (0)`), `docker compose logs migrate`. Пока `migrate` не завершился с 0, `web`, `worker` и `beat` не стартуют (I5): сайт может работать на старом контейнере или лежать, смотри `docker compose ps`.
-- Причины: БД недоступна или нет места (`docker compose logs db`, `df -h`); ошибка в самой миграции; конфликт с данными. Проверь, что `DASTRAS_IMAGE` и checkout — один и тот же SHA (`docker compose images`, `git rev-parse HEAD`, I17).
-- Действие: исправь причину (место, БД) и повтори `docker compose up -d --wait`; `migrate` перезапустится сам. Если причина в миграции — верни прежний тег и коммит по разделу [Rollback](../../backend/docs/deploy.md#rollback) в `deploy.md`; если миграция уже частично применилась и она не только добавляющая — восстановление из бэкапа, взятого перед выкатом (раздел [Restore a backup](../../backend/docs/deploy.md#restore-a-backup)), только с разрешения владельца.
-- Нельзя: откатывать миграции (`manage.py migrate <app> <номер>`, `--fake`): миграции только добавляющие, откат не поддерживается (правило 12 корневого `CLAUDE.md`). Запускать `migrate` в `web` или `worker` вручную параллельно с выкатом. Править таблицу `django_migrations`.
+- Check: `docker compose ps -a` (`migrate` is not `Exited (0)`), `docker compose logs migrate`. Until `migrate` finishes with 0, `web`, `worker` and `beat` do not start (I5): the site may run on the old container or be down, see `docker compose ps`.
+- Causes: the DB is unavailable or there is no space (`docker compose logs db`, `df -h`); an error in the migration itself; a conflict with data. Check that `DASTRAS_IMAGE` and the checkout are the same SHA (`docker compose images`, `git rev-parse HEAD`, I17).
+- Action: fix the cause (space, DB) and repeat `docker compose up -d --wait`; `migrate` restarts by itself. If the cause is in the migration, return the previous tag and commit following the [Rollback](../../backend/docs/deploy.md#rollback) section in `deploy.md`; if the migration was already partly applied and it is not additive only, restore from the backup taken before the deploy (the [Restore a backup](../../backend/docs/deploy.md#restore-a-backup) section), only with the owner's permission.
+- Do not: roll back migrations (`manage.py migrate <app> <number>`, `--fake`): migrations are additive only, rollback is not supported (rule 12 of the root `CLAUDE.md`). Run `migrate` in `web` or `worker` by hand in parallel with a deploy. Edit the `django_migrations` table.
 
-## Диск заполнен
+## The disk is full
 
-- Проверка: `df -h /`; `docker system df`; `du -sh backups`; `docker volume ls`; `docker compose logs db --tail 50`. Рост даёт: `backups/` (14 дней дампов и медиа, `BACKUP_KEEP_DAYS`), образы старых тегов, том `media`, БД. Логи контейнеров ограничены (5 × 10 МБ) и диск не заполняют (I4).
-- Действие по порядку безопасности: (1) убедись, что последний бэкап есть на remote (`rclone lsd <remote>:`), удали старые локальные дампы из `backups/` вручную, оставив последние; (2) `docker image prune` без `-a` убирает только образы без тегов; (3) образы старых тегов нужны для отката: оставь предыдущий и текущий, остальные удаляй по одному `docker image rm <тег>`; (4) расширь диск у хостинга.
-- Нельзя: `docker system prune -a --volumes`, `docker volume rm` (`pgdata`, `redisdata`, `media`, `caddy_data` содержат данные и сертификаты), удалять файлы внутри `/var/lib/docker`, очищать том `pgdata` «чтобы освободить место». Если БД остановилась из-за места — освободи место и `docker compose up -d --wait`, а не восстанавливай базу.
+- Check: `df -h /`; `docker system df`; `du -sh backups`; `docker volume ls`; `docker compose logs db --tail 50`. Growth comes from: `backups/` (14 days of dumps and media, `BACKUP_KEEP_DAYS`), images of old tags, the `media` volume, the DB. Container logs are capped (5 × 10 MB) and do not fill the disk (I4).
+- Action in order of safety: (1) make sure the last backup is on the remote (`rclone lsd <remote>:`), delete old local dumps from `backups/` by hand, keeping the latest; (2) `docker image prune` without `-a` removes only untagged images; (3) images of old tags are needed for rollback: keep the previous and the current one, delete the rest one by one with `docker image rm <tag>`; (4) enlarge the disk at the hosting provider.
+- Do not: `docker system prune -a --volumes`, `docker volume rm` (`pgdata`, `redisdata`, `media`, `caddy_data` hold data and certificates), delete files inside `/var/lib/docker`, clear the `pgdata` volume "to free space". If the DB stopped because of space, free space and `docker compose up -d --wait`, do not restore the database.
 
-## Redis недоступен или переполнен
+## Redis is unavailable or full
 
-Redis — очередь Celery и pub/sub вебсокетов. `/health` при этом отдаёт 503 с `failed: ["redis"]`, а `web` остаётся `healthy` (его проверка — `/livez`).
+Redis is the Celery queue and the websocket pub/sub. `/health` then returns 503 with `failed: ["redis"]`, and `web` stays `healthy` (its check is `/livez`).
 
-- Проверка: `docker compose ps redis`; `docker compose exec redis redis-cli ping`; `docker compose exec redis redis-cli info memory | grep -E "used_memory_human|maxmemory_human"`; `docker compose exec redis redis-cli llen celery` (длина очереди); политика: `config get maxmemory-policy` должна быть `noeviction`, `config get appendonly` — `yes` (I7).
-- Недоступен: `docker compose logs --tail 100 redis`, `docker inspect -f '{{.State.OOMKilled}}' $(docker compose ps -q redis)`. Действие: `docker compose up -d redis`. Данные восстанавливаются из AOF в томе `redisdata`; потерянные напоминания `beat` пересоздаёт в течение минуты. Затем `docker compose restart web worker` (переподключение вебсокет-подписок), `/health` снова 200.
-- Переполнен (`used_memory` у `maxmemory`, ошибки `OOM command not allowed` в логах `web` и `worker`): почти всегда копится очередь, потому что `worker` лежит или не успевает. Подними `worker`, проверь `docker compose logs worker`; очередь разберётся сама. Если памяти не хватает всерьёз — подними `DASTRAS_REDIS_MEM` в `.env` и `--maxmemory` в `docker-compose.yml` вместе (раздел «What you need» в `deploy.md`).
-- Нельзя: `FLUSHALL` и `FLUSHDB` (теряются push, SMS, напоминания), менять `maxmemory-policy` на вытесняющую, отключать `--appendonly`, удалять том `redisdata`, `docker compose down -v`.
+- Check: `docker compose ps redis`; `docker compose exec redis redis-cli ping`; `docker compose exec redis redis-cli info memory | grep -E "used_memory_human|maxmemory_human"`; `docker compose exec redis redis-cli llen celery` (queue length); policy: `config get maxmemory-policy` must be `noeviction`, `config get appendonly` must be `yes` (I7).
+- Unavailable: `docker compose logs --tail 100 redis`, `docker inspect -f '{{.State.OOMKilled}}' $(docker compose ps -q redis)`. Action: `docker compose up -d redis`. Data is restored from the AOF in the `redisdata` volume; lost reminders are recreated by `beat` within a minute. Then `docker compose restart web worker` (reconnects websocket subscriptions), `/health` is 200 again.
+- Full (`used_memory` at `maxmemory`, `OOM command not allowed` errors in the `web` and `worker` logs): almost always the queue is growing because `worker` is down or cannot keep up. Bring `worker` up, check `docker compose logs worker`; the queue clears by itself. If memory is really short, raise `DASTRAS_REDIS_MEM` in `.env` and `--maxmemory` in `docker-compose.yml` together (the "What you need" section in `deploy.md`).
+- Do not: `FLUSHALL` and `FLUSHDB` (push, SMS, reminders are lost), change `maxmemory-policy` to an evicting one, turn off `--appendonly`, delete the `redisdata` volume, `docker compose down -v`.
 
-## Вебсокеты не подключаются
+## Websockets do not connect
 
-Подписки идут на `wss://<домен>/graphql` через Caddy (`reverse_proxy web:8000`).
+Subscriptions go to `wss://<domain>/graphql` through Caddy (`reverse_proxy web:8000`).
 
-- Проверка 1: `docker compose ps web caddy`; `docker compose logs --since 15m caddy | tail -50`. Проверка 2: смоук-тест проходит заказ с подпиской: `python tools/smoke_test.py https://<домен> --phone <номер> --code <код>` (на проде нужны реальные учётные записи, см. `deploy.md`, раздел 5; создаёт заказ — только на staging или с согласия владельца).
-- Подключение закрывается кодом 4403: токен недействителен (истёк, пользователь отключён, сменён `token_version`). Клиент должен обновить токен; это не сбой сервера. Подписка завершается ошибкой `UNAUTHENTICATED`/`Session expired`: то же, токен перестал быть валидным.
-- События не доходят, хотя соединение есть: Redis (pub/sub) — раздел «Redis»; затем `docker compose logs web | grep "realtime publish failed"`. Лимиты: `GRAPHQL_WS_MAX_SUBSCRIPTIONS` (20 на соединение), `GRAPHQL_WS_QUEUE_SIZE` (100).
-- Не подключается только у части клиентов: у мобильных операторов бывают обрывы; приложение переподключается само. Если все получают 429 — см. `FORWARDED_ALLOW_IPS` выше.
-- Нельзя: публиковать порт 8000 в обход Caddy, отключать проверку токена, увеличивать лимиты подписок «на глаз».
+- Check 1: `docker compose ps web caddy`; `docker compose logs --since 15m caddy | tail -50`. Check 2: the smoke test goes through an order with a subscription: `python tools/smoke_test.py https://<domain> --phone <number> --code <code>` (on production real accounts are needed, see `deploy.md`, section 5; it creates an order, so only on staging or with the owner's consent).
+- The connection closes with code 4403: the token is invalid (expired, user disabled, `token_version` changed). The client must refresh the token; this is not a server failure. The subscription ends with the error `UNAUTHENTICATED`/`Session expired`: the same, the token stopped being valid.
+- Events do not arrive although the connection exists: Redis (pub/sub), the "Redis" section; then `docker compose logs web | grep "realtime publish failed"`. Limits: `GRAPHQL_WS_MAX_SUBSCRIPTIONS` (20 per connection), `GRAPHQL_WS_QUEUE_SIZE` (100).
+- It does not connect only for some clients: mobile carriers have drops; the app reconnects by itself. If everyone gets 429, see `FORWARDED_ALLOW_IPS` above.
+- Do not: publish port 8000 bypassing Caddy, turn off the token check, raise the subscription limits "by eye".
 
-## Сертификат Caddy не выпускается
+## The Caddy certificate is not issued
 
-- Проверка: `docker compose logs --since 30m caddy | grep -i -E "error|obtain|acme|certificate"`. Условия выпуска: A-запись `API_DOMAIN` указывает на IP сервера (`dig +short <домен>`), порты 80 и 443 открыты снаружи (файрвол хостинга и `ufw`), домен в `.env` совпадает с реальным, образ `caddy` отвечает (`docker compose ps caddy`).
-- Действие: исправить DNS или файрвол и `docker compose restart caddy`; Caddy повторит выпуск сам. Сертификаты и ключи лежат в томе `caddy_data`.
-- Нельзя: удалять том `caddy_data` (повторный выпуск упрётся в лимиты центра сертификации), менять `API_DOMAIN` на `localhost`, публиковать другие порты вместо 443. На staging за тем же сервером домен staging должен быть другим и иметь свою A-запись.
+- Check: `docker compose logs --since 30m caddy | grep -i -E "error|obtain|acme|certificate"`. Conditions for issuing: the A record of `API_DOMAIN` points to the server IP (`dig +short <domain>`), ports 80 and 443 are open from outside (the hosting firewall and `ufw`), the domain in `.env` matches the real one, the `caddy` image responds (`docker compose ps caddy`).
+- Action: fix DNS or the firewall and `docker compose restart caddy`; Caddy retries issuing by itself. Certificates and keys live in the `caddy_data` volume.
+- Do not: delete the `caddy_data` volume (a repeated issue will hit the certificate authority's limits), change `API_DOMAIN` to `localhost`, publish other ports instead of 443. For staging behind the same server the staging domain must be different and have its own A record.
 
-## Откат версии
+## Rolling back a version
 
-Порядок — [`deploy.md`, раздел «Rollback»](../../backend/docs/deploy.md#rollback): вернуть `DASTRAS_IMAGE` и коммит, `docker compose up -d --wait`. Миграции назад не идут; когда старый код не работает на новой схеме, нужно восстановление из бэкапа.
+The procedure is [`deploy.md`, section "Rollback"](../../backend/docs/deploy.md#rollback): return `DASTRAS_IMAGE` and the commit, `docker compose up -d --wait`. Migrations do not go back; when the old code does not work on the new schema, a restore from a backup is needed.
 
-- Перед откатом: узнай предыдущий тег (`docker compose images`, журнал выката), сделай бэкап текущего состояния (`deploy/backup.sh`), сообщи владельцу, что заказы после последнего выката при восстановлении будут потеряны.
-- После: `docker compose ps -a` (`migrate` — `Exited (0)`, `web` — `healthy`), `docker compose images` (у `web`, `worker`, `beat`, `migrate` один тег, I17), `/health`.
-- Нельзя: откатывать на `:main` или `dastras-backend:local` (I9); откатывать миграции; откатывать production, не проверив тот же тег на staging, если время позволяет.
+- Before the rollback: find out the previous tag (`docker compose images`, the deploy log), make a backup of the current state (`deploy/backup.sh`), tell the owner that orders after the last deploy will be lost on a restore.
+- After: `docker compose ps -a` (`migrate` is `Exited (0)`, `web` is `healthy`), `docker compose images` (`web`, `worker`, `beat`, `migrate` have one tag, I17), `/health`.
+- Do not: roll back to `:main` or `dastras-backend:local` (I9); roll back migrations; roll back production without checking the same tag on staging, if time allows.
 
-## Восстановление из бэкапа
+## Restoring from a backup
 
-Порядок — [`deploy.md`, раздел «Restore a backup»](../../backend/docs/deploy.md#restore-a-backup): остановить `web`, `worker`, `beat`, пересоздать БД, `pg_restore`, развернуть медиа, поднять стек. Файл с remote возвращают `rclone copy`.
+The procedure is [`deploy.md`, section "Restore a backup"](../../backend/docs/deploy.md#restore-a-backup): stop `web`, `worker`, `beat`, recreate the DB, `pg_restore`, unpack the media, start the stack. A file from the remote is brought back with `rclone copy`.
 
-- До начала, обязательно: письменное разрешение владельца (операция заменяет боевую базу); бэкап текущего состояния, даже испорченного (`deploy/backup.sh`); проверка выбранного дампа `deploy/restore_check.sh backups/<файл>.dump` (восстанавливает его во временную БД и сразу удаляет); понимание, что заказы после времени дампа пропадут.
-- Репетиция: на staging или на отдельном сервере, не на проде.
-- После: `docker compose up -d --wait` с прежним тегом `DASTRAS_IMAGE`, `/health`, `docker compose exec -T web python manage.py check_stuck_orders`, проверка последних заказов в админке.
-- Нельзя: восстанавливать «поверх» работающих `web`/`worker`/`beat`; восстанавливать дамп, не прошедший `restore_check.sh`; восстанавливать staging-дамп в прод или наоборот; удалять исходный дамп до подтверждения, что система работает.
+- Before you start, required: the owner's written permission (the operation replaces the production database); a backup of the current state, even a damaged one (`deploy/backup.sh`); a check of the chosen dump with `deploy/restore_check.sh backups/<file>.dump` (it restores it into a temporary DB and deletes it at once); an understanding that orders after the dump time will be lost.
+- Rehearsal: on staging or on a separate server, not on production.
+- After: `docker compose up -d --wait` with the same `DASTRAS_IMAGE` tag, `/health`, `docker compose exec -T web python manage.py check_stuck_orders`, a check of the latest orders in the admin.
+- Do not: restore "on top of" running `web`/`worker`/`beat`; restore a dump that did not pass `restore_check.sh`; restore a staging dump into production or the reverse; delete the source dump before confirming the system works.

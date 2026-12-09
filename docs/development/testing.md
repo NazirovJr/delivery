@@ -1,116 +1,116 @@
-# Тесты
+# Tests
 
-Бэкенд проверяет `pytest` (папка `backend/tests/`), приложения — `jest` и сборка бандла. Читай, когда
-добавляешь код, который меняет статус заказа, деньги, права или запросы к базе.
+The backend is checked by `pytest` (folder `backend/tests/`), the apps by `jest` and the bundle build. Read this when you
+add code that changes an order status, money, permissions, or database queries.
 
-## Бэкенд: как запускать
+## Backend: how to run
 
-Из `backend/`. Нужен PostgreSQL с PostGIS: в `DATABASE_URL` лежит строка вида
-`postgis://dastras:dastras@localhost:5432/dastras` (в CI — образ `postgis/postgis:16-3.4`). SQLite не подходит:
-тесты используют геополя и `select_for_update`. Установка окружения и `.env` — в `backend/README.md`.
+From `backend/`. You need PostgreSQL with PostGIS: `DATABASE_URL` holds a string like
+`postgis://dastras:dastras@localhost:5432/dastras` (in CI, the image `postgis/postgis:16-3.4`). SQLite does not work:
+the tests use geo fields and `select_for_update`. Environment setup and `.env` are in `backend/README.md`.
 
 ```bash
-pytest                                               # всё
-pytest tests/test_ord_concurrency.py                 # один файл
-pytest -k double_accept                              # по имени
-pytest --cov=apps --cov-report=term-missing:skip-covered --cov-fail-under=87   # как в CI
+pytest                                               # everything
+pytest tests/test_ord_concurrency.py                 # one file
+pytest -k double_accept                              # by name
+pytest --cov=apps --cov-report=term-missing:skip-covered --cov-fail-under=87   # as in CI
 ```
 
-- **Порог покрытия — 87 %** (`--cov-fail-under=87` в job `backend` файла `.github/workflows/ci.yml`).
-  Падает ниже порога — CI красный. Новый код приходит с тестами, иначе порог не удержать.
-- **Конфиг** — `backend/pytest.ini`: `DJANGO_SETTINGS_MODULE = config.settings`, файлы `test_*.py`.
-- **Перед тестами CI гоняет** `ruff check .`, `makemigrations --check --dry-run`, `compilemessages`,
-  проверку контракта. Полный список — `backend/CLAUDE.md`.
+- **Coverage threshold is 87%** (`--cov-fail-under=87` in the `backend` job of `.github/workflows/ci.yml`).
+  Below the threshold CI is red. New code comes with tests, or the threshold cannot be held.
+- **Config** is `backend/pytest.ini`: `DJANGO_SETTINGS_MODULE = config.settings`, files `test_*.py`.
+- **Before the tests CI runs** `ruff check .`, `makemigrations --check --dry-run`, `compilemessages`,
+  and the contract check. The full list is in `backend/CLAUDE.md`.
 
-## Бэкенд: устройство тестов
+## Backend: how the tests are built
 
-**Фабрик нет.** Данные создаёт `tests/conftest.py` через фикстуры, остальное тест создаёт сам через ORM или
-сервис. Не добавляй `factory_boy` и подобное: возьми фикстуру или напиши локальную функцию в файле теста.
+**There are no factories.** `tests/conftest.py` creates data through fixtures; the test creates the rest through the ORM or
+a service. Do not add `factory_boy` or the like: use a fixture or write a local function in the test file.
 
-| Фикстура | Что даёт |
+| Fixture | What it gives |
 |---|---|
-| `_settings` (autouse) | Без Redis, SMS и push на консоль, Celery в eager-режиме, тестовый `JWT_SECRET`, чистый кэш |
-| `api` | Клиент `Api`: `api(query, variables, token=None, expect_errors=False, ip=None)` |
-| `zone`, `config` | Зона Панджикента (`PANJAKENT` — `(lng, lat)`), настройки платформы с фиксированной доставкой |
-| `store_user`, `restaurant`, `menu` | Владелец, заведение с меню в одной позиции с добавкой, словарь `food`/`variation`/`addon`/`option` |
-| `rider`, `customer` | Курьер на линии в зоне, клиент с подтверждённым телефоном |
-| `token_for(user, **extra)` | Функция (не фикстура): токен доступа; для сотрудников добавляет claim офиса |
+| `_settings` (autouse) | No Redis, SMS and push go to the console, Celery in eager mode, test `JWT_SECRET`, clean cache |
+| `api` | The `Api` client: `api(query, variables, token=None, expect_errors=False, ip=None)` |
+| `zone`, `config` | The Panjakent zone (`PANJAKENT` is `(lng, lat)`), platform settings with fixed delivery |
+| `store_user`, `restaurant`, `menu` | Owner, a store with a one-item menu with an add-on, a `food`/`variation`/`addon`/`option` dictionary |
+| `rider`, `customer` | A courier online in the zone, a customer with a confirmed phone |
+| `token_for(user, **extra)` | A function (not a fixture): an access token; for staff it adds the office claim |
 
-- **Клиент `Api`** ходит в `/graphql` через тестовый `Client` Django. Без `expect_errors=True` падает, если
-  в ответе есть `errors`, и возвращает `data`; с ним возвращает весь ответ. Параметр `ip` подставляет
-  `REMOTE_ADDR`: так тестируют лимиты входа.
-- **Помощники для заказов** лежат в `tests/test_office.py`: `place`, `accepted`, `make_rider`, `set_mode`;
-  тесты других файлов импортируют их (`from .test_office import place, accepted`). Нужен новый — добавь туда же
-  или в локальный файл, а не копируй.
-- **Сервис или GraphQL.** Правило и переходы проверяй вызовом сервиса (`services.merchant_accept(...)`):
-  быстро и точно. Права и форму ответа — через `api` с токеном нужной роли.
-- **Реальные потоки** требуют `pytestmark = pytest.mark.django_db(transaction=True)`: без него блокировки
-  не видны соединениям других потоков.
-- **Названия тестов — предложения**: `test_double_accept_succeeds_once`. По имени понятно, что сломалось.
+- **The `Api` client** calls `/graphql` through the Django test `Client`. Without `expect_errors=True` it fails if
+  the response has `errors`, and returns `data`; with it, it returns the whole response. The `ip` parameter sets
+  `REMOTE_ADDR`: this is how login limits are tested.
+- **Order helpers** live in `tests/test_office.py`: `place`, `accepted`, `make_rider`, `set_mode`;
+  tests in other files import them (`from .test_office import place, accepted`). If you need a new one, add it there
+  or in a local file, do not copy.
+- **Service or GraphQL.** Check a rule and transitions by calling the service (`services.merchant_accept(...)`):
+  it is fast and precise. Check permissions and response shape through `api` with a token of the right role.
+- **Real threads** need `pytestmark = pytest.mark.django_db(transaction=True)`: without it, locks
+  are not visible to the connections of other threads.
+- **Test names are sentences**: `test_double_accept_succeeds_once`. The name tells what broke.
 
-## Префиксы файлов
+## File prefixes
 
-| Префикс | Что проверяет | Примеры |
+| Prefix | What it checks | Examples |
 |---|---|---|
-| `test_ord_` | Жизненный цикл заказа: правила заведения, назначение курьера, события, выплаты, возвраты, гонки | `test_ord_concurrency.py`, `test_ord_merchant_rules.py` |
-| `test_sec_` | Безопасность: приватные поля, сессии, права сотрудников, код входа, загрузки | `test_sec_private_fields.py`, `test_sec_staff_scope.py` |
-| `test_perf_` | Производительность и целостность данных: число запросов, пагинация, кошелёк, подписки, модели | `test_perf_queries.py`, `test_perf_wallet.py` |
-| `test_arch…` | Сервисный слой, фоновые задачи, разбор ввода, наблюдаемость (`test_arch_jobs.py`, `test_arch3_inputs.py`) | `test_arch_services.py` |
-| `test_` без префикса | Сквозные сценарии и отдельные модули: `test_order_flow.py`, `test_office.py`, `test_admin.py`, `test_contract_smoke.py` | |
+| `test_ord_` | Order lifecycle: store rules, courier assignment, events, payouts, refunds, races | `test_ord_concurrency.py`, `test_ord_merchant_rules.py` |
+| `test_sec_` | Security: private fields, sessions, staff permissions, login code, uploads | `test_sec_private_fields.py`, `test_sec_staff_scope.py` |
+| `test_perf_` | Performance and data integrity: query count, pagination, wallet, subscriptions, models | `test_perf_queries.py`, `test_perf_wallet.py` |
+| `test_arch…` | Service layer, background jobs, input parsing, observability (`test_arch_jobs.py`, `test_arch3_inputs.py`) | `test_arch_services.py` |
+| `test_` without a prefix | End-to-end scenarios and separate modules: `test_order_flow.py`, `test_office.py`, `test_admin.py`, `test_contract_smoke.py` | |
 
-Новый файл бери по теме: заказ — `test_ord_`, защита — `test_sec_`, запросы и деньги в журнале — `test_perf_`.
-Не создавай новый префикс.
+Choose a new file by topic: order is `test_ord_`, protection is `test_sec_`, queries and money in the journal are `test_perf_`.
+Do not create a new prefix.
 
-## Что обязано иметь тест
+## What must have a test
 
-| Что меняешь | Что проверить | Образец |
+| What you change | What to check | Example |
 |---|---|---|
-| Переход статуса заказа | Допустимый переход проходит; недопустимый даёт `OrderError`, а статус не меняется | `tests/test_ord_merchant_rules.py`: `test_delivery_without_courier_cannot_be_picked_up`; прямое присваивание — `tests/test_perf_models.py`: `test_order_status_cannot_be_assigned_directly` |
-| Деньги | Точные `Decimal`, запись в журнал один раз, прошлое не пересчитывается | `tests/test_perf_wallet.py`: `test_share_is_frozen_at_delivery`, `test_delivery_writes_entries_once` |
-| Права | Чужая роль и аноним получают отказ или `None` в закрытых полях; владелец и офис читают | `tests/test_sec_private_fields.py`: `test_customer_and_foreign_store_cannot_read_restaurant_secrets` |
-| Конкуренция | Два потока одновременно: выигрывает один, у второго `OrderError`, в базе одна запись | `tests/test_ord_concurrency.py`: `race`, `test_double_accept_succeeds_once` |
-| Число запросов | Запросов не больше, чем при малых данных, сколько бы строк ни было | `tests/test_perf_queries.py`: `assert_flat`, `test_menu_query_count_is_flat` |
+| An order status transition | A valid transition passes; an invalid one raises `OrderError` and the status does not change | `tests/test_ord_merchant_rules.py`: `test_delivery_without_courier_cannot_be_picked_up`; direct assignment: `tests/test_perf_models.py`: `test_order_status_cannot_be_assigned_directly` |
+| Money | Exact `Decimal` values, a journal entry written once, the past is not recalculated | `tests/test_perf_wallet.py`: `test_share_is_frozen_at_delivery`, `test_delivery_writes_entries_once` |
+| Permissions | A foreign role and an anonymous user get a denial or `None` in private fields; the owner and the office can read | `tests/test_sec_private_fields.py`: `test_customer_and_foreign_store_cannot_read_restaurant_secrets` |
+| Concurrency | Two threads at once: one wins, the other gets `OrderError`, the database has one record | `tests/test_ord_concurrency.py`: `race`, `test_double_accept_succeeds_once` |
+| Query count | No more queries than with small data, however many rows there are | `tests/test_perf_queries.py`: `assert_flat`, `test_menu_query_count_is_flat` |
 
-- **Переход статуса:** проверяй и состояние заказа после отказа, и событие `OrderEvent`: ошибка не должна
-  оставить половину изменений.
-- **Деньги:** сравнивай с `Decimal("…")`, не с `float`. Журнал `WalletEntry` дописывается, поэтому проверяй число
-  строк после повтора события.
-- **Права:** проверяй каждую роль отдельно. Закрытые поля отдаются `None` (резолвер через `_gated`), а не ошибкой.
-- **Конкуренция:** используй `race(...)` из `tests/test_ord_concurrency.py` и `wins`, `errors` оттуда же.
-  Файл помечен `django_db(transaction=True)`.
-- **Число запросов:** `assert_flat(grow, measure, ceiling)` растит данные и требует, чтобы счёт не изменился.
-  Новый список без такого теста легко превращается в N+1.
-- **Ввод GraphQL:** новый парсер в `apps/api/inputs.py` — тест рядом с `tests/test_arch3_inputs.py`:
-  кривой ввод даёт читаемую ошибку, а не падение.
-- **Фоновая задача:** повтор безопасен. Образец — `tests/test_arch_jobs.py`:
+- **Status transition:** check both the order state after a denial and the `OrderEvent` event: an error must not
+  leave half of the changes.
+- **Money:** compare with `Decimal("…")`, not `float`. The `WalletEntry` journal is append-only, so check the number
+  of rows after a repeated event.
+- **Permissions:** check each role separately. Private fields return `None` (the resolver through `_gated`), not an error.
+- **Concurrency:** use `race(...)` from `tests/test_ord_concurrency.py` and `wins`, `errors` from the same file.
+  The file is marked `django_db(transaction=True)`.
+- **Query count:** `assert_flat(grow, measure, ceiling)` grows the data and requires the count not to change.
+  A new list without such a test easily turns into N+1.
+- **GraphQL input:** a new parser in `apps/api/inputs.py` gets a test next to `tests/test_arch3_inputs.py`:
+  bad input gives a readable error, not a crash.
+- **Background job:** a repeat is safe. Example: `tests/test_arch_jobs.py`:
   `test_sweep_recovers_a_lost_merchant_sms_once`.
 
-## Контракт
+## Contract
 
-`tests/contract.py` и `tests/test_contract_smoke.py` прогоняют каждую операцию приложений. Порядок добавления
-операции и тестов — в [`graphql-contract.md`](../architecture/graphql-contract.md), раздел 8. Здесь не дублируется.
+`tests/contract.py` and `tests/test_contract_smoke.py` run every operation of the apps. The procedure for adding
+an operation and tests is in [`graphql-contract.md`](../architecture/graphql-contract.md), section 8. It is not duplicated here.
 
-## Приложения
+## Apps
 
-| Приложение | Что есть |
+| App | What exists |
 |---|---|
-| `apps/courier`, `apps/store` | `jest` (пресет `jest-expo`), файлы `*.test.ts(x)` рядом с кодом в `lib/` и `i18next.test.ts` |
-| `apps/admin` | `jest`, файлы `__tests__/*.test.ts` |
-| `apps/customer` | Тестов нет. Проверка — сборка бандла (`npx expo export`) |
+| `apps/courier`, `apps/store` | `jest` (preset `jest-expo`), `*.test.ts(x)` files next to the code in `lib/` and `i18next.test.ts` |
+| `apps/admin` | `jest`, files `__tests__/*.test.ts` |
+| `apps/customer` | No tests. The check is the bundle build (`npx expo export`) |
 
-Команды (из папки приложения):
+Commands (from the app folder):
 
 ```bash
 npm test -- --ci                                         # courier, store, admin
-npx expo export --platform android --output-dir .export-check   # все четыре приложения
-npm run lint:console                                     # запрет console.*
+npx expo export --platform android --output-dir .export-check   # all four apps
+npm run lint:console                                     # ban on console.*
 ```
 
-- **Что покрывать `jest`:** чистые функции и логику без экрана: форматы, сессия, кэш, троттлинг геолокации.
-  Образцы: `apps/courier/lib/utils/session.test.ts`, `apps/admin/__tests__/order-cache.test.ts`.
-- **Экран и навигацию** `jest` не проверяет: их ловит `tsc --noEmit` и сборка бандла. Логику экрана выноси в
-  функцию в `lib/`, чтобы её можно было тестировать.
-- **Сборка бандла** ждёт `EXPO_PUBLIC_API_URL` с `https://` (в CI — `https://api.example.invalid`).
-- **`apps/customer`:** правки минимальные, проверка — `npx expo export`. Типов и тестов там нет.
-- **Общий код** `@dastras/core` и `@dastras/kit` проверяется через тесты приложений, которые его используют
+- **What to cover with `jest`:** pure functions and logic without a screen: formats, session, cache, geolocation throttling.
+  Examples: `apps/courier/lib/utils/session.test.ts`, `apps/admin/__tests__/order-cache.test.ts`.
+- **Screens and navigation** are not checked by `jest`: `tsc --noEmit` and the bundle build catch them. Move screen logic into
+  a function in `lib/` so it can be tested.
+- **The bundle build** needs `EXPO_PUBLIC_API_URL` with `https://` (in CI, `https://api.example.invalid`).
+- **`apps/customer`:** keep changes minimal, the check is `npx expo export`. There are no types or tests there.
+- **Shared code** `@dastras/core` and `@dastras/kit` is checked through the tests of the apps that use it
   (`apps/admin/__tests__/core-apollo.test.ts`, `core-format.test.ts`, `core-ws.test.ts`).

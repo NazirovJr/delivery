@@ -1,159 +1,159 @@
-# Правила инфраструктуры
+# Infrastructure rules
 
-Правила для всего, что запускает код вне IDE: GitHub Actions, образ бэкенда, `docker compose` с Caddy на одном VPS, сборки приложений в EAS. Каждое правило: формулировка, что сломается без него, где оно в конфигурации, как проверить. Порядок выката, откат и восстановление из бэкапа — в [`backend/docs/deploy.md`](../../backend/docs/deploy.md), релизы приложений — в [`docs/release.md`](../release.md); здесь они не повторяются. Состав job и команды запуска — в [`ci.md`](ci.md). Расхождения между правилами и файлами собраны в конце. Команды `docker compose` запускаются из `backend/`.
+Rules for everything that runs code outside the IDE: GitHub Actions, the backend image, `docker compose` with Caddy on one VPS, app builds in EAS. Each rule has: the wording, what breaks without it, where it lives in the configuration, how to check it. The deploy order, rollback and restore from a backup are in [`backend/docs/deploy.md`](../../backend/docs/deploy.md), app releases are in [`docs/release.md`](../release.md); they are not repeated here. The job list and run commands are in [`ci.md`](ci.md). Gaps between the rules and the files are collected at the end. `docker compose` commands run from `backend/`.
 
-## I1. Actions закреплены по SHA, права минимальные
+## I1. Actions are pinned by SHA, permissions are minimal
 
-**Каждый `uses:` в `.github/workflows/` указывай по полному SHA коммита с комментарием версии. На уровне workflow права — `contents: read`; повышай их только в job, которому они нужны.**
+**Pin every `uses:` in `.github/workflows/` by the full commit SHA with a version comment. At the workflow level permissions are `contents: read`; raise them only in the job that needs them.**
 
-- Почему: тег action можно переписать, и чужой код получит токен репозитория. Широкие права `GITHUB_TOKEN` увеличивают ущерб от такого сбоя.
-- Где: `.github/workflows/ci.yml`, ключ `permissions` на верхнем уровне; `packages: write` только в job `image`. Обновляет SHA Dependabot (экосистема `github-actions` в `.github/dependabot.yml`).
-- Как проверить: `grep -n "uses:" .github/workflows/ci.yml` — у каждой строки 40 hex-символов и `# vX.Y.Z`.
+- Why: an action tag can be rewritten, and foreign code would get the repository token. Wide `GITHUB_TOKEN` permissions increase the damage from such a failure.
+- Where: `.github/workflows/ci.yml`, the top-level `permissions` key; `packages: write` only in the `image` job. Dependabot updates the SHA (the `github-actions` ecosystem in `.github/dependabot.yml`).
+- How to check: `grep -n "uses:" .github/workflows/ci.yml` — every line has 40 hex characters and `# vX.Y.Z`.
 
-## I2. Образ: без root, без секретов, зависимости закреплены
+## I2. Image: no root, no secrets, pinned dependencies
 
-**Образ бэкенда запускай от пользователя `app`. В образ не клади `.env`, ключи и локальные данные. Зависимости Python держи в `requirements.txt` с точными версиями `==`.**
+**Run the backend image as the `app` user. Do not put `.env`, keys or local data in the image. Keep Python dependencies in `requirements.txt` with exact `==` versions.**
 
-- Почему: root в контейнере расширяет последствия взлома `web`; секрет в слое образа попадает в GHCR; плавающая версия делает образ невоспроизводимым.
-- Где: `backend/Dockerfile` (`useradd --system app`, `USER app`, `pip install -r requirements.txt`); `backend/.dockerignore` (`.env`, `.env.*`, `!.env.example`, `backups/`, `media/`); `backend/requirements.txt`.
-- Как проверить: `docker build backend` (то же делает job `docker`); в `requirements.txt` каждая строка с пакетом содержит `==`. Секретов в образе нет: `docker compose run --rm --no-deps web ls -a /app` не показывает `.env`.
+- Why: root in the container widens the consequences of a `web` compromise; a secret in an image layer lands in GHCR; a floating version makes the image not reproducible.
+- Where: `backend/Dockerfile` (`useradd --system app`, `USER app`, `pip install -r requirements.txt`); `backend/.dockerignore` (`.env`, `.env.*`, `!.env.example`, `backups/`, `media/`); `backend/requirements.txt`.
+- How to check: `docker build backend` (the `docker` job does the same); in `requirements.txt` every package line contains `==`. There are no secrets in the image: `docker compose run --rm --no-deps web ls -a /app` does not show `.env`.
 
-## I3. Базовый образ и мажоры фреймворков меняются вручную
+## I3. The base image and framework majors change manually
 
-**Не принимай автоматически обновление базового образа `ubuntu` (только LTS, переход вручную) и мажорных версий Django, sentry-sdk, Expo, React Native, React. `django-unfold` держи ниже 0.111, пока образ на Python 3.12.**
+**Do not accept automatic updates of the `ubuntu` base image (LTS only, switch manually) and of major versions of Django, sentry-sdk, Expo, React Native, React. Keep `django-unfold` below 0.111 while the image is on Python 3.12.**
 
-- Почему: промежуточные релизы Ubuntu быстро уходят из поддержки, а 26.04 не содержит `python3.12`; мажор фреймворка ломает код, контракт и сборки приложений.
-- Где: `.github/dependabot.yml`, блоки `ignore` экосистем `pip`, `docker` и четырёх `npm` (`/apps/customer`, `/apps/courier`, `/apps/store`, `/apps/admin`).
-- Как проверить: на ревью PR от Dependabot; версия Python в образе и в CI одна — см. `ci.md`, раздел «Версии».
+- Why: interim Ubuntu releases quickly go out of support, and 26.04 does not contain `python3.12`; a framework major breaks the code, the contract and the app builds.
+- Where: `.github/dependabot.yml`, the `ignore` blocks of the `pip`, `docker` ecosystems and the four `npm` ones (`/apps/customer`, `/apps/courier`, `/apps/store`, `/apps/admin`).
+- How to check: in review of a Dependabot PR; the Python version in the image and in CI is the same — see `ci.md`, section "Versions".
 
-## I4. Сервис compose: перезапуск, лимит памяти, ротация логов
+## I4. A compose service: restart, memory limit, log rotation
 
-**Каждый долгоживущий сервис в `docker-compose.yml` имеет `restart: unless-stopped`, `mem_limit` с переменной `DASTRAS_<СЕРВИС>_MEM` и `logging: *logging`. Сервис, от которого зависят другие, имеет `healthcheck`.**
+**Every long-running service in `docker-compose.yml` has `restart: unless-stopped`, `mem_limit` with a `DASTRAS_<SERVICE>_MEM` variable and `logging: *logging`. A service that others depend on has a `healthcheck`.**
 
-- Почему: без `mem_limit` OOM-killer выберет жертвой Postgres; без ротации логи заполнят диск; без `healthcheck` не работают `depends_on: service_healthy` и `--wait`.
-- Где: `backend/docker-compose.yml`: якорь `x-logging` (5 файлов по 10 МБ), сервисы `db`, `redis`, `web`, `worker`, `beat`, `caddy`, `migrate`. `healthcheck` есть у `db`, `redis`, `web`. У `migrate` `restart: "no"` намеренно (правило I5).
-- Как проверить: `docker compose config` — у каждого сервиса есть `mem_limit` и `logging`.
+- Why: without `mem_limit` the OOM killer will pick Postgres as the victim; without rotation logs fill the disk; without `healthcheck`, `depends_on: service_healthy` and `--wait` do not work.
+- Where: `backend/docker-compose.yml`: the `x-logging` anchor (5 files of 10 MB), the services `db`, `redis`, `web`, `worker`, `beat`, `caddy`, `migrate`. `healthcheck` exists on `db`, `redis`, `web`. `migrate` has `restart: "no"` on purpose (rule I5).
+- How to check: `docker compose config` — every service has `mem_limit` and `logging`.
 
-## I5. Миграции — отдельный одноразовый сервис
+## I5. Migrations are a separate one-off service
 
-**Миграции применяй только сервисом `migrate`. `web`, `worker` и `beat` стартуют после `migrate` с `condition: service_completed_successfully`. Не запускай `migrate` внутри `web` или `worker`.**
+**Apply migrations only with the `migrate` service. `web`, `worker` and `beat` start after `migrate` with `condition: service_completed_successfully`. Do not run `migrate` inside `web` or `worker`.**
 
-- Почему: два воркера `uvicorn` или перезапуск контейнера запустили бы миграции одновременно. Упавший `migrate` должен остановить выкат, а не оставить работающий `web` на старой схеме.
-- Где: `backend/docker-compose.yml`, сервис `migrate` (`command: python manage.py migrate --noinput`) и `depends_on` у `web`, `worker`, `beat`. Миграции только добавляющие — правило 12 в корневом [`CLAUDE.md`](../../CLAUDE.md).
-- Как проверить: `docker compose ps -a` после `up -d --wait`: `migrate` в состоянии `Exited (0)`; job `docker` в CI.
+- Why: two `uvicorn` workers or a container restart would run migrations at the same time. A failed `migrate` must stop the deploy, not leave a running `web` on the old schema.
+- Where: `backend/docker-compose.yml`, the `migrate` service (`command: python manage.py migrate --noinput`) and `depends_on` on `web`, `worker`, `beat`. Migrations are additive only: rule 12 in the root [`CLAUDE.md`](../../CLAUDE.md).
+- How to check: `docker compose ps -a` after `up -d --wait`: `migrate` is in the `Exited (0)` state; the `docker` job in CI.
 
-## I6. `beat` ровно один
+## I6. Exactly one `beat`
 
-**Запускай один экземпляр `beat`. Не масштабируй его (`--scale beat=2`) и не добавляй `-B` к `worker`.**
+**Run one `beat` instance. Do not scale it (`--scale beat=2`) and do not add `-B` to `worker`.**
 
-- Почему: два планировщика дублируют периодические задачи: напоминания, heartbeat, суточную очистку.
-- Где: `backend/docker-compose.yml`, сервис `beat` (расписание в одноразовом файле `/tmp/celerybeat-schedule`); `CELERY_BEAT_SCHEDULE` в `backend/config/settings.py`; раздел «Background jobs and data retention» в `deploy.md`.
-- Как проверить: `docker compose ps beat` — одна строка.
+- Why: two schedulers duplicate periodic tasks: reminders, heartbeat, the daily cleanup.
+- Where: `backend/docker-compose.yml`, the `beat` service (the schedule is in the one-off file `/tmp/celerybeat-schedule`); `CELERY_BEAT_SCHEDULE` in `backend/config/settings.py`; the "Background jobs and data retention" section in `deploy.md`.
+- How to check: `docker compose ps beat` — one line.
 
-## I7. Redis держит очередь: AOF и `noeviction`
+## I7. Redis holds the queue: AOF and `noeviction`
 
-**Не отключай `--appendonly` у `redis` и не меняй `--maxmemory-policy noeviction`. Поднимая `DASTRAS_REDIS_MEM`, поднимай и `--maxmemory`.**
+**Do not turn off `--appendonly` on `redis` and do not change `--maxmemory-policy noeviction`. When you raise `DASTRAS_REDIS_MEM`, raise `--maxmemory` too.**
 
-- Почему: Redis — брокер Celery и pub/sub вебсокетов. Политика вытеснения молча удалит ключи очереди, а без AOF перезапуск теряет задачи (push, SMS, напоминания).
-- Где: `backend/docker-compose.yml`, сервис `redis` (`command`, том `redisdata`, `mem_limit`).
-- Как проверить: `docker compose exec redis redis-cli config get maxmemory-policy` возвращает `noeviction`; `config get appendonly` — `yes`.
+- Why: Redis is the Celery broker and the websocket pub/sub. An eviction policy silently deletes queue keys, and without AOF a restart loses tasks (push, SMS, reminders).
+- Where: `backend/docker-compose.yml`, the `redis` service (`command`, the `redisdata` volume, `mem_limit`).
+- How to check: `docker compose exec redis redis-cli config get maxmemory-policy` returns `noeviction`; `config get appendonly` returns `yes`.
 
-## I8. Наружу открыты только 80 и 443; прокси доверяем только Caddy
+## I8. Only 80 and 443 are open outside; the proxy is trusted only from Caddy
 
-**Публикуй наружу порты только у `caddy`. Не добавляй `ports` сервисам `web`, `db`, `redis`. `FORWARDED_ALLOW_IPS` равен фиксированному адресу `caddy` (`DASTRAS_PROXY_IP`).**
+**Publish ports outside only on `caddy`. Do not add `ports` to the `web`, `db`, `redis` services. `FORWARDED_ALLOW_IPS` equals the fixed address of `caddy` (`DASTRAS_PROXY_IP`).**
 
-- Почему: запрос напрямую в `web:8000` мог бы подделать `X-Forwarded-For` и обойти лимиты входа и SMS; открытые Postgres и Redis — прямой путь к данным.
-- Где: `backend/docker-compose.yml`: `caddy.ports`, `caddy.networks.default.ipv4_address`, `web.environment.FORWARDED_ALLOW_IPS`, сеть с подсетью `DASTRAS_SUBNET`; `backend/deploy/Caddyfile` (`reverse_proxy web:8000`, `request_body`). Порт 8000 публикует только `docker-compose.demo.yml` (локальный демо-стенд, правило I16).
-- Как проверить: `docker compose config | grep -B3 "published"` показывает только `caddy`; CI проходит `tools/smoke_test.py` по HTTPS через Caddy.
+- Why: a request straight to `web:8000` could forge `X-Forwarded-For` and bypass the login and SMS limits; an open Postgres and Redis is a direct path to the data.
+- Where: `backend/docker-compose.yml`: `caddy.ports`, `caddy.networks.default.ipv4_address`, `web.environment.FORWARDED_ALLOW_IPS`, the network with the `DASTRAS_SUBNET` subnet; `backend/deploy/Caddyfile` (`reverse_proxy web:8000`, `request_body`). Port 8000 is published only by `docker-compose.demo.yml` (the local demo stack, rule I16).
+- How to check: `docker compose config | grep -B3 "published"` shows only `caddy`; CI runs `tools/smoke_test.py` over HTTPS through Caddy.
 
-## I9. Деплой: образ по SHA, сначала staging
+## I9. Deploy: the image by SHA, staging first
 
-**Выкатывай на сервер образ `ghcr.io/<owner>/dastras-backend:<полный SHA>` коммита `main` с зелёным CI. Сначала staging, потом прод — тот же SHA. Не выкатывай `:main`.**
+**Deploy to the server the image `ghcr.io/<owner>/dastras-backend:<full SHA>` of a `main` commit with green CI. Staging first, then production — the same SHA. Do not deploy `:main`.**
 
-- Почему: `:main` меняется под ногами, откат по нему невозможен. Образ другого коммита, чем checkout с `docker-compose.yml`, даёт несовпадение compose и кода.
-- Где: job `image` в `ci.yml` (теги `type=sha,format=long`, `type=raw,value=main`, `type=ref,event=tag`); переменная `DASTRAS_IMAGE` в `backend/docker-compose.yml` (`x-app`); порядок — `deploy.md`, раздел «Deploy a tag».
-- Как проверить: `docker compose images` на сервере показывает тег-SHA. Какие job ждёт `image` — см. «Известный долг».
+- Why: `:main` changes under your feet, and a rollback by it is impossible. An image from a different commit than the checkout with `docker-compose.yml` gives a compose and code mismatch.
+- Where: the `image` job in `ci.yml` (tags `type=sha,format=long`, `type=raw,value=main`, `type=ref,event=tag`); the `DASTRAS_IMAGE` variable in `backend/docker-compose.yml` (`x-app`); the order is in `deploy.md`, section "Deploy a tag".
+- How to check: `docker compose images` on the server shows the SHA tag. Which jobs `image` waits for: see "Known debt".
 
-## I10. Перед деплоем — бэкап и проверка восстановления
+## I10. Before a deploy: a backup and a restore check
 
-**Перед каждым выкатом выполни `deploy/backup.sh` и `deploy/restore_check.sh` на свежем дампе. Бэкап без копии вне сервера считается неполным; в проде не ставь `BACKUP_ALLOW_LOCAL_ONLY=1`.**
+**Before every deploy run `deploy/backup.sh` and `deploy/restore_check.sh` on a fresh dump. A backup without a copy off the server is considered incomplete; in production do not set `BACKUP_ALLOW_LOCAL_ONLY=1`.**
 
-- Почему: часть миграций удаляет или отменяет строки и откату не подлежит; бэкап на том же диске пропадёт вместе с сервером; непроверенный дамп может не восстановиться.
-- Где: `backend/deploy/backup.sh` (код выхода 3 без `BACKUP_RCLONE_REMOTE`; `BACKUP_ALERT_URL`, `BACKUP_PING_URL`, `BACKUP_KEEP_DAYS`), `backend/deploy/restore_check.sh`; настройки и cron — `deploy.md`, раздел «Every day».
-- Как проверить: job `docker`, шаг «Backup and restore check»: без remote `backup.sh` обязан упасть, с `BACKUP_ALLOW_LOCAL_ONLY=1` пройти, и дамп проходит `restore_check.sh`.
+- Why: some migrations delete or cancel rows and cannot be rolled back; a backup on the same disk disappears with the server; an unchecked dump may fail to restore.
+- Where: `backend/deploy/backup.sh` (exit code 3 without `BACKUP_RCLONE_REMOTE`; `BACKUP_ALERT_URL`, `BACKUP_PING_URL`, `BACKUP_KEEP_DAYS`), `backend/deploy/restore_check.sh`; settings and cron are in `deploy.md`, section "Every day".
+- How to check: the `docker` job, the "Backup and restore check" step: without a remote `backup.sh` must fail, with `BACKUP_ALLOW_LOCAL_ONLY=1` it must pass, and the dump passes `restore_check.sh`.
 
-## I11. Файлы для Linux хранятся с LF
+## I11. Files for Linux are stored with LF
 
-**Скрипты, `Dockerfile`, compose-файлы, `Caddyfile` и `.env.example` держи с LF. Новый тип файла, который читается в контейнере или на сервере, добавь в `.gitattributes` с `eol=lf`.**
+**Keep scripts, `Dockerfile`, compose files, `Caddyfile` and `.env.example` with LF. Add a new file type that is read in a container or on the server to `.gitattributes` with `eol=lf`.**
 
-- Почему: CRLF после чекаута на Windows ломает `#!/usr/bin/env bash` (`bad interpreter`) и значения в `.env`.
-- Где: `.gitattributes`: правила `*.sh`, `Dockerfile`, `docker-compose*.yml`, `Caddyfile`, `*.env.example`.
-- Как проверить: `git ls-files --eol backend/deploy backend/Dockerfile backend/docker-compose.yml` — у всех `i/lf`.
+- Why: CRLF after a checkout on Windows breaks `#!/usr/bin/env bash` (`bad interpreter`) and values in `.env`.
+- Where: `.gitattributes`: the rules `*.sh`, `Dockerfile`, `docker-compose*.yml`, `Caddyfile`, `*.env.example`.
+- How to check: `git ls-files --eol backend/deploy backend/Dockerfile backend/docker-compose.yml` — all show `i/lf`.
 
-## I12. Новая переменная окружения описана в `.env.example`
+## I12. A new environment variable is described in `.env.example`
 
-**Добавляя переменную в `backend/config/settings.py`, добавь её в `backend/.env.example` в том же PR. Значение по умолчанию безопасно для прода; для секрета «безопасного значения» нет, без него процесс не стартует.**
+**When you add a variable to `backend/config/settings.py`, add it to `backend/.env.example` in the same PR. The default value is safe for production; for a secret there is no "safe value", and without it the process does not start.**
 
-- Почему: непрописанная переменная всплывёт только на сервере. Слабый секрет по умолчанию уйдёт в прод незамеченным.
-- Где: `backend/.env.example`; проверки старта в `settings.py` (`_require_secret` отвергает секреты короче 32 символов и начинающиеся с `change-me`; `ImproperlyConfigured` для `REDIS_URL` и `OTP_TEST_NUMBERS`). Переменные `DASTRAS_*_MEM`, `DASTRAS_SUBNET`, `DASTRAS_PROXY_IP`, `DASTRAS_IMAGE`, `ENV_FILE` читает compose, а не Django. Правило 8 в корневом `CLAUDE.md`.
-- Как проверить: `grep -n "env(\|env\.[a-z]*(" backend/config/settings.py` и сверь имена с `.env.example`; job `docker` стартует стек с `DJANGO_DEBUG=0` (значение по умолчанию).
+- Why: an undeclared variable surfaces only on the server. A weak default secret would go to production unnoticed.
+- Where: `backend/.env.example`; startup checks in `settings.py` (`_require_secret` rejects secrets shorter than 32 characters and those starting with `change-me`; `ImproperlyConfigured` for `REDIS_URL` and `OTP_TEST_NUMBERS`). The variables `DASTRAS_*_MEM`, `DASTRAS_SUBNET`, `DASTRAS_PROXY_IP`, `DASTRAS_IMAGE`, `ENV_FILE` are read by compose, not by Django. Rule 8 in the root `CLAUDE.md`.
+- How to check: `grep -n "env(\|env\.[a-z]*(" backend/config/settings.py` and compare the names with `.env.example`; the `docker` job starts the stack with `DJANGO_DEBUG=0` (the default value).
 
-## I13. Изменение compose, Caddy, Dockerfile проверяют job `docker` и `demo`
+## I13. A change to compose, Caddy, Dockerfile is checked by the `docker` and `demo` jobs
 
-**Любую правку `docker-compose.yml`, `deploy/Caddyfile`, `Dockerfile`, скриптов `deploy/` проверяй job `docker` (стек с HTTPS и полный заказ) и `demo` (стек без Caddy).**
+**Check any change to `docker-compose.yml`, `deploy/Caddyfile`, `Dockerfile`, `deploy/` scripts with the `docker` job (a stack with HTTPS and a full order) and `demo` (a stack without Caddy).**
 
-- Почему: ошибка в compose или Caddy видна только при старте стека; на сервере это простой для заказов.
-- Где: `.github/workflows/ci.yml`, job `docker` (`docker compose up -d --build --wait`, `tools/smoke_test.py https://localhost ... --insecure`) и `demo` (`./demo.sh`, `smoke_test.py http://localhost:8000`).
-- Как проверить: те же команды локально — в [`ci.md`](ci.md).
+- Why: an error in compose or Caddy is visible only when the stack starts; on the server it means downtime for orders.
+- Where: `.github/workflows/ci.yml`, the `docker` job (`docker compose up -d --build --wait`, `tools/smoke_test.py https://localhost ... --insecure`) and `demo` (`./demo.sh`, `smoke_test.py http://localhost:8000`).
+- How to check: the same commands locally — in [`ci.md`](ci.md).
 
-## I14. Теги: `v*` собирает образ бэкенда, приложения — `<app>-v<версия>`
+## I14. Tags: `v*` builds the backend image, apps use `<app>-v<version>`
 
-**Тег релиза бэкенда — `v<версия>`, он собирает образ с именем тега. Тег релиза приложения — `<app>-v<версия>` (`courier-v1.0.0`), CI на него не запускается.**
+**The backend release tag is `v<version>`; it builds an image named after the tag. An app release tag is `<app>-v<version>` (`courier-v1.0.0`); CI does not run on it.**
 
-- Почему: тег приложения без префикса `<app>-` запустил бы сборку и публикацию образа бэкенда.
-- Где: `.github/workflows/ci.yml`, `on.push.tags: ["v*"]`; теги приложений — `docs/release.md`, раздел «Теги и CI».
-- Как проверить: после `git push origin <тег>` во вкладке Actions для `courier-v1.0.0` нет запуска, для `v1.0.0` есть.
+- Why: an app tag without the `<app>-` prefix would start a build and publication of the backend image.
+- Where: `.github/workflows/ci.yml`, `on.push.tags: ["v*"]`; app tags are in `docs/release.md`, the section on tags and CI.
+- How to check: after `git push origin <tag>` the Actions tab shows no run for `courier-v1.0.0` and a run for `v1.0.0`.
 
-## I15. Номер сборки ведёт EAS; адрес API и ключи — в окружениях EAS
+## I15. EAS owns the build number; the API address and keys are in EAS environments
 
-**Не меняй вручную `versionCode` и `buildNumber`. Адрес API (`EXPO_PUBLIC_API_URL`) и ключи Google Maps не пиши в код, `app.config.js` и `eas.json`: они приходят из окружений EAS `preview` и `production`. Релизная сборка принимает только `https://`.**
+**Do not change `versionCode` and `buildNumber` by hand. Do not write the API address (`EXPO_PUBLIC_API_URL`) and Google Maps keys in code, `app.config.js` or `eas.json`: they come from the EAS environments `preview` and `production`. A release build accepts only `https://`.**
 
-- Почему: два источника номера сборки дают отказ стора («versionCode уже использован»); адрес и ключ в коде утекают в репозиторий и привязывают сборку к одному серверу.
-- Где: `apps/<app>/eas.json` (`cli.appVersionSource: "remote"`, `autoIncrement: true` в профиле `production`, поле `environment` в `staging` и `production`); проверка https — `apps/customer/environment.config.js` и `apps/{admin,courier,store}/environment.ts`; порядок — `docs/release.md`. `google-service-account*.json` лежит в `.gitignore` приложений.
-- Как проверить: `grep -rn "appVersionSource" apps/*/eas.json` — четыре совпадения; `grep -rn "EXPO_PUBLIC_API_URL" apps/*/eas.json` пусто. CI проверяет только экспорт бандла (`EXPO_PUBLIC_API_URL=https://api.example.invalid`).
+- Why: two sources of the build number cause a store rejection ("versionCode already used"); an address and key in code leak into the repository and tie the build to one server.
+- Where: `apps/<app>/eas.json` (`cli.appVersionSource: "remote"`, `autoIncrement: true` in the `production` profile, the `environment` field in `staging` and `production`); the https check is in `apps/customer/environment.config.js` and `apps/{admin,courier,store}/environment.ts`; the order is in `docs/release.md`. `google-service-account*.json` is in the apps' `.gitignore`.
+- How to check: `grep -rn "appVersionSource" apps/*/eas.json` — four matches; `grep -rn "EXPO_PUBLIC_API_URL" apps/*/eas.json` is empty. CI checks only the bundle export (`EXPO_PUBLIC_API_URL=https://api.example.invalid`).
 
-## I16. Демо-режим и фиксированные коды не попадают в прод
+## I16. Demo mode and fixed codes do not reach production
 
-**Не задавай `DASTRAS_DEMO`, `OTP_TEST_NUMBERS` и `CORS_ALLOW_ALL_ORIGINS` в `.env` боевого сервера. Не поднимай прод с `docker-compose.demo.yml`.**
+**Do not set `DASTRAS_DEMO`, `OTP_TEST_NUMBERS` and `CORS_ALLOW_ALL_ORIGINS` in the `.env` of a production server. Do not start production with `docker-compose.demo.yml`.**
 
-- Почему: известный номер и код дают вход под чужой учётной записью; демо-стек публикует порт 8000 без Caddy и открывает CORS.
-- Где: `backend/config/settings.py` (`DEMO_MODE`; отказ старта при `OTP_TEST_NUMBERS` без `DEBUG` или `DASTRAS_DEMO`); `backend/docker-compose.demo.yml`; `backend/demo.sh` (свой `.env.demo`, проект `dastras-demo`).
-- Как проверить: на сервере `grep -E "DASTRAS_DEMO|OTP_TEST_NUMBERS|CORS_ALLOW_ALL" backend/.env` пусто. Для staging с демо-данными `DASTRAS_DEMO=1` допустим (см. `deploy.md`).
+- Why: a known number and code give a login to someone else's account; the demo stack publishes port 8000 without Caddy and opens CORS.
+- Where: `backend/config/settings.py` (`DEMO_MODE`; startup refusal on `OTP_TEST_NUMBERS` without `DEBUG` or `DASTRAS_DEMO`); `backend/docker-compose.demo.yml`; `backend/demo.sh` (its own `.env.demo`, project `dastras-demo`).
+- How to check: on the server `grep -E "DASTRAS_DEMO|OTP_TEST_NUMBERS|CORS_ALLOW_ALL" backend/.env` is empty. For staging with demo data `DASTRAS_DEMO=1` is allowed (see `deploy.md`).
 
-## I17. Сервер запускает тот же тег после перезагрузки
+## I17. The server runs the same tag after a reboot
 
-**Держи `DASTRAS_IMAGE` в `.env` сервера, а не только в `export`. После смены тега проверь `docker compose images`.**
+**Keep `DASTRAS_IMAGE` in the server's `.env`, not only in `export`. After changing the tag, check `docker compose images`.**
 
-- Почему: без переменной `docker compose up -d` после перезагрузки или правки `.env` соберёт `dastras-backend:local` из checkout и запустит не тот код, что прошёл staging.
-- Где: `backend/docker-compose.yml`, `x-app.image: ${DASTRAS_IMAGE:-dastras-backend:local}`; `deploy.md`, раздел «Deploy a tag».
-- Как проверить: `docker compose images` — у `web`, `worker`, `beat`, `migrate` один и тот же тег-SHA.
+- Why: without the variable, `docker compose up -d` after a reboot or an `.env` edit will build `dastras-backend:local` from the checkout and run different code than what passed staging.
+- Where: `backend/docker-compose.yml`, `x-app.image: ${DASTRAS_IMAGE:-dastras-backend:local}`; `deploy.md`, section "Deploy a tag".
+- How to check: `docker compose images` — `web`, `worker`, `beat`, `migrate` have the same SHA tag.
 
-## I18. Staging изолирован от прода
+## I18. Staging is isolated from production
 
-**Второй стек на том же сервере запускай отдельным проектом compose (`-p dastras-staging`) со своими `.env`, `DASTRAS_SUBNET`, `DASTRAS_PROXY_IP`, `FORWARDED_ALLOW_IPS` и портами. Staging шлёт `SMS_BACKEND=console` и `PUSH_BACKEND=console`.**
+**Run the second stack on the same server as a separate compose project (`-p dastras-staging`) with its own `.env`, `DASTRAS_SUBNET`, `DASTRAS_PROXY_IP`, `FORWARDED_ALLOW_IPS` and ports. Staging sends `SMS_BACKEND=console` and `PUSH_BACKEND=console`.**
 
-- Почему: общие подсеть или тома смешают данные; настоящие SMS и push со staging уйдут клиентам.
-- Где: `backend/docker-compose.yml` (`networks.default.ipam`, `caddy.networks.default.ipv4_address`), `backend/.env.example` (`DASTRAS_SUBNET`, `DASTRAS_PROXY_IP`); раздел «Staging» в `deploy.md`.
-- Как проверить: `docker network ls` показывает две сети; `docker compose -p dastras-staging config | grep -E "SMS_BACKEND|PUSH_BACKEND"`.
+- Why: a shared subnet or volumes would mix data; real SMS and push from staging would reach customers.
+- Where: `backend/docker-compose.yml` (`networks.default.ipam`, `caddy.networks.default.ipv4_address`), `backend/.env.example` (`DASTRAS_SUBNET`, `DASTRAS_PROXY_IP`); the "Staging" section in `deploy.md`.
+- How to check: `docker network ls` shows two networks; `docker compose -p dastras-staging config | grep -E "SMS_BACKEND|PUSH_BACKEND"`.
 
-## Известный долг
+## Known debt
 
-Расхождения правил с текущей конфигурацией. Брать за образец нельзя.
+Gaps between the rules and the current configuration. Do not take them as an example.
 
-- I4: `worker`, `beat`, `caddy` без `healthcheck`; `migrate` без `restart: unless-stopped` (по замыслу, I5). В `Dockerfile` нет `HEALTHCHECK`, проверка есть только в compose у `web`.
-- I2/I3: образы `postgis/postgis`, `redis`, `caddy` и `ubuntu` указаны тегом, не digest. Dependabot (`docker`) смотрит только `backend/Dockerfile`; образы в `docker-compose.yml` и service-контейнер `postgis/postgis` в `ci.yml` обновляются вручную. Транзитивные зависимости Python не закреплены (lock-файла нет).
-- I3: в `dependabot.yml` нет `packages/core`, `design/kit` и `tools/codegen`, хотя у них свои `package.json`.
-- I9: job `image` ждёт только `docker` и `demo` (не `backend`, `i18n`, `apps`), поэтому образ публикуется и при падении тестов. `concurrency.cancel-in-progress` может отменить прогон предыдущего коммита `main`, и образа для него не будет. `deploy.md` пишет, что образ появляется только после зелёного CI: это не гарантировано.
-- I15: у `apps/admin/eas.json` нет секции `submit`; у остальных приложений она есть (`track: internal`).
-- I11: `git ls-files --eol` показывает `backend/deploy/restore_check.sh` как `-text` (в `q()` внутри файла стоит символ возврата каретки в `tr -d`), поэтому Git не применяет к нему `eol=lf`.
-- I11: `.gitattributes` не задаёт `eol=lf` для `*.yml`, кроме `docker-compose*.yml` (в том числе `.github/workflows/*.yml`), и для `*.py`.
+- I4: `worker`, `beat`, `caddy` have no `healthcheck`; `migrate` has no `restart: unless-stopped` (by design, I5). The `Dockerfile` has no `HEALTHCHECK`; the check exists only in compose on `web`.
+- I2/I3: the images `postgis/postgis`, `redis`, `caddy` and `ubuntu` are given by tag, not digest. Dependabot (`docker`) looks only at `backend/Dockerfile`; the images in `docker-compose.yml` and the `postgis/postgis` service container in `ci.yml` are updated manually. Transitive Python dependencies are not pinned (there is no lock file).
+- I3: `dependabot.yml` has no `packages/core`, `design/kit` and `tools/codegen`, although they have their own `package.json`.
+- I9: the `image` job waits only for `docker` and `demo` (not `backend`, `i18n`, `apps`), so the image is published even if the tests fail. `concurrency.cancel-in-progress` may cancel the run of the previous `main` commit, and there will be no image for it. `deploy.md` says the image appears only after green CI: this is not guaranteed.
+- I15: `apps/admin/eas.json` has no `submit` section; the other apps have it (`track: internal`).
+- I11: `git ls-files --eol` shows `backend/deploy/restore_check.sh` as `-text` (in `q()` inside the file there is a carriage return character in `tr -d`), so Git does not apply `eol=lf` to it.
+- I11: `.gitattributes` does not set `eol=lf` for `*.yml` except `docker-compose*.yml` (including `.github/workflows/*.yml`), and for `*.py`.

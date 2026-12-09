@@ -1,172 +1,172 @@
-# Окружения и переменные
+# Environments and variables
 
-Пять окружений бэкенда и приложений, единая таблица переменных и то, что должно совпадать или различаться между окружениями. Правила — [`rules.md`](rules.md) (ссылки вида I16), job CI — [`ci.md`](ci.md), выкат и откат — [`backend/docs/deploy.md`](../../backend/docs/deploy.md), релизы приложений — [`docs/release.md`](../release.md). Команды `docker compose` запускаются из `backend/`.
+Five environments of the backend and apps, one table of variables, and what must match or differ between environments. Rules: [`rules.md`](rules.md) (references like I16), CI jobs: [`ci.md`](ci.md), deploy and rollback: [`backend/docs/deploy.md`](../../backend/docs/deploy.md), app releases: [`docs/release.md`](../release.md). `docker compose` commands run from `backend/`.
 
-## Пять окружений
+## Five environments
 
-| | Локально | Demo | CI | Staging | Production |
+| | Local | Demo | CI | Staging | Production |
 |---|---|---|---|---|---|
-| Чем поднимается | `uvicorn config.asgi:application --reload --port 8000` с локальными PostgreSQL/PostGIS и Redis (`backend/README.md`) | `backend/demo.sh` | job `backend`: `pytest` против service-контейнера; job `docker`: compose; job `demo`: `demo.sh` | `docker compose` на сервере, проект `dastras-staging`, образ по SHA | `docker compose` на сервере, образ по SHA |
-| Compose-файлы | нет | `docker-compose.yml` + `docker-compose.demo.yml`, проект `dastras-demo`, `--env-file .env.demo` | `docker`: только `docker-compose.yml`; `demo`: как demo | только `docker-compose.yml` | только `docker-compose.yml` |
-| `DJANGO_DEBUG` | `1` | `0` | `backend`: `1`; `docker`: не задан (`0`) | `0` | `0` |
-| `DASTRAS_DEMO` | не нужен (хватает `DEBUG`) | `1` | `docker`: `1`; `backend`: нет | `1` только если нужны демо-данные | не задаётся (I16) |
-| SMS | `SMS_BACKEND=console`: код в логе | `console`; фиксированный код для `OTP_TEST_NUMBERS` | `console` | `console` (I18) | `osonsms` или `failover`; `console` допустим, пока не подключён SMS-аккаунт |
+| How it starts | `uvicorn config.asgi:application --reload --port 8000` with local PostgreSQL/PostGIS and Redis (`backend/README.md`) | `backend/demo.sh` | job `backend`: `pytest` against a service container; job `docker`: compose; job `demo`: `demo.sh` | `docker compose` on the server, project `dastras-staging`, image by SHA | `docker compose` on the server, image by SHA |
+| Compose files | none | `docker-compose.yml` + `docker-compose.demo.yml`, project `dastras-demo`, `--env-file .env.demo` | `docker`: only `docker-compose.yml`; `demo`: as demo | only `docker-compose.yml` | only `docker-compose.yml` |
+| `DJANGO_DEBUG` | `1` | `0` | `backend`: `1`; `docker`: not set (`0`) | `0` | `0` |
+| `DASTRAS_DEMO` | not needed (`DEBUG` is enough) | `1` | `docker`: `1`; `backend`: no | `1` only if demo data is needed | not set (I16) |
+| SMS | `SMS_BACKEND=console`: the code is in the log | `console`; a fixed code for `OTP_TEST_NUMBERS` | `console` | `console` (I18) | `osonsms` or `failover`; `console` is acceptable until an SMS account is connected |
 | Push | `PUSH_BACKEND=console` | `console` | `console` | `console` (I18) | `expo` |
-| Caddy и HTTPS | нет, HTTP | нет: сервис `caddy` в профиле `https`, порт 8000 открыт | `docker`: есть, `API_DOMAIN=localhost`, сертификат самоподписанный (смоук-тест с `--insecure`); `demo`: нет | есть, свой домен | есть, боевой домен, сертификат Caddy выпускает сам |
-| Redis | необязателен: без `REDIS_URL` Celery работает inline (разрешено только при `DEBUG`) | сервис `redis` | `backend`: нет; `docker`: сервис `redis` | сервис `redis` | сервис `redis` |
-| Данные | пустая база; `manage.py seed_demo` | `seed_demo --full` при каждом `./demo.sh`; `./demo.sh reset` удаляет тома | `docker`: `seed_demo`; `backend`: фикстуры тестов | пустая база или `seed_demo` при `DASTRAS_DEMO=1`; `createsuperuser` | боевые, настраиваются в админке (`deploy.md`, раздел 4) |
+| Caddy and HTTPS | no, HTTP | no: the `caddy` service is in the `https` profile, port 8000 is open | `docker`: yes, `API_DOMAIN=localhost`, self-signed certificate (smoke test with `--insecure`); `demo`: no | yes, its own domain | yes, the production domain, Caddy issues the certificate itself |
+| Redis | optional: without `REDIS_URL` Celery runs inline (allowed only with `DEBUG`) | the `redis` service | `backend`: no; `docker`: the `redis` service | the `redis` service | the `redis` service |
+| Data | an empty database; `manage.py seed_demo` | `seed_demo --full` on every `./demo.sh`; `./demo.sh reset` deletes the volumes | `docker`: `seed_demo`; `backend`: test fixtures | an empty database or `seed_demo` with `DASTRAS_DEMO=1`; `createsuperuser` | real data, set up in the admin (`deploy.md`, section 4) |
 
-Дополнительно:
+Also:
 
-- Локально `.env` создают копией `.env.example`; с `DEBUG` секреты могут быть слабыми, CORS открыт (`CORS_ALLOW_ALL_ORIGINS` по умолчанию равен `DEBUG`), логи в текстовом формате.
-- `demo.sh` сам пишет `.env.demo` со случайными секретами и `DJANGO_ALLOWED_HOSTS=*`, `SECURE_COOKIES=0`, `CORS_ALLOW_ALL_ORIGINS=1`. Этот файл только для демо. Боевой стенд так не поднимать (I16).
-- Staging на том же сервере, что и production, получает свою подсеть и свой адрес Caddy (I18); на отдельном сервере — стандартные значения.
-- Приложения берут адрес API по профилям EAS, см. «Переменные приложений».
+- Locally, `.env` is created as a copy of `.env.example`; with `DEBUG` secrets may be weak, CORS is open (`CORS_ALLOW_ALL_ORIGINS` defaults to `DEBUG`), logs are in text format.
+- `demo.sh` writes `.env.demo` itself with random secrets and `DJANGO_ALLOWED_HOSTS=*`, `SECURE_COOKIES=0`, `CORS_ALLOW_ALL_ORIGINS=1`. This file is for the demo only. Do not start a production stack this way (I16).
+- Staging on the same server as production gets its own subnet and its own Caddy address (I18); on a separate server it uses the standard values.
+- The apps take the API address from EAS profiles, see "App variables".
 
-## Переменные бэкенда
+## Backend variables
 
-Колонки: «Где» — `settings.py` (читает Django, все процессы: `web`, `worker`, `beat`, `migrate`) либо файл, который её читает вместо Django. «Обяз.» — обязательна ли вне `DEBUG`: «да» — процесс не стартует или не работает без неё, «нет» — есть безопасное значение по умолчанию. Значений секретов в документе нет. Окружение: Л — локально, Д — demo, CI, С — staging, П — production. Переменные, которые есть в `.env.example`, помечены `*`.
+Columns: "Where" is `settings.py` (read by Django, all processes: `web`, `worker`, `beat`, `migrate`) or the file that reads it instead of Django. "Req." means whether it is required outside `DEBUG`: "yes" means the process does not start or does not work without it, "no" means there is a safe default. The document has no secret values. Environments: L is local, D is demo, CI, S is staging, P is production. Variables that are in `.env.example` are marked `*`.
 
-### Ядро и безопасность
+### Core and security
 
-| Имя | Где | Обяз. | По умолчанию и смысл | Различается |
+| Name | Where | Req. | Default and meaning | Differs |
 |---|---|---|---|---|
-| `DJANGO_DEBUG`* | `settings.py` | нет | `0`. Включает слабые dev-секреты, inline Celery, открытый CORS, текстовые логи | `1` в Л и `backend`; `0` везде, где есть сервер |
-| `DASTRAS_DEMO` | `settings.py`; `docker-compose.demo.yml` | нет | `0`. Разрешает `OTP_TEST_NUMBERS` и `seed_demo` вне `DEBUG` | `1` в Д, `docker`, при желании в С; не в П |
-| `DJANGO_SECRET_KEY`* | `settings.py` | да | пусто. 32+ символа, не `change-me…`/`dev-insecure…`; иначе `ImproperlyConfigured` | свой в каждом окружении (I16, I18) |
-| `JWT_SECRET`* | `settings.py` | да | пусто. Те же требования и **не равен** `DJANGO_SECRET_KEY` | свой в каждом окружении |
-| `DJANGO_ALLOWED_HOSTS`* | `settings.py` | да по факту | `localhost,127.0.0.1`; `localhost` и `127.0.0.1` добавляются всегда (для healthcheck `web`) | домен окружения; `*` в Д |
-| `DJANGO_CSRF_TRUSTED_ORIGINS`* | `settings.py` | да по факту | пусто. Нужен `https://<домен>`, иначе вход в админку по HTTPS отвергается | домен окружения |
-| `SECURE_COOKIES` | `settings.py` | нет | `не DEBUG`. Cookies сессии и CSRF только по HTTPS | `0` в Д (HTTP) |
-| `BEHIND_PROXY` | `settings.py` | нет | `1`. Доверять `X-Forwarded-Proto` от прокси | не меняется |
-| `SECURE_HSTS_SECONDS`* | `settings.py` | нет | `0` (выключено). `31536000` в проде, когда HTTPS заведомо работает | П: включён; Д, Л: `0` |
-| `SECURE_HSTS_INCLUDE_SUBDOMAINS`, `SECURE_HSTS_PRELOAD` | `settings.py` | нет | `0`. Расширения HSTS | П по решению владельца |
-| `SECURE_SSL_REDIRECT`* | `settings.py` | нет | `0`. Редирект на HTTPS; `/health` и `/livez` исключены | П: `1`; Д: `0` |
-| `CORS_ALLOWED_ORIGINS`* | `settings.py` | нет | пусто. Нужен только для веб-сборок приложений: нативные не шлют `Origin` | по окружению |
-| `CORS_ALLOW_ALL_ORIGINS` | `settings.py`; `docker-compose.demo.yml` | нет | равен `DEBUG`. Открыть CORS для всех | `1` в Д; не в П (I16) |
-| `FORWARDED_ALLOW_IPS`* | `docker-compose.yml` (сервис `web`; читает `uvicorn`) | нет | `172.29.77.10`: адрес `caddy`. Только от него верим `X-Forwarded-For` | `127.0.0.1` в Д; в С на том же сервере равен `DASTRAS_PROXY_IP` (I8, I18) |
+| `DJANGO_DEBUG`* | `settings.py` | no | `0`. Turns on weak dev secrets, inline Celery, open CORS, text logs | `1` in L and `backend`; `0` everywhere there is a server |
+| `DASTRAS_DEMO` | `settings.py`; `docker-compose.demo.yml` | no | `0`. Allows `OTP_TEST_NUMBERS` and `seed_demo` outside `DEBUG` | `1` in D, `docker`, optionally in S; not in P |
+| `DJANGO_SECRET_KEY`* | `settings.py` | yes | empty. 32+ characters, not `change-me…`/`dev-insecure…`; otherwise `ImproperlyConfigured` | its own in each environment (I16, I18) |
+| `JWT_SECRET`* | `settings.py` | yes | empty. The same requirements and **not equal** to `DJANGO_SECRET_KEY` | its own in each environment |
+| `DJANGO_ALLOWED_HOSTS`* | `settings.py` | yes in practice | `localhost,127.0.0.1`; `localhost` and `127.0.0.1` are always added (for the `web` healthcheck) | the environment's domain; `*` in D |
+| `DJANGO_CSRF_TRUSTED_ORIGINS`* | `settings.py` | yes in practice | empty. `https://<domain>` is needed, otherwise admin login over HTTPS is rejected | the environment's domain |
+| `SECURE_COOKIES` | `settings.py` | no | `not DEBUG`. Session and CSRF cookies only over HTTPS | `0` in D (HTTP) |
+| `BEHIND_PROXY` | `settings.py` | no | `1`. Trust `X-Forwarded-Proto` from the proxy | does not change |
+| `SECURE_HSTS_SECONDS`* | `settings.py` | no | `0` (off). `31536000` in production when HTTPS surely works | P: on; D, L: `0` |
+| `SECURE_HSTS_INCLUDE_SUBDOMAINS`, `SECURE_HSTS_PRELOAD` | `settings.py` | no | `0`. HSTS extensions | P at the owner's decision |
+| `SECURE_SSL_REDIRECT`* | `settings.py` | no | `0`. Redirect to HTTPS; `/health` and `/livez` are excluded | P: `1`; D: `0` |
+| `CORS_ALLOWED_ORIGINS`* | `settings.py` | no | empty. Needed only for web builds of the apps: native ones do not send `Origin` | per environment |
+| `CORS_ALLOW_ALL_ORIGINS` | `settings.py`; `docker-compose.demo.yml` | no | equals `DEBUG`. Open CORS for everyone | `1` in D; not in P (I16) |
+| `FORWARDED_ALLOW_IPS`* | `docker-compose.yml` (the `web` service; read by `uvicorn`) | no | `172.29.77.10`: the address of `caddy`. We trust `X-Forwarded-For` only from it | `127.0.0.1` in D; in S on the same server it equals `DASTRAS_PROXY_IP` (I8, I18) |
 
-### База, Redis, Celery
+### Database, Redis, Celery
 
-| Имя | Где | Обяз. | По умолчанию и смысл | Различается |
+| Name | Where | Req. | Default and meaning | Differs |
 |---|---|---|---|---|
-| `DATABASE_URL`* | `settings.py`; в compose собирается из `POSTGRES_PASSWORD` для `migrate`, `web`, `worker`, `beat` | нет | `postgis://dastras:dastras@localhost:5432/dastras`. В compose задан сервисом, в `.env` не пишется | Л и `backend`: свой адрес |
-| `DB_CONN_MAX_AGE` | `settings.py` | нет | `60` секунд жизни соединения | не меняется |
-| `POSTGRES_PASSWORD`* | `docker-compose.yml` (`db` и `DATABASE_URL`) | да | без значения `docker compose` не стартует | свой в каждом окружении |
-| `REDIS_URL`* | `settings.py`; в compose задан сервисом (`redis://redis:6379/0`) | да | пусто: кэш в памяти процесса, Celery inline, лимиты и живые обновления на процесс. Вне `DEBUG` без неё старта нет (см. `ALLOW_CELERY_EAGER`) | Л: свой Redis или пусто |
-| `CELERY_BROKER_URL` | `settings.py` | нет | `REDIS_URL`, иначе `memory://` | не меняется |
-| `CELERY_TASK_ALWAYS_EAGER` | `settings.py` | нет | `1`, если нет `REDIS_URL`: задачи выполняются в процессе `web` | `1` только в Л и `backend` |
-| `ALLOW_CELERY_EAGER` | `settings.py` | нет | `0`. Разрешает inline Celery вне `DEBUG` | не задавать вне тестов |
-| `DASTRAS_IMAGE` | `docker-compose.yml` (`x-app`) | да на сервере | `dastras-backend:local`: сборка из checkout. На сервере — `ghcr.io/<owner>/dastras-backend:<SHA>` (I9, I17) | Д, CI, Л: сборка; С и П: тег |
-| `ENV_FILE` | `docker-compose.yml` (`x-app`) | нет | `.env`. Файл переменных для контейнеров | `.env.demo` в Д |
-| `DASTRAS_DB_MEM`, `DASTRAS_REDIS_MEM`, `DASTRAS_WEB_MEM`, `DASTRAS_WORKER_MEM`, `DASTRAS_BEAT_MEM`, `DASTRAS_CADDY_MEM`, `DASTRAS_MIGRATE_MEM` | `docker-compose.yml` | нет | `mem_limit` сервиса: `1g`, `320m`, `768m`, `512m`, `256m`, `128m`, `512m`. Поднимая Redis, поднимай и `--maxmemory` (I7) | на большем сервере |
-| `DASTRAS_SUBNET`, `DASTRAS_PROXY_IP` | `docker-compose.yml` | нет | `172.29.77.0/24` и `172.29.77.10`. Подсеть проекта и фиксированный адрес `caddy` | второй стек на том же сервере: другие (I18) |
-| `API_DOMAIN`* | `docker-compose.yml` (`caddy`; Caddyfile `{$API_DOMAIN}`) | да по факту | `localhost`: Caddy выпустит сертификат для `localhost` | домен окружения |
+| `DATABASE_URL`* | `settings.py`; in compose it is built from `POSTGRES_PASSWORD` for `migrate`, `web`, `worker`, `beat` | no | `postgis://dastras:dastras@localhost:5432/dastras`. In compose it is set by the service, not written in `.env` | L and `backend`: its own address |
+| `DB_CONN_MAX_AGE` | `settings.py` | no | `60` seconds of connection life | does not change |
+| `POSTGRES_PASSWORD`* | `docker-compose.yml` (`db` and `DATABASE_URL`) | yes | without a value `docker compose` does not start | its own in each environment |
+| `REDIS_URL`* | `settings.py`; in compose set by the service (`redis://redis:6379/0`) | yes | empty: in-process cache, Celery inline, limits and live updates per process. Outside `DEBUG` there is no start without it (see `ALLOW_CELERY_EAGER`) | L: its own Redis or empty |
+| `CELERY_BROKER_URL` | `settings.py` | no | `REDIS_URL`, otherwise `memory://` | does not change |
+| `CELERY_TASK_ALWAYS_EAGER` | `settings.py` | no | `1` if there is no `REDIS_URL`: tasks run in the `web` process | `1` only in L and `backend` |
+| `ALLOW_CELERY_EAGER` | `settings.py` | no | `0`. Allows inline Celery outside `DEBUG` | do not set outside tests |
+| `DASTRAS_IMAGE` | `docker-compose.yml` (`x-app`) | yes on the server | `dastras-backend:local`: a build from the checkout. On the server: `ghcr.io/<owner>/dastras-backend:<SHA>` (I9, I17) | D, CI, L: build; S and P: tag |
+| `ENV_FILE` | `docker-compose.yml` (`x-app`) | no | `.env`. The variables file for the containers | `.env.demo` in D |
+| `DASTRAS_DB_MEM`, `DASTRAS_REDIS_MEM`, `DASTRAS_WEB_MEM`, `DASTRAS_WORKER_MEM`, `DASTRAS_BEAT_MEM`, `DASTRAS_CADDY_MEM`, `DASTRAS_MIGRATE_MEM` | `docker-compose.yml` | no | the service's `mem_limit`: `1g`, `320m`, `768m`, `512m`, `256m`, `128m`, `512m`. When you raise Redis, raise `--maxmemory` too (I7) | on a bigger server |
+| `DASTRAS_SUBNET`, `DASTRAS_PROXY_IP` | `docker-compose.yml` | no | `172.29.77.0/24` and `172.29.77.10`. The project subnet and the fixed address of `caddy` | a second stack on the same server: different ones (I18) |
+| `API_DOMAIN`* | `docker-compose.yml` (`caddy`; Caddyfile `{$API_DOMAIN}`) | yes in practice | `localhost`: Caddy issues a certificate for `localhost` | the environment's domain |
 
-### Публичные адреса и медиа
+### Public addresses and media
 
-| Имя | Где | Обяз. | По умолчанию и смысл | Различается |
+| Name | Where | Req. | Default and meaning | Differs |
 |---|---|---|---|---|
-| `PUBLIC_BASE_URL`* | `settings.py` | да по факту | пусто. Адрес сервера для ссылок на медиа в ответах API | `https://<домен>`; `http://localhost:8000` в Д |
-| `MEDIA_URL`, `MEDIA_ROOT` | `settings.py` | нет | `/media/` и `<backend>/media`. В compose медиа лежат в томе `media` (`/app/media`), Caddy отдаёт `/media/*` | не меняется |
-| `GOOGLE_MAPS_SERVER_API_KEY`* | `settings.py` | нет | пусто: прокси `/maps` Google не вызывает, обратное геокодирование отвечает по зонам | серверный ключ, отдельный от ключей приложений |
-| `GOOGLE_MAPS_TIMEOUT` | `settings.py` | нет | `5.0` секунд | не меняется |
+| `PUBLIC_BASE_URL`* | `settings.py` | yes in practice | empty. The server address for media links in API responses | `https://<domain>`; `http://localhost:8000` in D |
+| `MEDIA_URL`, `MEDIA_ROOT` | `settings.py` | no | `/media/` and `<backend>/media`. In compose, media lives in the `media` volume (`/app/media`), Caddy serves `/media/*` | does not change |
+| `GOOGLE_MAPS_SERVER_API_KEY`* | `settings.py` | no | empty: the `/maps` proxy does not call Google, reverse geocoding answers by zones | a server key, separate from the app keys |
+| `GOOGLE_MAPS_TIMEOUT` | `settings.py` | no | `5.0` seconds | does not change |
 
-### Вход, токены, SMS, push
+### Login, tokens, SMS, push
 
-| Имя | Где | Обяз. | По умолчанию и смысл | Различается |
+| Name | Where | Req. | Default and meaning | Differs |
 |---|---|---|---|---|
-| `JWT_ACCESS_TTL_STAFF_MINUTES`, `JWT_ACCESS_TTL_DAYS`, `JWT_REFRESH_TTL_DAYS`, `PUBLIC_TOKEN_TTL_HOURS` | `settings.py` | нет | `15` мин для сотрудников офиса, `1` день, `30` дней (скользящий), `12` часов | не меняются |
-| `SMS_BACKEND`* | `settings.py` | нет | `console` (код в лог). Также `osonsms`, `budgetsms`, `failover` (OsonSMS, затем BudgetSMS) | `console` во всём, кроме П |
-| `SMS_SENDER`* | `settings.py` | нет | `Dastras` | не меняется |
-| `OSONSMS_LOGIN`*, `OSONSMS_TOKEN`* | `settings.py` | да при `osonsms`/`failover` | пусто | только П |
-| `OSONSMS_BASE_URL` | `settings.py` | нет | `https://api.osonsms.com` | не меняется |
-| `BUDGETSMS_USERNAME`*, `BUDGETSMS_USERID`*, `BUDGETSMS_HANDLE`* | `settings.py` | да при `budgetsms`/`failover` | пусто | только П |
-| `OTP_LENGTH`, `OTP_TTL_MINUTES`, `OTP_MAX_ATTEMPTS`, `OTP_MAX_SENDS_PER_WINDOW`, `OTP_SEND_WINDOW_MINUTES` | `settings.py` | нет | `6`, `5`, `5`, `3`, `10`: длина кода, срок, попытки ввода, отправки за окно, длина окна | не меняются |
-| `OTP_TEST_NUMBERS`* | `settings.py` | нет | пусто. Формат `+992…:код`. Без `DEBUG` или `DASTRAS_DEMO` процесс не стартует (I16) | Д, `docker`: одно тестовое число; С: не нужны; П: запрещены |
-| `PUSH_BACKEND`* | `settings.py` | нет | `console` (в лог). Или `expo` | `expo` только в П |
-| `EXPO_ACCESS_TOKEN`* | `settings.py` | нет | пусто: запросы к Expo идут без заголовка `Authorization`; с токеном уходят как `Bearer` | только П |
+| `JWT_ACCESS_TTL_STAFF_MINUTES`, `JWT_ACCESS_TTL_DAYS`, `JWT_REFRESH_TTL_DAYS`, `PUBLIC_TOKEN_TTL_HOURS` | `settings.py` | no | `15` min for office staff, `1` day, `30` days (sliding), `12` hours | do not change |
+| `SMS_BACKEND`* | `settings.py` | no | `console` (the code goes to the log). Also `osonsms`, `budgetsms`, `failover` (OsonSMS, then BudgetSMS) | `console` everywhere except P |
+| `SMS_SENDER`* | `settings.py` | no | `Dastras` | does not change |
+| `OSONSMS_LOGIN`*, `OSONSMS_TOKEN`* | `settings.py` | yes with `osonsms`/`failover` | empty | P only |
+| `OSONSMS_BASE_URL` | `settings.py` | no | `https://api.osonsms.com` | does not change |
+| `BUDGETSMS_USERNAME`*, `BUDGETSMS_USERID`*, `BUDGETSMS_HANDLE`* | `settings.py` | yes with `budgetsms`/`failover` | empty | P only |
+| `OTP_LENGTH`, `OTP_TTL_MINUTES`, `OTP_MAX_ATTEMPTS`, `OTP_MAX_SENDS_PER_WINDOW`, `OTP_SEND_WINDOW_MINUTES` | `settings.py` | no | `6`, `5`, `5`, `3`, `10`: code length, lifetime, entry attempts, sends per window, window length | do not change |
+| `OTP_TEST_NUMBERS`* | `settings.py` | no | empty. Format `+992…:code`. Without `DEBUG` or `DASTRAS_DEMO` the process does not start (I16) | D, `docker`: one test number; S: not needed; P: forbidden |
+| `PUSH_BACKEND`* | `settings.py` | no | `console` (to the log). Or `expo` | `expo` only in P |
+| `EXPO_ACCESS_TOKEN`* | `settings.py` | no | empty: requests to Expo go without the `Authorization` header; with a token they go as `Bearer` | P only |
 
-### Лимиты, логи, мониторинг
+### Limits, logs, monitoring
 
-| Имя | Где | Обяз. | По умолчанию и смысл | Различается |
+| Name | Where | Req. | Default and meaning | Differs |
 |---|---|---|---|---|
-| `THROTTLE_GRAPHQL_PER_MINUTE`* | `settings.py` | нет | `600` запросов в минуту на адрес | не меняется |
-| `THROTTLE_REFRESH_PER_15MIN` | `settings.py` | нет | `120` обновлений токена за 15 минут на адрес | не меняется |
-| `THROTTLE_ADMIN_LOGIN_PER_5MIN`* | `settings.py` | нет | `10` попыток входа в админку за 5 минут | не меняется |
-| `GRAPHQL_WS_MAX_SUBSCRIPTIONS`, `GRAPHQL_WS_QUEUE_SIZE` | `settings.py` | нет | `20` подписок на соединение, `100` сообщений в очереди подписки | не меняются |
-| `MAX_PAGE_SIZE`, `MAX_FEED_SIZE`, `OFFICE_LIST_CAP` | `settings.py` | нет | `100`, `200`, `500`: потолки списков GraphQL | не меняются |
-| `UNASSIGNED_ALERT_MAX` | `settings.py` | нет | `6` напоминаний «нет курьера» на заказ | не меняется |
-| `OTP_RETENTION_DAYS`, `NOTIFICATION_RETENTION_DAYS` | `settings.py` | нет | `7` и `90` дней хранения (`deploy.md`, «Background jobs and data retention») | не меняются |
-| `LOG_FORMAT`* | `settings.py` | нет | `json`, при `DEBUG` — `text` | `text` в Л |
-| `LOG_LEVEL`* | `settings.py` | нет | `INFO` | `DEBUG` разово при разборе |
-| `SENTRY_DSN`* | `settings.py` | нет | пусто: Sentry выключен | свой проект на окружение или пусто |
-| `SENTRY_ENVIRONMENT`*, `SENTRY_RELEASE`*, `SENTRY_TRACES_SAMPLE_RATE`* | `settings.py` | нет | пусто, пусто, `0.0` | `SENTRY_ENVIRONMENT` отличает С от П |
-| `HEARTBEAT_PING_URL`* | `settings.py` | нет | пусто: heartbeat выключен. Пингует задача `heartbeat` каждые 5 минут | свой URL на окружение |
-| `STUCK_ORDERS_PING_URL`* | `check_stuck_orders` (`apps/core/management/commands/`) | нет | пусто. Читается процессом команды, а не `settings.py`; из cron на хосте передавай `--ping-url` | свой URL на окружение |
+| `THROTTLE_GRAPHQL_PER_MINUTE`* | `settings.py` | no | `600` requests per minute per address | does not change |
+| `THROTTLE_REFRESH_PER_15MIN` | `settings.py` | no | `120` token refreshes per 15 minutes per address | does not change |
+| `THROTTLE_ADMIN_LOGIN_PER_5MIN`* | `settings.py` | no | `10` admin login attempts per 5 minutes | does not change |
+| `GRAPHQL_WS_MAX_SUBSCRIPTIONS`, `GRAPHQL_WS_QUEUE_SIZE` | `settings.py` | no | `20` subscriptions per connection, `100` messages in a subscription queue | do not change |
+| `MAX_PAGE_SIZE`, `MAX_FEED_SIZE`, `OFFICE_LIST_CAP` | `settings.py` | no | `100`, `200`, `500`: GraphQL list ceilings | do not change |
+| `UNASSIGNED_ALERT_MAX` | `settings.py` | no | `6` "no courier" reminders per order | does not change |
+| `OTP_RETENTION_DAYS`, `NOTIFICATION_RETENTION_DAYS` | `settings.py` | no | `7` and `90` days of retention (`deploy.md`, "Background jobs and data retention") | do not change |
+| `LOG_FORMAT`* | `settings.py` | no | `json`, with `DEBUG` it is `text` | `text` in L |
+| `LOG_LEVEL`* | `settings.py` | no | `INFO` | `DEBUG` once during troubleshooting |
+| `SENTRY_DSN`* | `settings.py` | no | empty: Sentry is off | its own project per environment or empty |
+| `SENTRY_ENVIRONMENT`*, `SENTRY_RELEASE`*, `SENTRY_TRACES_SAMPLE_RATE`* | `settings.py` | no | empty, empty, `0.0` | `SENTRY_ENVIRONMENT` tells S from P |
+| `HEARTBEAT_PING_URL`* | `settings.py` | no | empty: heartbeat is off. The `heartbeat` task pings it every 5 minutes | its own URL per environment |
+| `STUCK_ORDERS_PING_URL`* | `check_stuck_orders` (`apps/core/management/commands/`) | no | empty. Read by the command process, not by `settings.py`; from host cron pass `--ping-url` | its own URL per environment |
 
-### Скрипты `deploy/` (cron хоста, контейнеры их не читают)
+### `deploy/` scripts (host cron, the containers do not read them)
 
-| Имя | Где | Обяз. | По умолчанию и смысл | Различается |
+| Name | Where | Req. | Default and meaning | Differs |
 |---|---|---|---|---|
-| `BACKUP_RCLONE_REMOTE`* | `deploy/backup.sh` | да в П и С | пусто: бэкап неполный, код выхода 3 (I10) | П: настоящий remote |
-| `BACKUP_ALLOW_LOCAL_ONLY` | `deploy/backup.sh` | нет | не задан. `1` принимает бэкап без remote | CI, тестовый стенд; в П не задавать |
-| `BACKUP_ALERT_URL`*, `BACKUP_PING_URL`* | `deploy/backup.sh` | нет | пусто. POST при сбое; GET при успехе (и `/fail`) | свой URL на окружение |
-| `BACKUP_KEEP_DAYS`* | `deploy/backup.sh` | нет | `14` дней (локально и на remote) | не меняется |
-| `BACKUP_DIR`, `BACKUP_DB_USER`, `BACKUP_DB_NAME`, `BACKEND_DIR`, `COMPOSE` | `deploy/backup.sh`, `deploy/restore_check.sh` | нет | `<backend>/backups`, `dastras`, `dastras`, папка скрипта, `docker compose`. `COMPOSE` нужен, если стек запущен с `-p`, `--env-file` или `-f` | С на одном сервере с П: `COMPOSE="docker compose -p dastras-staging"` |
+| `BACKUP_RCLONE_REMOTE`* | `deploy/backup.sh` | yes in P and S | empty: the backup is incomplete, exit code 3 (I10) | P: a real remote |
+| `BACKUP_ALLOW_LOCAL_ONLY` | `deploy/backup.sh` | no | not set. `1` accepts a backup without a remote | CI, a test stack; do not set in P |
+| `BACKUP_ALERT_URL`*, `BACKUP_PING_URL`* | `deploy/backup.sh` | no | empty. POST on failure; GET on success (and `/fail`) | its own URL per environment |
+| `BACKUP_KEEP_DAYS`* | `deploy/backup.sh` | no | `14` days (locally and on the remote) | does not change |
+| `BACKUP_DIR`, `BACKUP_DB_USER`, `BACKUP_DB_NAME`, `BACKEND_DIR`, `COMPOSE` | `deploy/backup.sh`, `deploy/restore_check.sh` | no | `<backend>/backups`, `dastras`, `dastras`, the script folder, `docker compose`. `COMPOSE` is needed if the stack runs with `-p`, `--env-file` or `-f` | S on the same server as P: `COMPOSE="docker compose -p dastras-staging"` |
 
-## Переменные приложений
+## App variables
 
-`EXPO_PUBLIC_*` вшиваются в JS-бандл при сборке и видны любому, кто распаковал приложение: секретов там нет. Читаются в `apps/customer/environment.config.js` и `environment.js`, в `apps/{admin,courier,store}/environment.ts`, ключи карт — в `packages/core/maps-config.js` и `app.config.js` приложений. Переменные без префикса (`EAS_PROJECT_ID`, `EAS_OWNER`, `APPLE_TEAM_ID`, `GOOGLE_MAPS_API_KEY`) читает только `app.config.js` при сборке.
+`EXPO_PUBLIC_*` are baked into the JS bundle at build time and are visible to anyone who unpacks the app: there are no secrets there. They are read in `apps/customer/environment.config.js` and `environment.js`, in `apps/{admin,courier,store}/environment.ts`; map keys are in `packages/core/maps-config.js` and the apps' `app.config.js`. Variables without the prefix (`EAS_PROJECT_ID`, `EAS_OWNER`, `APPLE_TEAM_ID`, `GOOGLE_MAPS_API_KEY`) are read only by `app.config.js` at build time.
 
-| Имя | Где читается | Смысл и значение при отсутствии |
+| Name | Where it is read | Meaning and the value when absent |
 |---|---|---|
-| `EXPO_PUBLIC_API_URL` | `environment.*` всех четырёх приложений | Адрес бэкенда без `/graphql`. Без значения в dev-сборке (`__DEV__`) берётся `http://localhost:8000`. В релизной сборке без значения или без `https://` приложение при запуске бросает ошибку |
-| `EXPO_PUBLIC_ALLOW_HTTP_API` | `environment.*` | `1` разрешает `http://` в релизной сборке (локальный бэкенд). В EAS не задавать |
-| `EXPO_PUBLIC_GRAPHQL_URL`, `EXPO_PUBLIC_WS_GRAPHQL_URL`, `EXPO_PUBLIC_SINGLE_VENDOR_GRAPHQL_URL`, `EXPO_PUBLIC_SINGLE_VENDOR_WS_GRAPHQL_URL` | `courier`, `store` (`environment.ts`) | Переопределяют адреса. По умолчанию `<API_URL>/graphql` и `ws…/graphql`; одиночный режим тоже уходит на наш API |
-| `EXPO_PUBLIC_VENDOR_MODE` | `courier`, `store` (`lib/mode/`) | `MULTI`; значение задано в каждом профиле `eas.json` |
-| `EXPO_PUBLIC_GOOGLE_MAPS_API_KEY_ANDROID`, `…_IOS` | `app.config.js`, `environment.*`, `packages/core/maps-config.js` | Ключи карт. Без Android-ключа сборки `staging` и `production` падают; локально предупреждение и текстовая замена карты (`docs/release.md`, «Ключ Google Maps») |
-| `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID`, `…_ANDROID_CLIENT_ID`, `…_IOS_CLIENT_ID`, `…_IOS_REVERSED_CLIENT_ID` | `customer` (`environment.js`, `app.config.js`) | Вход через Google; без `WEB` и платформенного id экран регистрации не запускает вход через Google (`useCreateAccount.*.js`) |
-| `EXPO_PUBLIC_SENTRY_DSN` | `courier`, `admin` | Пусто — отправки нет |
-| `EXPO_PUBLIC_WEBSITE_URL`, `EXPO_PUBLIC_IOS_APP_STORE_ID` | `customer` | Ссылки «О нас», «Условия», «Приватность»; id приложения для принудительного обновления |
-| `APP_ENV` | `customer` (`eas.json`, `app.config.js`) | `development`, `staging`, `production`; задан в `env` профиля |
-| `EAS_PROJECT_ID`, `EAS_OWNER`, `APPLE_TEAM_ID` | `app.config.js` | Идентификаторы EAS и Apple; не секреты, но не в коде (`docs/release.md`, «Нужно один раз») |
+| `EXPO_PUBLIC_API_URL` | `environment.*` of all four apps | The backend address without `/graphql`. Without a value, a dev build (`__DEV__`) uses `http://localhost:8000`. In a release build, without a value or without `https://` the app throws an error at startup |
+| `EXPO_PUBLIC_ALLOW_HTTP_API` | `environment.*` | `1` allows `http://` in a release build (a local backend). Do not set in EAS |
+| `EXPO_PUBLIC_GRAPHQL_URL`, `EXPO_PUBLIC_WS_GRAPHQL_URL`, `EXPO_PUBLIC_SINGLE_VENDOR_GRAPHQL_URL`, `EXPO_PUBLIC_SINGLE_VENDOR_WS_GRAPHQL_URL` | `courier`, `store` (`environment.ts`) | Override the addresses. Defaults are `<API_URL>/graphql` and `ws…/graphql`; the single mode also goes to our API |
+| `EXPO_PUBLIC_VENDOR_MODE` | `courier`, `store` (`lib/mode/`) | `MULTI`; the value is set in each `eas.json` profile |
+| `EXPO_PUBLIC_GOOGLE_MAPS_API_KEY_ANDROID`, `…_IOS` | `app.config.js`, `environment.*`, `packages/core/maps-config.js` | Map keys. Without the Android key the `staging` and `production` builds fail; locally a warning and a text replacement of the map (`docs/release.md`, "Google Maps key") |
+| `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID`, `…_ANDROID_CLIENT_ID`, `…_IOS_CLIENT_ID`, `…_IOS_REVERSED_CLIENT_ID` | `customer` (`environment.js`, `app.config.js`) | Google sign-in; without `WEB` and the platform id the sign-up screen does not start Google sign-in (`useCreateAccount.*.js`) |
+| `EXPO_PUBLIC_SENTRY_DSN` | `courier`, `admin` | Empty means nothing is sent |
+| `EXPO_PUBLIC_WEBSITE_URL`, `EXPO_PUBLIC_IOS_APP_STORE_ID` | `customer` | Links "About us", "Terms", "Privacy"; the app id for a forced update |
+| `APP_ENV` | `customer` (`eas.json`, `app.config.js`) | `development`, `staging`, `production`; set in the profile's `env` |
+| `EAS_PROJECT_ID`, `EAS_OWNER`, `APPLE_TEAM_ID` | `app.config.js` | EAS and Apple identifiers; not secrets, but not in code (`docs/release.md`, "One-time setup") |
 
-### Откуда значения в профилях EAS
+### Where values in EAS profiles come from
 
-| Профиль в `eas.json` | Окружение EAS (`environment`) | Адрес API | Назначение |
+| Profile in `eas.json` | EAS environment (`environment`) | API address | Purpose |
 |---|---|---|---|
-| `development` | не задано | из локального `.env` приложения (`.env.example` → `http://localhost:8000` или адрес компьютера в Wi-Fi); в `eas.json` только `EXPO_PUBLIC_VENDOR_MODE` / `APP_ENV` | dev-клиент (APK), канал `development` |
-| `staging` | `preview` | из окружения EAS `preview`; адрес staging-сервера | APK для проверки, канал `staging` |
-| `production` | `production` | из окружения EAS `production`; боевой адрес | AAB в стор, `autoIncrement` |
+| `development` | not set | from the app's local `.env` (`.env.example` -> `http://localhost:8000` or the computer's Wi-Fi address); `eas.json` has only `EXPO_PUBLIC_VENDOR_MODE` / `APP_ENV` | dev client (APK), channel `development` |
+| `staging` | `preview` | from the EAS environment `preview`; the staging server address | APK for testing, channel `staging` |
+| `production` | `production` | from the EAS environment `production`; the production address | AAB for the store, `autoIncrement` |
 
-Окружение EAS с именем `preview` питает профиль `staging`. Адрес и ключи создаются командой `eas env:create` (`docs/release.md`) и в `eas.json` и код не пишутся (I15). Профиль `staging` нацеливай на staging-сервер (бэкенд с `console` для SMS и push, I18): иначе тестовая сборка пойдёт в боевую базу. CI проверяет только экспорт бандла с `EXPO_PUBLIC_API_URL=https://api.example.invalid`.
+The EAS environment named `preview` feeds the `staging` profile. The address and keys are created with `eas env:create` (`docs/release.md`) and are not written in `eas.json` or code (I15). Point the `staging` profile at the staging server (a backend with `console` for SMS and push, I18): otherwise a test build goes to the production database. CI checks only the bundle export with `EXPO_PUBLIC_API_URL=https://api.example.invalid`.
 
-## Что совпадает и что различается
+## What matches and what differs
 
-Должно **совпадать** во всех окружениях, иначе проверка на staging ничего не доказывает:
+Must **match** in all environments, otherwise a check on staging proves nothing:
 
-- Образ бэкенда: staging и production получают один и тот же `ghcr.io/<owner>/dastras-backend:<SHA>` (I9).
-- Версии служб в `docker-compose.yml` (`postgis/postgis:16-3.4`, `redis:7-alpine`, `caddy:2`), версия Python, `Caddyfile`, лимиты `mem_limit` на сопоставимом сервере.
-- Набор переменных: каждая переменная из `settings.py` описана в `.env.example` (I12); в С и П задаются одни и те же имена.
-- Расписание `CELERY_BEAT_SCHEDULE`, лимиты `THROTTLE_*`, `OTP_*`, `JWT_*`: значения по умолчанию не переопределяются выборочно в одном окружении.
-- Контракт GraphQL: приложение любой сборки работает с бэкендом любого окружения (правило 1 корневого [`CLAUDE.md`](../../CLAUDE.md)).
+- The backend image: staging and production get the same `ghcr.io/<owner>/dastras-backend:<SHA>` (I9).
+- Service versions in `docker-compose.yml` (`postgis/postgis:16-3.4`, `redis:7-alpine`, `caddy:2`), the Python version, `Caddyfile`, `mem_limit` limits on a comparable server.
+- The set of variables: every variable from `settings.py` is described in `.env.example` (I12); in S and P the same names are set.
+- The `CELERY_BEAT_SCHEDULE` schedule, the `THROTTLE_*`, `OTP_*`, `JWT_*` limits: default values are not overridden selectively in one environment.
+- The GraphQL contract: an app of any build works with the backend of any environment (rule 1 of the root [`CLAUDE.md`](../../CLAUDE.md)).
 
-Обязано **различаться** (I16–I18):
+Must **differ** (I16–I18):
 
-- `DJANGO_SECRET_KEY`, `JWT_SECRET`, `POSTGRES_PASSWORD`, пароль админа: у каждого окружения свои; утечка из staging не должна открывать production.
-- Домен: `API_DOMAIN`, `DJANGO_ALLOWED_HOSTS`, `DJANGO_CSRF_TRUSTED_ORIGINS`, `PUBLIC_BASE_URL`.
-- SMS и push: настоящие только в production (`SMS_BACKEND`, `PUSH_BACKEND`, ключи провайдеров); staging шлёт `console`.
-- Подсеть, адрес `caddy`, `FORWARDED_ALLOW_IPS`, порты и имя проекта compose, если staging на одном сервере с production.
-- Тома `pgdata`, `redisdata`, `media`, `caddy_data` не общие: отдельный проект compose даёт отдельные тома.
-- `DASTRAS_DEMO` и `OTP_TEST_NUMBERS`: не в production; в staging допустимы только для демо-данных.
-- Адреса мониторинга (`HEARTBEAT_PING_URL`, `STUCK_ORDERS_PING_URL`, `BACKUP_*_URL`) и `SENTRY_DSN`/`SENTRY_ENVIRONMENT`: чтобы сигнал со staging не гасил тревогу production.
+- `DJANGO_SECRET_KEY`, `JWT_SECRET`, `POSTGRES_PASSWORD`, the admin password: each environment has its own; a leak from staging must not open production.
+- The domain: `API_DOMAIN`, `DJANGO_ALLOWED_HOSTS`, `DJANGO_CSRF_TRUSTED_ORIGINS`, `PUBLIC_BASE_URL`.
+- SMS and push: real only in production (`SMS_BACKEND`, `PUSH_BACKEND`, provider keys); staging sends `console`.
+- The subnet, the `caddy` address, `FORWARDED_ALLOW_IPS`, ports and the compose project name, if staging is on the same server as production.
+- The volumes `pgdata`, `redisdata`, `media`, `caddy_data` are not shared: a separate compose project gives separate volumes.
+- `DASTRAS_DEMO` and `OTP_TEST_NUMBERS`: not in production; in staging allowed only for demo data.
+- Monitoring addresses (`HEARTBEAT_PING_URL`, `STUCK_ORDERS_PING_URL`, `BACKUP_*_URL`) and `SENTRY_DSN`/`SENTRY_ENVIRONMENT`: so a signal from staging does not silence a production alarm.
 
-## Известный долг
+## Known debt
 
-- Переменные из `settings.py`, которых нет в `.env.example` (нарушение I12): `DASTRAS_DEMO` (упомянута только в комментарии), `SECURE_COOKIES`, `BEHIND_PROXY`, `SECURE_HSTS_INCLUDE_SUBDOMAINS`, `SECURE_HSTS_PRELOAD`, `DB_CONN_MAX_AGE`, `MEDIA_URL`, `MEDIA_ROOT`, `CORS_ALLOW_ALL_ORIGINS`, `GOOGLE_MAPS_TIMEOUT`, `CELERY_BROKER_URL`, `CELERY_TASK_ALWAYS_EAGER`, `ALLOW_CELERY_EAGER`, `UNASSIGNED_ALERT_MAX`, `OTP_RETENTION_DAYS`, `NOTIFICATION_RETENTION_DAYS`, `JWT_ACCESS_TTL_STAFF_MINUTES`, `JWT_ACCESS_TTL_DAYS`, `JWT_REFRESH_TTL_DAYS`, `PUBLIC_TOKEN_TTL_HOURS`, `OSONSMS_BASE_URL`, `OTP_LENGTH`, `OTP_TTL_MINUTES`, `OTP_MAX_ATTEMPTS`, `OTP_MAX_SENDS_PER_WINDOW`, `OTP_SEND_WINDOW_MINUTES`, `GRAPHQL_WS_MAX_SUBSCRIPTIONS`, `GRAPHQL_WS_QUEUE_SIZE`, `THROTTLE_REFRESH_PER_15MIN`, `MAX_PAGE_SIZE`, `MAX_FEED_SIZE`, `OFFICE_LIST_CAP`. Их значения по умолчанию описаны в этом документе.
-- Переменные из `.env.example`, которые `settings.py` не читает: `API_DOMAIN`, `POSTGRES_PASSWORD`, `FORWARDED_ALLOW_IPS`, `DASTRAS_SUBNET`, `DASTRAS_PROXY_IP` (compose, `uvicorn`), `BACKUP_RCLONE_REMOTE`, `BACKUP_ALERT_URL`, `BACKUP_PING_URL`, `BACKUP_KEEP_DAYS` (скрипт `backup.sh`), `STUCK_ORDERS_PING_URL` (команда `check_stuck_orders`). Это не ошибка, но файл смешивает три потребителя. В `.env.example` нет и `DASTRAS_*_MEM`, `DASTRAS_IMAGE`, `ENV_FILE`, `BACKUP_ALLOW_LOCAL_ONLY`: их описывает `deploy.md`.
-- `.env.example` задаёт `POSTGRES_PASSWORD=change-me`: compose не проверяет его слабость, в отличие от секретов Django.
-- Комментарий в `.env.example` пишет, что Sentry шлёт события из `web` и `worker`; `beat` читает тот же `.env` и тоже отправляет (`deploy.md`).
-- `eas.json` приложений не единообразны: `courier` и `store` задают `EXPO_PUBLIC_VENDOR_MODE`, `customer` — `APP_ENV`, `admin` — ни того ни другого, а у `admin` нет секции `submit`. Не копируй профиль из одного приложения в другое без сверки.
-- У `apps/customer` нет `environment.ts`: проверка `https://` лежит в `environment.config.js` и ориентируется на `NODE_ENV`, а не на `__DEV__`, как в остальных трёх.
+- Variables from `settings.py` that are not in `.env.example` (a violation of I12): `DASTRAS_DEMO` (mentioned only in a comment), `SECURE_COOKIES`, `BEHIND_PROXY`, `SECURE_HSTS_INCLUDE_SUBDOMAINS`, `SECURE_HSTS_PRELOAD`, `DB_CONN_MAX_AGE`, `MEDIA_URL`, `MEDIA_ROOT`, `CORS_ALLOW_ALL_ORIGINS`, `GOOGLE_MAPS_TIMEOUT`, `CELERY_BROKER_URL`, `CELERY_TASK_ALWAYS_EAGER`, `ALLOW_CELERY_EAGER`, `UNASSIGNED_ALERT_MAX`, `OTP_RETENTION_DAYS`, `NOTIFICATION_RETENTION_DAYS`, `JWT_ACCESS_TTL_STAFF_MINUTES`, `JWT_ACCESS_TTL_DAYS`, `JWT_REFRESH_TTL_DAYS`, `PUBLIC_TOKEN_TTL_HOURS`, `OSONSMS_BASE_URL`, `OTP_LENGTH`, `OTP_TTL_MINUTES`, `OTP_MAX_ATTEMPTS`, `OTP_MAX_SENDS_PER_WINDOW`, `OTP_SEND_WINDOW_MINUTES`, `GRAPHQL_WS_MAX_SUBSCRIPTIONS`, `GRAPHQL_WS_QUEUE_SIZE`, `THROTTLE_REFRESH_PER_15MIN`, `MAX_PAGE_SIZE`, `MAX_FEED_SIZE`, `OFFICE_LIST_CAP`. Their default values are described in this document.
+- Variables from `.env.example` that `settings.py` does not read: `API_DOMAIN`, `POSTGRES_PASSWORD`, `FORWARDED_ALLOW_IPS`, `DASTRAS_SUBNET`, `DASTRAS_PROXY_IP` (compose, `uvicorn`), `BACKUP_RCLONE_REMOTE`, `BACKUP_ALERT_URL`, `BACKUP_PING_URL`, `BACKUP_KEEP_DAYS` (the `backup.sh` script), `STUCK_ORDERS_PING_URL` (the `check_stuck_orders` command). This is not an error, but the file mixes three consumers. `.env.example` also lacks `DASTRAS_*_MEM`, `DASTRAS_IMAGE`, `ENV_FILE`, `BACKUP_ALLOW_LOCAL_ONLY`: they are described by `deploy.md`.
+- `.env.example` sets `POSTGRES_PASSWORD=change-me`: compose does not check its weakness, unlike the Django secrets.
+- A comment in `.env.example` says Sentry sends events from `web` and `worker`; `beat` reads the same `.env` and sends too (`deploy.md`).
+- The apps' `eas.json` files are not uniform: `courier` and `store` set `EXPO_PUBLIC_VENDOR_MODE`, `customer` sets `APP_ENV`, `admin` sets neither, and `admin` has no `submit` section. Do not copy a profile from one app to another without checking.
+- `apps/customer` has no `environment.ts`: the `https://` check is in `environment.config.js` and relies on `NODE_ENV`, not on `__DEV__` as in the other three.
