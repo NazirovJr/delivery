@@ -157,6 +157,7 @@ export const tg = {
   "ASSIGNED": "ТАЪИН ШУД",
   "Chat with Customer": "Чат бо мизоҷ",
   "Messages and orders": "Паёмҳо ва фармоишҳо",
+  "New orders": "Фармоишҳои нав",
   "New message": "Паёми нав",
   "New message from customer": "Паёми нав аз мизоҷ",
   "Open in Maps": "Дар харита кушодан",

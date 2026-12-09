@@ -335,6 +335,7 @@ export const en = {
   "New message": "New message",
   "New message from customer": "New message from customer",
   "Messages and orders": "Messages and orders",
+  "New orders": "New orders",
 
   // Earnings Screen
   "Please select a date range": "Please select a date range",

@@ -173,6 +173,7 @@ export const ru = {
   "ASSIGNED": "НАЗНАЧЕН",
   "Chat with Customer": "Чат с клиентом",
   "Messages and orders": "Сообщения и заказы",
+  "New orders": "Новые заказы",
   "New message": "Новое сообщение",
   "New message from customer": "Новое сообщение от клиента",
   "Open in Maps": "Открыть в картах",
