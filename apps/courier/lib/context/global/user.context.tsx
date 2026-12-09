@@ -5,6 +5,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from "react";
 // Interface
@@ -37,6 +38,7 @@ import { getSecureItem } from "@/lib/services/secure-storage";
 import { useRiderMode } from "@/lib/context/global/rider-mode.context";
 import { RIDER_SERVER_MODES } from "@/lib/mode/rider-mode";
 import { isNewOrderForMode } from "@/lib/utils/order-state";
+import { resolveRiderOrders } from "@/lib/utils/rider-orders";
 import { AuthContext } from "@/lib/context/global/auth.context";
 import { logger } from "@dastras/core";
 
@@ -243,15 +245,19 @@ export const UserProvider = ({ children }: IUserProviderProps) => {
     zoneOrdersSubscription,
   ]);
 
-  // Only blank the list on a hard error — NOT while `loadingAssigned` is true.
+  // On a hard error keep the last good list (see resolveRiderOrders) — NOT blank while `loadingAssigned` is true.
   // With cache-and-network + a 30s poll + notifyOnNetworkStatusChange,
   // `loadingAssigned` flips true on every background poll while Apollo still holds
   // the previous data; clearing here made every order disappear and reappear each
   // poll (the "blink"). Memoized + falls back to the shared EMPTY_ORDERS so the
   // reference stays stable when there are no matching orders.
+  const lastGoodOrdersRef = useRef<IOrder[] | null>(null);
+  if (dataAssigned?.riderOrders && !errorAssigned) lastGoodOrdersRef.current = dataAssigned.riderOrders;
   const assignedOrders = useMemo<IOrder[]>(() => {
-    if (errorAssigned) return EMPTY_ORDERS;
-    const filtered = (dataAssigned?.riderOrders ?? EMPTY_ORDERS).filter(
+    const filtered = (
+      resolveRiderOrders<IOrder>(dataAssigned?.riderOrders, Boolean(errorAssigned), lastGoodOrdersRef.current) ??
+      EMPTY_ORDERS
+    ).filter(
       (order: IOrder) =>
         isRiderAvailable ||
         !isNewOrderForMode(order, mode) ||

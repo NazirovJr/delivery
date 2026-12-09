@@ -3,6 +3,8 @@
 export const LOCATION_MAX_ACCURACY_M = 50;
 export const LOCATION_MIN_INTERVAL_MS = 8000;
 export const LOCATION_MIN_DISTANCE_M = 20;
+// Heartbeat: a standing rider still reports this often (clients treat ~90 s as stale).
+export const LOCATION_MAX_SILENCE_MS = 30000;
 
 export interface LocationFix {
   latitude: number | string;
@@ -23,12 +25,15 @@ export const distanceMeters = (
   return 6371000 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 };
 
-// False for an inaccurate fix, or one that is both too soon and too close to the last sent one.
+// False for an inaccurate fix, or one that is both too soon and too close to the last sent one;
+// after LOCATION_MAX_SILENCE_MS any accurate fix goes out.
 export function shouldSendFix(previous: LocationFix | null | undefined, next: LocationFix): boolean {
   if ((next.accuracy ?? Infinity) > LOCATION_MAX_ACCURACY_M) return false;
   if (!previous) return true;
+  const elapsed = next.recordedAt - previous.recordedAt;
+  if (elapsed >= LOCATION_MAX_SILENCE_MS) return true;
   return !(
-    next.recordedAt - previous.recordedAt < LOCATION_MIN_INTERVAL_MS ||
+    elapsed < LOCATION_MIN_INTERVAL_MS ||
     distanceMeters(previous, next) < LOCATION_MIN_DISTANCE_M
   );
 }
