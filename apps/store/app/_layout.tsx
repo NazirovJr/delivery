@@ -40,6 +40,7 @@ function ModeAwareRootLayout() {
     ...dastrasFonts,
   });
   const [isTokenReady, setIsTokenReady] = useState(false);
+  const [cacheReady, setCacheReady] = useState(false);
   const [i18nLoaded, setI18nLoaded] = useState(false);
 
   useEffect(() => {
@@ -56,6 +57,11 @@ function ModeAwareRootLayout() {
       }),
     [environment, refreshTokenKey, storeIdKey, tokenKey],
   );
+
+  useEffect(() => {
+    setCacheReady(false);
+    void client.cacheRestored.then(() => setCacheReady(true));
+  }, [client]);
 
   useEffect(() => {
     let mounted = true;
@@ -90,7 +96,7 @@ function ModeAwareRootLayout() {
     mode,
   ]);
 
-  const appReady = loaded && i18nLoaded && isModeReady && isTokenReady;
+  const appReady = loaded && i18nLoaded && isModeReady && isTokenReady && cacheReady;
 
   return (
     <AnimatedSplashScreen ready={appReady}>

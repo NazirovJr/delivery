@@ -66,6 +66,7 @@ export default function App() {
   const reviewModalRef = useRef()
   const clientsRef = useRef(new Map())
   const [appIsReady, setAppIsReady] = useState(false)
+  const [restoredClient, setRestoredClient] = useState(null)
   const [isThemeReady, setIsThemeReady] = useState(false)
   const [orderId, setOrderId] = useState()
   const [reviewAppState, setReviewAppState] = useState(AppState.currentState)
@@ -103,6 +104,15 @@ export default function App() {
     clientsRef.current.set(clientKey, nextClient)
     return nextClient
   }, [GRAPHQL_URL, PUBLIC_ACCESS_REQUIRED, WS_GRAPHQL_URL])
+
+  // Queries wait for the persisted cache (at most ~1 s), otherwise they would start against an empty one.
+  useEffect(() => {
+    let alive = true
+    client.cacheRestored.then(() => alive && setRestoredClient(client))
+    return () => {
+      alive = false
+    }
+  }, [client])
 
   useEffect(() => () => {
     clientsRef.current.forEach(cachedClient => cachedClient.dispose?.())
@@ -293,6 +303,10 @@ export default function App() {
         <ActivityIndicator size='large' color={Theme[theme].white} />
       </View>
     )
+  }
+
+  if (restoredClient !== client) {
+    return <View style={[styles.flex, { backgroundColor: Theme[theme].startColor }]} />
   }
 
   return (

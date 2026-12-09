@@ -1,3 +1,4 @@
+import AsyncStorage from '@react-native-async-storage/async-storage'
 import { InMemoryCache, Observable } from '@apollo/client'
 import { offsetLimitPagination } from '@apollo/client/utilities'
 import { Platform } from 'react-native'
@@ -115,6 +116,7 @@ const setupApollo = ({
     wsUri: WS_GRAPHQL_URL,
     tokens,
     cache,
+    persist: { storage: AsyncStorage, key: 'apollo-cache:customer' },
     getLanguage: () => i18n.language || 'ru',
     isAnonymousOperation: operation => PUBLIC_OPERATIONS.has(operation.operationName),
     extraHeaders: async({ operation }) => {
@@ -159,7 +161,7 @@ const setupApollo = ({
     },
     defaultOptions: {
       watchQuery: {
-        fetchPolicy: 'cache-first',
+        fetchPolicy: 'cache-and-network',
         nextFetchPolicy: getNextFetchPolicy,
         notifyOnNetworkStatusChange: false,
         returnPartialData: true,
@@ -173,6 +175,7 @@ const setupApollo = ({
   })
 
   const { client } = runtime
+  client.cacheRestored = runtime.restored
   client.dispose = () => {
     runtime.dispose()
     return client.clearStore()

@@ -214,7 +214,7 @@ function Checkout(props) {
   })
 
   const { data: dataTip } = useQuery(TIPPING, {
-    fetchPolicy: 'cache-first',
+    fetchPolicy: 'cache-and-network',
     nextFetchPolicy: 'cache-first',
     notifyOnNetworkStatusChange: true
   })

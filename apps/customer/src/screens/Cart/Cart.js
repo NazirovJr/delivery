@@ -54,7 +54,7 @@ function Cart(props) {
   const cartTotal = useMemo(() => populatedCart.reduce((total, item) => total + Number(item.price) * item.quantity, 0), [populatedCart])
 
   const { data: dataTip } = useQuery(TIPPING, {
-    fetchPolicy: 'cache-first'
+    fetchPolicy: 'cache-and-network'
   })
   const tip = props?.route.params && props?.route.params.tipAmount ? props?.route.params.tipAmount : null
 
