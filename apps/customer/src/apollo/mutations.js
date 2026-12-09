@@ -342,6 +342,8 @@ export const login = `
      userId
      token
      tokenExpiration
+     refreshToken
+     refreshTokenExpiration
      isActive
      name
      email
@@ -365,6 +367,8 @@ export const createUser = `
             userId
             token
             tokenExpiration
+            refreshToken
+            refreshTokenExpiration
             name
             email
             phone
@@ -458,6 +462,8 @@ export const VERIFY_OTP = gql`
     verifyOtp(otp: $otp, email: $email, phone: $phone) {
         result
         token
+        refreshToken
+        refreshTokenExpiration
         userId
         name
         isNewUser

@@ -19,6 +19,8 @@ export const en: Translation = {
     m: "m",
     noPhone: "No phone number",
     callFailed: "Could not start the call",
+    offline: "No connection",
+    liveOff: "Live updates are unavailable",
     error: "Something went wrong. Please try again.",
     delete: "Delete",
     currency: "somoni",

@@ -14,6 +14,7 @@ import { Chip, DText, OptionRow, SearchField, SectionHead, Spinner, space, useDa
 import useNetworkStatus from '../../utils/useNetworkStatus'
 import ErrorView from '../../components/ErrorView/ErrorView'
 import { useRestaurantQueries } from '../../ui/hooks/useRestaurantQueries'
+import { logger } from '@dastras/core'
 
 const RESTAURANTS = gql`
   ${restaurantListPreview}
@@ -222,7 +223,7 @@ const SearchScreen = () => {
       await clearRecentSearches()
       setRecentSearches([]) // Update state with empty array
     } catch (error) {
-      console.log('Error clearing searches:', error)
+      logger.error('Error clearing searches', error)
     }
   }
 

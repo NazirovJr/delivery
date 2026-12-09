@@ -14,6 +14,7 @@ import {
   DEFAULT_STORE_SERVER_MODE,
   getForcedStoreServerMode,
   getStoreIdKey,
+  getStoreRefreshKey,
   getStoreTokenKey,
   isStoreServerMode,
   migrateLegacyStoreSession,
@@ -30,6 +31,7 @@ interface StoreModeContextValue {
   isModeToggleEnabled: boolean;
   environment: StoreEnvironment;
   tokenKey: string;
+  refreshTokenKey: string;
   storeIdKey: string;
   selectMode: (mode: StoreServerMode) => Promise<boolean>;
 }
@@ -109,6 +111,7 @@ export const StoreModeProvider = ({
       isModeToggleEnabled: forcedMode === null,
       environment: getEnvVars(mode),
       tokenKey: getStoreTokenKey(mode),
+      refreshTokenKey: getStoreRefreshKey(mode),
       storeIdKey: getStoreIdKey(mode),
       selectMode,
     }),

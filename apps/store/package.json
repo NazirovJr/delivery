@@ -10,6 +10,7 @@
     "web": "expo start --web",
     "test": "jest",
     "lint": "eslint . && prettier --check .",
+    "lint:console": "eslint --quiet -c eslint.no-console.config.mjs .",
     "check:single-vendor-schema": "node scripts/check-single-vendor-schema.js",
     "check:single-vendor-auth": "node scripts/check-single-vendor-store-auth.js"
   },
@@ -18,6 +19,7 @@
   },
   "dependencies": {
     "@apollo/client": "^3.14.0",
+    "@dastras/core": "file:../../packages/core",
     "@dastras/kit": "file:../../design/kit",
     "@expo/vector-icons": "^15.0.3",
     "@gorhom/bottom-sheet": "^5.1.1",
@@ -54,6 +56,7 @@
     "graphql": "^16.10.0",
     "graphql-ws": "^6.0.6",
     "i18next": "^24.2.2",
+    "jwt-decode": "^4.0.0",
     "lodash": "^4.17.21",
     "moti": "^0.30.0",
     "nativewind": "^4.1.23",
@@ -73,7 +76,6 @@
     "react-native-thermal-printer": "^2.3.6",
     "react-native-web": "^0.21.0",
     "react-native-worklets": "0.5.1",
-    "subscriptions-transport-ws": "^0.11.0",
     "tailwindcss": "^3.4.17",
     "yup": "^1.6.1"
   },

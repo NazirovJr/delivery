@@ -4,8 +4,7 @@ import { useUserContext } from "@/lib/context/global/user.context";
 import { DText, useDastras } from "@/lib/ui/dastras";
 import SpinnerComponent from "@/lib/ui/useable-components/spinner";
 import CustomSwitch from "@/lib/ui/useable-components/switch-button";
-import { IStoreProfile } from "@/lib/utils/interfaces";
-import { MutationTuple, useMutation } from "@apollo/client";
+import { useMutation } from "@apollo/client";
 import { useTranslation } from "react-i18next";
 import { Image, View } from "react-native";
 import { showMessage } from "react-native-flash-message";
@@ -36,7 +35,7 @@ const CustomDrawerHeader = () => {
           t("Unable to update availability"),
       });
     },
-  }) as MutationTuple<IStoreProfile | undefined, { restaurantId: string }>;
+  });
 
   // Handlers
   async function handleToggleAvailability() {

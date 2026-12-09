@@ -1,4 +1,5 @@
 export const ru = {
+  "No connection": "Нет соединения",
   continue: "Продолжить",
   Wallet: "Кошелек",
   Home: "Главная",
@@ -172,9 +173,11 @@ export const ru = {
   "ASSIGNED": "НАЗНАЧЕН",
   "Chat with Customer": "Чат с клиентом",
   "Messages and orders": "Сообщения и заказы",
+  "New orders": "Новые заказы",
   "New message": "Новое сообщение",
   "New message from customer": "Новое сообщение от клиента",
   "Open in Maps": "Открыть в картах",
+  "Open in navigator": "Открыть в навигаторе",
   "Opens order details": "Открывает детали заказа",
   "Start Chat": "Начать чат",
   "Multi Vendor": "Много заведений",
@@ -229,6 +232,8 @@ export const ru = {
   "This is rider's location": "Это местоположение курьера",
   Restaurant: "Ресторан",
   "Delivery Address": "Адрес доставки",
+  "Landmark": "Ориентир",
+  "Order comment": "Комментарий к заказу",
   "Order marked as": "Заказ отмечен как",
   "Enable Location For Better Experience":
     "Включите местоположение для лучшего опыта",
@@ -398,4 +403,6 @@ export const ru = {
   "Sharing your location for active deliveries": "Передача геопозиции для активных заказов",
   "Unit m": "м",
   "Unit km": "км",
+  "Rider app logo": "Логотип приложения курьера",
+  "View order details": "Посмотреть детали заказа",
 };

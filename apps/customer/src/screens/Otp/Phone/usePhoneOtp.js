@@ -153,7 +153,7 @@ const usePhoneOtp = () => {
   })
 
   const finishPhoneSignIn = useCallback(async (session) => {
-    await setTokenAsync(session.token)
+    await setTokenAsync(session.token, session.refreshToken ?? null)
     FlashMessage({ message: t('numberVerified') })
     if (session.isNewUser || !session.name) {
       // Same onboarding step the app uses after a first Apple sign-in.

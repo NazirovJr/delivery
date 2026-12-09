@@ -210,7 +210,7 @@ export default function ChatMain() {
         messageContainerRef={messageContainerRef}
         user={{
           _id: profile?._id ?? "",
-          name: profile?.name,
+          name: profile?.name ?? undefined,
         }}
         alwaysShowSend
         renderBubble={renderBubble}

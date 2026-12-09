@@ -1,4 +1,5 @@
 export const en = {
+  "No connection": "No connection",
   // Navigation
   continue: "Continue",
   Wallet: "Wallet",
@@ -224,6 +225,8 @@ export const en = {
   "This is rider's location": "This is rider's location",
   Restaurant: "Restaurant",
   "Delivery Address": "Delivery Address",
+  "Landmark": "Landmark",
+  "Order comment": "Order comment",
   "Order marked as": "Order marked as",
   "Enable Location For Better Experience":
     "Enable Location For Better Experience",
@@ -332,6 +335,7 @@ export const en = {
   "New message": "New message",
   "New message from customer": "New message from customer",
   "Messages and orders": "Messages and orders",
+  "New orders": "New orders",
 
   // Earnings Screen
   "Please select a date range": "Please select a date range",
@@ -368,6 +372,7 @@ export const en = {
   "Restaurant location is unavailable.": "Restaurant location is unavailable.",
   "Delivery location is unavailable.": "Delivery location is unavailable.",
   "Open in Maps": "Open in Maps",
+  "Open in navigator": "Open in navigator",
   "Could not open maps application": "Could not open maps application",
   "An error occurred when trying to open maps": "An error occurred when trying to open maps",
   "Map not loaded.": "Map not loaded.",
@@ -395,4 +400,7 @@ export const en = {
   "Sharing your location for active deliveries": "Sharing your location for active deliveries",
   "Unit m": "m",
   "Unit km": "km",
+  Today: "Today",
+  "No phone number": "No phone number",
+  "Could not start the call": "Could not start the call",
 };

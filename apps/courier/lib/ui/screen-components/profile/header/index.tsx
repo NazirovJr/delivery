@@ -44,7 +44,7 @@ export default function ProfileHeader() {
           {dataProfile?.name ?? t("rider name")}
         </DText>
         <DText variant="caption" color="inkMuted">
-          {dataProfile?._id.substring(0, 9).toUpperCase() ?? "rider id"}
+          {dataProfile?._id?.substring(0, 9).toUpperCase() ?? "rider id"}
         </DText>
       </View>
     </View>

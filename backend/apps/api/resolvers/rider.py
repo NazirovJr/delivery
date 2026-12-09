@@ -9,7 +9,7 @@ from django.utils.translation import gettext as _
 
 from apps.api import inputs
 from apps.api import serializers as S
-from apps.api.auth import MONEY_PERMS, issue_token
+from apps.api.auth import MONEY_PERMS, issue_session, session_payload
 from apps.core.models import Configuration
 from apps.core.validators import is_id
 from apps.delivery import services as wallet_services
@@ -39,14 +39,13 @@ def resolve_rider_login(obj, info, username=None, password=None, notificationTok
     if timeZone:
         rider.time_zone = timeZone[:40]
         rider.save(update_fields=["time_zone"])
-    token, exp = issue_token(user)
-    return {"userId": str(rider.pk), "token": token, "tokenExpiration": exp.timestamp(), "isActive": True,
+    return {"userId": str(rider.pk), **session_payload(*issue_session(user)), "isActive": True,
             "name": user.name, "phone": user.phone_str}
 
 
 def _me(info, rider_id=None):
     rider = ctx(info).require_rider()
-    if rider_id and str(rider_id) != str(rider.pk) and not ctx(info).user.is_staff:
+    if rider_id and str(rider_id) != str(rider.pk) and not ctx(info).is_office:
         raise UserError(_("Rider not found"))
     return rider
 
@@ -73,7 +72,7 @@ def resolve_rider_orders(obj, info, limit=None, offset=None):
     since = timezone.now() - timedelta(days=2)
     cond = Q(rider=rider) & (Q(order_status__in=ACTIVE_STATUSES) | Q(updated_at__gte=since))
     # RECOMMEND: the office assigns, couriers are not offered anything; AUTO: only what no courier fit is offered
-    if rider.available and Configuration.get().dispatch_mode != Configuration.DispatchMode.RECOMMEND:
+    if rider.available and rider.is_active and Configuration.get().dispatch_mode != Configuration.DispatchMode.RECOMMEND:
         cond |= Q(zone_id=rider.zone_id, order_status=OrderStatus.ACCEPTED, rider__isnull=True, is_picked_up=False)
     qs = S.orders_qs(Order.objects.filter(cond)).order_by("-created_at")
     return [S.order(o) for o in paginate(qs, limit=limit, offset=offset, default=100, maximum=settings.MAX_FEED_SIZE)]

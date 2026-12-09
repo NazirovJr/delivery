@@ -1,11 +1,11 @@
 /* eslint-disable @typescript-eslint/no-require-imports */
 import { NetworkStatus } from "@apollo/client";
 import { ListRenderItem } from "@shopify/flash-list";
-import { useCallback, useContext, useMemo } from "react";
+import { useCallback, useMemo } from "react";
 import { Dimensions, StyleSheet, View } from "react-native";
 
 // Context
-import UserContext from "@/lib/context/global/user.context";
+import { useUserContext } from "@/lib/context/global/user.context";
 // UI
 import Order from "@/lib/ui/useable-components/order";
 // Constants
@@ -37,7 +37,7 @@ export default function HomeNewOrdersMain(props: IOrderTabsComponentProps) {
     dataProfile,
     refetchAssigned,
     networkStatusAssigned,
-  } = useContext(UserContext);
+  } = useUserContext();
 
   // Orders are purely derived from assignedOrders — memoize instead of the old
   // useState + useEffect pattern (which double-rendered on every subscription
@@ -60,6 +60,7 @@ export default function HomeNewOrdersMain(props: IOrderTabsComponentProps) {
         orderStatus={item.orderStatus}
         restaurant={item.restaurant}
         deliveryAddress={item.deliveryAddress}
+        instructions={item.instructions}
         paymentMethod={item.paymentMethod}
         orderAmount={item.orderAmount}
         paymentStatus={item.paymentStatus}

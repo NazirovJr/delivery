@@ -40,6 +40,7 @@ import { useApolloClient } from "@apollo/client";
 import { ILoginInitialValues } from "@/lib/utils/interfaces";
 import { useRiderMode } from "@/lib/context/global/rider-mode.context";
 import { RIDER_SERVER_MODES, RiderServerMode } from "@/lib/mode/rider-mode";
+import { logger } from "@dastras/core";
 
 const multiVendorDemoCredentials: ILoginInitialValues = {
   username:
@@ -83,7 +84,7 @@ const LoginScreen = () => {
       await onLogin(creds.username.toLowerCase(), creds.password);
     } catch (err: unknown) {
       if (__DEV__) {
-        console.log(err);
+        logger.debug("Login failed", err);
       }
     }
   };
@@ -93,7 +94,7 @@ const LoginScreen = () => {
   useEffect(() => {
     client
       ?.clearStore()
-      .catch((err) => __DEV__ && console.log("Apollo clearStore error:", err));
+      .catch((err) => logger.error("Apollo clearStore error:", err));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 

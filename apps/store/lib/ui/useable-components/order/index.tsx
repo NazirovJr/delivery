@@ -9,10 +9,7 @@ import { useStoreMode } from "@/lib/context/global/store-mode.context";
 import { MAX_TIME } from "@/lib/utils/constants";
 import { IOrder } from "@/lib/utils/interfaces/order.interface";
 import { orderSubTotal } from "@/lib/utils/methods";
-import {
-  formatTimestampTime,
-  parseTimestamp,
-} from "@/lib/utils/methods/date-time";
+import { fmtTime, parseTimestamp } from "@dastras/core";
 import { getIsAcceptButtonVisible } from "@/lib/utils/methods/gloabl";
 import { ORDER_TYPE } from "@/lib/utils/types";
 import { memo, useContext, useEffect, useRef, useState } from "react";
@@ -100,8 +97,8 @@ const Order = ({
   const prep = parseTimestamp(order.preparationTime);
   const diffTime = prep ? prep.getTime() - timeNow.getTime() : 0;
   const totalPrep = diffTime > 0 ? diffTime / 1000 : 0;
-  const etaWindowStart = formatTimestampTime(order.eta?.windowStartAt);
-  const etaWindowEnd = formatTimestampTime(order.eta?.windowEndAt);
+  const etaWindowStart = fmtTime(order.eta?.windowStartAt);
+  const etaWindowEnd = fmtTime(order.eta?.windowEndAt);
   const etaWindow =
     etaWindowStart && etaWindowEnd ? `${etaWindowStart}–${etaWindowEnd}` : null;
 
@@ -167,7 +164,7 @@ const Order = ({
               {t("Order ID")}{order?.orderId}
             </DText>
             <DText variant="caption" color="inkMuted" style={{ marginTop: 2 }}>
-              {[formatTimestampTime(order.createdAt), `${t("Total Items")}: ${order.items?.reduce((n, i) => n + (i?.quantity ?? 0), 0) ?? 0}`]
+              {[fmtTime(order.createdAt), `${t("Total Items")}: ${order.items?.reduce((n, i) => n + (i?.quantity ?? 0), 0) ?? 0}`]
                 .filter(Boolean)
                 .join(" · ")}
             </DText>

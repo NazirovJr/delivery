@@ -36,6 +36,9 @@ export const publishSessionInvalidation = (
   return handledCount;
 };
 
+// RIDER_PROFILE and the wallet query both read the stored rider id.
+const RIDER_IDENTITY_OPERATIONS = ["rider", "riderwallet"];
+
 export const isInvalidRiderSessionError = (
   error: GraphQLErrorLike,
   operationName = "",
@@ -72,7 +75,7 @@ export const isInvalidRiderSessionError = (
   // A rider profile is the session identity. A forbidden/missing result here
   // means the stored rider id no longer belongs to the authenticated token.
   return (
-    operationName.toLowerCase() === "rider" &&
+    RIDER_IDENTITY_OPERATIONS.includes(operationName.toLowerCase()) &&
     (code === "FORBIDDEN" ||
       message.includes("not authorized") ||
       message.includes("rider does not exist") ||

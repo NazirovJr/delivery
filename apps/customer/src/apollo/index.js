@@ -1,76 +1,28 @@
-import { getToken } from '../utils/secureToken'
-import {
-  ApolloClient,
-  InMemoryCache,
-  createHttpLink,
-  ApolloLink,
-  split,
-  Observable
-} from '@apollo/client'
-import { onError } from '@apollo/client/link/error'
-import { RetryLink } from '@apollo/client/link/retry'
-import {
-  getMainDefinition,
-  offsetLimitPagination
-} from '@apollo/client/utilities'
-import { WebSocketLink } from '@apollo/client/link/ws'
+import { InMemoryCache, Observable } from '@apollo/client'
+import { offsetLimitPagination } from '@apollo/client/utilities'
+import { Platform } from 'react-native'
+import { createApolloClient } from '@dastras/core'
+import { getToken, getRefreshToken, setToken, deleteToken } from '../utils/secureToken'
 import { calculateDistance } from '../utils/customFunctions'
 import { getValidPublicToken, fetchPublicAccessToken } from '../services/publicAcccessService'
 import { getOrCreateNonce } from '../utils/publicAccessToken'
-import { Platform } from 'react-native'
-import { isJwtTokenExpired } from '../utils/decode-jwt'
 import { invalidateUserSession } from '../utils/session'
 import { FlashMessage } from '../ui/FlashMessage/FlashMessage'
 import i18n from '../../i18next'
 
-// React Native's Android HTTP client has no read timeout, so a request sent on a
-// connection the network silently dropped (common after the app has been talking
-// to the other backend for a while) hangs for minutes. Bound every request.
-const QUERY_TIMEOUT_MS = 15000
-const MUTATION_TIMEOUT_MS = 30000
+const PUBLIC_OPERATIONS = new Set(['ForgotPassword', 'ResetPassword'])
 
-const getOperationType = (operation) => getMainDefinition(operation.query)?.operation
+const tokens = {
+  getAccessToken: getToken,
+  getRefreshToken,
+  save: ({ accessToken, refreshToken }) => setToken(accessToken, refreshToken),
+  clear: deleteToken
+}
 
-const timeoutLink = new ApolloLink((operation, forward) => {
-  if (typeof AbortController === 'undefined') return forward(operation)
-
-  const controller = new AbortController()
-  const timeoutMs = getOperationType(operation) === 'mutation' ? MUTATION_TIMEOUT_MS : QUERY_TIMEOUT_MS
-  const timer = setTimeout(() => controller.abort(), timeoutMs)
-
-  operation.setContext(({ fetchOptions = {} }) => ({
-    fetchOptions: { ...fetchOptions, signal: controller.signal }
-  }))
-
-  return new Observable((observer) => {
-    const handle = forward(operation).subscribe({
-      next: (value) => observer.next(value),
-      error: (error) => {
-        clearTimeout(timer)
-        observer.error(error)
-      },
-      complete: () => {
-        clearTimeout(timer)
-        observer.complete()
-      }
-    })
-
-    return () => {
-      clearTimeout(timer)
-      handle.unsubscribe()
-    }
-  })
-})
-
-// Retry only queries: they are idempotent, and a retry opens a fresh connection
-// instead of waiting on a dead one. Mutations (orders, payments) never replay.
-const retryLink = new RetryLink({
-  delay: { initial: 300, max: 2000, jitter: true },
-  attempts: {
-    max: 3,
-    retryIf: (error, operation) => Boolean(error) && getOperationType(operation) === 'query'
-  }
-})
+// Auth failures tied to the *public access token* (bop-auth / MetricsGeneral), not the user's session.
+// The backend reports them as a generic message without a session error code.
+const isPublicTokenAuthMessage = (message = '') =>
+  /unauthorized|unauthenticated|jwt expired|invalid token|forbidden/i.test(message)
 
 const getNextFetchPolicy = (currentFetchPolicy, context) => {
   if (context?.reason === 'variables-changed') {
@@ -89,8 +41,6 @@ const setupApollo = ({
   WS_GRAPHQL_URL,
   publicAccessRequired = true
 }) => {
-  const publicOperations = new Set(['ForgotPassword', 'ResetPassword'])
-
   const cache = new InMemoryCache({
     typePolicies: {
       Query: {
@@ -160,173 +110,53 @@ const setupApollo = ({
     }
   })
 
-  const httpLink = createHttpLink({
-    uri: GRAPHQL_URL
-  })
-
-  const wsLink = new WebSocketLink({
-    uri: WS_GRAPHQL_URL,
-    options: {
-      // Mobile network transitions and backend restarts must not permanently
-      // disable order updates.
-      reconnect: true,
-      lazy: true,
-      connectionParams: async() => {
-        const token = await getToken()
-        const hasExpiredUserToken = token && isJwtTokenExpired(token)
-
-        if (hasExpiredUserToken) {
-          await invalidateUserSession({ reason: 'token_expired' })
-        }
-
-        return {
-          authorization: token && !hasExpiredUserToken ? `Bearer ${token}` : '',
-          'x-platform': Platform.OS,
-          'accept-language': i18n.language || 'ru',
-          'user-agent': `Dastras-Customer/${Platform.OS}`
-        }
+  const runtime = createApolloClient({
+    httpUri: GRAPHQL_URL,
+    wsUri: WS_GRAPHQL_URL,
+    tokens,
+    cache,
+    getLanguage: () => i18n.language || 'ru',
+    isAnonymousOperation: operation => PUBLIC_OPERATIONS.has(operation.operationName),
+    extraHeaders: async({ operation }) => {
+      const headers = { 'user-agent': `Dastras-Customer/${Platform.OS}` }
+      if (publicAccessRequired && operation) {
+        const publicToken = await getValidPublicToken(GRAPHQL_URL)
+        headers['bop-auth'] = publicToken ? `Bearer ${publicToken}` : ''
+        headers.nonce = await getOrCreateNonce(GRAPHQL_URL)
       }
-    }
-  })
+      return headers
+    },
+    onSessionExpired: () => invalidateUserSession({ reason: 'token_expired' }),
+    // The user is still logged in: refresh the public token and replay once, so the raw "Unauthorized" never shows.
+    onOtherError: ({ graphQLErrors, operation, forward }) => {
+      const isPublicTokenError = (graphQLErrors || []).some(e => isPublicTokenAuthMessage(e?.message))
+      if (!publicAccessRequired || !isPublicTokenError) return
 
-  const request = async operation => {
-    const publicToken = publicAccessRequired
-      ? await getValidPublicToken(GRAPHQL_URL)
-      : null
-    const nonce = publicAccessRequired ? await getOrCreateNonce(GRAPHQL_URL) : null
-    const isPublicOperation = publicOperations.has(operation.operationName)
-    const token = isPublicOperation ? null : await getToken()
-    const hasExpiredUserToken = token && isJwtTokenExpired(token)
-
-    if (hasExpiredUserToken) {
-      await invalidateUserSession({ reason: 'token_expired' })
-    }
-
-    operation.setContext({
-      hasUserToken: Boolean(token && !hasExpiredUserToken),
-      headers: {
-        authorization: token && !hasExpiredUserToken ? `Bearer ${token}` : '',
-        ...(publicAccessRequired
-          ? { 'bop-auth': publicToken ? `Bearer ${publicToken}` : '' }
-          : {}),
-        ...(publicAccessRequired ? { nonce } : {}),
-        'user-agent': `Dastras-Customer/${Platform.OS}`,
-        'accept-language': i18n.language || 'ru',
-        'x-platform': Platform.OS
+      if (operation.getContext()?.publicTokenRetried) {
+        FlashMessage({ message: i18n.t('sessionRefreshFailed'), duration: 2500 })
+        return
       }
-    })
-  }
 
-  const requestLink = new ApolloLink(
-    (operation, forward) =>
-      new Observable(observer => {
+      return new Observable(observer => {
         let handle
-        Promise.resolve(operation)
-          .then(oper => request(oper))
+        fetchPublicAccessToken(GRAPHQL_URL)
           .then(() => {
+            operation.setContext(prev => ({ ...prev, publicTokenRetried: true }))
             handle = forward(operation).subscribe({
               next: observer.next.bind(observer),
               error: observer.error.bind(observer),
               complete: observer.complete.bind(observer)
             })
           })
-          .catch(observer.error.bind(observer))
-
+          .catch(refreshError => {
+            FlashMessage({ message: i18n.t('sessionRefreshFailed'), duration: 2500 })
+            observer.error(refreshError)
+          })
         return () => {
           if (handle) handle.unsubscribe()
         }
       })
-  )
-
-  // Auth errors tied to the *logged-in user's* JWT — these must log the user
-  // out (handled by invalidateUserSession + the session-expired modal).
-  const USER_SESSION_CODES = new Set([
-    'UNAUTHENTICATED',
-    'TOKEN_EXPIRED',
-    'INVALID_TOKEN'
-  ])
-
-  // Auth failures tied to the *public access token* (bop-auth / MetricsGeneral),
-  // NOT the user's session. The backend reports these as a generic message
-  // (e.g. "Unauthorized: jwt expired") without a user-session extension code.
-  const isPublicTokenAuthMessage = (message = '') =>
-    /unauthorized|unauthenticated|jwt expired|invalid token|forbidden/i.test(message)
-
-  const errorLink = onError(({ graphQLErrors, networkError, operation, forward }) => {
-    const gqlErrors = graphQLErrors || []
-
-    const hasInvalidSession = gqlErrors.some((graphQLError) =>
-      USER_SESSION_CODES.has(graphQLError?.extensions?.code)
-    )
-    const hasUnauthorizedNetworkError =
-      networkError?.statusCode === 401 ||
-      networkError?.response?.status === 401
-
-    const hasUserToken = operation.getContext()?.hasUserToken === true
-
-    // Guests can get 401 on protected operations.
-    // Only invalidate a session when this request actually carried a user JWT.
-    if (hasUserToken && (hasInvalidSession || hasUnauthorizedNetworkError)) {
-      invalidateUserSession({
-        reason: hasUnauthorizedNetworkError ? 'network_unauthorized' : 'graphql_unauthenticated'
-      }).catch(() => {})
-      return
-    }
-
-    // Public-token expiry: the user is still logged in (which is why a manual
-    // pull-to-refresh already "fixes" it). Refresh the public token and replay
-    // the request transparently — once per operation — so the user never sees
-    // the raw Apollo/GraphQL "Unauthorized" error.
-    const isPublicTokenError = gqlErrors.some((graphQLError) =>
-      isPublicTokenAuthMessage(graphQLError?.message)
-    )
-
-    if (!publicAccessRequired || !isPublicTokenError) return
-
-    const alreadyRetried = operation.getContext()?.publicTokenRetried
-
-    if (alreadyRetried) {
-      // The silent refresh + retry still failed. Surface a human, non-technical
-      // message instead of the raw GraphQL error string.
-      FlashMessage({ message: i18n.t('sessionRefreshFailed'), duration: 2500 })
-      return
-    }
-
-    return new Observable((observer) => {
-      let handle
-      fetchPublicAccessToken(GRAPHQL_URL)
-        .then(() => {
-          operation.setContext((prev) => ({ ...prev, publicTokenRetried: true }))
-          handle = forward(operation).subscribe({
-            next: observer.next.bind(observer),
-            error: observer.error.bind(observer),
-            complete: observer.complete.bind(observer)
-          })
-        })
-        .catch((refreshError) => {
-          FlashMessage({ message: i18n.t('sessionRefreshFailed'), duration: 2500 })
-          observer.error(refreshError)
-        })
-
-      return () => {
-        if (handle) handle.unsubscribe()
-      }
-    })
-  })
-
-  const terminatingLink = split(
-    ({ query }) => {
-      const { kind, operation } = getMainDefinition(query)
-      return kind === 'OperationDefinition' && operation === 'subscription'
     },
-    wsLink,
-    ApolloLink.from([retryLink, requestLink, timeoutLink, httpLink])
-  )
-
-  const client = new ApolloClient({
-    link: ApolloLink.from([errorLink, terminatingLink]),
-    cache,
-    resolvers: {},
     defaultOptions: {
       watchQuery: {
         fetchPolicy: 'cache-first',
@@ -342,12 +172,9 @@ const setupApollo = ({
     }
   })
 
+  const { client } = runtime
   client.dispose = () => {
-    try {
-      wsLink.subscriptionClient?.close(true, true)
-    } catch (error) {
-      if (global.__DEV__) console.warn('Failed to close Apollo WebSocket', error)
-    }
+    runtime.dispose()
     return client.clearStore()
   }
 

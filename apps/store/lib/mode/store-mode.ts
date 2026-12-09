@@ -33,6 +33,9 @@ const modeSuffix = (mode: StoreServerMode) => mode.toLowerCase();
 export const getStoreTokenKey = (mode: StoreServerMode) =>
   `enatega-store-${modeSuffix(mode)}-token`;
 
+export const getStoreRefreshKey = (mode: StoreServerMode) =>
+  `enatega-store-${modeSuffix(mode)}-refresh-token`;
+
 export const getStoreIdKey = (mode: StoreServerMode) =>
   `enatega-store-${modeSuffix(mode)}-id`;
 

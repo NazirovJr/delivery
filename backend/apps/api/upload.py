@@ -71,8 +71,8 @@ def _error(message, status):
 @csrf_exempt
 @require_POST
 def office_upload(request):
-    user, _claims = user_from_authorization(request.headers.get("Authorization"))
-    if user is None or not user.is_staff or not user.has_perm("catalog.change_restaurant"):
+    user, claims = user_from_authorization(request.headers.get("Authorization"))
+    if user is None or not user.is_staff or not claims.get("office") or not user.has_perm("catalog.change_restaurant"):
         return _error("Forbidden", 403)
     if _throttled(user):
         return _error("Too many uploads, try again later", 429)

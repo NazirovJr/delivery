@@ -27,7 +27,7 @@ import EarningDetailsDateFilter from "../date-filter";
 // React Native Flash Message
 import { showMessage } from "react-native-flash-message";
 import { useDastras } from "@/lib/ui/dastras";
-import { parseDayKey } from "@/lib/utils/methods/date-time";
+import { parseDayKey } from "@dastras/core";
 
 const parseEarningDate = (value: string) => parseDayKey(value)?.getTime() ?? 0;
 

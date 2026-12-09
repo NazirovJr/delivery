@@ -32,6 +32,7 @@ import { TRiderProfileBottomBarBit } from "@/lib/utils/types/rider";
 import { useUserContext } from "@/lib/context/global/user.context";
 import { useMutation } from "@apollo/client";
 import { useTranslation } from "react-i18next";
+import { logger } from "@dastras/core";
 
 export default function VehiclePlateForm({
   setIsFormOpened,
@@ -61,7 +62,7 @@ export default function VehiclePlateForm({
         message: t("Failed to update license"),
         type: "danger",
       });
-      console.log("Failed to update license", error);
+      logger.error("Failed to update license", error);
     },
     onCompleted: () => {
       setIsLoading({
@@ -110,7 +111,7 @@ export default function VehiclePlateForm({
       }
     } catch (error) {
       if (__DEV__) {
-        console.log(error);
+        logger.error("Vehicle form failed", error);
       }
       showMessage({
         message: t("Failed to upload image"),
@@ -153,7 +154,7 @@ export default function VehiclePlateForm({
       });
       setIsFormOpened(null);
     } catch (error) {
-      console.log(error);
+      logger.error("Vehicle form failed", error);
     } finally {
       setIsLoading((prev) => ({
         ...prev,

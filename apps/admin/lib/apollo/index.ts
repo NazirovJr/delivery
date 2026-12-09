@@ -1,134 +1,62 @@
-import {
-  ApolloClient,
-  ApolloLink,
-  createHttpLink,
-  InMemoryCache,
-  NormalizedCacheObject,
-  Observable,
-  split,
-} from "@apollo/client";
-import { onError } from "@apollo/client/link/error";
-import { WebSocketLink } from "@apollo/client/link/ws";
-import { getMainDefinition } from "@apollo/client/utilities";
+import { InMemoryCache, type FieldPolicy, type Reference } from "@apollo/client";
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import { createApolloClient, createSecureTokenStorage } from "@dastras/core";
 import { router } from "expo-router";
-import * as SecureStore from "expo-secure-store";
-import { Platform } from "react-native";
-import { Subscription } from "zen-observable-ts";
 
 import { GRAPHQL_URL, WS_GRAPHQL_URL } from "@/environment";
-import { isExpiredJwt } from "@/lib/utils/jwt";
 
-export const TOKEN_KEY = "office_token";
+// Offset paging: a page after the first is appended (without repeats), the first page replaces the list.
+const paged = (keyArgs: string[]): FieldPolicy<readonly Reference[]> => ({
+  keyArgs,
+  merge(existing = [], incoming, { args, readField }) {
+    if (!args?.offset) return incoming;
+    const seen = new Set(existing.map((r) => readField("_id", r)));
+    return [...existing, ...incoming.filter((r) => !seen.has(readField("_id", r)))];
+  },
+});
 
-let isAuthRedirecting = false;
-
-let onSessionExpired: (() => void) | null = null;
-let socketClient: { close: (forced?: boolean, byUser?: boolean) => void } | null = null;
-
-export const setOnSessionExpired = (cb: (() => void) | null) => {
-  onSessionExpired = cb;
-};
-export const closeSocket = () => socketClient?.close(true, true);
-
-async function handleInvalidSession() {
-  if (isAuthRedirecting) return;
-  isAuthRedirecting = true;
-  try {
-    await SecureStore.deleteItemAsync(TOKEN_KEY);
-    closeSocket();
-    onSessionExpired?.();
-    router.replace("/login");
-  } finally {
-    setTimeout(() => {
-      isAuthRedirecting = false;
-    }, 1000);
-  }
-}
-
-const authHeaders = async () => {
-  const token = await SecureStore.getItemAsync(TOKEN_KEY);
-  const locale = (await AsyncStorage.getItem("lang")) || "ru";
-  return {
-    expired: isExpiredJwt(token),
-    headers: {
-      authorization: token ? `Bearer ${token}` : "",
-      "x-platform": Platform.OS,
-      "accept-language": locale,
-    } as Record<string, string>,
-  };
-};
-
-const setupApollo = () => {
-  const httpLink = createHttpLink({ uri: GRAPHQL_URL });
-
-  // connectionParams run on every (re)connect, so a fresh token is always sent.
-  const wsLink = new WebSocketLink({
-    uri: WS_GRAPHQL_URL,
-    options: {
-      reconnect: true,
-      lazy: true,
-      timeout: 30000,
-      connectionParams: async () => {
-        const { expired, headers } = await authHeaders();
-        if (expired) {
-          await handleInvalidSession();
-          return { ...headers, authorization: "" };
-        }
-        return headers;
+export const createCache = () =>
+  new InMemoryCache({
+    typePolicies: {
+      Query: {
+        fields: {
+          officeOrders: paged(["queue"]),
+          officeRiders: paged(["search", "onlineOnly", "limit"]),
+          officeMerchants: paged(["search"]),
+        },
       },
     },
   });
 
-  const requestLink = new ApolloLink(
-    (operation, forward) =>
-      new Observable((observer) => {
-        let handle: Subscription;
-        authHeaders()
-          .then(async ({ expired, headers }) => {
-            if (expired) {
-              await handleInvalidSession();
-              throw new Error("Session expired");
-            }
-            operation.setContext({ headers: { ...headers, ...operation.getContext().headers } });
-            handle = forward(operation).subscribe({
-              next: observer.next.bind(observer),
-              error: observer.error.bind(observer),
-              complete: observer.complete.bind(observer),
-            });
-          })
-          .catch(observer.error.bind(observer));
-        return () => handle?.unsubscribe();
-      }),
-  );
+export const TOKEN_KEY = "office_token";
+export const tokens = createSecureTokenStorage({ accessKey: TOKEN_KEY, refreshKey: "office_refresh_token" });
 
-  const errorLink = onError(({ graphQLErrors, networkError, operation }) => {
-    const invalid = (graphQLErrors || []).some((e) =>
-      ["TOKEN_EXPIRED", "INVALID_TOKEN", "UNAUTHENTICATED"].includes(String(e.extensions?.code)),
-    );
-    const unauthorized = !!networkError && "statusCode" in networkError && networkError.statusCode === 401;
-    // The login mutation goes out without a token; its own errors are shown on the form.
-    if (operation.getContext().headers?.authorization && (invalid || unauthorized)) {
-      void handleInvalidSession();
-    }
-  });
+let onSessionExpired: (() => void) | null = null;
+let closeSocketNow: (() => void) | null = null;
+let current: ReturnType<typeof createApolloClient> | null = null;
 
-  const terminatingLink = split(
-    ({ query }) => {
-      const def = getMainDefinition(query);
-      return def.kind === "OperationDefinition" && def.operation === "subscription";
+export const setOnSessionExpired = (cb: (() => void) | null) => {
+  onSessionExpired = cb;
+};
+export const closeSocket = () => closeSocketNow?.();
+export const getSession = () => current!.session;
+
+const setupApollo = () => {
+  const runtime = createApolloClient({
+    httpUri: GRAPHQL_URL,
+    wsUri: WS_GRAPHQL_URL,
+    tokens,
+    getLanguage: async () => (await AsyncStorage.getItem("lang")) || "ru",
+    cache: createCache(),
+    onSessionExpired: () => {
+      runtime.closeSocket();
+      onSessionExpired?.();
+      router.replace("/login");
     },
-    wsLink,
-    httpLink,
-  );
-
-  const client: ApolloClient<NormalizedCacheObject> = new ApolloClient({
-    link: ApolloLink.from([errorLink, requestLink, terminatingLink]),
-    cache: new InMemoryCache(),
   });
-
-  socketClient = (wsLink as unknown as { subscriptionClient: NonNullable<typeof socketClient> }).subscriptionClient;
-  return client;
+  closeSocketNow = runtime.closeSocket;
+  current = runtime;
+  return runtime;
 };
 
 export default setupApollo;

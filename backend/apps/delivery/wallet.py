@@ -115,6 +115,11 @@ def rider_wallet(rider):
             "cash_held": sums["CASH_COLLECTED"] + sums["CASH_HANDIN"]}
 
 
+def cash_lock(current, held, amount):
+    """Cash on hand when it, not the balance, stops a courier from taking `amount` out; else None."""
+    return held if held > 0 and amount > current - held else None
+
+
 def restaurant_wallet(restaurant):
     return _money(*_sums(restaurant))
 

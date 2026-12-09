@@ -1,4 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage'
+import { logger } from '@dastras/core'
 
 export const storeSearch = async(searchTerm) => {
   let searchesArray = []
@@ -16,7 +17,7 @@ export const storeSearch = async(searchTerm) => {
       await AsyncStorage.setItem('searches', JSON.stringify(searchesArray))
     }
   } catch (error) {
-    console.error('Error storing search:', error)
+    logger.error('Error storing search', error)
   }
   return searchesArray
 }
@@ -26,7 +27,7 @@ export const getRecentSearches = async() => {
     const searches = await AsyncStorage.getItem('searches')
     return searches ? JSON.parse(searches) : []
   } catch (error) {
-    console.error('Error retrieving searches:', error)
+    logger.error('Error retrieving searches', error)
     return []
   }
 }
@@ -35,7 +36,7 @@ export const clearRecentSearches = async() => {
   try {
     await AsyncStorage.removeItem('searches')
   } catch (error) {
-    console.error('Error clearing searches:', error)
+    logger.error('Error clearing searches', error)
   }
 }
 
@@ -56,7 +57,7 @@ export const removeSearchTerm = async(searchTerm) => {
 
     return updatedSearches
   } catch (error) {
-    console.error('Error removing search:', error)
+    logger.error('Error removing search', error)
     return searchesArray
   }
 }

@@ -1,7 +1,7 @@
 import { IStoreTransaction } from "@/lib/utils/interfaces/rider.interface";
 import { Card, DText, Icon, IconName, StatusPill, formatPrice, useDastras } from "@/lib/ui/dastras";
 import { useTranslation } from "react-i18next";
-import { formatDate } from "@/lib/utils/methods/date-time";
+import { fmtDate } from "@dastras/core";
 import { View } from "react-native";
 
 export default function RecentTransaction({
@@ -34,7 +34,7 @@ export default function RecentTransaction({
       <View style={{ flex: 1, gap: 4, alignItems: "flex-start" }}>
         <StatusPill label={t(transaction.status)} tone={tone} />
         <DText variant="caption" color="inkMuted">
-          {formatDate(date)}
+          {fmtDate(date)}
         </DText>
       </View>
       <DText variant="price">{formatPrice(transaction?.amountTransferred ?? 0)}</DText>

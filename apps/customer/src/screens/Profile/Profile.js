@@ -25,6 +25,7 @@ import { isOpen, sortRestaurantsByOpenStatus } from '../../utils/customFunctions
 import useNetworkStatus from '../../utils/useNetworkStatus'
 import ErrorView from '../../components/ErrorView/ErrorView'
 import { Button, DText, SectionHead, Spinner, StatusPill, space, useDastras } from '../../ui/dastras'
+import { logger } from '@dastras/core'
 
 const RESTAURANTS = gql`
   ${FavouriteRestaurant}
@@ -120,7 +121,7 @@ function Profile(props) {
       await logout()
       FlashMessage({ message: t('logoutMessage') })
     } catch (error) {
-      console.error('Error during logout:', error)
+      logger.error('Error during logout', error)
     }
   }
 

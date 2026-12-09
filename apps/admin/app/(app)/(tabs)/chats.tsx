@@ -5,7 +5,7 @@ import { FlatList, RefreshControl, View } from "react-native";
 import { useRiders } from "@/lib/hooks/useOffice";
 import { Empty, ErrorState, Loading, Screen } from "@/lib/ui/common";
 import { AppBar, Card, DText, space, StatusPill, useDastras } from "@/lib/ui/dastras";
-import { fmtWhen } from "@/lib/utils/format";
+import { fmtWhen } from "@dastras/core";
 import { withCapability } from "@/lib/ui/RequireCapability";
 
 function Chats() {

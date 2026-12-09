@@ -154,6 +154,10 @@ CACHES = {
     )
 }
 
+# Server-side Google key for the /maps proxy; without it the proxy never calls Google.
+GOOGLE_MAPS_SERVER_API_KEY = env("GOOGLE_MAPS_SERVER_API_KEY", default="")
+GOOGLE_MAPS_TIMEOUT = env.float("GOOGLE_MAPS_TIMEOUT", default=5.0)
+
 CELERY_BROKER_URL = env("CELERY_BROKER_URL", default=REDIS_URL or "memory://")
 CELERY_TASK_ALWAYS_EAGER = env.bool("CELERY_TASK_ALWAYS_EAGER", default=not REDIS_URL)
 if CELERY_TASK_ALWAYS_EAGER and not (DEBUG or env.bool("ALLOW_CELERY_EAGER", default=False)):
@@ -178,7 +182,10 @@ CELERY_BEAT_SCHEDULE = {
 JWT_SECRET = _require_secret("JWT_SECRET", SECRET_KEY)
 if not DEBUG and JWT_SECRET == SECRET_KEY:
     raise ImproperlyConfigured("JWT_SECRET must differ from DJANGO_SECRET_KEY")
-JWT_ACCESS_TTL = timedelta(days=env.int("JWT_ACCESS_TTL_DAYS", default=30))
+# Access tokens are short for staff (office) and a day for everyone else; a refresh token renews them.
+JWT_ACCESS_TTL_STAFF = timedelta(minutes=env.int("JWT_ACCESS_TTL_STAFF_MINUTES", default=15))
+JWT_ACCESS_TTL = timedelta(days=env.int("JWT_ACCESS_TTL_DAYS", default=1))
+JWT_REFRESH_TTL = timedelta(days=env.int("JWT_REFRESH_TTL_DAYS", default=30))  # sliding: renewed on every use
 PUBLIC_TOKEN_TTL = timedelta(hours=env.int("PUBLIC_TOKEN_TTL_HOURS", default=12))
 
 # --- SMS one-time codes ---
@@ -207,6 +214,7 @@ THROTTLE_GRAPHQL_PER_MINUTE = env.int("THROTTLE_GRAPHQL_PER_MINUTE", default=600
 # Websocket subscriptions: per connection, and queued messages per subscription
 GRAPHQL_WS_MAX_SUBSCRIPTIONS = env.int("GRAPHQL_WS_MAX_SUBSCRIPTIONS", default=20)
 GRAPHQL_WS_QUEUE_SIZE = env.int("GRAPHQL_WS_QUEUE_SIZE", default=100)
+THROTTLE_REFRESH_PER_IP = env.int("THROTTLE_REFRESH_PER_15MIN", default=120)
 THROTTLE_ADMIN_LOGIN_PER_5MIN = env.int("THROTTLE_ADMIN_LOGIN_PER_5MIN", default=10)
 
 # --- Push (the Enatega apps register Expo push tokens) ---

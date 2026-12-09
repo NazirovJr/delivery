@@ -13,6 +13,7 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
+import { setupNewOrderChannel } from "@dastras/core";
 import { useTranslation } from "react-i18next";
 import { AppState, AppStateStatus, Platform } from "react-native";
 
@@ -37,6 +38,7 @@ import {
 import { isProcessingOrderForMode } from "@/lib/utils/order-state";
 import { useRiderMode } from "./rider-mode.context";
 import { useUserContext } from "./user.context";
+import { logger } from "@dastras/core";
 
 interface ChatNotificationContextValue {
   getUnreadChat: (orderId: string) => ChatUnreadEntry | undefined;
@@ -235,10 +237,7 @@ export const ChatNotificationProvider = ({
           },
           error: (error) => {
             if (__DEV__) {
-              console.warn(
-                `Unable to subscribe to chat messages for order ${orderId}`,
-                error,
-              );
+              logger.warn(`Unable to subscribe to chat messages for order ${orderId}`, error);
             }
           },
         }),
@@ -335,6 +334,7 @@ export const ChatNotificationProvider = ({
         importance: Notifications.AndroidImportance.HIGH,
         sound: "default",
       });
+      void setupNewOrderChannel(t("New orders"));
     }
     void Notifications.getPermissionsAsync()
       .then((permissions) => {
@@ -355,7 +355,7 @@ export const ChatNotificationProvider = ({
       })
       .catch((error) => {
         if (__DEV__)
-          console.warn("Unable to request notification permissions", error);
+          logger.warn("Unable to request notification permissions", error);
       });
   }, [t]);
 

@@ -1,0 +1,30 @@
+# The index is LF; the working-tree EOL follows each developer's core.autocrlf.
+# No blanket `text=auto`, so nothing already committed is renormalized.
+
+# Binaries: never diffed or converted.
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.webp binary
+*.ico binary
+*.mp3 binary
+*.mp4 binary
+*.ttf binary
+*.otf binary
+*.woff binary
+*.woff2 binary
+*.pdf binary
+*.zip binary
+*.jks binary
+*.keystore binary
+
+# Run in Linux containers or on the server: must stay LF on Windows checkouts.
+*.sh text eol=lf
+Dockerfile text eol=lf
+docker-compose*.yml text eol=lf
+Caddyfile text eol=lf
+*.env.example text eol=lf
+
+# This file.
+.gitattributes text eol=lf

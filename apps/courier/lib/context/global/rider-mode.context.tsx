@@ -14,6 +14,7 @@ import {
   DEFAULT_RIDER_SERVER_MODE,
   getForcedRiderServerMode,
   getRiderIdKey,
+  getRiderRefreshKey,
   getRiderTokenKey,
   isRiderServerMode,
   migrateLegacyRiderStorage,
@@ -26,6 +27,7 @@ interface RiderModeContextValue {
   modeReady: boolean;
   riderIdKey: string;
   tokenKey: string;
+  refreshTokenKey: string;
   isModeToggleEnabled: boolean;
   selectMode: (mode: RiderServerMode) => Promise<boolean>;
 }
@@ -85,6 +87,7 @@ export function RiderModeProvider({ children }: { children: ReactNode }) {
       modeReady,
       riderIdKey: getRiderIdKey(mode),
       tokenKey: getRiderTokenKey(mode),
+      refreshTokenKey: getRiderRefreshKey(mode),
       isModeToggleEnabled: forcedMode === null,
       selectMode,
     }),

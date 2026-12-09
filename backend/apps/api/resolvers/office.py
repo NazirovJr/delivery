@@ -12,7 +12,7 @@ from django.utils import timezone
 from django.utils.translation import gettext as _
 
 from apps.api import serializers as S
-from apps.api.auth import issue_token
+from apps.api.auth import issue_session
 from apps.api.upload import UPLOAD_PREFIX
 from apps.catalog import services as catalog
 from apps.catalog.models import Restaurant
@@ -24,7 +24,7 @@ from apps.delivery.models import Rider
 from apps.orders import dispatch, services
 from apps.orders.models import ACTIVE_STATUSES, CLOSED_STATUSES, Order, OrderStatus
 
-from .common import UserError, authenticate_throttled, ctx, guarded
+from .common import UserError, authenticate_throttled, ctx, guarded, paginate
 from .config import mutation, query
 from .store import clean_opening_times
 
@@ -64,14 +64,14 @@ def resolve_office_login(obj, info, username, password, notificationToken=None):
     if notificationToken:
         user.notification_token = notificationToken
         user.save(update_fields=["notification_token"])
-    token, exp = issue_token(user, office=True)
-    return {"token": token, "tokenExpiry": exp.isoformat(), "me": _me(user)}
+    token, exp, refresh, refresh_exp = issue_session(user, office=True)
+    return {"token": token, "tokenExpiry": exp.isoformat(), "refreshToken": refresh,
+            "refreshTokenExpiration": refresh_exp.timestamp(), "me": _me(user)}
 
 
 @query.field("officeMe")
 def resolve_office_me(obj, info):
-    user = ctx(info).user
-    return _me(user) if user is not None and user.is_staff else None
+    return _me(ctx(info).user) if ctx(info).is_office else None
 
 
 @mutation.field("officeSaveToken")
@@ -102,10 +102,10 @@ def _queue(name):
 
 @query.field("officeOrders")
 @guarded
-def resolve_office_orders(obj, info, queue):
+def resolve_office_orders(obj, info, queue, limit=None, offset=None):
     _need(info, "dispatch")
-    qs = S.orders_qs(Order.objects.filter(_queue(queue)))
-    return [S.order(o) for o in qs[:ORDER_LIMIT]]
+    qs = S.orders_qs(Order.objects.filter(_queue(queue))).order_by("-created_at", "-pk")
+    return [S.order(o) for o in paginate(qs, limit=limit, offset=offset, default=ORDER_LIMIT, maximum=ORDER_LIMIT)]
 
 
 @query.field("officeOrder")
@@ -131,7 +131,7 @@ def resolve_rider_suggestions(obj, info, orderId):
 def resolve_office_assign(obj, info, orderId, riderId):
     user = _need(info, "dispatch")
     rider = get_object(Rider, riderId, _("Courier"), is_active=True)
-    return S.order(services.staff_assign(_order_id(orderId), rider, user))
+    return S.order(services.staff_assign(_order_id(orderId), rider, user, reassign=True))
 
 
 @mutation.field("officeAcceptOrder")
@@ -177,7 +177,7 @@ def _office_rider(rd):
 
 @query.field("officeRiders")
 @guarded
-def resolve_office_riders(obj, info, search=None, onlineOnly=None):
+def resolve_office_riders(obj, info, search=None, onlineOnly=None, limit=None, offset=None):
     _need(info, "couriers")
     qs = _riders()
     if onlineOnly:
@@ -185,7 +185,9 @@ def resolve_office_riders(obj, info, search=None, onlineOnly=None):
     if search and search.strip():
         s = search.strip()
         qs = qs.filter(Q(user__name__icontains=s) | Q(user__username__icontains=s) | Q(user__phone__icontains=s))
-    return [_office_rider(rd) for rd in qs.order_by("-available", "user__name", "pk")[:settings.OFFICE_LIST_CAP]]
+    rows = paginate(qs.order_by("-available", "user__name", "pk"), limit=limit, offset=offset,
+                    default=settings.OFFICE_LIST_CAP, maximum=settings.OFFICE_LIST_CAP)
+    return [_office_rider(rd) for rd in rows]
 
 
 @query.field("officeRider")
@@ -293,13 +295,15 @@ def _image(data, key):
 
 @query.field("officeMerchants")
 @guarded
-def resolve_office_merchants(obj, info, search=None):
+def resolve_office_merchants(obj, info, search=None, limit=None, offset=None):
     _need(info, "merchants")
     qs = catalog.merchants()
     if search and search.strip():
         s = search.strip()
         qs = qs.filter(Q(name__icontains=s) | Q(phone__icontains=s) | Q(address__icontains=s))
-    return [S.office_merchant(r) for r in qs.order_by("name", "pk")[:settings.OFFICE_LIST_CAP]]
+    rows = paginate(qs.order_by("name", "pk"), limit=limit, offset=offset,
+                    default=settings.OFFICE_LIST_CAP, maximum=settings.OFFICE_LIST_CAP)
+    return [S.office_merchant(r) for r in rows]
 
 
 @query.field("officeMerchant")

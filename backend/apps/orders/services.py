@@ -407,13 +407,16 @@ def rider_take(order_id, rider, actor) -> Order:
 
 
 @transaction.atomic
-def staff_assign(order_id, rider, actor, note="") -> Order:
-    """Office or auto-assign gives the order to a courier. Offline or busy ones are the caller's call."""
+def staff_assign(order_id, rider, actor, note="", reassign=False) -> Order:
+    """Office or auto-assign gives the order to a courier. Offline or busy ones are the caller's call.
+    An already assigned order is taken over only on an explicit office `reassign`."""
     order = _locked(order_id)
     if not rider.is_active:
         raise OrderError(_("This courier is not active"))
     previous = order.rider
     if order.order_status == OrderStatus.ASSIGNED:
+        if not reassign:
+            raise OrderError(_("Another courier already took this order"))
         order.rider = rider
         order.assigned_at = timezone.now()
     else:

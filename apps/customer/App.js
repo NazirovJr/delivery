@@ -47,6 +47,7 @@ import { registerLiveActivityForegroundHandler } from './src/utils/liveActivityM
 import ModeNotificationRegistration from './src/mode/ModeNotificationRegistration'
 import { getGoogleAuthConfigurationErrors } from './src/utils/googleAuthConfig'
 import { DastrasThemeProvider, dastrasFonts } from './src/ui/dastras'
+import { logger } from '@dastras/core'
 
 Notifications.setNotificationHandler({
   handleNotification: async (notification) => {
@@ -83,7 +84,7 @@ export default function App() {
       iosClientId: IOS_CLIENT_ID_GOOGLE
     })
     if (invalidFields.length) {
-      console.warn('[GoogleAuth] Invalid or missing client ID fields:', invalidFields.join(', '))
+      logger.warn('[GoogleAuth] Invalid or missing client ID fields')
     }
   }, [EXPO_CLIENT_ID, ANDROID_CLIENT_ID_GOOGLE, IOS_CLIENT_ID_GOOGLE])
   const client = useMemo(() => {
@@ -178,7 +179,7 @@ export default function App() {
           themeSetter({ type: storedTheme })
         }
       } catch (error) {
-        console.warn('Unable to restore the saved theme:', error?.message)
+        logger.warn('Unable to restore the saved theme', error)
       } finally {
         setIsThemeReady(true)
       }
@@ -228,7 +229,7 @@ export default function App() {
             await Updates.reloadAsync()
           }
         } catch (error) {
-          console.log('error while updating app', JSON.stringify(error))
+          logger.error('error while updating app', error)
         } finally {
           setIsUpdating(false)
         }

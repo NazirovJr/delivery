@@ -1,6 +1,7 @@
-import { gql } from "@apollo/client";
+import { gql, type TypedDocumentNode } from "@apollo/client";
+import type * as G from "@/lib/gql/graphql";
 
-export const ASSIGN_ORDER = gql`
+export const ASSIGN_ORDER: TypedDocumentNode<G.AssignOrderMutation, G.AssignOrderMutationVariables> = gql`
   mutation AssignOrder($id: String!) {
     assignOrder(id: $id) {
       _id
@@ -14,7 +15,7 @@ export const ASSIGN_ORDER = gql`
   }
 `;
 
-export const UPDATE_ORDER_STATUS_RIDER = gql`
+export const UPDATE_ORDER_STATUS_RIDER: TypedDocumentNode<G.UpdateOrderStatusRiderMutation, G.UpdateOrderStatusRiderMutationVariables> = gql`
   mutation UpdateOrderStatusRider($id: String!, $status: String!) {
     updateOrderStatusRider(id: $id, status: $status) {
       _id

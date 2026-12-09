@@ -6,7 +6,7 @@ import { useEffect, useMemo, useState } from "react";
 import FlashMessage from "react-native-flash-message";
 import "react-native-reanimated";
 
-import "@/i18next";
+import { i18nReady } from "@/i18next";
 import setupApollo, { disposeApollo } from "@/lib/apollo";
 import { AuthProvider } from "@/lib/context/global/auth.context";
 import { ConfigurationProvider } from "@/lib/context/global/configuration.context";
@@ -27,22 +27,34 @@ import "../global.css";
 
 function ModeAwareRootLayout() {
   const { c, scheme } = useDastras();
-  const { environment, isModeReady, mode, storeIdKey, tokenKey } =
-    useStoreMode();
+  const {
+    environment,
+    isModeReady,
+    mode,
+    refreshTokenKey,
+    storeIdKey,
+    tokenKey,
+  } = useStoreMode();
   const [loaded] = useFonts({
     SpaceMono: require("../lib/assets/fonts/SpaceMono-Regular.ttf"),
     ...dastrasFonts,
   });
   const [isTokenReady, setIsTokenReady] = useState(false);
+  const [i18nLoaded, setI18nLoaded] = useState(false);
+
+  useEffect(() => {
+    void i18nReady.then(() => setI18nLoaded(true));
+  }, []);
 
   const client = useMemo(
     () =>
       setupApollo({
         environment,
         tokenKey,
+        refreshTokenKey,
         storeIdKey,
       }),
-    [environment, storeIdKey, tokenKey],
+    [environment, refreshTokenKey, storeIdKey, tokenKey],
   );
 
   useEffect(() => {
@@ -78,7 +90,7 @@ function ModeAwareRootLayout() {
     mode,
   ]);
 
-  const appReady = loaded && isModeReady && isTokenReady;
+  const appReady = loaded && i18nLoaded && isModeReady && isTokenReady;
 
   return (
     <AnimatedSplashScreen ready={appReady}>

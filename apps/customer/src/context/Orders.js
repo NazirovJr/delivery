@@ -5,6 +5,7 @@ import gql from 'graphql-tag'
 import { getUsersActiveOrders, getUsersPastOrders } from '../apollo/queries'
 import { orderStatusChanged } from '../apollo/subscriptions'
 import UserContext from './User'
+import { logger } from '@dastras/core'
 
 const ACTIVE_ORDERS = gql`
   ${getUsersActiveOrders}
@@ -41,7 +42,7 @@ export const OrdersProvider = ({ children, onOrderDelivered }) => {
   const backgroundOrderIdsRef = useRef(new Set())
 
   function onError(error) {
-    console.log('error context orders', error?.message)
+    logger.error('error context orders', error)
   }
 
   const {
@@ -134,7 +135,7 @@ export const OrdersProvider = ({ children, onOrderDelivered }) => {
 
         if (deliveredOrder) onOrderDelivered?.(deliveredOrder)
       } catch (error) {
-        console.log('error reconciling delivered orders on foreground', error?.message)
+        logger.error('error reconciling delivered orders on foreground', error)
       }
     })
 

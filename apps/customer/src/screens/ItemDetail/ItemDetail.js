@@ -19,6 +19,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import Animated, { useAnimatedRef } from 'react-native-reanimated'
 import { scale } from '../../utils/scaling'
 import useMultivendorTheme from '../../ui/designSystem/useMultivendorTheme'
+import { logger } from '@dastras/core'
 
 const ERROR_SCROLL_OFFSET = scale(132)
 const PHOTO_HEIGHT = 330
@@ -92,7 +93,7 @@ function ItemDetail(props) {
           foodRestaurantName: food?.restaurantName
         })
       } catch (error) {
-        console.error('Analytics tracking failed:', error)
+        logger.error('Analytics tracking failed', error)
       }
     }
     Track()
@@ -131,7 +132,7 @@ function ItemDetail(props) {
           [
             {
               text: t('Cancel'),
-              onPress: () => console.log('Cancel Pressed'),
+              onPress: () => logger.debug('Cancel Pressed'),
               style: 'cancel'
             },
             {

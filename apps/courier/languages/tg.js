@@ -4,6 +4,7 @@ import { ru } from "./ru";
 
 export const tg = {
   ...ru,
+  "No connection": "Пайвастшавӣ нест",
   "continue": "Идома додан",
   "Wallet": "Ҳамён",
   "Home": "Асосӣ",
@@ -156,9 +157,11 @@ export const tg = {
   "ASSIGNED": "ТАЪИН ШУД",
   "Chat with Customer": "Чат бо мизоҷ",
   "Messages and orders": "Паёмҳо ва фармоишҳо",
+  "New orders": "Фармоишҳои нав",
   "New message": "Паёми нав",
   "New message from customer": "Паёми нав аз мизоҷ",
   "Open in Maps": "Дар харита кушодан",
+  "Open in navigator": "Дар навигатор кушодан",
   "Opens order details": "Тафсилоти фармоишро мекушояд",
   "Start Chat": "Оғози чат",
   "Multi Vendor": "Бисёр муассиса",
@@ -211,6 +214,8 @@ export const tg = {
   "This is rider's location": "Ин ҷойгиршавии хаткашон аст",
   "Restaurant": "Муассиса",
   "Delivery Address": "Суроғаи расонидан",
+  "Landmark": "Нишона",
+  "Order comment": "Шарҳ ба фармоиш",
   "Order marked as": "Фармоиш қайд шуд ҳамчун",
   "Enable Location For Better Experience": "Барои кори беҳтар ҷойгиршавиро фаъол кунед",
   "We need your location to find nearby restaurants, ensure accurate delivery, and provide the best service possible": "Ҷойгиршавии шумо барои ёфтани муассисаҳои наздик ва расонидани дақиқ лозим аст",
@@ -360,4 +365,6 @@ export const tg = {
   "Sharing your location for active deliveries": "Мавқеи шумо барои фармоишҳои фаъол интиқол дода мешавад",
   "Unit m": "м",
   "Unit km": "км",
+  "Rider app logo": "Логотипи барномаи курьер",
+  "View order details": "Дидани тафсилоти фармоиш",
 };

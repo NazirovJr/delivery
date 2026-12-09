@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-require-imports */
 
-import UserContext from "@/lib/context/global/user.context";
+import { useUserContext } from "@/lib/context/global/user.context";
 import Order from "@/lib/ui/useable-components/order";
 import { DText, Icon, useDastras } from "@/lib/ui/dastras";
 import { NO_ORDER_PROMPT } from "@/lib/utils/constants";
@@ -10,7 +10,7 @@ import { ORDER_TYPE } from "@/lib/utils/types";
 import { NetworkStatus } from "@apollo/client";
 import { FlashList } from "@shopify/flash-list";
 import { ListRenderItem } from "@shopify/flash-list";
-import { useCallback, useContext, useMemo } from "react";
+import { useCallback, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { Dimensions, StyleSheet, View } from "react-native";
 
@@ -30,7 +30,7 @@ function HomeDeliveredOrdersMain(props: IOrderTabsComponentProps) {
     loadMoreAssigned,
     hasMoreAssigned,
     networkStatusAssigned,
-  } = useContext(UserContext);
+  } = useUserContext();
 
   // Derived from assignedOrders — memoized instead of mirrored into state.
   const orders = useMemo<IOrder[]>(() => {
@@ -55,6 +55,7 @@ function HomeDeliveredOrdersMain(props: IOrderTabsComponentProps) {
         orderStatus={item.orderStatus}
         restaurant={item.restaurant}
         deliveryAddress={item.deliveryAddress}
+        instructions={item.instructions}
         paymentMethod={item.paymentMethod}
         orderAmount={item.orderAmount}
         paymentStatus={item.paymentStatus}
