@@ -18,6 +18,11 @@ class Migration(migrations.Migration):
         ),
         migrations.AddField(
             model_name='order',
+            name='errand_budget',
+            field=models.DecimalField(blank=True, decimal_places=2, max_digits=12, null=True),
+        ),
+        migrations.AddField(
+            model_name='order',
             name='kind',
             field=models.CharField(choices=[('FOOD', 'Food'), ('SHOPPING', 'Buy and deliver'), ('PARCEL', 'Parcel')], default='FOOD', max_length=10),
         ),

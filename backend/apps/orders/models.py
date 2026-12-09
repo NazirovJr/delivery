@@ -81,6 +81,7 @@ class Order(FSMModelMixin, models.Model):
     errand_details = models.TextField(blank=True)
     pickup_address = models.CharField(max_length=255, blank=True)
     pickup_location = models.PointField(geography=True, null=True, blank=True)
+    errand_budget = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)  # the customer's estimate
     purchase_amount = models.DecimalField(_("purchase amount"), max_digits=12, decimal_places=2, null=True, blank=True,
                                           help_text=_("What the courier paid for the purchase from their own money."))
     payer = models.CharField(max_length=10, choices=ErrandPayer.choices, blank=True)

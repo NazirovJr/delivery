@@ -455,10 +455,12 @@ def place_errand(user, *, kind, details, address, pickup=None, budget=None, reci
     tip = _clean_tip(tipping)
     recipient_fields, paid_by = {}, ""
     if kind == OrderKind.SHOPPING:
-        if budget is not None and not 0 < q(budget) <= config.errand_max_purchase:
+        budget = q(budget) if budget is not None else None
+        if budget is not None and not 0 < budget <= config.errand_max_purchase:
             raise OrderError(_("The purchase budget must be more than 0 and at most %(max)s") % {"max": config.errand_max_purchase})
         recipient_fields = clean_recipient(user, recipient)
     else:
+        budget = None
         if not recipient or not recipient.get("phone"):
             raise OrderError(_("Say who receives the parcel"))
         recipient_fields = clean_recipient(user, recipient, keep_own=True)
@@ -484,6 +486,7 @@ def place_errand(user, *, kind, details, address, pickup=None, budget=None, reci
         zone=zone,
         kind=kind,
         errand_details=details,
+        errand_budget=budget,
         pickup_address=pickup_address,
         pickup_location=pickup_point,
         payer=paid_by,

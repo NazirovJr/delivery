@@ -575,6 +575,7 @@ def order(o):
         "errandDetails": o.errand_details,
         "pickupAddress": o.pickup_address,
         "pickupLocation": point(o.pickup_location),
+        "errandBudget": money(o.errand_budget),
         "purchaseAmount": money(o.purchase_amount),
         "payer": o.payer or None,
         "amountToCollect": money(o.amount_to_collect),

@@ -19,7 +19,7 @@ from .test_office import _run_on_commit_now, _staff_with_role  # noqa: F401
 LNG, LAT = PANJAKENT
 
 PLACE = """mutation($i:ErrandInput!){placeErrand(input:$i){
-  _id orderId kind errandDetails pickupAddress pickupLocation{coordinates} purchaseAmount payer amountToCollect
+  _id orderId kind errandDetails pickupAddress pickupLocation{coordinates} errandBudget purchaseAmount payer amountToCollect
   orderAmount deliveryCharges items{ _id } restaurant{ _id name } recipientName recipientPhone orderStatus}}"""
 OFFICE = """mutation($i:OfficeErrandInput!){officeCreateErrand(input:$i){
   _id kind source orderAmount user{ phone } recipientPhone}}"""
@@ -83,7 +83,7 @@ def test_shopping_order(api, customer, service):
     assert o["kind"] == "SHOPPING" and o["errandDetails"] == "2 kg tomatoes, bread"
     assert o["items"] == [] and o["restaurant"]["name"] == "Dastras Errands"
     assert o["orderAmount"] == o["deliveryCharges"] == 15.0  # delivery 10 + errand surcharge 5
-    assert o["amountToCollect"] == 15.0 and o["purchaseAmount"] is None and o["payer"] is None
+    assert o["amountToCollect"] == 15.0 and o["purchaseAmount"] is None and o["payer"] is None and o["errandBudget"] == 100.0
     order = Order.objects.get(pk=o["_id"])
     assert order.items_total == 0 and order.taxation_amount == 0 and order.discount_amount == 0
     assert order.order_status == "PENDING" and not order.items.exists()
