@@ -172,9 +172,11 @@ CELERY_BROKER_CONNECTION_RETRY_ON_STARTUP = True
 UNASSIGNED_ALERT_MAX = env.int("UNASSIGNED_ALERT_MAX", default=6)  # reminders per order, one every `unassigned_alert_minutes`
 OTP_RETENTION_DAYS = env.int("OTP_RETENTION_DAYS", default=7)
 NOTIFICATION_RETENTION_DAYS = env.int("NOTIFICATION_RETENTION_DAYS", default=90)
+HEARTBEAT_PING_URL = env("HEARTBEAT_PING_URL", default="")  # e.g. a healthchecks.io ping URL; empty = off
 # Static schedule for `celery -A config beat` (the `beat` service); a lost countdown task is recovered by the sweep.
 CELERY_BEAT_SCHEDULE = {
     "sweep-order-reminders": {"task": "apps.orders.tasks.sweep_reminders_task", "schedule": 60.0},
+    "heartbeat": {"task": "apps.accounts.tasks.heartbeat_task", "schedule": 300.0},
     "cleanup-old-rows": {"task": "apps.accounts.tasks.cleanup_task", "schedule": crontab(hour=3, minute=30)},
 }
 

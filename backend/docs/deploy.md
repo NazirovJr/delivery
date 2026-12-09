@@ -149,6 +149,25 @@ and the default demo users.)
   the same backup and check against the test stack on every push.
 - **Update to a new version:** see "Releases" below.
 
+## Monitoring
+
+Three independent signals; point each at a healthchecks.io-style service (or UptimeRobot for the first):
+
+- **Site is up**: an external uptime monitor on `https://<domain>/health` (200 = db and Redis answer).
+- **Celery is alive**: set `HEARTBEAT_PING_URL` in `.env`. The `heartbeat` beat task (every 5 min) requests it, so the
+  pings stop when beat, Redis or the worker is down. Set the check's period to 5 min with a grace of about 10 min.
+- **No order is stuck**: `manage.py check_stuck_orders` reads only the database, so it still works when Celery is
+  down. It exits 1 and lists the orders when a `PENDING` order waited more than 15 min for the merchant
+  (`--pending-minutes`), a delivery order stayed `ACCEPTED` without a courier for 20 min (`--accepted-minutes`), or an
+  `ASSIGNED`/`PICKED` order had no status change for 90 min (`--transit-minutes`). With `STUCK_ORDERS_PING_URL` (or
+  `--ping-url`) it pings the URL when all is well and POSTs the list to `<url>/fail` otherwise. Host cron, every 5 min:
+
+```bash
+*/5 * * * * cd /opt/dastras && docker compose exec -T web python manage.py check_stuck_orders --ping-url "$URL" >/dev/null 2>&1
+```
+
+(`docker compose exec` does not read the host's `.env` as the process environment, so pass `--ping-url` as above.)
+
 ## Background jobs and data retention
 
 `worker` runs the queued jobs (push, SMS, courier reminders). They retry with backoff, are acknowledged only after
@@ -159,6 +178,7 @@ they ran, and are cut off after 90 s, so a crashed worker hands its task back. R
 - every minute: re-queues merchant-SMS and "no courier" reminders whose timer was lost (Redis restart). The "no
   courier" reminder repeats every `unassigned_alert_minutes` until a courier is assigned or `UNASSIGNED_ALERT_MAX`
   (default 6) reminders were sent.
+- every 5 minutes: the monitoring heartbeat (see Monitoring).
 - daily 03:30: cleanup of the rows below and expired admin sessions.
 
 | Data | Kept | Why |
