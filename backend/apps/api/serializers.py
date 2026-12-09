@@ -34,6 +34,11 @@ def media(f):
     return url if url.startswith("http") or not base else base.rstrip("/") + url
 
 
+def share_url(r):
+    base = settings.PUBLIC_BASE_URL.rstrip("/")
+    return f"{base}/m/{r.slug}/" if base else None
+
+
 def point(p):
     if p is None:
         return None
@@ -234,6 +239,7 @@ def restaurant(r, here=None):
         "orderPrefix": r.order_prefix,
         "name": r.name,
         "slug": r.slug,
+        "shareUrl": share_url(r),
         "image": media(r.image),
         "logo": media(r.logo),
         "address": r.address,
@@ -644,6 +650,7 @@ def office_merchant(r):
     return {
         "_id": str(r.pk),
         "name": r.name,
+        "shareUrl": share_url(r),
         "shopType": {"_id": str(r.shop_type_id), "name": r.shop_type.name, "slug": r.shop_type.slug,
                      "image": media(r.shop_type.image)} if r.shop_type_id else None,
         "address": r.address,

@@ -1,0 +1,92 @@
+{% load i18n %}<!DOCTYPE html>
+<html lang="{{ lang }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ r.name }} · {% trans "Menu" %}</title>
+<meta property="og:type" content="restaurant.menu">
+<meta property="og:title" content="{{ r.name }} · {% trans 'Menu' %}">
+<meta property="og:description" content="{{ r.address }}">
+<meta property="og:url" content="{{ page_url }}">
+{% if og_image %}<meta property="og:image" content="{{ og_image }}">{% endif %}
+<style>
+  * { box-sizing: border-box; }
+  body { font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: #1d2433; background: #f6f7f9; margin: 0; }
+  main { max-width: 640px; margin: 0 auto; padding-bottom: 32px; }
+  .cover { display: block; width: 100%; height: auto; max-height: 240px; object-fit: cover; background: #e4e7ec; }
+  header, section { background: #fff; padding: 16px; margin: 0 0 8px; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  h2 { font-size: 18px; margin: 0 0 8px; }
+  .muted { color: #667085; font-size: 14px; margin: 2px 0; }
+  .logo { float: right; border-radius: 12px; margin: 0 0 8px 12px; object-fit: cover; }
+  .state { display: inline-block; font-size: 13px; font-weight: 600; padding: 2px 10px; border-radius: 99px; }
+  .on { background: #dcfae6; color: #067647; }
+  .off { background: #fee4e2; color: #b42318; }
+  .hours { margin: 8px 0 0; font-size: 14px; color: #475467; }
+  .hours div { display: flex; justify-content: space-between; max-width: 260px; }
+  .btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .btn { flex: 1 1 140px; text-align: center; padding: 11px 14px; border-radius: 10px; font-weight: 600; text-decoration: none; background: #fff; color: #1d2433; border: 1px solid #d0d5dd; }
+  .btn.main { background: #e8590c; border-color: #e8590c; color: #fff; }
+  .item { display: flex; gap: 12px; padding: 10px 0; border-top: 1px solid #eaecf0; }
+  .item:first-of-type { border-top: 0; }
+  .item img { flex: none; border-radius: 10px; object-fit: cover; background: #e4e7ec; }
+  .item .body { flex: 1; min-width: 0; }
+  .item .name { font-weight: 600; }
+  .item .desc { color: #667085; font-size: 14px; }
+  .price { font-weight: 600; white-space: nowrap; }
+  .sold { color: #b42318; font-size: 13px; }
+  .gone .name, .gone .price, .gone img { opacity: .5; }
+  nav { text-align: center; font-size: 14px; padding: 12px; }
+  nav a { color: #475467; margin: 0 8px; }
+  @media (prefers-color-scheme: dark) {
+    body { background: #0b1225; color: #e6e9ef; }
+    header, section { background: #131b33; }
+    .muted, .item .desc, .hours { color: #98a2b3; }
+    .item { border-color: #26304d; }
+    .btn { background: #131b33; color: #e6e9ef; border-color: #344062; }
+    .btn.main { background: #e8590c; border-color: #e8590c; color: #fff; }
+    nav a { color: #98a2b3; }
+  }
+</style>
+</head>
+<body>
+<main>
+  {% if r.image %}<img class="cover" src="{{ r.image.url }}" width="640" height="240" alt="" loading="lazy">{% endif %}
+  <header>
+    {% if r.logo %}<img class="logo" src="{{ r.logo.url }}" width="64" height="64" alt="" loading="lazy">{% endif %}
+    <h1>{{ r.name }}</h1>
+    <span class="state {% if is_open %}on{% else %}off{% endif %}">{% if is_open %}{% trans "Open" %}{% else %}{% trans "Closed" %}{% endif %}</span>
+    <p class="muted">{{ r.address }}</p>
+    <div class="hours" aria-label="{% trans 'Opening hours' %}">
+      {% for days, times in hours %}<div><span>{{ days }}</span><span>{{ times }}</span></div>{% endfor %}
+    </div>
+    <div class="btns">
+      <a class="btn main" href="{{ app_link }}">{% trans "Open in the app" %}</a>
+      {% if download_url %}<a class="btn" href="{{ download_url }}">{% trans "Download the app" %}</a>{% endif %}
+      {% if phone %}<a class="btn" href="tel:{{ phone }}">{% trans "Order by phone" %}</a>{% endif %}
+    </div>
+  </header>
+  {% for c in categories %}
+  <section>
+    <h2>{{ c.title }}</h2>
+    {% for f in c.active_foods %}
+    <div class="item{% if f.sold_out %} gone{% endif %}">
+      {% if f.image %}<img src="{{ f.image.url }}" width="80" height="80" alt="" loading="lazy">{% endif %}
+      <div class="body">
+        <div class="name">{{ f.title }}</div>
+        {% if f.description %}<div class="desc">{{ f.description }}</div>{% endif %}
+        {% if f.sold_out %}<div class="sold">{% trans "out of stock" %}</div>{% endif %}
+      </div>
+      {% if f.from_price is not None %}
+      <div class="price">{% if f.several %}{% blocktrans with price=f.from_price|floatformat:"-2" %}from {{ price }}{% endblocktrans %}{% else %}{{ f.from_price|floatformat:"-2" }}{% endif %} {{ currency }}</div>
+      {% endif %}
+    </div>
+    {% endfor %}
+  </section>
+  {% endfor %}
+  <nav>
+    <a href="?lang=tg">Тоҷикӣ</a><a href="?lang=ru">Русский</a><a href="?lang=en">English</a>
+  </nav>
+</main>
+</body>
+</html>

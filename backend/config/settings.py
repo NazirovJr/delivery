@@ -138,6 +138,7 @@ STATIC_URL = "static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
 MEDIA_URL = env("MEDIA_URL", default="/media/")
 PUBLIC_BASE_URL = env("PUBLIC_BASE_URL", default="")
+CUSTOMER_APP_URL = env("CUSTOMER_APP_URL", default="")  # "Download the app" button on the public menu page
 MEDIA_ROOT = env("MEDIA_ROOT", default=str(BASE_DIR / "media"))
 
 # The native apps send no Origin header; this is only for web builds. Allow-all must be asked for.

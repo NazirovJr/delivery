@@ -377,6 +377,8 @@ type Restaurant {
   orderPrefix: String
   name: String
   slug: String
+  "public menu page to share, null when PUBLIC_BASE_URL is not set"
+  shareUrl: String
   image: String
   logo: String
   address: String
@@ -1048,6 +1050,8 @@ type OfficeOrderEvent {
 type OfficeMerchant {
   _id: ID!
   name: String!
+  "public menu page to share, null when PUBLIC_BASE_URL is not set"
+  shareUrl: String
   shopType: ShopType
   address: String!
   location: LatLng!

@@ -1783,3 +1783,27 @@ msgstr "В группе можно выбрать не более 100 позиц
 #: apps/api/inputs.py
 msgid "%(name)s must be a number"
 msgstr "%(name)s должно быть числом"
+
+#: apps/core/templates/core/menu_page.html
+msgid "Open in the app"
+msgstr "Открыть в приложении"
+
+#: apps/core/templates/core/menu_page.html
+msgid "Download the app"
+msgstr "Скачать приложение"
+
+#: apps/core/templates/core/menu_page.html
+msgid "Order by phone"
+msgstr "Заказать по телефону"
+
+#: apps/core/templates/core/menu_page.html
+msgid "from %(price)s"
+msgstr "от %(price)s"
+
+#: apps/core/templates/core/menu_page.html
+msgid "Opening hours"
+msgstr "Часы работы"
+
+#: apps/core/templates/core/menu_page.html
+msgid "Menu"
+msgstr "Меню"

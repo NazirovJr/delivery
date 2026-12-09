@@ -1785,3 +1785,27 @@ msgstr "Дар гурӯҳ на зиёда аз 100 интихоб мумкин �
 #: apps/api/inputs.py
 msgid "%(name)s must be a number"
 msgstr "%(name)s бояд рақам бошад"
+
+#: apps/core/templates/core/menu_page.html
+msgid "Open in the app"
+msgstr "Дар барнома кушодан"
+
+#: apps/core/templates/core/menu_page.html
+msgid "Download the app"
+msgstr "Боргирии барнома"
+
+#: apps/core/templates/core/menu_page.html
+msgid "Order by phone"
+msgstr "Фармоиш тавассути телефон"
+
+#: apps/core/templates/core/menu_page.html
+msgid "from %(price)s"
+msgstr "аз %(price)s"
+
+#: apps/core/templates/core/menu_page.html
+msgid "Opening hours"
+msgstr "Вақти корӣ"
+
+#: apps/core/templates/core/menu_page.html
+msgid "Menu"
+msgstr "Меню"

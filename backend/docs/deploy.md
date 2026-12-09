@@ -46,6 +46,7 @@ In `.env` change at least:
 | `POSTGRES_PASSWORD` | a long random string |
 | `API_DOMAIN`, `DJANGO_ALLOWED_HOSTS` | `api.dastras.tj` |
 | `DJANGO_CSRF_TRUSTED_ORIGINS`, `PUBLIC_BASE_URL` | `https://api.dastras.tj` |
+| `CUSTOMER_APP_URL` | optional: store link of the customer app; the public menu page `/m/<slug>/` shows a download button when set |
 | `SMS_BACKEND` | `console` while testing; `osonsms` or `failover` once the SMS account works |
 | `PUSH_BACKEND` | `expo` once the apps are built in our Expo account |
 | `CORS_ALLOWED_ORIGINS` | only if a web build of an app is used: its origin(s), comma separated |
