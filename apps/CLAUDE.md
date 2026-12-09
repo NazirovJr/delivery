@@ -43,7 +43,7 @@
 - Типы операций в TypeScript-приложениях бери из `lib/gql/graphql.ts` (сгенерирован, руками не правится);
   `lib/gql/strict.ts` — рукописный `Strict<T>`.
 - Операции `REFRESH_TOKEN` и `REVOKE_REFRESH_TOKEN` лежат в `packages/core/apollo/operations.ts`;
-  экстрактор `packages/` не обходит.
+  экстрактор обходит `packages/core`, но codegen типов для них не строит.
 
 ## Переводы
 

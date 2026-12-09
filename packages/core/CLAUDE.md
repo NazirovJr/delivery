@@ -35,9 +35,9 @@
 
 ## Операции GraphQL
 
-`apollo/operations.ts` (`REFRESH_TOKEN`, `REVOKE_REFRESH_TOKEN`) экстрактор контракта сейчас не обходит: папка
-`packages/` вне его области (см. [graphql-contract.md](../../docs/architecture/graphql-contract.md), раздел 4а).
-Новую операцию в core добавляй, понимая, что в `backend/contract/` она не попадёт и тест на неё нужен свой.
+Общие операции (`REFRESH_TOKEN`, `REVOKE_REFRESH_TOKEN`) лежат в `apollo/operations.ts`. Экстрактор контракта
+обходит `packages/core` (см. [graphql-contract.md](../../docs/architecture/graphql-contract.md), раздел 4а): после
+новой операции пересоздай `backend/contract/`. Codegen типов для core не строит: тип ответа описывай рядом.
 
 ## Тесты
 
