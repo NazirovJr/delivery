@@ -1,192 +1,192 @@
-# Dastras: план запуска пилота в Пенджикенте
+# Dastras: pilot launch plan for Panjakent
 
-> **Статус на 8 декабря 2026, вечер.** Код почти готов к пилоту: аудит и исправления
-> по нему (фазы 0–4, [audit.md](audit.md)) сделаны, PR #22–#25 влиты, #26 и #27 ждут
-> мержа. Главные блокеры теперь не в коде: аккаунты (SMS, Firebase, карты, Google Play),
-> сервер, тексты и тестовая неделя на телефонах (раздел 4). Закрытые пункты помечены ✅.
+> **Status as of 8 December 2026, evening.** The code is almost ready for the pilot: the audit
+> and the fixes for it (phases 0–4, [audit.md](audit.md)) are done, PRs #22–#25 are merged, #26 and #27 wait
+> for merge. The main blockers are no longer in the code: accounts (SMS, Firebase, maps, Google Play),
+> the server, texts and a test week on phones (section 4). Closed items are marked ✅.
 
-План написан 6 декабря и заменяет прежнее исследование «что форкнуть, что собрать
-самому» (`research.txt`): оно рекомендовало Spring Boot + Flutter, а проект пошёл
-другим путём. Ниже то, что есть на самом деле, что исправлено в старом плане и что
-осталось до пилота.
+The plan was written on 6 December and replaces the earlier research "what to fork, what to build
+ourselves" (`research.txt`): it recommended Spring Boot + Flutter, but the project went
+another way. Below is what exists in fact, what was corrected in the old plan, and what
+is left before the pilot.
 
-## 1. Что есть сейчас
+## 1. What exists now
 
-| Часть | Стек | Где |
+| Part | Stack | Where |
 |---|---|---|
-| Бэкенд и API | Python 3.12, Django 5.2, GraphQL (Ariadne), websocket-подписки (graphql-transport-ws) через Redis pub/sub, Celery worker и beat | `backend/` |
-| База | PostgreSQL 16 + PostGIS (зоны доставки полигонами) | `backend/docker-compose.yml` |
-| Бэк-офис | Django admin (django-unfold): заказы, зоны на карте, меню, тарифы, роли офиса, отчёт по деньгам, живая карта курьеров на OSM, журнал аудита | `backend/apps/*/admin.py` |
-| Клиентское приложение | Enatega customer (MIT), React Native + Expo SDK 54 | `apps/customer/` |
-| Курьерское приложение | Enatega rider (MIT), Expo SDK 54, фоновая геолокация через `expo-location` + `expo-task-manager` | `apps/courier/` |
-| Приложение ресторана | Enatega store (MIT), Expo SDK 54 | `apps/store/` |
-| Приложение офиса «Dastras Офис» | Своё, Expo SDK 54, TypeScript: заказы, распределение курьеров, чаты, заведения и меню | `apps/admin/`, спека — `docs/office.md` |
-| Общие пакеты | `@dastras/kit` (дизайн-кит), `@dastras/core` (Apollo-клиент с обновлением токена, форматы, push, офлайн) | `design/kit/`, `packages/core/` |
-| Сервер | Один VPS: uvicorn, Celery worker и beat, PostGIS, Redis, Caddy (HTTPS); образ в registry, отдельный шаг миграций, staging | `backend/docs/deploy.md` |
-| CI | GitHub Actions: ruff, миграции, сверка GraphQL-контракта, pytest с порогом покрытия, полный заказ через Docker + HTTPS; для приложений — tsc, jest, `no-console`, сборка бандлов, свежесть codegen, ключи переводов | `.github/workflows/ci.yml` |
+| Backend and API | Python 3.12, Django 5.2, GraphQL (Ariadne), websocket subscriptions (graphql-transport-ws) over Redis pub/sub, Celery worker and beat | `backend/` |
+| Database | PostgreSQL 16 + PostGIS (delivery zones as polygons) | `backend/docker-compose.yml` |
+| Back office | Django admin (django-unfold): orders, zones on a map, menu, tariffs, office roles, money report, live courier map on OSM, audit log | `backend/apps/*/admin.py` |
+| Customer app | Enatega customer (MIT), React Native + Expo SDK 54 | `apps/customer/` |
+| Courier app | Enatega rider (MIT), Expo SDK 54, background location through `expo-location` + `expo-task-manager` | `apps/courier/` |
+| Restaurant app | Enatega store (MIT), Expo SDK 54 | `apps/store/` |
+| Office app "Dastras Офис" | Our own, Expo SDK 54, TypeScript: orders, courier dispatch, chats, stores and menus | `apps/admin/`, spec in `docs/office.md` |
+| Shared packages | `@dastras/kit` (design kit), `@dastras/core` (Apollo client with token refresh, formats, push, offline) | `design/kit/`, `packages/core/` |
+| Server | One VPS: uvicorn, Celery worker and beat, PostGIS, Redis, Caddy (HTTPS); image in a registry, a separate migration step, staging | `backend/docs/deploy.md` |
+| CI | GitHub Actions: ruff, migrations, GraphQL contract check, pytest with a coverage threshold, a full order through Docker + HTTPS; for the apps: tsc, jest, `no-console`, bundle builds, codegen freshness, translation keys | `.github/workflows/ci.yml` |
 
-Сделано (PR #1–#6): все GraphQL-операции, которые вызывают приложения; вход клиента
-по SMS-коду (OsonSMS, запасной BudgetSMS); только оплата наличными; русский по
-умолчанию, таджикский и английский; демо-данные по Пенджикенту одной командой
-(`backend/demo.sh`); возвраты, роли офиса, дашборд; напоминания ресторану по SMS и
-офису, если у заказа нет курьера.
+Done (PR #1–#6): all GraphQL operations that the apps call; customer login
+by SMS code (OsonSMS, BudgetSMS as a fallback); cash payment only; Russian by
+default, Tajik and English; demo data for Panjakent with one command
+(`backend/demo.sh`); refunds, office roles, dashboard; SMS reminders to the restaurant and
+the office when an order has no courier.
 
-Дальше (PR #7–#27): закрыты дыры входа и слежки за курьерами; дизайн Dastras во всех
-приложениях; приложение офиса с режимами распределения; аудит кода и исправления по
-нему — безопасность, деньги и заказы под конкуренцией, производительность, слой
-сервисов и проверка входных данных, фоновые задачи и удаление аккаунта, JSON-логи,
-Sentry, бэкапы, короткие токены с обновлением. Подробно — в [audit.md](audit.md).
+Next (PR #7–#27): holes in login and courier tracking closed; Dastras design in all
+apps; the office app with dispatch modes; a code audit and the fixes for
+it: security, money and orders under concurrency, performance, a service layer
+and input validation, background tasks and account deletion, JSON logs,
+Sentry, backups, short tokens with refresh. Details are in [audit.md](audit.md).
 
-Проверено на демо-стеке и в release-APK на эмуляторе: полный заказ от клиента до
-доставки, статусы по websocket, обновление токенов, офис.
+Checked on the demo stack and in a release APK on an emulator: a full order from the customer to
+delivery, statuses over websocket, token refresh, the office.
 
-Не сделано ни разу: **ни одно приложение не запускалось на реальном телефоне**, iOS-сборки
-не собирались.
+Never done: **no app has run on a real phone**, iOS builds
+have not been made.
 
-## 2. Почему этот путь, а не Fleetbase или Spring
+## 2. Why this path, and not Fleetbase or Spring
 
-Исследование сравнивало три варианта и не рассмотрело четвёртый, который и выбран:
-**открытые приложения Enatega (MIT) + свой бэкенд вместо их платного**. Главный
-довод исследования против Enatega («без платного бэкенда не работает») снят тем, что
-бэкенд написан заново под их GraphQL-контракт.
+The research compared three options and did not consider a fourth, which is the one chosen:
+**open Enatega apps (MIT) + our own backend instead of their paid one**. The main
+argument of the research against Enatega ("it does not work without the paid backend") is gone, because the
+backend was rewritten for their GraphQL contract.
 
-- Три готовых приложения (клиент, курьер, ресторан) вместо 3–4 месяцев на Flutter.
-- Лицензия MIT: без копилефта AGPL, как у Fleetbase, без FCL за $15–25 тыс.
-- Django даёт админку, GeoDjango и миграции из коробки, бэк-офис не нужно писать.
-- Плата за это: бэкенд привязан к контракту Enatega (имена полей, форматы). Любое
-  обновление приложений из апстрима надо прогонять через `tools/validate_contract.py`.
-  Обновлять приложения из апстрима без нужды не стоит: это уже наш форк.
+- Three ready apps (customer, courier, restaurant) instead of 3–4 months on Flutter.
+- MIT license: no AGPL copyleft as with Fleetbase, no FCL at $15–25k.
+- Django gives the admin, GeoDjango and migrations out of the box; the back office does not need to be written.
+- The price: the backend is tied to the Enatega contract (field names, formats). Any
+  update of the apps from upstream must be run through `tools/validate_contract.py`.
+  Do not update the apps from upstream without need: this is already our fork.
 
-## 3. Что было неверно в старом плане
+## 3. What was wrong in the old plan
 
-| Было в `research.txt` | На самом деле / исправление |
+| In `research.txt` | In fact / correction |
 |---|---|
-| Ядро на Spring Boot 3 + Kafka + Keycloak | Бэкенд на Django. Kafka и Keycloak не нужны: события идут через Redis pub/sub, отложенные задачи через Celery, вход через свой OTP и JWT. Сам Spring Boot 3 для нового проекта в конце 2026 уже был бы устаревшим выбором (актуальна ветка 4.x) |
-| Мобильные приложения на Flutter, 7–10 недель | Готовые приложения Enatega на React Native + Expo; работа свелась к адаптации |
-| Enatega «не брать» | Взяты фронтенды под MIT, бэкенд свой. Брендинг, Firebase-файлы и аккаунты Enatega удалены, файл лицензии сохранён (`apps/LICENSE-enatega`) |
-| Traccar + OSRM + VROOM | Для пилота не нужны. Координаты курьера идут прямо в бэкенд. Стоимость доставки считается по прямой (как в приложении клиента). OSRM имеет смысл, только если «по прямой» начнёт заметно расходиться с реальными маршрутами |
-| Лицензия Transistor Soft за $399 | Не нужна: фоновая геолокация на бесплатном `expo-location`. Риск остаётся: на Xiaomi/Redmi/Tecno с агрессивной экономией батареи трекинг может умирать. Проверить на телефонах курьеров |
-| Карты на OSM вместо Google | Админка на OSM, а приложения (`react-native-maps`) требуют ключи Google Maps: без них экраны карты пустые. См. раздел 5 |
-| Alif: 2–3 недели в одном варианте, «Alif + SMS + push за 2–3 недели» в другом | Противоречие снято: SMS и push уже сделаны. Alif — отдельный этап после пилота (раздел 6), 2–3 недели кода плюс сроки договора с банком |
-| OsonSMS: «протокол v2.0.2» и эндпоинт `sendsms_v1.php` | Не противоречие: в документации протокола v2.0.2 эндпоинт так и называется. Реализовано в `backend/apps/accounts/sms.py` |
-| Нет приложения ресторана | Есть: приложение store с меню, персоналом, часами работы и паузой |
-| Срок MVP 4–6 месяцев | Код собран; до пилота остаются в основном не кодовые задачи (раздел 4) |
+| Core on Spring Boot 3 + Kafka + Keycloak | The backend is Django. Kafka and Keycloak are not needed: events go through Redis pub/sub, delayed tasks through Celery, login through our own OTP and JWT. Spring Boot 3 itself would already be an outdated choice for a new project at the end of 2026 (the 4.x branch is current) |
+| Mobile apps on Flutter, 7–10 weeks | Ready Enatega apps on React Native + Expo; the work came down to adaptation |
+| Enatega "do not take" | The MIT frontends are taken, the backend is our own. Enatega branding, Firebase files and accounts are removed, the license file is kept (`apps/LICENSE-enatega`) |
+| Traccar + OSRM + VROOM | Not needed for the pilot. Courier coordinates go straight to the backend. Delivery cost is computed as a straight line (as in the customer app). OSRM makes sense only if "straight line" starts to differ noticeably from real routes |
+| Transistor Soft license for $399 | Not needed: background location on the free `expo-location`. The risk remains: on Xiaomi/Redmi/Tecno with aggressive battery saving tracking may die. Check on couriers' phones |
+| Maps on OSM instead of Google | The admin is on OSM, but the apps (`react-native-maps`) need Google Maps keys: without them the map screens are empty. See section 5 |
+| Alif: 2–3 weeks in one version, "Alif + SMS + push in 2–3 weeks" in another | The contradiction is resolved: SMS and push are already done. Alif is a separate stage after the pilot (section 6), 2–3 weeks of code plus the time for the bank contract |
+| OsonSMS: "protocol v2.0.2" and the `sendsms_v1.php` endpoint | Not a contradiction: in the v2.0.2 protocol documentation the endpoint is named exactly that. Implemented in `backend/apps/accounts/sms.py` |
+| No restaurant app | There is one: the store app with menu, staff, working hours and pause |
+| MVP in 4–6 months | The code is built; what remains before the pilot is mostly non-code tasks (section 4) |
 
-## 4. До пилота: блокеры (P0)
+## 4. Before the pilot: blockers (P0)
 
-Порядок примерный, многое идёт параллельно. Пункты 3–11 не решаются кодом: нужны
-аккаунты, деньги, люди и решения владельца (раздел 9).
+The order is approximate, a lot goes in parallel. Items 3–11 are not solved with code: they need
+accounts, money, people and the owner's decisions (section 9).
 
-1. ✅ **Безопасность.** PR #7 влит, фаза 0 аудита (SEC-1…6) тоже. Websocket
-   перепроверяет токен на каждом событии, отозванный токен больше не живёт до
-   переподключения.
-2. ✅ **Одна версия Expo SDK.** Все четыре приложения на SDK 54, target API 36.
-3. **Неделя на реальных телефонах в Пенджикенте.** Полный цикл: заказ → ресторан
-   принял → курьер взял → доставил, на дешёвых Android, при слабом мобильном
-   интернете, с выключенным экраном у курьера. Особое внимание: фоновая геолокация,
-   звук нового заказа в приложении ресторана, переподключение websocket. Сценарии и критерии: [`docs/test-week-ru.md`](test-week-ru.md).
-4. **SMS.** Аккаунт OsonSMS, регистрация отправителя «Dastras», белый список IP
-   сервера, проверка доставки на Tcell, MegaFon, ZET-Mobile, Babilon. BudgetSMS как
-   запасной.
-5. **Push.** Аккаунт Expo, проект Firebase с Android-приложениями, настоящий
-   `google-services.json`, ключ FCM в Expo. Без него ресторан, курьер и офис не
-   получают уведомления в фоне; для локальной сборки клиента сейчас подкладывается
-   заглушка.
-6. **Карты.** Ключи Google Maps (Android, iOS) с привязанной картой оплаты и
-   ограничением по bundle id, либо переход приложений на тайлы OSM (раздел 5).
-   Сейчас в сборках стоит заглушка ключа.
-7. **Сервер.** Код готов: образ, отдельный шаг миграций, staging, бэкапы
-   (`deploy/backup.sh` с копией за пределы сервера через rclone, проверка
-   восстановления `deploy/restore_check.sh`), всё описано в `backend/docs/deploy.md`.
-   Осталось: VPS (2 CPU, 4 ГБ), домен, `.env` с секретами, cron для бэкапов, хранилище
-   для копий, одна пробная выгрузка-восстановление.
-8. **Мониторинг ошибок.** Код готов: Sentry в Django и Celery включается переменной
-   `SENTRY_DSN`, `/health` проверяет базу и Redis, `/livez` — для healthcheck; Sentry
-   стоит в приложениях клиента, курьера и офиса (в store нет). Осталось: завести проект Sentry (или GlitchTip), DSN и внешнюю
-   проверку `/health`.
-9. **Юридическое.** Регистрация бизнеса (ИП/ООО), договоры с ресторанами и
-   курьерами, тексты для страниц `/terms` и `/privacy` (страницы на бэкенде есть, тексты
-   — у юриста). Проверить требования закона РТ о персональных данных к хранению данных
-   граждан (если сервер за рубежом).
-10. **Таджикский текст.** Весь таджикский написан машинно: вычитка носителем в
-    приложениях, API-сообщениях и SMS. Строки для вычитки собраны в
+1. ✅ **Security.** PR #7 is merged, and so is audit phase 0 (SEC-1…6). The websocket
+   rechecks the token on every event, a revoked token no longer lives until
+   reconnection.
+2. ✅ **One Expo SDK version.** All four apps are on SDK 54, target API 36.
+3. **A week on real phones in Panjakent.** The full cycle: order → restaurant
+   accepted → courier picked up → delivered, on cheap Android phones, with weak mobile
+   internet, with the courier's screen off. Special attention: background location,
+   the new-order sound in the restaurant app, websocket reconnection. Scenarios and criteria: [`docs/test-week-ru.md`](test-week-ru.md).
+4. **SMS.** An OsonSMS account, registration of the sender "Dastras", a whitelist of the
+   server IP, a delivery check on Tcell, MegaFon, ZET-Mobile, Babilon. BudgetSMS as a
+   fallback.
+5. **Push.** An Expo account, a Firebase project with Android apps, a real
+   `google-services.json`, an FCM key in Expo. Without it the restaurant, courier and office do not
+   get notifications in the background; for a local customer build a
+   stub is used now.
+6. **Maps.** Google Maps keys (Android, iOS) with a payment card attached and
+   a restriction by bundle id, or a move of the apps to OSM tiles (section 5).
+   Right now the builds have a stub key.
+7. **Server.** The code is ready: image, a separate migration step, staging, backups
+   (`deploy/backup.sh` with an off-server copy through rclone, restore check
+   `deploy/restore_check.sh`), all described in `backend/docs/deploy.md`.
+   What remains: a VPS (2 CPU, 4 GB), a domain, `.env` with secrets, cron for backups, storage
+   for the copies, one trial dump and restore.
+8. **Error monitoring.** The code is ready: Sentry in Django and Celery is enabled by the variable
+   `SENTRY_DSN`, `/health` checks the database and Redis, `/livez` is for the healthcheck; Sentry
+   is in the customer, courier and office apps (not in store). What remains: create a Sentry project (or GlitchTip), a DSN and an external
+   check of `/health`.
+9. **Legal.** Business registration (sole proprietor/LLC), contracts with restaurants and
+   couriers, texts for the `/terms` and `/privacy` pages (the pages exist on the backend, the texts
+   are with the lawyer). Check the requirements of the law of Tajikistan on personal data for storing the data of
+   citizens (if the server is abroad).
+10. **Tajik text.** All the Tajik was written by machine: review by a native speaker in the
+    apps, API messages and SMS. The strings for review are collected in
     `docs/i18n-review.md`.
-11. **Сторы.** Google Play Console (аккаунт организации, тестирование закрытым треком
-    — у новых личных аккаунтов есть обязательное закрытое тестирование с
-    тестировщиками перед публикацией), проект EAS (версии и номера сборок —
-    `docs/release.md`), декларация фоновой геолокации курьера
-    (`apps/courier/GOOGLE_PLAY_BACKGROUND_LOCATION_SUBMISSION.md`), тестовый номер
-    с фиксированным кодом для ревьюера (`OTP_TEST_NUMBERS`). iOS — после Android.
+11. **Stores.** Google Play Console (an organization account, closed-track testing
+    — new personal accounts have mandatory closed testing with
+    testers before publishing), an EAS project (versions and build numbers —
+    `docs/release.md`), the declaration of the courier's background location
+    (`apps/courier/GOOGLE_PLAY_BACKGROUND_LOCATION_SUBMISSION.md`), a test number
+    with a fixed code for the reviewer (`OTP_TEST_NUMBERS`). iOS comes after Android.
 
-## 5. Технические доработки (P1, можно в течение пилота)
+## 5. Technical improvements (P1, can be done during the pilot)
 
-- ✅ **Токены.** Access-токен персонала живёт 15 минут, остальных — 1 день; refresh-токен
-  30 дней с заменой при каждом использовании (`backend/docs/auth.md`).
-- ✅ **CORS** закрыт по умолчанию вне `DEBUG`; разрешённые адреса — в
+- ✅ **Tokens.** The staff access token lives 15 minutes, the others 1 day; the refresh token
+  lasts 30 days and is replaced on every use (`backend/docs/auth.md`).
+- ✅ **CORS** is closed by default outside `DEBUG`; allowed origins are in
   `CORS_ALLOWED_ORIGINS`.
-- ✅ **За прокси:** `SECURE_PROXY_SSL_HEADER` включён по умолчанию (`BEHIND_PROXY`).
-  HSTS задаётся `SECURE_HSTS_SECONDS`: в проде выставить, когда домен и HTTPS проверены.
-- ✅ **Staging** описан в `backend/docs/deploy.md`; поднять вместе с продом (раздел 4, п. 7).
-- **Карты без Google** (если ключи окажутся дорогими или неудобными): в
-  `react-native-maps` подключить OSM-тайлы через `UrlTile`, выбор адреса оставить
-  пином. Nominatim по Пенджикенту слабый: на адреса не полагаться, адрес = пин +
-  ориентир + комментарий.
-- ✅ **Хранение треков курьеров:** истории нет, хранится только последняя точка курьера.
-  Коды SMS, уведомления и истёкшие refresh-токены чистятся ночной задачей.
-- ✅ **Диспетчеризация:** режимы SELF / RECOMMEND / AUTO с подсказкой ближайших
-  свободных курьеров (`docs/office.md`).
-- **Мелкие хвосты в коде:** разбить `Checkout.js` клиента; на экранах карты клиента
-  импорт `customMapStyle` не совпадает с экспортом; часть операций courier и store без
-  сгенерированных типов; dev-скрипты store `check:single-vendor-*` на старом протоколе
-  websocket.
+- ✅ **Behind a proxy:** `SECURE_PROXY_SSL_HEADER` is on by default (`BEHIND_PROXY`).
+  HSTS is set by `SECURE_HSTS_SECONDS`: set it in production once the domain and HTTPS are checked.
+- ✅ **Staging** is described in `backend/docs/deploy.md`; bring it up together with production (section 4, item 7).
+- **Maps without Google** (if the keys turn out to be expensive or inconvenient): in
+  `react-native-maps` connect OSM tiles through `UrlTile`, keep address choice as
+  a pin. Nominatim is weak for Panjakent: do not rely on addresses, address = pin +
+  landmark + comment.
+- ✅ **Storing courier tracks:** there is no history, only the courier's last point is stored.
+  SMS codes, notifications and expired refresh tokens are cleaned by a nightly task.
+- ✅ **Dispatch:** the SELF / RECOMMEND / AUTO modes with a hint of the nearest
+  free couriers (`docs/office.md`).
+- **Small code leftovers:** split the customer's `Checkout.js`; on the customer's map screens the
+  `customMapStyle` import does not match the export; some courier and store operations have no
+  generated types; the store dev scripts `check:single-vendor-*` use the old websocket
+  protocol.
 
-## 6. После пилота (P2)
+## 6. After the pilot (P2)
 
-- **Оплата картой через Alif Acquiring.** Python-SDK нет: писать клиент по
-  документации docs.acquiring.alif.tj (редирект/WebCheckout, подпись, callback,
-  возвраты), PHP-SDK сообщества (TexhubPro/alif-pay) — только как справка. В
-  приложении клиента вернуть скрытый выбор оплаты и сделать экран WebView. 2–3
-  недели кода; договор эквайринга с банком — отдельно и может быть дольше.
-  Сравнить с переводом на кошельки/QR (Alif Mobi, Dushanbe City и др.): возможно,
-  проще и дешевле для старта.
-- **Расчёт доставки по дорогам** (OSRM на выгрузке OSM Таджикистана), если «по
-  прямой» систематически занижает цену.
-- **Выплаты ресторанам и курьерам** из отчёта по деньгам: сейчас учёт есть,
-  выплаты вручную.
-- **iOS-версии** в App Store.
+- **Card payment through Alif Acquiring.** There is no Python SDK: write a client from the
+  docs.acquiring.alif.tj documentation (redirect/WebCheckout, signature, callback,
+  refunds); the community PHP SDK (TexhubPro/alif-pay) is only a reference. In the
+  customer app bring back the hidden payment choice and build a WebView screen. 2–3
+  weeks of code; the acquiring contract with the bank is separate and may take longer.
+  Compare with a move to wallets/QR (Alif Mobi, Dushanbe City and others): maybe
+  simpler and cheaper to start.
+- **Delivery cost by roads** (OSRM on an OSM extract of Tajikistan), if "straight
+  line" systematically underestimates the price.
+- **Payouts to restaurants and couriers** from the money report: accounting exists now,
+  payouts are manual.
+- **iOS versions** in the App Store.
 
-## 7. Примерный график
+## 7. Approximate schedule
 
-Считая от 8 декабря 2026.
+Counting from 8 December 2026.
 
-| Недели | Что |
+| Weeks | What |
 |---|---|
-| 1 | Влить #26 и #27; заявки на OsonSMS, Expo/Firebase, Google Play Console, ключи карт, Sentry; сервер и домен |
-| 2 | Прод и staging на сервере, бэкапы в cron с копией наружу, пробное восстановление; сборки APK с настоящими ключами |
-| 3 | Установка на телефоны команды, прогон полного заказа на staging |
-| 4 | Тестовая неделя в Пенджикенте: 2–3 ресторана, 2–3 курьера, свои заказы |
-| 5–6 | Исправления по итогам, вычитка таджикского, юридические тексты, закрытый трек Google Play |
-| 7+ | Пилот с реальными клиентами, только Android, только наличные |
+| 1 | Merge #26 and #27; applications for OsonSMS, Expo/Firebase, Google Play Console, map keys, Sentry; server and domain |
+| 2 | Production and staging on the server, backups in cron with an off-server copy, a trial restore; APK builds with real keys |
+| 3 | Install on the team's phones, run a full order on staging |
+| 4 | Test week in Panjakent: 2–3 restaurants, 2–3 couriers, our own orders |
+| 5–6 | Fixes after the results, review of the Tajik, legal texts, Google Play closed track |
+| 7+ | Pilot with real customers, Android only, cash only |
 
-Не зависит от кода и может сдвинуть сроки: модерация Google Play и закрытое
-тестирование, регистрация отправителя SMS, договоры с ресторанами.
+Does not depend on the code and may move the dates: Google Play moderation and closed
+testing, SMS sender registration, contracts with restaurants.
 
-## 8. Риски
+## 8. Risks
 
-| Риск | Что делаем |
+| Risk | What we do |
 |---|---|
-| Приложения ни разу не работали на телефоне | Тестовая неделя до любых клиентов |
-| Фоновая геолокация гибнет на дешёвых Android | Инструкция курьеру по отключению экономии батареи; при провале — платный плагин Transistor (есть и для Expo/RN) |
-| Контракт Enatega: апстрим поменяет приложения | Не тянуть апстрим без нужды; `validate_contract.py` и codegen в CI |
-| Один сервер — одна точка отказа | Бэкапы за пределы сервера, проверка восстановления, инструкция в `deploy.md` |
-| Наличные у курьеров | Учёт «наличных на руках» в `apps/delivery/wallet.py`; ежедневная сверка офисом |
-| Машинный таджикский | Вычитка носителем до пилота (`docs/i18n-review.md`) |
+| The apps have never run on a phone | A test week before any customers |
+| Background location dies on cheap Android phones | An instruction for the courier on turning off battery saving; on failure, the paid Transistor plugin (exists for Expo/RN too) |
+| Enatega contract: upstream changes the apps | Do not pull upstream without need; `validate_contract.py` and codegen in CI |
+| One server is one point of failure | Off-server backups, restore check, instructions in `deploy.md` |
+| Cash held by couriers | Accounting of "cash on hand" in `apps/delivery/wallet.py`; a daily check by the office |
+| Machine-written Tajik | Review by a native speaker before the pilot (`docs/i18n-review.md`) |
 
-## 9. Вопросы к владельцу
+## 9. Questions for the owner
 
-1. Где будет сервер: в Таджикистане или за рубежом? Это влияет на задержку, на закон
-   о персональных данных и на белый список IP у OsonSMS.
-2. Google Maps с картой оплаты или сразу OSM в приложениях?
-3. Кто вычитывает таджикский и юридические тексты?
-4. С какими ресторанами и курьерами проводим тестовую неделю?
-5. Кто заводит аккаунты (OsonSMS, Firebase/Expo, Google Play, Sentry) и на чьё юрлицо?
+1. Where will the server be: in Tajikistan or abroad? It affects latency, the law
+   on personal data and the IP whitelist at OsonSMS.
+2. Google Maps with a payment card, or OSM in the apps right away?
+3. Who reviews the Tajik and the legal texts?
+4. Which restaurants and couriers do we use for the test week?
+5. Who creates the accounts (OsonSMS, Firebase/Expo, Google Play, Sentry) and for which legal entity?
