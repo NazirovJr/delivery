@@ -39,6 +39,8 @@ type Query {
   # configuration
   configuration: Configuration
   publicConfiguration: Configuration
+  "What delivery to this point costs, free-delivery threshold and runs; public"
+  deliveryQuote(restaurant: String!, latitude: Float!, longitude: Float!, itemsTotal: Float): DeliveryQuote
   getVersions: Versions
   tips: Tipping
   taxes: Taxation
@@ -242,11 +244,28 @@ type Subscription {
 
 # ---------- configuration ----------
 
+type DeliveryQuote {
+  available: Boolean!
+  "what the customer pays at the given itemsTotal"
+  fee: Float
+  "the price without free delivery"
+  baseFee: Float
+  "items total from which delivery is free, or null"
+  freeFrom: Float
+  areaTitle: String
+  runTimes: [String!]!
+  "ISO times of the nearest available runs (up to 4)"
+  nextRuns: [String!]!
+  "why it is not available"
+  message: String
+}
+
 type Configuration {
   _id: ID
   currency: String
   currencySymbol: String
   deliveryRate: Float
+  freeDeliveryFrom: Float
   costType: String
   twilioEnabled: Boolean
   skipMobileVerification: Boolean
@@ -657,6 +676,9 @@ type Order {
   paidAmount: Float
   orderAmount: Float
   deliveryCharges: Float
+  "delivery the platform paid for the customer (free delivery)"
+  deliverySubsidy: Float
+  deliveryAreaTitle: String
   tipping: Float
   taxationAmount: Float
   discountAmount: Float

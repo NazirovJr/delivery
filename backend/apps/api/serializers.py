@@ -308,7 +308,7 @@ def orders_qs(qs):
     """Orders with everything order() reads, so a list costs a constant number of queries."""
     qs = ratings.annotate(ratings.annotate(qs, Rating.Target.RIDER, "rider_rating", "rider_id"),
                           Rating.Target.CUSTOMER, "customer_rating", "user_id")
-    return qs.select_related("user", "zone", "rider__user", "rider__zone", "review__restaurant").prefetch_related(
+    return qs.select_related("user", "zone", "delivery_area", "rider__user", "rider__zone", "review__restaurant").prefetch_related(
         "items", "ratings", Prefetch("restaurant", queryset=restaurant_qs()))
 
 
@@ -549,6 +549,8 @@ def order(o):
         "paidAmount": money(o.paid_amount),
         "orderAmount": money(o.order_amount),
         "deliveryCharges": money(o.delivery_charges),
+        "deliverySubsidy": money(o.delivery_subsidy),
+        "deliveryAreaTitle": o.delivery_area.title if o.delivery_area_id else None,
         "tipping": money(o.tipping),
         "taxationAmount": money(o.taxation_amount),
         "discountAmount": money(o.discount_amount),

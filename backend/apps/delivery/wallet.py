@@ -31,7 +31,7 @@ from apps.orders.models import PaymentMethod
 
 def rider_earning(order, config=None):
     config = config or Configuration.get()
-    share = (order.delivery_charges * config.rider_share_of_delivery_fee / 100).quantize(TWO)
+    share = ((order.delivery_charges + order.delivery_subsidy) * config.rider_share_of_delivery_fee / 100).quantize(TWO)
     return share + order.tipping
 
 

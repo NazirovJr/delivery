@@ -1934,3 +1934,36 @@ msgstr "Неизвестная цель оценки"
 
 msgid "Rating not found"
 msgstr "Оценка не найдена"
+msgid "free delivery from"
+msgstr "бесплатная доставка от"
+
+msgid "Items total (after discount) from which delivery is free for the customer. Empty or 0: off."
+msgstr "Сумма блюд (после скидки), от которой доставка для клиента бесплатна. Пусто или 0: выключено."
+
+msgid "delivery fee"
+msgstr "цена доставки"
+
+msgid "Items total from which delivery here is free. Empty: the platform setting applies."
+msgstr "Сумма блюд, от которой доставка сюда бесплатна. Пусто: действует общая настройка."
+
+msgid "run times"
+msgstr "время рейсов"
+
+msgid "Delivery here only at these times, for example [\"09:00\", \"15:30\"]. Empty: any time."
+msgstr "Доставка сюда только в это время, например [\"09:00\", \"15:30\"]. Пусто: в любое время."
+
+msgid "sort order"
+msgstr "порядок"
+
+msgid "delivery area"
+msgstr "область доставки"
+
+msgid "delivery areas"
+msgstr "области доставки"
+
+msgid "Run times must be a sorted list of unique times like 09:00."
+msgstr "Время рейсов: отсортированный список уникальных времён вида 09:00."
+
+#, python-format
+msgid "Delivery to this area runs at fixed times: %(times)s"
+msgstr "Доставка в эту область идёт по рейсам: %(times)s"

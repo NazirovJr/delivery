@@ -69,6 +69,9 @@ class Order(FSMModelMixin, models.Model):
     items_total = models.DecimalField(max_digits=12, decimal_places=2)
     discount_amount = models.DecimalField(max_digits=12, decimal_places=2, default=0)
     delivery_charges = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    # Delivery the platform paid for the customer (free delivery); the courier still earns on charges + subsidy
+    delivery_subsidy = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    delivery_area = models.ForeignKey("core.DeliveryArea", null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
     tipping = models.DecimalField(max_digits=12, decimal_places=2, default=0)
     taxation_amount = models.DecimalField(max_digits=12, decimal_places=2, default=0)
     order_amount = models.DecimalField(_("total to collect"), max_digits=12, decimal_places=2)

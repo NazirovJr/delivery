@@ -1,7 +1,7 @@
 from django.contrib.gis.db import models
 from django.utils.translation import gettext_lazy as _
 
-from .validators import non_negative, percent_validators
+from .validators import non_negative, percent_validators, validate_run_times
 
 
 class Configuration(models.Model):
@@ -24,6 +24,10 @@ class Configuration(models.Model):
     )
     delivery_rate = models.DecimalField(_("delivery fee / rate per km"), max_digits=10, decimal_places=2, default=10,
                                         validators=non_negative)
+    free_delivery_from = models.DecimalField(
+        _("free delivery from"), max_digits=10, decimal_places=2, null=True, blank=True, validators=non_negative,
+        help_text=_("Items total (after discount) from which delivery is free for the customer. Empty or 0: off."),
+    )
     rider_share_of_delivery_fee = models.DecimalField(
         _("courier share of delivery fee, %"), max_digits=5, decimal_places=2, default=100,
         validators=percent_validators,
@@ -91,6 +95,32 @@ class Zone(models.Model):
     class Meta:
         verbose_name = _("delivery zone")
         verbose_name_plural = _("delivery zones")
+
+    def __str__(self):
+        return self.title
+
+
+class DeliveryArea(models.Model):
+    """A price area (a village, a district) over the dispatch zones: its own delivery fee, free-delivery threshold and runs."""
+
+    title = models.CharField(_("title"), max_length=100)
+    area = models.PolygonField(_("area"), geography=True)
+    fee = models.DecimalField(_("delivery fee"), max_digits=10, decimal_places=2, validators=non_negative)
+    free_delivery_from = models.DecimalField(
+        _("free delivery from"), max_digits=10, decimal_places=2, null=True, blank=True, validators=non_negative,
+        help_text=_("Items total from which delivery here is free. Empty: the platform setting applies."),
+    )
+    run_times = models.JSONField(
+        _("run times"), default=list, blank=True, validators=[validate_run_times],
+        help_text=_('Delivery here only at these times, for example ["09:00", "15:30"]. Empty: any time.'),
+    )
+    is_active = models.BooleanField(_("active"), default=True)
+    sort_order = models.PositiveSmallIntegerField(_("sort order"), default=0)
+
+    class Meta:
+        verbose_name = _("delivery area")
+        verbose_name_plural = _("delivery areas")
+        ordering = ["sort_order", "title"]
 
     def __str__(self):
         return self.title

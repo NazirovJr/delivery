@@ -5,8 +5,10 @@ are never trusted: everything is recalculated here with the same formulas the
 app uses (apps/orders/README in docs/), so the app's preview and our total agree.
 """
 from dataclasses import dataclass
+from datetime import datetime, time
 from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 
+from django.contrib.gis.db.models.functions import Area
 from django.contrib.gis.geos import Point
 from django.db import IntegrityError, transaction
 from django.db.models import F
@@ -14,7 +16,7 @@ from django.utils import timezone
 from django.utils.translation import gettext as _
 
 from apps.catalog.models import Addon, Coupon, Food, Option, Restaurant, Variation
-from apps.core.models import Configuration, Zone
+from apps.core.models import Configuration, DeliveryArea, Zone
 from apps.core.utils import TWO, haversine_km  # noqa: F401  (haversine_km is re-exported to dispatch)
 from apps.core.validators import is_id, parse_point
 
@@ -24,6 +26,7 @@ from .models import ACTIVE_STATUSES, ChatMessage, Order, OrderItem, OrderSource,
 MAX_TIP = Decimal(1000)  # TJS
 MIN_LEAD = timezone.timedelta(minutes=45)  # a scheduled order is placed at least this long ahead...
 MAX_LEAD = timezone.timedelta(days=7)  # ...and at most this
+RUN_MARGIN_MIN = 30  # a run is offered at least this long after the merchant's usual preparation time
 DAYS = ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"]
 
 
@@ -35,14 +38,60 @@ def q(v) -> Decimal:
     return Decimal(str(v)).quantize(TWO, rounding=ROUND_HALF_UP)
 
 
-def delivery_fee(restaurant: Restaurant, dest: Point, config: Configuration | None = None) -> Decimal:
-    """Same rule as the customer app's calculateAmount(): flat, or rate x km; never below the rate."""
+def area_for(p: Point):
+    """The price area covering the point: lowest sort_order, then the smallest."""
+    return (DeliveryArea.objects.filter(is_active=True, area__covers=p)
+            .annotate(size=Area("area")).order_by("sort_order", "size", "pk").first())
+
+
+def delivery_fee(restaurant: Restaurant, dest: Point, config: Configuration | None = None,
+                 area: DeliveryArea | None = None) -> Decimal:
+    """The area's fee; otherwise the customer app's calculateAmount(): flat, or rate x km; never below the rate."""
+    if area is not None:
+        return area.fee
     config = config or Configuration.get()
     rate = config.delivery_rate
     if config.cost_type == Configuration.CostType.PER_KM:
         amount = q(Decimal(str(haversine_km(restaurant.location, dest))) * rate)
         return amount if amount > 0 else rate
     return rate
+
+
+def delivery_price(restaurant: Restaurant, dest: Point, goods: Decimal | None, config: Configuration, area=None):
+    """(what the customer pays, the full price, the free-delivery threshold). goods: items after discount."""
+    base = delivery_fee(restaurant, dest, config, area)
+    threshold = area.free_delivery_from if area is not None and area.free_delivery_from is not None \
+        else config.free_delivery_from
+    threshold = threshold if threshold and threshold > 0 else None
+    free = threshold is not None and goods is not None and goods >= threshold
+    return (Decimal(0) if free else base), base, threshold
+
+
+def delivery_quote(restaurant: Restaurant, dest: Point, items_total: Decimal | None = None) -> dict:
+    """What delivering this merchant's food to dest costs: the same pricing place_order applies."""
+    if zone_for(dest) is None:
+        return {"available": False, "message": _("We do not deliver to this address yet"),
+                "fee": None, "base_fee": None, "free_from": None, "area": None, "run_times": [], "next_runs": []}
+    config = Configuration.get()
+    area = area_for(dest)
+    fee, base, threshold = delivery_price(restaurant, dest, items_total, config, area)
+    return {"available": True, "message": None, "fee": fee, "base_fee": base, "free_from": threshold, "area": area,
+            "run_times": list(area.run_times) if area else [], "next_runs": next_runs(area, restaurant) if area and area.run_times else []}
+
+
+def next_runs(area: DeliveryArea, restaurant: Restaurant, now=None, limit=4) -> list:
+    """Upcoming runs of the area (today and tomorrow) the merchant can cook for: it must be open when cooking starts."""
+    now = now or timezone.now()
+    earliest = now + max(MIN_LEAD, timezone.timedelta(minutes=restaurant.delivery_time + RUN_MARGIN_MIN))
+    today = timezone.localtime(now).date()
+    runs = []
+    for day in (today, today + timezone.timedelta(days=1)):
+        for hhmm in area.run_times or []:
+            hour, minute = map(int, hhmm.split(":"))
+            at = timezone.make_aware(datetime.combine(day, time(hour, minute)))
+            if at >= earliest and is_open(restaurant, at=at - timezone.timedelta(minutes=restaurant.delivery_time)):
+                runs.append(at)
+    return runs[:limit]
 
 
 def _windows(restaurant: Restaurant, day: str):
@@ -70,6 +119,19 @@ def is_open(restaurant: Restaurant, at=None) -> bool:
 
 def zone_for(p: Point):
     return Zone.objects.filter(is_active=True, area__covers=p).first()
+
+
+def _pick_run(area, restaurant, scheduled_for, now):
+    """The nearest run when no time was asked for, otherwise the asked time must be one of the runs."""
+    runs = next_runs(area, restaurant, now, limit=None)
+    if scheduled_for is None:
+        if not runs:
+            raise OrderError(_("The merchant is closed now"))
+        return runs[0]
+    if scheduled_for.replace(second=0, microsecond=0) not in runs:
+        times = ", ".join(timezone.localtime(r).strftime("%d.%m %H:%M") for r in runs[:4])
+        raise OrderError(_("Delivery to this area runs at fixed times: %(times)s") % {"times": times or "-"})
+    return scheduled_for.replace(second=0, microsecond=0)
 
 
 @dataclass
@@ -187,21 +249,28 @@ def place_order(user, *, restaurant_id, order_input, payment_method, address, is
     if restaurant is None:
         raise OrderError(_("This merchant is not available"))
     now = timezone.now()
-    if scheduled_for is not None and not now + MIN_LEAD <= scheduled_for <= now + MAX_LEAD:
-        raise OrderError(_("Choose a time at least 45 minutes ahead and within 7 days"))
-    if not restaurant.is_available or not is_open(restaurant, at=scheduled_for):
-        raise OrderError(_("The merchant is closed now") if scheduled_for is None else _("The merchant is closed at this time"))
     if (payment_method or "COD").upper() != "COD":
         raise OrderError(_("Only cash on delivery is available"))
 
     address = address or {}
     dest = parse_point(address.get("latitude"), address.get("longitude"), _("Choose a delivery address on the map"), OrderError)
+    area = None
     if is_picked_up:
         zone = restaurant.zone
     else:
         zone = zone_for(dest)
         if zone is None:
             raise OrderError(_("We do not deliver to this address yet"))
+        area = area_for(dest)
+    run = area is not None and bool(area.run_times)
+    if run:
+        scheduled_for = _pick_run(area, restaurant, scheduled_for, now)
+    if scheduled_for is not None and not now + MIN_LEAD <= scheduled_for <= now + MAX_LEAD:
+        raise OrderError(_("Choose a time at least 45 minutes ahead and within 7 days"))
+    # a run is cooked delivery_time before it leaves, so the merchant must be open then, not on arrival
+    open_at = scheduled_for - timezone.timedelta(minutes=restaurant.delivery_time) if run else scheduled_for
+    if not restaurant.is_available or not is_open(restaurant, at=open_at):
+        raise OrderError(_("The merchant is closed now") if scheduled_for is None else _("The merchant is closed at this time"))
 
     lines = price_lines(restaurant, order_input)
     items_total = sum((ln.unit_price * ln.quantity for ln in lines), Decimal(0))
@@ -210,7 +279,10 @@ def place_order(user, *, restaurant_id, order_input, payment_method, address, is
 
     coupon = find_coupon(coupon_code, restaurant)
     discount = q(items_total * coupon.discount / 100) if coupon else Decimal(0)
-    fee = Decimal(0) if is_picked_up else delivery_fee(restaurant, dest, config)
+    fee, subsidy = Decimal(0), Decimal(0)
+    if not is_picked_up:
+        fee, base, _threshold = delivery_price(restaurant, dest, items_total - discount, config, area)
+        subsidy = base - fee
     tax = q((items_total - discount + fee) * restaurant.tax / 100)
     total = items_total - discount + fee + tax + tip
 
@@ -227,6 +299,8 @@ def place_order(user, *, restaurant_id, order_input, payment_method, address, is
         items_total=items_total,
         discount_amount=discount,
         delivery_charges=fee,
+        delivery_subsidy=subsidy,
+        delivery_area=area,
         tipping=tip,
         taxation_amount=tax,
         order_amount=total,
