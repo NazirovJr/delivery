@@ -172,6 +172,16 @@ export const RIDER_ORDERS = gql`
       source
       paidAmount
       orderAmount
+      amountToCollect
+      kind
+      errandDetails
+      pickupAddress
+      pickupLocation {
+        coordinates
+      }
+      errandBudget
+      purchaseAmount
+      payer
       paymentStatus
       orderStatus
       tipping
@@ -291,6 +301,16 @@ export const SINGLE_VENDOR_RIDER_ORDERS: TypedDocumentNode<G.SingleVendorRiderOr
       source
       paidAmount
       orderAmount
+      amountToCollect
+      kind
+      errandDetails
+      pickupAddress
+      pickupLocation {
+        coordinates
+      }
+      errandBudget
+      purchaseAmount
+      payer
       paymentStatus
       orderStatus
       orderState

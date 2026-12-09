@@ -21,6 +21,7 @@ type TransferOrder = {
   paymentMethod?: string | null;
   transferStatus?: string | null;
   orderAmount?: number | string | null;
+  amountToCollect?: number | string | null;
 };
 
 export type TransferPill = { label: string; tone: "blue" | "saffron" | "neutral" | "danger" };
@@ -37,7 +38,7 @@ export const transferActions = (order: TransferOrder, transferEnabled?: boolean 
 export const amountToCollect = (order: TransferOrder): number => {
   if (order.paymentStatus === "PAID") return 0;
   if (order.transferStatus === "PENDING" || order.transferStatus === "CONFIRMED") return 0;
-  const amount = Number(order.orderAmount);
+  const amount = Number(order.amountToCollect ?? order.orderAmount);
   return Number.isFinite(amount) ? amount : 0;
 };
 

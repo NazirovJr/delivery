@@ -6,6 +6,7 @@ import getEnvVars from "@/environment";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useLocationValue } from "../context/global/location.context";
 import { Icon, Press, useDastras } from "../ui/dastras";
+import { getPickupPoint, isErrand } from "../utils/errand";
 import UserContext from "../context/global/user.context";
 
 const useOrderDetail = () => {
@@ -57,12 +58,16 @@ const useOrderDetail = () => {
       longitude: Number(order?.deliveryAddress?.location?.coordinates?.[0]) || 0,
     },
   };
+  // For errands this is the errand's own pickup point; without one the location is absent (consumers check it).
+  const errandPin = order && isErrand(order) ? getPickupPoint(order).location : undefined;
   const restaurantAddressPin = {
-    label: "Restaurant Address",
-    location: {
-      latitude: Number(order?.restaurant?.location?.coordinates?.[1]) || 0,
-      longitude: Number(order?.restaurant?.location?.coordinates?.[0]) || 0,
-    },
+    label: order && isErrand(order) ? "Pickup Address" : "Restaurant Address",
+    location: (order && isErrand(order)
+      ? errandPin
+      : {
+          latitude: Number(order?.restaurant?.location?.coordinates?.[1]) || 0,
+          longitude: Number(order?.restaurant?.location?.coordinates?.[0]) || 0,
+        }) as { latitude: number; longitude: number },
   };
   const locationPin = {
     label: "Current Location",

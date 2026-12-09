@@ -583,3 +583,26 @@ Check key parity with `node scripts/check-i18n.mjs`.
 | `mform.ownDeliveryFee` (admin) | Цена своей доставки | Нархи расонидани худӣ |
 | `mform.ownDeliveryFeeHint` (admin) | Пусто — цена платформы | Холӣ — нархи платформа |
 | `neworder.ownDeliveryHint` (admin) | Доставит само заведение | Худи муассиса мерасонад |
+
+## courier: errands, buy and bring and parcels (`apps/courier/languages/tg.js`)
+
+| Key | ru | tg |
+|---|---|---|
+| `Buy and bring` | Купи и привези | Харед ва биёред |
+| `Parcel` | Посылка | Бастаи почта |
+| `Shopping list` | Список покупок | Рӯйхати харид |
+| `Parcel details` | Описание посылки | Тавсифи баста |
+| `Approximate amount` | Примерная сумма | Маблағи тахминӣ |
+| `Where to buy` | Где купить | Аз куҷо харидан |
+| `Buy anywhere convenient` | Купить где удобно | Дар ҷои қулай харидан |
+| `Shopping` | Покупки | Харид |
+| `delivery` | доставка | расонидан |
+| `You pay for the shopping with your own money, the customer returns it with the delivery. Only the delivery goes to the company cash.` | Покупку оплачиваете своими деньгами, клиент вернёт их вместе с доставкой. В кассу компании сдаётся только доставка. | Харидро бо пули худатон пардохт мекунед, муштарӣ онро якҷоя бо пули расонидан бармегардонад. Ба хазинаи ширкат танҳо пули расонидан супорида мешавад. |
+| `Sender pays` | Платит отправитель | Фиристанда пардохт мекунад |
+| `Recipient pays` | Платит получатель | Гиранда пардохт мекунад |
+| `Purchase amount from the receipt` | Сумма покупки по чеку | Маблағи харид аз рӯи чек |
+| `Update the amount` | Обновить сумму | Навсозии маблағ |
+| `Save the amount` | Сохранить сумму | Нигоҳ доштани маблағ |
+| `The amount is more than the limit of {{max}}` | Сумма больше предела {{max}} | Маблағ аз ҳадди {{max}} зиёд аст |
+| `Enter an amount greater than zero` | Введите сумму больше нуля | Маблағро аз сифр зиёд ворид кунед |
+| `Enter the purchase amount first, then you can mark the order as delivered` | Сначала введите сумму покупки, потом можно отметить заказ доставленным | Аввал маблағи харидро ворид кунед, баъд фармоишро ҳамчун расонидашуда қайд кунед |

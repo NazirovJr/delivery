@@ -20,6 +20,7 @@ import {
   RIDER_MARK_ORDER,
   RIDER_MARK_TRANSFER,
   RIDER_RELEASE_ORDER,
+  RIDER_SET_PURCHASE,
   RIDER_UNMARK_TRANSFER,
   UPDATE_ORDER_STATUS_RIDER,
 } from "../apollo/mutations/order.mutation";
@@ -162,6 +163,11 @@ const useDetails = (orderData: IOrder) => {
     { onError, refetchQueries: [{ query: RIDER_CASH }] },
   );
 
+  const [mutateSetPurchase, { loading: loadingSetPurchase }] = useMutation(
+    RIDER_SET_PURCHASE,
+    { onError },
+  );
+
   async function onCompleted(result: DetailMutationData) {
     if (result.updateOrderStatusRider) {
       FlashMessageComponent({
@@ -294,6 +300,8 @@ const useDetails = (orderData: IOrder) => {
     mutateReleaseOrder,
     mutateMarkTransfer,
     mutateUnmarkTransfer,
+    mutateSetPurchase,
+    loadingSetPurchase,
     loadingMarkTransfer,
     loadingUnmarkTransfer,
     loadingMarkOrder,

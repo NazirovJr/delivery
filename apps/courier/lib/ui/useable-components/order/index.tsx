@@ -27,6 +27,7 @@ import { calculateDistance } from "@/lib/utils/methods/custom-functions";
 import { orderLandmark } from "@/lib/utils/methods";
 import { getOrderContacts } from "@/lib/utils/order-contacts";
 import { amountToCollect as amountToCollectOf } from "@/lib/utils/cash";
+import { errandLabel, getPickupPoint, isErrand, purchaseBreakdown } from "@/lib/utils/errand";
 import { fmtTime } from "@dastras/core";
 import { fmtScheduledAt } from "@/lib/utils/scheduled-time";
 
@@ -106,6 +107,7 @@ const Order = ({
   paymentMethod,
   transferStatus,
   orderAmount,
+  errand,
   paymentStatus,
   acceptedAt,
   readyAt,
@@ -133,8 +135,10 @@ const Order = ({
   const riderLng = Number(riderLocation?.longitude);
   const customerLng = Number(deliveryAddress?.location?.coordinates?.[0]);
   const customerLat = Number(deliveryAddress?.location?.coordinates?.[1]);
-  const restaurantLng = Number(restaurant?.location?.coordinates?.[0]);
-  const restaurantLat = Number(restaurant?.location?.coordinates?.[1]);
+  const errandKind = !!errand && isErrand(errand);
+  const pickup = getPickupPoint({ ...errand, restaurant });
+  const restaurantLng = pickup.location?.longitude ?? NaN;
+  const restaurantLat = pickup.location?.latitude ?? NaN;
 
   const hasRiderLocation =
     Number.isFinite(riderLat) &&
@@ -199,7 +203,8 @@ const Order = ({
   };
 
   const isPaid = paymentStatus === "PAID";
-  const amountToCollect = amountToCollectOf({ orderAmount, paymentStatus, transferStatus });
+  const amountToCollect = amountToCollectOf({ orderAmount, amountToCollect: errand?.amountToCollect, paymentStatus, transferStatus });
+  const breakdown = errand ? purchaseBreakdown({ ...errand, orderAmount }) : null;
   const paidByTransfer = transferStatus === "PENDING" || transferStatus === "CONFIRMED";
 
   return (
@@ -212,7 +217,7 @@ const Order = ({
         <View className="flex-row items-start justify-between gap-3">
           <View style={{ flex: 1 }}>
             <DText variant="h3" numberOfLines={2}>
-              {restaurant.name}
+              {errandKind ? t(errandLabel(errand) ?? "") : restaurant.name}
             </DText>
             <DText variant="caption" color="inkMuted" selectable>
               {t("Order ID")}
@@ -233,7 +238,7 @@ const Order = ({
                 {t("Pickup Address")}
               </DText>
               <DText variant="caption" numberOfLines={2}>
-                {restaurant.address || "—"}
+                {errandKind ? (pickup.anywhere ? t("Buy anywhere convenient") : pickup.address || "—") : restaurant.address || "—"}
               </DText>
             </View>
           </View>
@@ -263,6 +268,16 @@ const Order = ({
               )}
             </View>
           </View>
+          {errandKind && !!errand?.errandDetails?.trim() && (
+            <DText variant="caption" numberOfLines={3}>
+              {errand.errandDetails.trim()}
+            </DText>
+          )}
+          {errandKind && !!errand?.errandBudget && !breakdown && (
+            <DText variant="caption" color="inkMuted">
+              {t("Approximate amount")}: {formatPrice(errand.errandBudget)}
+            </DText>
+          )}
         </View>
 
         <View className="flex-row flex-wrap gap-2 mt-3">
@@ -283,6 +298,11 @@ const Order = ({
             <DText variant="caption" color="inkMuted">
               {paidByTransfer ? t("Paid by transfer") : isPaid ? t("Paid") : t("Collect cash")}
             </DText>
+            {!!breakdown && !isPaid && !paidByTransfer && (
+              <DText variant="caption" color="inkMuted">
+                {t("Shopping")} {formatPrice(breakdown.purchase)} + {t("delivery")} {formatPrice(breakdown.delivery)}
+              </DText>
+            )}
           </View>
           <DText variant="price">
             {formatPrice(amountToCollect)}
@@ -333,6 +353,12 @@ const areOrderPropsEqual = (
     prevProps.paymentMethod === nextProps.paymentMethod &&
     prevProps.transferStatus === nextProps.transferStatus &&
     prevProps.orderAmount === nextProps.orderAmount &&
+    prevProps.errand?.kind === nextProps.errand?.kind &&
+    prevProps.errand?.amountToCollect === nextProps.errand?.amountToCollect &&
+    prevProps.errand?.purchaseAmount === nextProps.errand?.purchaseAmount &&
+    prevProps.errand?.errandDetails === nextProps.errand?.errandDetails &&
+    prevProps.errand?.pickupAddress === nextProps.errand?.pickupAddress &&
+    prevProps.errand?.errandBudget === nextProps.errand?.errandBudget &&
     prevProps.paymentStatus === nextProps.paymentStatus &&
     prevProps.acceptedAt === nextProps.acceptedAt &&
     prevProps.readyAt === nextProps.readyAt &&

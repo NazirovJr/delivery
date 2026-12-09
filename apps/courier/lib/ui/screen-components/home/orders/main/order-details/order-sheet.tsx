@@ -33,11 +33,13 @@ import { callNumber, linkToMapsApp, orderLandmark } from "@/lib/utils/methods";
 import { getOrderActions } from "@/lib/utils/order-actions";
 import { getOrderContacts } from "@/lib/utils/order-contacts";
 import { formatRatingSummary } from "@/lib/utils/ratings";
+import { canSetPurchase, errandLabel, getPickupPoint, isErrand, needsPurchase, payerLabel, purchaseBreakdown } from "@/lib/utils/errand";
 import { amountToCollect, transferActions, transferHint, transferPill } from "@/lib/utils/cash";
 import { OrderFeedback } from "@/lib/ui/ratings/OrderFeedback";
 import { canDeliverOrderForMode, canPickupOrderForMode, isNewOrderForMode } from "@/lib/utils/order-state";
 
 import { isValidCoordinate } from "./coordinates";
+import { PurchaseBox } from "./purchase-box";
 import { ReleaseSheet } from "./release-sheet";
 import { TransferSheet } from "./transfer-sheet";
 
@@ -72,6 +74,8 @@ export function OrderSheet({ order, tab, restaurantAddressPin, onDelivered }: Or
     mutateReleaseOrder,
     mutateMarkTransfer,
     mutateUnmarkTransfer,
+    mutateSetPurchase,
+    loadingSetPurchase,
     loadingMarkTransfer,
     loadingUnmarkTransfer,
     loadingAssignOrder,
@@ -85,11 +89,17 @@ export function OrderSheet({ order, tab, restaurantAddressPin, onDelivered }: Or
   const actions = getOrderActions(order);
   const contacts = getOrderContacts(order);
   const customerRating = formatRatingSummary(order.customerRating);
-  const busy = loadingOrderStatus || loadingMarkOrder || loadingReleaseOrder || loadingMarkTransfer || loadingUnmarkTransfer;
+  const busy = loadingOrderStatus || loadingMarkOrder || loadingReleaseOrder || loadingMarkTransfer || loadingUnmarkTransfer || loadingSetPurchase;
   const transfer = transferActions(order, configuration.transferEnabled);
   const toCollect = amountToCollect(order);
   const pill = transferPill(order);
   const hint = transferHint(order);
+  const errand = isErrand(order);
+  const kindLabel = errandLabel(order);
+  const pickup = getPickupPoint(order);
+  const breakdown = purchaseBreakdown(order);
+  const awaitingPurchase = needsPurchase(order);
+  const payer = payerLabel(order.payer);
   const paidByTransfer = order.transferStatus === "PENDING" || order.transferStatus === "CONFIRMED";
 
   const callOffice = () => {
@@ -153,7 +163,7 @@ export function OrderSheet({ order, tab, restaurantAddressPin, onDelivered }: Or
               <View className="flex-row items-center justify-between gap-3">
                 <View style={{ flex: 1 }}>
                   <DText variant="h2" numberOfLines={2}>
-                    {order?.restaurant?.name ?? "-"}
+                    {errand && kindLabel ? t(kindLabel) : (order?.restaurant?.name ?? "-")}
                   </DText>
                   <DText variant="caption" color="inkMuted" selectable>
                     {t("Order ID")}
@@ -200,14 +210,30 @@ export function OrderSheet({ order, tab, restaurantAddressPin, onDelivered }: Or
                 />
               )}
 
-              {/* Restaurant */}
+              {errand && (
+                <View className="gap-1 rounded-2xl p-3" style={{ backgroundColor: c.surfaceSunken }}>
+                  <DText variant="label" color="inkMuted">
+                    {order.kind === "SHOPPING" ? t("Shopping list") : t("Parcel details")}
+                  </DText>
+                  <DText variant="h3" selectable>
+                    {order.errandDetails?.trim() || "-"}
+                  </DText>
+                  {!!order.errandBudget && (
+                    <DText variant="bodyStrong">
+                      {t("Approximate amount")}: {formatPrice(order.errandBudget)}
+                    </DText>
+                  )}
+                </View>
+              )}
+
+              {/* Pickup point: the restaurant, or the errand's own point */}
               <View className="flex-row items-center gap-3">
                 <View style={{ flex: 1 }}>
                   <DText variant="label" color="inkMuted">
-                    {t("Pickup Address")}
+                    {errand && order.kind === "SHOPPING" ? t("Where to buy") : t("Pickup Address")}
                   </DText>
                   <DText variant="bodyStrong">
-                    {order?.restaurant?.address ?? "-"}
+                    {errand ? (pickup.anywhere ? t("Buy anywhere convenient") : pickup.address || "-") : (order?.restaurant?.address ?? "-")}
                   </DText>
                 </View>
                 {isValidCoordinate(restaurantAddressPin?.location) && (
@@ -356,6 +382,32 @@ export function OrderSheet({ order, tab, restaurantAddressPin, onDelivered }: Or
                 </DText>
               </View>
 
+              {!!breakdown && (
+                <DText variant="bodyStrong">
+                  {t("Shopping")} {formatPrice(breakdown.purchase)} + {t("delivery")} {formatPrice(breakdown.delivery)} ={" "}
+                  {formatPrice(breakdown.total)}
+                </DText>
+              )}
+
+              {order.kind === "SHOPPING" && (
+                <DText variant="caption" color="inkMuted">
+                  {t("You pay for the shopping with your own money, the customer returns it with the delivery. Only the delivery goes to the company cash.")}
+                </DText>
+              )}
+
+              {order.kind === "PARCEL" && !!payer && (
+                <DText variant="bodyStrong">{t(payer)}</DText>
+              )}
+
+              {tab === "processing" && canSetPurchase(order) && (
+                <PurchaseBox
+                  saved={order.purchaseAmount}
+                  max={configuration?.errandMaxPurchase}
+                  loading={loadingSetPurchase}
+                  onSave={(amount) => mutateSetPurchase({ variables: { id: order._id, amount } })}
+                />
+              )}
+
               {!!pill && (
                 <View className="flex-row flex-wrap items-center gap-2">
                   <StatusPill label={t(pill.label)} tone={pill.tone} icon="cash" />
@@ -367,9 +419,11 @@ export function OrderSheet({ order, tab, restaurantAddressPin, onDelivered }: Or
                 </View>
               )}
 
-              <AccordionItem title={t("Order Details")}>
-                <ItemDetails orderData={order} tab={tab} />
-              </AccordionItem>
+              {!errand && (
+                <AccordionItem title={t("Order Details")}>
+                  <ItemDetails orderData={order} tab={tab} />
+                </AccordionItem>
+              )}
 
               {/* Main action: one primary button */}
               {tab === "processing" && canPickupOrderForMode(order, mode) && (
@@ -451,6 +505,12 @@ export function OrderSheet({ order, tab, restaurantAddressPin, onDelivered }: Or
                 </View>
               )}
 
+              {tab == "processing" && canDeliverOrderForMode(order, mode) && awaitingPurchase && (
+                <DText variant="caption" color="inkMuted">
+                  {t("Enter the purchase amount first, then you can mark the order as delivered")}
+                </DText>
+              )}
+
               {tab == "processing" && canDeliverOrderForMode(order, mode) && (
                 <Button
                   label={t("Delivered it")}
@@ -458,7 +518,7 @@ export function OrderSheet({ order, tab, restaurantAddressPin, onDelivered }: Or
                   size="lg"
                   block
                   loading={loadingOrderStatus}
-                  disabled={busy}
+                  disabled={busy || awaitingPurchase}
                   onPress={() => {
                     const amountNote = toCollect > 0
                       ? `\n\n${t("Confirm you have collected")} ${formatPrice(toCollect)}.`
@@ -526,7 +586,7 @@ export function OrderSheet({ order, tab, restaurantAddressPin, onDelivered }: Or
           <TransferSheet
             visible={transferOpen}
             loading={loadingMarkTransfer}
-            amount={Number(order?.orderAmount) || 0}
+            amount={Number(order?.amountToCollect ?? order?.orderAmount) || 0}
             configuration={configuration}
             onClose={() => setTransferOpen(false)}
             onConfirm={async () => {

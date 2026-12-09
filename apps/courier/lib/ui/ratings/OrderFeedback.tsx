@@ -6,6 +6,7 @@ import { Alert, View } from "react-native";
 import { FILE_COMPLAINT, RATE_ORDER } from "@/lib/apollo/mutations/order.mutation";
 import { MY_COMPLAINTS } from "@/lib/apollo/queries/rider.query";
 import { Button, DText } from "@/lib/ui/dastras";
+import { isErrand } from "@/lib/utils/errand";
 import type { IOrder } from "@/lib/utils/interfaces/order.interface";
 import {
   ABOUT_LABELS,
@@ -93,7 +94,7 @@ export function OrderFeedback({ order }: { order: IOrder }) {
         <ComplaintSheet
           visible
           loading={complaining}
-          targets={COURIER_COMPLAINT_TARGETS}
+          targets={isErrand(order) ? COURIER_COMPLAINT_TARGETS.filter((a) => a !== "RESTAURANT") : COURIER_COMPLAINT_TARGETS}
           onClose={() => setComplainOpen(false)}
           onSubmit={(about, category, text) =>
             fileComplaint({ variables: { orderId: order._id, about, category, text } })

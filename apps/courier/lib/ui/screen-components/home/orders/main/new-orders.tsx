@@ -66,6 +66,7 @@ export default function HomeNewOrdersMain(props: IOrderTabsComponentProps) {
         paymentMethod={item.paymentMethod}
         transferStatus={item.transferStatus}
         orderAmount={item.orderAmount}
+        errand={item}
         paymentStatus={item.paymentStatus}
         acceptedAt={item.acceptedAt}
         scheduledFor={item.scheduledFor}

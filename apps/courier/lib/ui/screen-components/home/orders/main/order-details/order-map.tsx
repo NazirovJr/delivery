@@ -7,6 +7,7 @@ import MapViewDirections from "react-native-maps-directions";
 import useOrderDetail from "@/lib/hooks/useOrderDetails";
 import { Button, DText, IconButton, useDastras } from "@/lib/ui/dastras";
 import { CustomMapStyles } from "@/lib/utils/constants/map";
+import { errandLabel, getPickupPoint, isErrand } from "@/lib/utils/errand";
 import { linkToMapsApp, orderLandmark } from "@/lib/utils/methods";
 import { logger, mapsAvailable, mapsUrls } from "@dastras/core";
 
@@ -28,6 +29,7 @@ type OrderMapProps = Pick<
 function MapFallback({ order, toCustomer, destination }: { order: OrderMapProps["order"]; toCustomer: boolean; destination?: LatLng }) {
   const { t } = useTranslation();
   const landmark = orderLandmark(order?.deliveryAddress);
+  const pickup = getPickupPoint(order);
   const navigate = () => {
     if (!destination) return;
     const { native, web } = mapsUrls(destination.latitude, destination.longitude, toCustomer ? t("Delivery Address") : t("Restaurant"));
@@ -37,7 +39,7 @@ function MapFallback({ order, toCustomer, destination }: { order: OrderMapProps[
     <View className="flex-1 justify-center gap-y-3 px-4">
       <View>
         <DText variant="label" color="inkMuted">{t("Pickup Address")}</DText>
-        <DText variant="bodyStrong">{order?.restaurant?.address ?? "-"}</DText>
+        <DText variant="bodyStrong">{isErrand(order) ? (pickup.anywhere ? t("Buy anywhere convenient") : pickup.address || "-") : (order?.restaurant?.address ?? "-")}</DText>
       </View>
       <View>
         <DText variant="label" color="inkMuted">{t("Delivery Address")}</DText>
@@ -419,7 +421,7 @@ export function OrderMap({
               {restaurantAddressPin?.location && (
                 <Marker
                   coordinate={restaurantAddressPin.location}
-                  title={t("Restaurant")}
+                  title={order && isErrand(order) ? t(errandLabel(order) ?? "Restaurant") : t("Restaurant")}
                   onPress={() => {
                     linkToMapsApp(
                       restaurantAddressPin.location,

@@ -12,6 +12,7 @@ export interface IConfiguration {
   transferAccount?: string | null;
   transferRecipient?: string | null;
   transferNote?: string | null;
+  errandMaxPurchase?: number | null;
   currency: string;
   currencySymbol: string;
 }

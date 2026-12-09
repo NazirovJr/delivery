@@ -64,6 +64,16 @@ export const RIDER_UNMARK_TRANSFER: TypedDocumentNode<G.RiderUnmarkTransferMutat
   }
 `;
 
+export const RIDER_SET_PURCHASE: TypedDocumentNode<G.RiderSetPurchaseMutation, G.RiderSetPurchaseMutationVariables> = gql`
+  mutation RiderSetPurchase($id: String!, $amount: Float!) {
+    riderSetPurchase(id: $id, amount: $amount) {
+      _id
+      purchaseAmount
+      amountToCollect
+    }
+  }
+`;
+
 export const cancelOrder = `#graphql
           mutation($abortOrderId: String!){
             abortOrder(id: $abortOrderId) {

@@ -15,6 +15,7 @@ export const GET_CONFIGURATION: TypedDocumentNode<G.ConfigurationQuery, G.Config
       transferAccount
       transferRecipient
       transferNote
+      errandMaxPurchase
     }
   }
 `;

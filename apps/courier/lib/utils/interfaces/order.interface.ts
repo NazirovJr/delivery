@@ -4,6 +4,11 @@ import { IGlobalComponentProps } from "./global.interface";
 import { IRestaurantProfile } from "./resturant.interface";
 import { IRiderProfile } from "./user.interface";
 
+export type ErrandFields = Pick<
+  IOrder,
+  "amountToCollect" | "kind" | "errandDetails" | "pickupAddress" | "pickupLocation" | "errandBudget" | "purchaseAmount" | "payer"
+>;
+
 export interface IOrderComponentProps extends IGlobalComponentProps {
   tab: ORDER_TYPE;
   _id: IOrder['_id'];
@@ -16,6 +21,7 @@ export interface IOrderComponentProps extends IGlobalComponentProps {
   paymentMethod: IOrder['paymentMethod'];
   transferStatus?: IOrder['transferStatus'];
   orderAmount: IOrder['orderAmount'];
+  errand?: ErrandFields;
   paymentStatus: IOrder['paymentStatus'];
   acceptedAt: IOrder['acceptedAt'];
   readyAt?: IOrder['readyAt'];
@@ -75,6 +81,14 @@ export interface IOrder {
     };
   };
   orderAmount: number;
+  amountToCollect?: number | null;
+  kind?: string | null;
+  errandDetails?: string | null;
+  pickupAddress?: string | null;
+  pickupLocation?: { coordinates: Array<number> } | null;
+  errandBudget?: number | null;
+  purchaseAmount?: number | null;
+  payer?: string | null;
   orderStatus: string;
   orderState?: string;
   preparationTime: string;
