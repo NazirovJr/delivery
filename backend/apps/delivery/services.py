@@ -11,7 +11,7 @@ from apps.orders.models import OrderStatus
 from apps.orders.services import OrderError
 
 from .models import WithdrawRequest
-from .wallet import restaurant_wallet, rider_wallet
+from .wallet import cash_lock, restaurant_wallet, rider_wallet
 
 
 def request_withdraw(owner, amount):
@@ -26,8 +26,12 @@ def request_withdraw(owner, amount):
             type(owner).objects.select_for_update().get(pk=owner.pk)
             if WithdrawRequest.objects.filter(status=WithdrawRequest.Status.REQUESTED, **{field: owner}).exists():
                 raise in_progress
-            if amount > wallet(owner)["current"]:
+            money = wallet(owner)
+            if amount > money["current"]:
                 raise OrderError(_("The amount is more than your balance"))
+            held = cash_lock(money["current"], money.get("cash_held", 0), amount)
+            if held is not None:
+                raise OrderError(_("Hand the cash over to the office first: you hold %(amount)s") % {"amount": held})
             return WithdrawRequest.objects.create(request_amount=amount, **{field: owner})
     except IntegrityError:
         raise in_progress from None

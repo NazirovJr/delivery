@@ -310,6 +310,7 @@ export const ru = {
   "You are currently unavailable": "Вы сейчас недоступны",
   "Your wallet is currently empty": "Ваш кошелек в настоящее время пуст",
   Orders: "Заказы",
+  "New orders": "Новые заказы",
   "Set Preparation Time": "Установить время подготовки",
   "Show Details": "Показать детали",
   "Hide Details": "Скрыть детали",

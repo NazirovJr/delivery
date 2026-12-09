@@ -102,3 +102,14 @@ def test_approve_restaurant_needs_change(client, restaurant):
     run(client, role_user("Диспетчер"), "/admin/catalog/restaurant/", "approve", restaurant.pk)
     restaurant.refresh_from_db()
     assert restaurant.is_active
+
+
+def test_transfer_skips_courier_holding_cash(client, rider):
+    WalletEntry.objects.create(kind=WalletEntry.Kind.EARNING, rider=rider, amount=Decimal(200))
+    WalletEntry.objects.create(kind=WalletEntry.Kind.CASH_COLLECTED, rider=rider, amount=Decimal(3000))
+    w = WithdrawRequest.objects.create(request_amount=Decimal(200), rider=rider)
+    resp = run(client, role_user("Бухгалтер"), "/admin/delivery/withdrawrequest/", "mark_transferred", w.pk)
+    w.refresh_from_db()
+    assert w.status == WithdrawRequest.Status.REQUESTED
+    assert not WalletEntry.objects.filter(withdraw=w).exists()
+    assert "3000" in "".join(str(m) for m in resp.context["messages"])

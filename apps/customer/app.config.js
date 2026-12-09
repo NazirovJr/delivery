@@ -209,6 +209,7 @@ module.exports = () => {
       './plugins/withFmtConstevalFix'
     ],
     extra: {
+      ...require('../../packages/core/maps-config')(androidGoogleMapsApiKey),
       liveActivity: {
         appGroupId: 'group.tj.dastras.customer.shared',
         appScheme: 'dastras',

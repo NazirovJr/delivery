@@ -337,6 +337,27 @@ def user(u):
     }
 
 
+_USER_PRIVATE = ("phoneIsVerified", "email", "emailIsVerified", "notificationToken", "isActive",
+                 "isOrderNotification", "isOfferNotification", "addresses", "favourite")
+
+
+def _order_customer(o):
+    """The order's customer for everyone but themself: _id and name; phone only for those who must call."""
+    d = user(o.user)
+    viewer = lambda info: (v := _viewer(info)) is not None and v.pk == o.user_id  # noqa: E731
+
+    def callers(info):
+        v = _viewer(info)
+        return viewer(info) or (v is not None and (
+            v.is_staff or (o.rider_id is not None and o.rider.user_id == v.pk)
+            or any(s.pk == v.pk for s in o.restaurant.staff.all())))
+
+    for k in (*_USER_PRIVATE, "phone"):
+        v = d[k]
+        d[k] = _gated(callers if k == "phone" else viewer, lambda v=v: v() if callable(v) else v)
+    return d
+
+
 # ---------- couriers ----------
 
 def rider(rd):
@@ -477,7 +498,7 @@ def order(o):
             "label": o.delivery_label,
         },
         "items": lambda *_a, **_k: [order_item(i) for i in o.items.all()],
-        "user": lambda *_a, **_k: user(o.user),
+        "user": lambda *_a, **_k: _order_customer(o),
         "rider": lambda *_a, **_k: rider(o.rider) if o.rider_id else None,
         "review": get_review,
         "zone": lambda *_a, **_k: zone(o.zone),

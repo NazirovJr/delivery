@@ -288,6 +288,7 @@ export const tg = {
   "You are currently unavailable": "Шумо ҳоло дастрас нестед",
   "Your wallet is currently empty": "Ҳамёни шумо ҳоло холӣ аст",
   "Orders": "Фармоишҳо",
+  "New orders": "Фармоишҳои нав",
   "Set Preparation Time": "Вақти омодасозиро муқаррар кунед",
   "Show Details": "Нишон додани тафсилот",
   "Hide Details": "Пинҳон кардани тафсилот",

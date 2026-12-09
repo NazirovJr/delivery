@@ -76,7 +76,9 @@ module.exports = {
         }
       ],
       'expo-font',
-      'expo-secure-store'
+      'expo-secure-store',
+      // new-order channel sound (packages/core/device/push.ts)
+      ['expo-notifications', { sounds: ['./lib/assets/sound/beep3.mp3'] }]
     ],
     platforms: ['ios', 'android'],
     ios: {
@@ -120,7 +122,8 @@ module.exports = {
     },
     ...(process.env.EAS_OWNER ? { owner: process.env.EAS_OWNER } : {}),
     extra: {
-      eas: easProjectId ? { projectId: easProjectId } : {}
+      eas: easProjectId ? { projectId: easProjectId } : {},
+      ...require('../../packages/core/maps-config')(androidGoogleMapsApiKey)
     },
     experiments: {
       typedRoutes: true

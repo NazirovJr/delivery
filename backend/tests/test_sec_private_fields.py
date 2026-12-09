@@ -107,3 +107,73 @@ def test_rider_themself_reads_rider_secrets(api, rider, secrets):
     me = _rider_q(api, rider, token_for(rider.user))
     assert me["email"] == "farrukh@x.tj" and me["accountNumber"] == "TJ-RIDER-1"
     assert me["licenseDetails"]["number"] == "LIC-1" and me["totalWalletAmount"] is not None
+
+
+# ---- order.user: the customer's private data stays with the customer ----
+
+CUSTOMER_PRIVATE = ["email", "notificationToken", "addresses", "favourite", "phoneIsVerified"]
+USER_Q = "user{_id name phone email notificationToken addresses{_id} favourite phoneIsVerified}"
+
+
+@pytest.fixture
+def placed(customer, restaurant, menu):
+    customer.email = "malika@x.tj"
+    customer.notification_token = "ExponentPushToken[cust]"
+    customer.save()
+    return _place(customer, restaurant, menu)
+
+
+def _order_user(api, token, order, query="riderOrders"):
+    rows = api("query{%s{_id %s}}" % (query, USER_Q), token=token)[query]
+    rows = [o for o in rows if o["_id"] == str(order.pk)]
+    return rows[0]["user"] if rows else None
+
+
+def test_zone_courier_sees_unassigned_customer_name_only(api, placed, rider):
+    Order.objects.filter(pk=placed.pk).update(order_status="ACCEPTED")
+    u = _order_user(api, token_for(rider.user), placed)
+    assert u["name"] == "Malika" and u["phone"] is None
+    assert all(u[k] is None for k in CUSTOMER_PRIVATE)
+
+
+def test_assigned_courier_gets_name_and_phone_but_no_private_fields(api, placed, rider):
+    Order.objects.filter(pk=placed.pk).update(rider=rider, order_status="ASSIGNED")
+    u = _order_user(api, token_for(rider.user), placed)
+    assert u["name"] == "Malika" and u["phone"] == "+992900000030"
+    assert all(u[k] is None for k in CUSTOMER_PRIVATE)
+
+
+def test_customer_owner_sees_everything(api, placed, customer):
+    u = _order_user(api, token_for(customer), placed, "orders")
+    assert u["email"] == "malika@x.tj" and u["notificationToken"] == "ExponentPushToken[cust]"
+    assert u["phone"] and u["addresses"] is not None and u["favourite"] is not None
+
+
+def test_shop_and_office_get_phone_but_not_private_fields(api, placed, restaurant, store_user, boss):
+    restaurant.staff.add(store_user)
+    u = "user{name phone email notificationToken}"
+    shop = api("query{restaurantOrders{_id %s}}" % u, token=token_for(store_user))["restaurantOrders"]
+    office = api("query{officeOrders(queue:\"pending\"){_id %s}}" % u, token=token_for(boss))["officeOrders"]
+    for rows in (shop, office):
+        got = next(o["user"] for o in rows if o["_id"] == str(placed.pk))
+        assert got["phone"] and got["email"] is None and got["notificationToken"] is None
+
+
+@pytest.mark.parametrize("status", ["PENDING", "CANCELLED"])
+def test_zone_courier_does_not_see_orders_before_acceptance(api, placed, rider, status):
+    from apps.api.resolvers.subscriptions import _can_see_order
+
+    Order.objects.filter(pk=placed.pk).update(order_status=status)
+    assert _order_user(api, token_for(rider.user), placed) is None
+    assert not _can_see_order.func(rider.user, placed.pk)
+
+
+def test_inactive_courier_does_not_see_zone_orders(api, placed, rider):
+    from apps.api.resolvers.subscriptions import _can_see_order
+
+    Order.objects.filter(pk=placed.pk).update(order_status="ACCEPTED")
+    assert _can_see_order.func(rider.user, placed.pk)
+    rider.is_active = False
+    rider.save()
+    assert not _can_see_order.func(rider.user, placed.pk)
+    assert _order_user(api, token_for(rider.user), placed) is None
