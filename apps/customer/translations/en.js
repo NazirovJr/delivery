@@ -506,7 +506,7 @@ export const en = {
   away: 'away',
   placeOrder: 'Place Order',
   continueAsGuest: 'Continue as Guest',
-  restaurantClosed: 'Restaurant Closed at the moment',
+  restaurantClosed: 'Closed at the moment',
   backToRestaurants: 'Go back to restaurants',
   seeMenu: 'See Menu',
   askContactlessDelivery: 'Ask for contactless delivery',

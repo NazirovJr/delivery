@@ -314,11 +314,11 @@ function Checkout(props) {
   if (!connect) return <ErrorView refetchFunctions={[]} />
   const showAvailablityMessage = () => {
     Alert.alert(
-      '',
-      `${data?.restaurant.name} closed at the moment`,
+      data?.restaurant?.name || '',
+      t('restaurantClosed'),
       [
         {
-          text: 'Go back to restaurants',
+          text: t('backToRestaurants'),
           onPress: () => {
             props?.navigation.navigate({
               name: 'Main',
@@ -328,7 +328,7 @@ function Checkout(props) {
           style: 'cancel'
         },
         {
-          text: 'close',
+          text: t('close'),
           onPress: () => {},
           style: 'cancel'
         }
