@@ -232,6 +232,35 @@ Check key parity with `node scripts/check-i18n.mjs`.
 | `Waiting for time · {{when}}` | Ждёт времени · {{when}} | Интизори вақт · {{when}} |
 | `Accept scheduled order` | Принять заказ ко времени | Қабули фармоиши ба вақт |
 | `Start cooking when the 'Time to cook' notification arrives` | Начните готовить, когда придёт уведомление «Пора готовить» | Вақте ки огоҳинома «Вақти тайёр кардан» ояд, тайёр карданро оғоз кунед |
+| `Rate the customer` | Оценить клиента | Ба муштарӣ баҳо додан |
+| `Rate the courier` | Оценить курьера | Ба курер баҳо додан |
+| `Comment (optional)` | Комментарий (необязательно) | Эзоҳ (ихтиёрӣ) |
+| `Send rating` | Отправить оценку | Баҳоро фиристодан |
+| `Not now` | Не сейчас | Ҳозир не |
+| `Complain` | Пожаловаться | Шикоят кардан |
+| `Who is the complaint about?` | На кого жалоба? | Шикоят аз кист? |
+| `What happened?` | Что случилось? | Чӣ рӯй дод? |
+| `Describe the problem (at least {{n}} characters)` | Опишите проблему (не менее {{n}} символов) | Мушкилотро шарҳ диҳед (на кам аз {{n}} аломат) |
+| `Send complaint` | Отправить жалобу | Шикоятро фиристодан |
+| `Complaint sent, the office will review it` | Жалоба отправлена, офис рассмотрит | Шикоят фиристода шуд, дафтар баррасӣ мекунад |
+| `Courier` | Курьер | Курер |
+| `Service` | Сервис | Хизмат |
+| `Rude behavior` | Грубость | Муносибати дағалона |
+| `Delay` | Задержка | Дер кардан |
+| `Problem with the items` | Проблема с товарами | Мушкил бо маҳсулот |
+| `Money issue` | Вопрос с деньгами | Масъалаи пул |
+| `No show` | Не пришёл | Наомад |
+| `Unsafe` | Небезопасно | Хатарнок |
+| `Open` | Открыта | Кушода |
+| `In progress` | В работе | Дар кор |
+| `Closed` | Закрыта | Баста |
+| `{{n}} ratings` | Оценок: {{n}} | Шумораи баҳоҳо: {{n}} |
+| `No ratings yet` | Оценок пока нет | Ҳоло баҳо нест |
+| `My complaints` | Мои жалобы | Шикоятҳои ман |
+| `No complaints` | Жалоб нет | Шикоят нест |
+| `Office decision` | Решение офиса | Қарори дафтар |
+| `Reviews` | Отзывы | Шарҳҳо |
+| `From couriers` | От курьеров | Аз курерҳо |
 
 ## admin (`apps/admin/languages/tg.ts`)
 

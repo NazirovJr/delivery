@@ -506,7 +506,8 @@
  },
  "mutation.fileComplaint": {
   "apps": [
-   "customer"
+   "courier",
+   "store"
   ],
   "args": {
    "orderId": [
@@ -530,14 +531,14 @@
    "text": {},
    "status": {},
    "resolution": {},
-   "createdAt": {},
-   "closedAt": {}
+   "createdAt": {}
   },
   "ops": [
    "FileComplaint"
   ],
   "files": [
-   "customer/src/apollo/mutations.js"
+   "courier/lib/apollo/mutations/order.mutation.ts",
+   "store/lib/apollo/mutations/order.mutation.ts"
   ]
  },
  "mutation.forgotPassword": {
@@ -734,14 +735,6 @@
     "_id": {},
     "name": {},
     "phone": {}
-   },
-   "riderRating": {
-    "average": {},
-    "count": {}
-   },
-   "customerRating": {
-    "average": {},
-    "count": {}
    }
   },
   "ops": [
@@ -830,14 +823,6 @@
     "_id": {},
     "name": {},
     "phone": {}
-   },
-   "riderRating": {
-    "average": {},
-    "count": {}
-   },
-   "customerRating": {
-    "average": {},
-    "count": {}
    }
   },
   "ops": [
@@ -926,14 +911,6 @@
     "_id": {},
     "name": {},
     "phone": {}
-   },
-   "riderRating": {
-    "average": {},
-    "count": {}
-   },
-   "customerRating": {
-    "average": {},
-    "count": {}
    }
   },
   "ops": [
@@ -1019,14 +996,6 @@
     "_id": {},
     "name": {},
     "phone": {}
-   },
-   "riderRating": {
-    "average": {},
-    "count": {}
-   },
-   "customerRating": {
-    "average": {},
-    "count": {}
    }
   },
   "ops": [
@@ -1163,60 +1132,10 @@
     "_id": {},
     "name": {},
     "phone": {}
-   },
-   "riderRating": {
-    "average": {},
-    "count": {}
-   },
-   "customerRating": {
-    "average": {},
-    "count": {}
    }
   },
   "ops": [
    "OfficeHandedOver"
-  ],
-  "files": [
-   "admin/lib/apollo/documents.ts"
-  ]
- },
- "mutation.officeHideRating": {
-  "apps": [
-   "admin"
-  ],
-  "args": {
-   "id": [
-    "\"ID!\""
-   ],
-   "hidden": [
-    "\"Boolean!\""
-   ]
-  },
-  "selection": {
-   "_id": {},
-   "orderPk": {},
-   "orderId": {},
-   "target": {},
-   "authorRole": {},
-   "stars": {},
-   "comment": {},
-   "isActive": {},
-   "createdAt": {},
-   "author": {
-    "role": {},
-    "id": {},
-    "name": {},
-    "phone": {}
-   },
-   "subject": {
-    "role": {},
-    "id": {},
-    "name": {},
-    "phone": {}
-   }
-  },
-  "ops": [
-   "OfficeHideRating"
   ],
   "files": [
    "admin/lib/apollo/documents.ts"
@@ -1349,14 +1268,6 @@
     "_id": {},
     "name": {},
     "phone": {}
-   },
-   "riderRating": {
-    "average": {},
-    "count": {}
-   },
-   "customerRating": {
-    "average": {},
-    "count": {}
    }
   },
   "ops": [
@@ -1445,63 +1356,10 @@
     "_id": {},
     "name": {},
     "phone": {}
-   },
-   "riderRating": {
-    "average": {},
-    "count": {}
-   },
-   "customerRating": {
-    "average": {},
-    "count": {}
    }
   },
   "ops": [
    "OfficeRejectOrder"
-  ],
-  "files": [
-   "admin/lib/apollo/documents.ts"
-  ]
- },
- "mutation.officeResolveComplaint": {
-  "apps": [
-   "admin"
-  ],
-  "args": {
-   "id": [
-    "\"ID!\""
-   ],
-   "resolution": [
-    "\"String!\""
-   ]
-  },
-  "selection": {
-   "_id": {},
-   "orderId": {},
-   "orderPk": {},
-   "authorRole": {},
-   "about": {},
-   "category": {},
-   "text": {},
-   "status": {},
-   "resolution": {},
-   "createdAt": {},
-   "closedAt": {},
-   "handledBy": {},
-   "author": {
-    "role": {},
-    "id": {},
-    "name": {},
-    "phone": {}
-   },
-   "target": {
-    "role": {},
-    "id": {},
-    "name": {},
-    "phone": {}
-   }
-  },
-  "ops": [
-   "OfficeResolveComplaint"
   ],
   "files": [
    "admin/lib/apollo/documents.ts"
@@ -1634,10 +1492,6 @@
    "officeRun": {},
    "createdByName": {},
    "staffCount": {},
-   "courierRating": {
-    "average": {},
-    "count": {}
-   },
    "createdAt": {}
   },
   "ops": [
@@ -1902,7 +1756,8 @@
  },
  "mutation.rateOrder": {
   "apps": [
-   "customer"
+   "courier",
+   "store"
   ],
   "args": {
    "orderId": [
@@ -1925,17 +1780,14 @@
     "target": {},
     "stars": {},
     "comment": {}
-   },
-   "riderRating": {
-    "average": {},
-    "count": {}
    }
   },
   "ops": [
    "RateOrder"
   ],
   "files": [
-   "customer/src/apollo/mutations.js"
+   "courier/lib/apollo/mutations/order.mutation.ts",
+   "store/lib/apollo/mutations/order.mutation.ts"
   ]
  },
  "mutation.registerLiveActivitySession": {
@@ -3459,7 +3311,8 @@
  },
  "query.myComplaints": {
   "apps": [
-   "customer"
+   "courier",
+   "store"
   ],
   "args": {
    "limit": [
@@ -3477,14 +3330,14 @@
    "text": {},
    "status": {},
    "resolution": {},
-   "createdAt": {},
-   "closedAt": {}
+   "createdAt": {}
   },
   "ops": [
    "MyComplaints"
   ],
   "files": [
-   "customer/src/apollo/queries.js"
+   "courier/lib/apollo/queries/rider.query.ts",
+   "store/lib/apollo/queries/rating.query.ts"
   ]
  },
  "query.nearByRestaurants": {
@@ -3747,54 +3600,6 @@
    "admin/lib/apollo/documents.ts"
   ]
  },
- "query.officeComplaints": {
-  "apps": [
-   "admin"
-  ],
-  "args": {
-   "status": [
-    "\"String\""
-   ],
-   "limit": [
-    "\"Int\""
-   ],
-   "offset": [
-    "\"Int\""
-   ]
-  },
-  "selection": {
-   "_id": {},
-   "orderId": {},
-   "orderPk": {},
-   "authorRole": {},
-   "about": {},
-   "category": {},
-   "text": {},
-   "status": {},
-   "resolution": {},
-   "createdAt": {},
-   "closedAt": {},
-   "handledBy": {},
-   "author": {
-    "role": {},
-    "id": {},
-    "name": {},
-    "phone": {}
-   },
-   "target": {
-    "role": {},
-    "id": {},
-    "name": {},
-    "phone": {}
-   }
-  },
-  "ops": [
-   "OfficeComplaints"
-  ],
-  "files": [
-   "admin/lib/apollo/documents.ts"
-  ]
- },
  "query.officeCustomerLookup": {
   "apps": [
    "admin"
@@ -3934,10 +3739,6 @@
    "officeRun": {},
    "createdByName": {},
    "staffCount": {},
-   "courierRating": {
-    "average": {},
-    "count": {}
-   },
    "createdAt": {}
   },
   "ops": [
@@ -3995,10 +3796,6 @@
    "officeRun": {},
    "createdByName": {},
    "staffCount": {},
-   "courierRating": {
-    "average": {},
-    "count": {}
-   },
    "createdAt": {}
   },
   "ops": [
@@ -4106,14 +3903,6 @@
     "_id": {},
     "name": {},
     "phone": {}
-   },
-   "riderRating": {
-    "average": {},
-    "count": {}
-   },
-   "customerRating": {
-    "average": {},
-    "count": {}
    }
   },
   "ops": [
@@ -4205,66 +3994,10 @@
     "_id": {},
     "name": {},
     "phone": {}
-   },
-   "riderRating": {
-    "average": {},
-    "count": {}
-   },
-   "customerRating": {
-    "average": {},
-    "count": {}
    }
   },
   "ops": [
    "OfficeOrders"
-  ],
-  "files": [
-   "admin/lib/apollo/documents.ts"
-  ]
- },
- "query.officeRatings": {
-  "apps": [
-   "admin"
-  ],
-  "args": {
-   "target": [
-    "\"String\""
-   ],
-   "maxStars": [
-    "\"Int\""
-   ],
-   "limit": [
-    "\"Int\""
-   ],
-   "offset": [
-    "\"Int\""
-   ]
-  },
-  "selection": {
-   "_id": {},
-   "orderPk": {},
-   "orderId": {},
-   "target": {},
-   "authorRole": {},
-   "stars": {},
-   "comment": {},
-   "isActive": {},
-   "createdAt": {},
-   "author": {
-    "role": {},
-    "id": {},
-    "name": {},
-    "phone": {}
-   },
-   "subject": {
-    "role": {},
-    "id": {},
-    "name": {},
-    "phone": {}
-   }
-  },
-  "ops": [
-   "OfficeRatings"
   ],
   "files": [
    "admin/lib/apollo/documents.ts"
@@ -4284,11 +4017,7 @@
    "name": {},
    "phone": {},
    "available": {},
-   "activeOrders": {},
-   "rating": {
-    "average": {},
-    "count": {}
-   }
+   "activeOrders": {}
   },
   "ops": [
    "OfficeRider"
@@ -4325,10 +4054,6 @@
    "locationUpdatedAt": {},
    "activeOrders": {},
    "unread": {},
-   "rating": {
-    "average": {},
-    "count": {}
-   },
    "lastMessage": {
     "_id": {},
     "riderId": {},
@@ -4427,25 +4152,6 @@
       "price": {}
      }
     }
-   },
-   "rider": {
-    "_id": {},
-    "name": {},
-    "phone": {}
-   },
-   "review": {
-    "_id": {},
-    "rating": {}
-   },
-   "canRate": {},
-   "myRatings": {
-    "target": {},
-    "stars": {},
-    "comment": {}
-   },
-   "riderRating": {
-    "average": {},
-    "count": {}
    },
    "user": {
     "_id": {},
@@ -4575,16 +4281,6 @@
     "_id": {},
     "name": {},
     "phone": {}
-   },
-   "canRate": {},
-   "myRatings": {
-    "target": {},
-    "stars": {},
-    "comment": {}
-   },
-   "riderRating": {
-    "average": {},
-    "count": {}
    },
    "review": {
     "_id": {},
@@ -5050,7 +4746,21 @@
     "username": {},
     "available": {}
    },
-   "discountAmount": {}
+   "discountAmount": {},
+   "canRate": {},
+   "myRatings": {
+    "target": {},
+    "stars": {},
+    "comment": {}
+   },
+   "riderRating": {
+    "average": {},
+    "count": {}
+   },
+   "customerRating": {
+    "average": {},
+    "count": {}
+   }
   },
   "ops": [
    "Orders",
@@ -5243,6 +4953,28 @@
    "courier/lib/apollo/queries/earnings.query.ts"
   ]
  },
+ "query.riderMyRating": {
+  "apps": [
+   "courier"
+  ],
+  "args": {},
+  "selection": {
+   "average": {},
+   "count": {},
+   "reviews": {
+    "stars": {},
+    "comment": {},
+    "authorRole": {},
+    "createdAt": {}
+   }
+  },
+  "ops": [
+   "RiderMyRating"
+  ],
+  "files": [
+   "courier/lib/apollo/queries/rider.query.ts"
+  ]
+ },
  "query.riderOfficeChat": {
   "apps": [
    "courier"
@@ -5374,6 +5106,16 @@
     "name": {},
     "username": {}
    },
+   "canRate": {},
+   "myRatings": {
+    "target": {},
+    "stars": {},
+    "comment": {}
+   },
+   "customerRating": {
+    "average": {},
+    "count": {}
+   },
    "orderState": {}
   },
   "ops": [
@@ -5408,6 +5150,28 @@
   ],
   "files": [
    "admin/lib/apollo/documents.ts"
+  ]
+ },
+ "query.storeCourierReviews": {
+  "apps": [
+   "store"
+  ],
+  "args": {},
+  "selection": {
+   "average": {},
+   "count": {},
+   "reviews": {
+    "stars": {},
+    "comment": {},
+    "authorRole": {},
+    "createdAt": {}
+   }
+  },
+  "ops": [
+   "StoreCourierReviews"
+  ],
+  "files": [
+   "store/lib/apollo/queries/rating.query.ts"
   ]
  },
  "query.storeCurrentWithdrawRequest": {
@@ -6314,14 +6078,6 @@
      "_id": {},
      "name": {},
      "phone": {}
-    },
-    "riderRating": {
-     "average": {},
-     "count": {}
-    },
-    "customerRating": {
-     "average": {},
-     "count": {}
     }
    }
   },

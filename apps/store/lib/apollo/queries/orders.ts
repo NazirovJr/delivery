@@ -110,6 +110,20 @@ export const GET_ORDERS: TypedDocumentNode<G.OrdersQuery, G.OrdersQueryVariables
           available
         }
         discountAmount
+        canRate
+        myRatings {
+          target
+          stars
+          comment
+        }
+        riderRating {
+          average
+          count
+        }
+        customerRating {
+          average
+          count
+        }
       }
     }
   `;
@@ -221,6 +235,20 @@ export const GET_ORDERS_SINGLE_VENDOR = gql`
         name
         username
         available
+      }
+      canRate
+      myRatings {
+        target
+        stars
+        comment
+      }
+      riderRating {
+        average
+        count
+      }
+      customerRating {
+        average
+        count
       }
     }
   }

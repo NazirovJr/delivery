@@ -8,6 +8,7 @@ import { getIsAcceptButtonVisible } from "@/lib/utils/methods/gloabl";
 import { isWaitingForTime } from "@/lib/utils/methods/order-groups";
 import { fmtScheduledAt } from "@/lib/utils/methods/scheduled-time";
 import { ORDER_TYPE } from "@/lib/utils/types";
+import { OrderFeedback } from "@/lib/ui/ratings/OrderFeedback";
 import { memo, useContext, useEffect, useRef, useState } from "react";
 import { View } from "react-native";
 import CountdownTimer from "../custom-timer";
@@ -392,6 +393,12 @@ const Order = ({
             )}
           </>
         )}
+
+        {order.orderStatus !== "PENDING" && (
+          <View style={{ marginTop: 12 }}>
+            <OrderFeedback order={order} />
+          </View>
+        )}
       </Card>
       <DeclineOrderDialog
         isVisible={declineOpen}
@@ -413,6 +420,8 @@ export default memo(Order, (prevProps, nextProps) => {
   if (prevProps.order.releasedAt !== nextProps.order.releasedAt) return false;
   if (prevProps.order.scheduledFor !== nextProps.order.scheduledFor) return false;
   if (prevProps.order.rider?._id !== nextProps.order.rider?._id) return false;
+  if (prevProps.order.canRate?.join() !== nextProps.order.canRate?.join()) return false;
+  if (prevProps.order.myRatings?.length !== nextProps.order.myRatings?.length) return false;
   if (prevProps.order.preparationTime !== nextProps.order.preparationTime) {
     return false;
   }

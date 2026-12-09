@@ -116,6 +116,10 @@ export interface IOrder {
   tipping: number;
   taxationAmount: number;
   rider?: Rider;
+  canRate?: string[] | null;
+  myRatings?: Array<{ target: string; stars: number; comment?: string | null }> | null;
+  riderRating?: { average?: number | null; count: number } | null;
+  customerRating?: { average?: number | null; count: number } | null;
   review?: Review;
   zone: Zone;
   completionTime?: string;

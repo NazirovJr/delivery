@@ -1982,6 +1982,38 @@ mutation ReviewOrder($order: String!, $rating: Int!, $description: String) {
   }
 }
 
+# courier: courier/lib/apollo/mutations/order.mutation.ts
+mutation RateOrder($orderId: ID!, $target: String!, $stars: Int!, $comment: String) {
+  rateOrder(orderId: $orderId, target: $target, stars: $stars, comment: $comment) {
+    orderId
+    canRate
+    myRatings {
+      target
+      stars
+      comment
+    }
+  }
+}
+
+# courier: courier/lib/apollo/mutations/order.mutation.ts
+mutation FileComplaint($orderId: ID!, $about: String!, $category: String!, $text: String!) {
+  fileComplaint(
+    orderId: $orderId
+    about: $about
+    category: $category
+    text: $text
+  ) {
+    _id
+    orderId
+    about
+    category
+    text
+    status
+    resolution
+    createdAt
+  }
+}
+
 # courier: courier/lib/apollo/mutations/rider.mutation.ts
 mutation EditRider($riderInput: RiderInput!) {
   editRider(riderInput: $riderInput) {
@@ -2335,6 +2367,16 @@ query RiderOrders {
       name
       username
     }
+    canRate
+    myRatings {
+      target
+      stars
+      comment
+    }
+    customerRating {
+      average
+      count
+    }
   }
 }
 
@@ -2439,6 +2481,44 @@ query SingleVendorRiderOrders($limit: Int, $offset: Int) {
       name
       username
     }
+    canRate
+    myRatings {
+      target
+      stars
+      comment
+    }
+    customerRating {
+      average
+      count
+    }
+  }
+}
+
+# courier: courier/lib/apollo/queries/rider.query.ts
+query RiderMyRating {
+  riderMyRating {
+    average
+    count
+    reviews {
+      stars
+      comment
+      authorRole
+      createdAt
+    }
+  }
+}
+
+# courier: courier/lib/apollo/queries/rider.query.ts
+query MyComplaints($limit: Int, $offset: Int) {
+  myComplaints(limit: $limit, offset: $offset) {
+    _id
+    orderId
+    about
+    category
+    text
+    status
+    resolution
+    createdAt
   }
 }
 
@@ -3209,6 +3289,20 @@ query Orders {
       available
     }
     discountAmount
+    canRate
+    myRatings {
+      target
+      stars
+      comment
+    }
+    riderRating {
+      average
+      count
+    }
+    customerRating {
+      average
+      count
+    }
   }
 }
 
@@ -3319,6 +3413,34 @@ query SingleVendorStoreOrders($offset: Int, $limit: Int) {
       name
       username
       available
+    }
+    canRate
+    myRatings {
+      target
+      stars
+      comment
+    }
+    riderRating {
+      average
+      count
+    }
+    customerRating {
+      average
+      count
+    }
+  }
+}
+
+# store: store/lib/apollo/queries/rating.query.ts
+query StoreCourierReviews {
+  storeCourierReviews {
+    average
+    count
+    reviews {
+      stars
+      comment
+      authorRole
+      createdAt
     }
   }
 }
