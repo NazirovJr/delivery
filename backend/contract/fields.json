@@ -3302,6 +3302,11 @@
    "enableCustomerDemoMode": {},
    "customerDemoZoneId": {},
    "freeDeliveryFrom": {},
+   "transferEnabled": {},
+   "transferQr": {},
+   "transferAccount": {},
+   "transferRecipient": {},
+   "transferNote": {},
    "riderAppSentryUrl": {},
    "officePhone": {},
    "restaurantAppSentryUrl": {},
@@ -3701,6 +3706,7 @@
    "name": {},
    "image": {},
    "deliveryTime": {},
+   "ownDelivery": {},
    "tax": {},
    "shopType": {},
    "reviewData": {
@@ -3847,6 +3853,7 @@
      "coordinates": {}
     },
     "deliveryTime": {},
+    "ownDelivery": {},
     "minimumOrder": {},
     "tax": {},
     "shopType": {},
@@ -3990,6 +3997,7 @@
     "image": {},
     "logo": {},
     "deliveryTime": {},
+    "ownDelivery": {},
     "minimumOrder": {},
     "isAvailable": {},
     "tax": {},
@@ -4805,6 +4813,8 @@
     "name": {},
     "image": {},
     "address": {},
+    "phone": {},
+    "ownDelivery": {},
     "location": {
      "coordinates": {}
     }
@@ -4854,6 +4864,8 @@
     "email": {}
    },
    "paymentMethod": {},
+   "ownDelivery": {},
+   "transferStatus": {},
    "orderAmount": {},
    "orderDate": {},
    "expectedTime": {},
@@ -4927,6 +4939,8 @@
     "name": {},
     "image": {},
     "address": {},
+    "phone": {},
+    "ownDelivery": {},
     "location": {
      "coordinates": {}
     }
@@ -4994,6 +5008,8 @@
     "rating": {}
    },
    "paymentMethod": {},
+   "ownDelivery": {},
+   "transferStatus": {},
    "paidAmount": {},
    "orderAmount": {},
    "orderStatus": {},
@@ -5137,6 +5153,7 @@
    "name": {},
    "image": {},
    "deliveryTime": {},
+   "ownDelivery": {},
    "tax": {},
    "shopType": {},
    "reviewData": {
@@ -5245,6 +5262,7 @@
     "coordinates": {}
    },
    "deliveryTime": {},
+   "ownDelivery": {},
    "minimumOrder": {},
    "tax": {},
    "reviewCount": {},
@@ -6091,6 +6109,7 @@
    "name": {},
    "image": {},
    "deliveryTime": {},
+   "ownDelivery": {},
    "tax": {},
    "shopType": {},
    "reviewData": {
@@ -6203,6 +6222,7 @@
     "coordinates": {}
    },
    "deliveryTime": {},
+   "ownDelivery": {},
    "minimumOrder": {},
    "shopType": {},
    "tax": {},

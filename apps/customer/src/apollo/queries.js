@@ -232,6 +232,8 @@ export const restaurantFragment = gql`
             userType
           }
           paymentMethod
+          ownDelivery
+          transferStatus
           paidAmount
           orderAmount
           status
@@ -299,6 +301,7 @@ export const restaurantFragment = gql`
           address
           username
           deliveryTime
+          ownDelivery
           minimumOrder
           sections
           rating
@@ -332,6 +335,7 @@ export const restaurantFragment = gql`
     }
     username
     deliveryTime
+    ownDelivery
     minimumOrder
     sections
     rating
@@ -446,6 +450,8 @@ export const order = `query Order($id:String!){
       name
       image
       address
+      phone
+      ownDelivery
       location{coordinates}
     }
     items{
@@ -486,6 +492,8 @@ export const order = `query Order($id:String!){
       email
     }
     paymentMethod
+    ownDelivery
+    transferStatus
     orderAmount
     orderDate
     expectedTime
@@ -544,6 +552,8 @@ export const myOrders = `query Orders($offset:Int){
       name
       image
       address
+      phone
+      ownDelivery
       location{coordinates}
     }
     deliveryAddress{
@@ -600,6 +610,8 @@ export const myOrders = `query Orders($offset:Int){
       rating
     }
     paymentMethod
+    ownDelivery
+    transferStatus
     paidAmount
     orderAmount
     orderStatus
@@ -648,6 +660,8 @@ const ordersFieldsBody = `
       name
       image
       address
+      phone
+      ownDelivery
       location{coordinates}
     }
     deliveryAddress{
@@ -704,6 +718,8 @@ const ordersFieldsBody = `
       rating
     }
     paymentMethod
+    ownDelivery
+    transferStatus
     paidAmount
     orderAmount
     orderStatus
@@ -763,6 +779,11 @@ export const getConfiguration = `query Configuration{
     enableCustomerDemoMode
     customerDemoZoneId
     freeDeliveryFrom
+    transferEnabled
+    transferQr
+    transferAccount
+    transferRecipient
+    transferNote
   }
 }`
 
@@ -788,6 +809,7 @@ export const restaurantList = `query Restaurants($latitude:Float,$longitude:Floa
       address
       location{coordinates}
       deliveryTime
+      ownDelivery
       minimumOrder
       tax
       shopType
@@ -876,6 +898,7 @@ export const restaurantListPreview = `query Restaurants($latitude:Float,$longitu
       image
       logo
       deliveryTime
+      ownDelivery
       minimumOrder
       isAvailable
       tax
@@ -913,6 +936,7 @@ export const topRatedVendorsInfoPreview = `query TopRatedVendors($latitude: Floa
     name
     image
     deliveryTime
+    ownDelivery
     tax
     shopType
     reviewData{
@@ -941,6 +965,7 @@ export const restaurant = `query Restaurant($id:String){
     address
     location{coordinates}
     deliveryTime
+    ownDelivery
     minimumOrder
     tax
     reviewCount
@@ -1049,6 +1074,7 @@ export const FavouriteRestaurant = `query UserFavourite ($latitude:Float,$longit
       address
       location{coordinates}
       deliveryTime
+      ownDelivery
       minimumOrder
       shopType
       tax
@@ -1106,6 +1132,8 @@ export const orderFragment = `fragment NewOrder on Order {
     name
     image
     address
+    phone
+    ownDelivery
     location{coordinates}
   }
   deliveryAddress{
@@ -1152,6 +1180,8 @@ export const orderFragment = `fragment NewOrder on Order {
     _id
   }
   paymentMethod
+  ownDelivery
+  transferStatus
   paidAmount
   orderAmount
   orderStatus
@@ -1241,6 +1271,7 @@ export const recentOrderRestaurantsPreviewQuery = gql`
       name
       image
       deliveryTime
+      ownDelivery
       tax
       shopType
       reviewData {
@@ -1275,6 +1306,7 @@ export const mostOrderedRestaurantsPreviewQuery = gql`
       name
       image
       deliveryTime
+      ownDelivery
       tax
       shopType
       reviewData {

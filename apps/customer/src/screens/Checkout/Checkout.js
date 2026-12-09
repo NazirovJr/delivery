@@ -822,6 +822,7 @@ function Checkout(props) {
                     <View style={ds.block}>
                       <DText variant='h3'>{t('titlePayment')}</DText>
                       <OptionRow icon='cash' title={t('dsCashCourier')} checked onPress={() => setPaymentMode('COD')} />
+                      {configuration?.transferEnabled && !restaurant?.ownDelivery && <DText variant='caption' color='inkMuted'>{t('dsTransferHint')}</DText>}
                     </View>
                   )}
 
@@ -876,6 +877,7 @@ function Checkout(props) {
                         was={quote?.available && deliveryCharges === 0 && Number(quote.baseFee) > 0 ? formatPrice(Number(quote.baseFee)) : null}
                       />
                     )}
+                    {!isPickup && !!restaurant?.ownDelivery && <DText variant='caption' color='inkMuted'>{t('dsOwnDelivery')}</DText>}
                     {!isPickup && freeFrom > 0 && (
                       <DText variant='caption' color='inkMuted'>
                         {deliveryCharges > 0 && itemsTotal < freeFrom

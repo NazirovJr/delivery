@@ -29,6 +29,8 @@ import { fmtTime, mapsAvailable } from '@dastras/core'
 import ErrorView from '../../components/ErrorView/ErrorView'
 import { useMultivendorTheme } from '../../ui/designSystem'
 import CourierContact from '../../components/CourierContact/CourierContact'
+import TransferPayment from '../../components/TransferPayment/TransferPayment'
+import ConfigurationContext from '../../context/Configuration'
 import { callNumber } from '../../utils/callNumber'
 import { AppBar, Button, Card, DText, Icon, IconButton, OptionRow, OrderTracker, SectionHead, SheetRibbon, StatusPill, formatPrice, radius, space, useDastras } from '../../ui/dastras'
 import { formatScheduledAt, isWaitingScheduled } from '../../utils/schedule'
@@ -110,6 +112,7 @@ const getStatusMessage = (t, order, eta, riderLocation, now) => {
     case ORDER_STATUS_ENUM.ASSIGNED:
       return late ? t('dsTrkRiderCollecting') : t('dsTrkRiderAssigned')
     case ORDER_STATUS_ENUM.PICKED: {
+      if (order?.ownDelivery) return t('dsTrkOwnOnWay')
       const locationAge = riderLocation?.recordedAt ? now - new Date(riderLocation.recordedAt).getTime() : Infinity
       if (locationAge <= 90 * 1000) return t('dsTrkOnWay')
       return riderLocation?.recordedAt ? t('dsTrkLocStaleAt', { time: formatClockTime(riderLocation.recordedAt) }) : t('dsTrkLocStale')
@@ -130,6 +133,7 @@ function OrderDetail(props) {
   const orderData = props?.route.params ? props?.route.params?.order : null
   const { loadingOrders, errorOrders, orders, reFetchOrders } = useContext(OrdersContext)
   const themeContext = useContext(ThemeContext)
+  const configuration = useContext(ConfigurationContext)
   const { tokens } = useMultivendorTheme()
   const currentTheme = {
     isRTL: i18n.dir() === 'rtl',
@@ -471,6 +475,10 @@ function OrderDetail(props) {
         <View style={ds.section}>
           <SectionHead title={t('dsRPayment')} />
           <OptionRow icon='cash' title={t('dsCashCourier')} checked hideControl />
+          {order?.transferStatus === 'PENDING' && <Notice icon='clock' tone='blue' text={t('dsTransferPending')} />}
+          {order?.transferStatus === 'CONFIRMED' && <Notice icon='check' tone='blue' text={t('dsTransferConfirmed')} />}
+          {order?.transferStatus === 'REJECTED' && <Notice icon='cash' tone='danger' text={t('dsTransferRejected')} />}
+          {!order?.ownDelivery && !isDone && !isCancelled && <TransferPayment configuration={configuration} amount={total} style={{ marginTop: space[3] }} />}
           {order?.instructions ? <Card style={{ marginTop: space[3] }}><DText variant='caption' color='inkMuted'>{order.instructions}</DText></Card> : null}
         </View>
 

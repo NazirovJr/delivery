@@ -755,6 +755,8 @@ query Order($id: String!) {
       name
       image
       address
+      phone
+      ownDelivery
       location {
         coordinates
       }
@@ -804,6 +806,8 @@ query Order($id: String!) {
       email
     }
     paymentMethod
+    ownDelivery
+    transferStatus
     orderAmount
     orderDate
     expectedTime
@@ -868,6 +872,8 @@ query Orders($offset: Int) {
       name
       image
       address
+      phone
+      ownDelivery
       location {
         coordinates
       }
@@ -935,6 +941,8 @@ query Orders($offset: Int) {
       rating
     }
     paymentMethod
+    ownDelivery
+    transferStatus
     paidAmount
     orderAmount
     orderStatus
@@ -995,6 +1003,11 @@ query Configuration {
     enableCustomerDemoMode
     customerDemoZoneId
     freeDeliveryFrom
+    transferEnabled
+    transferQr
+    transferAccount
+    transferRecipient
+    transferNote
   }
 }
 
@@ -1027,6 +1040,7 @@ query Restaurants($latitude: Float, $longitude: Float, $shopType: String) {
         coordinates
       }
       deliveryTime
+      ownDelivery
       minimumOrder
       tax
       shopType
@@ -1123,6 +1137,7 @@ query Restaurants($latitude: Float, $longitude: Float, $shopType: String, $page:
       image
       logo
       deliveryTime
+      ownDelivery
       minimumOrder
       isAvailable
       tax
@@ -1162,6 +1177,7 @@ query TopRatedVendors($latitude: Float!, $longitude: Float!) {
     name
     image
     deliveryTime
+    ownDelivery
     tax
     shopType
     reviewData {
@@ -1193,6 +1209,7 @@ query Restaurant($id: String) {
       coordinates
     }
     deliveryTime
+    ownDelivery
     minimumOrder
     tax
     reviewCount
@@ -1308,6 +1325,7 @@ query UserFavourite($latitude: Float, $longitude: Float) {
       coordinates
     }
     deliveryTime
+    ownDelivery
     minimumOrder
     shopType
     tax
@@ -1417,6 +1435,7 @@ query GetRecentOrderRestaurants($latitude: Float!, $longitude: Float!) {
     name
     image
     deliveryTime
+    ownDelivery
     tax
     shopType
     reviewData {
@@ -1454,6 +1473,7 @@ query GetMostOrderedRestaurants($latitude: Float!, $longitude: Float!) {
     name
     image
     deliveryTime
+    ownDelivery
     tax
     shopType
     reviewData {
@@ -4450,6 +4470,8 @@ fragment RestaurantFields on Restaurant {
           userType
         }
         paymentMethod
+        ownDelivery
+        transferStatus
         paidAmount
         orderAmount
         status
@@ -4517,6 +4539,7 @@ fragment RestaurantFields on Restaurant {
         address
         username
         deliveryTime
+        ownDelivery
         minimumOrder
         sections
         rating
@@ -4550,6 +4573,7 @@ fragment RestaurantFields on Restaurant {
   }
   username
   deliveryTime
+  ownDelivery
   minimumOrder
   sections
   rating
@@ -4610,6 +4634,8 @@ fragment NewOrder on Order {
     name
     image
     address
+    phone
+    ownDelivery
     location {
       coordinates
     }
@@ -4660,6 +4686,8 @@ fragment NewOrder on Order {
     _id
   }
   paymentMethod
+  ownDelivery
+  transferStatus
   paidAmount
   orderAmount
   orderStatus

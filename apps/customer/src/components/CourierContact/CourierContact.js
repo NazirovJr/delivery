@@ -5,13 +5,27 @@ import { useTranslation } from 'react-i18next'
 import { callNumber } from '../../utils/callNumber'
 import { DText, Icon, IconButton, radius, space, useDastras } from '../../ui/dastras'
 
-// Courier row with chat and call; renders nothing until a courier has the order.
+// Courier row with chat and call; renders nothing until a courier has the order. The venue's own courier: a call to the venue only.
 const CourierContact = ({ order, total, unread = false, onOpenChat, style }) => {
   const { t } = useTranslation()
   const { c } = useDastras()
   const navigation = useNavigation()
   const rider = order?.rider
   const rating = order?.riderRating
+  if (order?.ownDelivery) {
+    const phone = order?.restaurant?.phone
+    return (
+      <View style={[styles.row, { backgroundColor: c.saffronSoft }, style]}>
+        <View style={[styles.avatar, { backgroundColor: c.saffron }]}>
+          <Icon name='scooter' size={22} color={c.onSaffron} />
+        </View>
+        <View style={styles.name}>
+          <DText variant='bodyStrong'>{t('dsOwnCourier')}</DText>
+        </View>
+        {!!phone && <IconButton icon='phone' variant='blue' label={t('dsCallVenue')} onPress={() => callNumber(phone)} />}
+      </View>
+    )
+  }
   if (!rider) return null
 
   const openChat = () => {
