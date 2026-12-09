@@ -79,6 +79,8 @@ def office_mark(order_id, actor, note=""):
     order = _locked(order_id)
     if order.order_status not in ACTIVE_STATUSES:
         raise OrderError(_("This order can no longer be changed this way"))
+    if order.own_delivery:  # the merchant collects the money itself
+        raise OrderError(_("The merchant delivers this order"))
     tp = _existing(order) or TransferPayment(order=order)
     tp.amount, tp.status, tp.marked_by, tp.reviewed_by, tp.reviewed_at = order.order_amount, Status.CONFIRMED, actor, actor, timezone.now()
     tp.rider, tp.note = order.rider, (note or "")[:255]

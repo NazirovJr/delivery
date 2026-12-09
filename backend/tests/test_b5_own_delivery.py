@@ -315,3 +315,10 @@ def test_last_owner_cannot_be_removed(api, restaurant, store_user, boss):
     restaurant.owners.add(other)
     assert api("mutation($i:ID!){ storeRemoveStaff(id:$i) }", {"i": store_user.pk}, token=otok)["storeRemoveStaff"] is True
     assert list(restaurant.owners.all()) == [other]
+
+def test_own_delivery_order_takes_no_transfer_prepayment(customer, own, menu, boss):
+    from apps.orders import transfers
+
+    order = own_order(customer, own, menu)
+    with pytest.raises(services.OrderError):
+        transfers.office_mark(order.pk, boss)
