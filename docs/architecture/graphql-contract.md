@@ -87,7 +87,7 @@
 
 ### 4а. Контракт (Python)
 
-Источник — gql-шаблоны в приложениях. Из `backend/`:
+Источник — gql-шаблоны в приложениях и в `packages/core`. Из `backend/`:
 ```bash
 python tools/extract_enatega_ops.py ../apps contract           # пересоздать backend/contract/
 python tools/extract_enatega_ops.py --check ../apps contract   # сверить; код выхода 1 при расхождении
@@ -98,12 +98,14 @@ python tools/validate_contract.py                              # докумен�
 работают без базы данных: запускай их локально.
 
 Экстрактор (`backend/tools/extract_enatega_ops.py`) обходит `apps/customer/src`, `apps/courier`,
-`apps/store`, `apps/admin` (файлы `.js`, `.jsx`, `.ts`, `.tsx`, кроме `node_modules`, `__tests__`,
-`singlevendor`), берёт текст между обратными кавычками без выражений `${...}` и оставляет
-шаблоны, начинающиеся с `query`, `mutation`, `subscription` или `fragment`; остальные молча
-пропускает. Не разобранные `graphql-core` документы считаются («unparsed»), но `--check` из-за них
-не падает. Результат: `operations.graphql` (операции и фрагменты без повторов) и `fields.json`
-(по корневому полю: типы аргументов, слитое дерево выбора, приложения, файлы).
+`apps/store`, `apps/admin` и `packages/core` — соседа папки `apps/`, отдельный аргумент для него не
+нужен (файлы `.js`, `.jsx`, `.ts`, `.tsx`, кроме `node_modules`, `__tests__`, `singlevendor`), берёт
+текст между обратными кавычками без выражений `${...}` и оставляет шаблоны, начинающиеся с `query`,
+`mutation`, `subscription` или `fragment`; остальные молча пропускает. Не разобранные `graphql-core`
+документы считаются («unparsed»), но `--check` из-за них не падает. Результат: `operations.graphql`
+(операции и фрагменты без повторов) и `fields.json` (по корневому полю: типы аргументов, слитое
+дерево выбора, приложения, файлы). Пути файлов — относительно `apps/`; операции из `packages/core`
+помечены `core`, путь начинается с `../packages/core/`.
 
 Правила для автора операции:
 
@@ -111,9 +113,9 @@ python tools/validate_contract.py                              # докумен�
   `fragment`; комментарий или `{` в начале — документ не найден.
 - Не собирай документ из кусков через `${...}`: они вырезаются. Фрагмент объяви отдельным
   шаблоном `fragment ...`; его имя уникально во всех приложениях (при повторе остаётся последний).
-- Документ лежит в сканируемой папке; операция вне её в контракт не попадает.
-- Известный пробел: `REFRESH_TOKEN` и `REVOKE_REFRESH_TOKEN` в `packages/core/apollo/operations.ts`
-  в контракте нет, хотя комментарий в файле говорит обратное: `packages/` экстрактор не обходит.
+- Документ лежит в сканируемой папке; операция вне её в контракт не попадает. Из `packages/`
+  сканируется только `core`: общие операции (`REFRESH_TOKEN`, `REVOKE_REFRESH_TOKEN`) держи в
+  `packages/core/apollo/operations.ts`. `design/kit` не сканируется, операций там быть не должно.
 
 `NOT_IN_V1` в `backend/tools/validate_contract.py` — корневые поля, которые мы сознательно не
 реализуем: `createActivity`, `registerLiveActivitySession`, `removeLiveActivitySession`,

@@ -74,7 +74,7 @@ Django и четыре мобильных приложения на Expo. При
 
 | Файл | Источник | Команда |
 |---|---|---|
-| `backend/contract/*` | gql-документы в `apps/` (`packages/` не сканируется) | из `backend/`: `python tools/extract_enatega_ops.py ../apps contract` |
+| `backend/contract/*` | gql-документы в `apps/` и `packages/core` | из `backend/`: `python tools/extract_enatega_ops.py ../apps contract` |
 | `apps/{admin,courier,store}/lib/gql/graphql.ts` | `backend/apps/api/schema.graphql` | из `tools/codegen/`: `npm ci && npm run generate` |
 | `design/kit/tokens.ts` | `design/tokens.json` | из корня: `node design/gen-tokens.mjs` |
 | `backend/locale/*/LC_MESSAGES/django.po` | `backend/tools/translations.py` | из `backend/`: `python tools/translations.py` |

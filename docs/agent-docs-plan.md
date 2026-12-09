@@ -226,7 +226,7 @@ worker и beat → Expo push, SMS, Google Maps), путь одного зака�
 
 `packages/core/CLAUDE.md`: в core нет UI-экранов и нет зависимости от конкретного
 приложения; GraphQL-операции core лежат в `apollo/operations.ts` (экстрактор контракта
-`packages/` пока не обходит, см. `architecture/graphql-contract.md`, раздел 4а); изменение публичного экспорта проверяется сборкой всех четырёх.
+обходит `packages/core`, см. `architecture/graphql-contract.md`, раздел 4а); изменение публичного экспорта проверяется сборкой всех четырёх.
 
 `design/CLAUDE.md`: источник — `tokens.json`, `kit/tokens.ts` генерируется командой
 `node design/gen-tokens.mjs`; отличия для React Native — в `rnOverrides` генератора;
@@ -240,7 +240,7 @@ worker и beat → Expo push, SMS, Google Maps), путь одного зака�
 
 | Файл | Источник | Команда |
 |---|---|---|
-| `backend/contract/*` | gql-документы в `apps/` (`packages/` экстрактор не обходит) | `cd backend && python tools/extract_enatega_ops.py ../apps contract` |
+| `backend/contract/*` | gql-документы в `apps/` и `packages/core` | `cd backend && python tools/extract_enatega_ops.py ../apps contract` |
 | `apps/{admin,courier,store}/lib/gql/graphql.ts` | `backend/apps/api/schema.graphql` и документы приложений | `cd tools/codegen && npm ci && npm run generate` |
 | `design/kit/tokens.ts` | `design/tokens.json` | `node design/gen-tokens.mjs` |
 | `backend/locale/*/django.po` | `backend/tools/translations.py` | `python tools/translations.py && python manage.py compilemessages --ignore=.venv` |
