@@ -4,6 +4,8 @@ import { View, FlatList, StatusBar, StyleSheet } from 'react-native'
 import { useNavigation, useRoute } from '@react-navigation/native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useTranslation } from 'react-i18next'
+import { mapsAvailable } from '@dastras/core'
+import MapFallback from '../../components/MapFallback/MapFallback'
 import ConfigurationContext from '../../context/Configuration'
 import CachedImage from '../../components/CachedImage'
 import { Card, DText, Icon, IconButton, radius, space, useDastras } from '../../ui/dastras'
@@ -48,7 +50,7 @@ export default function MapSection() {
   }, [navigation])
 
   const handleMarkerAnimate = (coord) => {
-    mapRef.current.animateToRegion({
+    mapRef.current?.animateToRegion({
       ...coord,
       latitudeDelta: 0.0922,
       longitudeDelta: 0.0421
@@ -82,6 +84,7 @@ export default function MapSection() {
   return (
     <View style={[ds.root, { backgroundColor: c.surface }]}>
       <StatusBar barStyle={scheme === 'dark' ? 'light-content' : 'dark-content'} />
+      {!mapsAvailable() ? <MapFallback message={t('mapUnavailableBrowse')} /> : (
       <MapView
         ref={mapRef}
         style={StyleSheet.absoluteFill}
@@ -114,6 +117,7 @@ export default function MapSection() {
             return <RestaurantMarker key={index} coord={coord} image={rest?.image} onPress={() => openRestaurant(rest)} />
           })}
       </MapView>
+      )}
       <View style={[ds.restContainer, { bottom: insets.bottom + space[6] }]}>
         <FlatList
           data={restaurants}

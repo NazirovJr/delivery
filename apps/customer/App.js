@@ -28,6 +28,7 @@ import { NOTIFICATION_TYPES } from './src/utils/enums'
 import { theme as Theme } from './src/utils/themeColors'
 import AnimatedSplashScreen from './src/components/Splash/AnimatedSplashScreen'
 import './i18next'
+import i18next from 'i18next'
 import TextDefault from './src/components/Text/TextDefault/TextDefault'
 import { ErrorBoundary } from './src/components/ErrorBoundary'
 import SentryInit from './src/components/Sentry/SentryInit'
@@ -58,6 +59,8 @@ Notifications.setNotificationHandler({
     }
   }
 })
+
+const UPDATE_TIMEOUT_MS = 10000
 
 export default function App() {
   const reviewModalRef = useRef()
@@ -219,22 +222,29 @@ export default function App() {
   useEffect(() => {
     // eslint-disable-next-line no-undef
     if (__DEV__) return
+    let timedOut = false
+    const timer = setTimeout(() => {
+      timedOut = true
+      setIsUpdating(false)
+    }, UPDATE_TIMEOUT_MS)
     ;(async () => {
-      const { isAvailable } = await Updates.checkForUpdateAsync()
-      if (isAvailable) {
-        try {
-          setIsUpdating(true)
-          const { isNew } = await Updates.fetchUpdateAsync()
-          if (isNew) {
-            await Updates.reloadAsync()
-          }
-        } catch (error) {
-          logger.error('error while updating app', error)
-        } finally {
-          setIsUpdating(false)
+      try {
+        const { isAvailable } = await Updates.checkForUpdateAsync()
+        if (timedOut || !isAvailable) return
+        setIsUpdating(true)
+        const { isNew } = await Updates.fetchUpdateAsync()
+        // After the timeout we stay on the current version; the fetched update applies on the next start
+        if (isNew && !timedOut) {
+          await Updates.reloadAsync()
         }
+      } catch (error) {
+        logger.error('error while updating app', error)
+      } finally {
+        clearTimeout(timer)
+        setIsUpdating(false)
       }
     })()
+    return () => clearTimeout(timer)
   }, [])
 
   // For Push Notification
@@ -278,7 +288,7 @@ export default function App() {
     return (
       <View style={[styles.flex, styles.mainContainer, { backgroundColor: Theme[theme].startColor }]}>
         <TextDefault textColor={Theme[theme].white} bold>
-          Please wait while app is updating
+          {i18next.t('appUpdating')}
         </TextDefault>
         <ActivityIndicator size='large' color={Theme[theme].white} />
       </View>

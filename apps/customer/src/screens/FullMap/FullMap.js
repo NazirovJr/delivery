@@ -2,6 +2,8 @@ import React, { useState, useLayoutEffect, useEffect } from 'react'
 import { View, StatusBar, StyleSheet } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import MapView, { PROVIDER_DEFAULT } from 'react-native-maps'
+import { mapsAvailable } from '@dastras/core'
+import MapFallback from '../../components/MapFallback/MapFallback'
 import analytics from '../../utils/analytics'
 import { useTranslation } from 'react-i18next'
 import { AppBar, Button, Icon, space, useDastras } from '../../ui/dastras'
@@ -56,6 +58,9 @@ export default function FullMap(props) {
     <View style={[ds.flex, { backgroundColor: c.surface, paddingTop: inset.top }]}>
       <StatusBar barStyle={scheme === 'dark' ? 'light-content' : 'dark-content'} />
       <AppBar title={t('addAddress')} onBack={() => props?.navigation.goBack()} backLabel={t('dsBack')} />
+      {!mapsAvailable() ? (
+        <MapFallback message={t('mapUnavailablePick')} onBack={() => props?.navigation.goBack()} />
+      ) : (<>
       <View style={ds.flex}>
         <MapView
           style={[ds.flex, { marginTop: mapMargin }]}
@@ -76,6 +81,7 @@ export default function FullMap(props) {
       <View style={[ds.footer, { paddingBottom: space[4] + inset.bottom }]}>
         <Button variant='primary' size='lg' block label={t('dsSave')} onPress={onSave} />
       </View>
+      </>)}
     </View>
   )
 }

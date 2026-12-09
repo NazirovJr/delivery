@@ -7,6 +7,8 @@ import { useNavigation } from '@react-navigation/native'
 import analytics from '../../utils/analytics'
 import { useTranslation } from 'react-i18next'
 import MapView, { PROVIDER_DEFAULT, Polygon, Marker } from 'react-native-maps'
+import { mapsAvailable } from '@dastras/core'
+import MapFallback from '../../components/MapFallback/MapFallback'
 import ModalDropdown from '../../components/Picker/ModalDropdown'
 import { LocationContext } from '../../context/Location'
 import useGeocoding from '../../ui/hooks/useGeocoding'
@@ -244,6 +246,7 @@ export default function CurrentLocation() {
       <StatusBar barStyle='dark-content' />
       <View style={{ flex: 1 }}>
         <View style={ds.map}>
+          {!mapsAvailable() ? <MapFallback message={t('mapUnavailableCity')} /> : (
           <MapView style={{ flex: 1 }} provider={PROVIDER_DEFAULT} region={initialRegion}>
             {currentLocation && <Marker coordinate={currentLocation} onPress={() => handleMarkerPress(currentLocation)} />}
 
@@ -281,6 +284,7 @@ export default function CurrentLocation() {
               </React.Fragment>
             ))}
           </MapView>
+          )}
         </View>
 
         <View style={[ds.sheet, { backgroundColor: c.surface, paddingBottom: space[5] + insets.bottom }]}>
