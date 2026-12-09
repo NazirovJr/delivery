@@ -129,16 +129,24 @@ and the default demo users.)
   30 3 * * * /srv/delivery/backend/deploy/backup.sh >> /var/log/dastras-backup.log 2>&1
   ```
   Settings (environment of the cron job, all optional):
-  - `BACKUP_RCLONE_REMOTE` - off-site copy, e.g. `s3:bucket/dastras`. Without it the
-    script warns that backups are local only. Set it up once with `rclone config`
-    (any provider; <https://rclone.org/docs/>) and test with `rclone lsd <remote>:`.
-    The same retention is applied on the remote.
+  - `BACKUP_RCLONE_REMOTE` - off-site copy, e.g. `s3:bucket/dastras`. Set it up once with
+    `rclone config` (any provider; <https://rclone.org/docs/>) and test with `rclone lsd <remote>:`.
+    The same retention is applied on the remote. **Without it the backup counts as incomplete:**
+    the files stay in `backups/`, but the script exits 3, sends no success ping and calls
+    `BACKUP_PING_URL/fail`, because a copy on the same server is lost with it. Encrypt the
+    off-site copy with an rclone `crypt` remote (`rclone config`, type `crypt` wrapping the
+    bucket) and use that remote here; keep its password outside the server.
+  - `BACKUP_ALLOW_LOCAL_ONLY=1` - accept a local-only backup (test stand, CI): warning
+    instead of the failure, success ping as usual. Do not set it in production.
   - `BACKUP_ALERT_URL` - POSTed on failure; `BACKUP_PING_URL` - requested on success
     (healthchecks.io: ping URL, and ping URL + `/fail`; it also alarms when the ping stops).
   - `BACKUP_DIR`, `BACKUP_KEEP_DAYS`, `COMPOSE` (compose command, default `docker compose`).
 - **Monthly:** `deploy/restore_check.sh backups/dastras-db-<latest>.dump` restores the dump
-  into a throwaway database, counts users and orders, and drops it. Non-zero exit = the
-  backup is not usable.
+  into a throwaway database, checks that the users, orders, restaurants, wallet entries and
+  `django_migrations` tables exist, that there are users and migrations (and no more
+  migrations than the live database), prints the age of the latest order, and drops it.
+  Non-zero exit = the backup is not usable. No orders is only a warning (new server). CI runs
+  the same backup and check against the test stack on every push.
 - **Update to a new version:** see "Releases" below.
 
 ## Background jobs and data retention
