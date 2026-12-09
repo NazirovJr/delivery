@@ -3,6 +3,7 @@ query Order($id:String!){
     order(id:$id){
       _id
       orderId
+      deliveryAreaTitle
       deliveryAddress{
         location{coordinates}
         deliveryAddress
@@ -76,6 +77,7 @@ export const myOrders = `#graphql
         address
         location{coordinates}
       }
+      deliveryAreaTitle
       deliveryAddress{
         location{coordinates}
         deliveryAddress

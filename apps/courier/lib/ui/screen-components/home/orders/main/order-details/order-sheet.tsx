@@ -222,6 +222,11 @@ export function OrderSheet({ order, tab, restaurantAddressPin, onDelivered }: Or
                   <DText variant="bodyStrong">
                     {order?.deliveryAddress?.deliveryAddress ?? "-"}
                   </DText>
+                  {!!order?.deliveryAreaTitle && (
+                    <DText variant="caption">
+                      {t("Delivery area")}: {order.deliveryAreaTitle}
+                    </DText>
+                  )}
                   {!!landmark && (
                     <DText variant="caption">
                       {t("Landmark")}: {landmark}

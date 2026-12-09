@@ -36,7 +36,19 @@ export type OrderForm = {
   slot?: number | null;
 };
 
-export type Issue = "phone" | "name" | "restaurant" | "cart" | "address" | "pin" | "recipientPhone" | "time";
+export type Issue = "phone" | "name" | "restaurant" | "cart" | "address" | "pin" | "recipientPhone" | "time" | "delivery";
+
+// deliveryQuote of the server: the price and, for far areas, the fixed runs.
+export type Quote = {
+  available: boolean;
+  fee?: number | null;
+  baseFee?: number | null;
+  freeFrom?: number | null;
+  areaTitle?: string | null;
+  runTimes: string[];
+  nextRuns: string[];
+  message?: string | null;
+};
 
 const PREFIX = "992";
 
@@ -94,8 +106,29 @@ export const buildOrderInput = (cart: readonly CartLine[]) =>
     specialInstructions: l.note.trim() || undefined,
   }));
 
+// Runs of the delivery area (epoch ms) when the order goes to a place that is served only by runs.
+export const quoteRuns = (f: Pick<OrderForm, "pickup">, quote?: Quote | null): number[] =>
+  !f.pickup && quote?.available && quote.runTimes.length ? quote.nextRuns.map((r) => Date.parse(r)).filter((t) => !Number.isNaN(t)) : [];
+
+export const runsOnly = (f: Pick<OrderForm, "pickup">, quote?: Quote | null) => !f.pickup && !!quote?.available && quote.runTimes.length > 0;
+
+// The chosen run, the first one by default.
+export const chosenRun = (runs: readonly number[], slot?: number | null): number | null => (slot != null && runs.includes(slot) ? slot : runs[0] ?? null);
+
+// The delivery time to send: the run for run-only areas, else the picked slot of a scheduled order.
+export const scheduledAt = (f: OrderForm, quote?: Quote | null): number | null =>
+  runsOnly(f, quote) ? chosenRun(quoteRuns(f, quote), f.slot) : f.scheduled && f.slot != null ? f.slot : null;
+
+// Delivery price shown to the dispatcher; free when the platform pays all of it.
+export const quoteFee = (f: Pick<OrderForm, "pickup">, quote?: Quote | null) => (f.pickup || !quote?.available ? 0 : quote.fee ?? 0);
+
+export const quoteIsFree = (quote?: Quote | null) => !!quote?.available && quote.fee === 0 && (quote.baseFee ?? 0) > 0;
+
+// Dishes plus delivery: what the customer pays in cash.
+export const payable = (f: Pick<OrderForm, "pickup">, itemsTotal: number, quote?: Quote | null) => itemsTotal + quoteFee(f, quote);
+
 // What is still missing before the order can be placed.
-export const formIssues = (f: OrderForm): Issue[] => {
+export const formIssues = (f: OrderForm, quote?: Quote | null): Issue[] => {
   const issues: Issue[] = [];
   if (!normalizePhone(f.phone)) issues.push("phone");
   if (!f.customerFound && !f.name.trim()) issues.push("name");
@@ -106,7 +139,8 @@ export const formIssues = (f: OrderForm): Issue[] => {
     if (!f.pin) issues.push("pin");
   }
   if (f.otherRecipient && !normalizePhone(f.recipientPhone)) issues.push("recipientPhone");
-  if (f.scheduled && f.slot == null) issues.push("time");
+  if (!f.pickup && quote && !quote.available) issues.push("delivery");
+  if (runsOnly(f, quote) ? !quoteRuns(f, quote).length : f.scheduled && f.slot == null) issues.push("time");
   return issues;
 };
 

@@ -100,6 +100,7 @@ const Order = ({
   orderStatus,
   restaurant,
   deliveryAddress,
+  deliveryAreaTitle,
   instructions,
   paymentMethod,
   orderAmount,
@@ -242,6 +243,11 @@ const Order = ({
               <DText variant="caption" numberOfLines={2}>
                 {deliveryAddress.deliveryAddress || "—"}
               </DText>
+              {!!deliveryAreaTitle && (
+                <DText variant="caption" color="inkMuted" numberOfLines={1}>
+                  {t("Delivery area")}: {deliveryAreaTitle}
+                </DText>
+              )}
               {!!landmark && (
                 <DText variant="caption" color="inkMuted" numberOfLines={2}>
                   {t("Landmark")}: {landmark}
@@ -335,6 +341,7 @@ const areOrderPropsEqual = (
     prevProps.deliveryAddress?.deliveryAddress ===
       nextProps.deliveryAddress?.deliveryAddress &&
     sameDeliveryLocation &&
+    prevProps.deliveryAreaTitle === nextProps.deliveryAreaTitle &&
     prevProps.user?._id === nextProps.user?._id &&
     prevProps.user?.name === nextProps.user?.name &&
     prevProps.user?.phone === nextProps.user?.phone &&

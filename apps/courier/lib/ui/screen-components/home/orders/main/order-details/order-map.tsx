@@ -42,6 +42,7 @@ function MapFallback({ order, toCustomer, destination }: { order: OrderMapProps[
       <View>
         <DText variant="label" color="inkMuted">{t("Delivery Address")}</DText>
         <DText variant="bodyStrong">{order?.deliveryAddress?.deliveryAddress ?? "-"}</DText>
+        {!!order?.deliveryAreaTitle && <DText variant="caption">{t("Delivery area")}: {order.deliveryAreaTitle}</DText>}
         {!!landmark && <DText variant="caption">{t("Landmark")}: {landmark}</DText>}
       </View>
       {!!destination && <Button label={t("Open in navigator")} variant="primary" size="lg" block onPress={navigate} />}

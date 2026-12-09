@@ -125,6 +125,7 @@ export const RIDER_ORDERS = gql`
           coordinates
         }
       }
+      deliveryAreaTitle
       deliveryAddress {
         location {
           coordinates
@@ -242,6 +243,7 @@ export const SINGLE_VENDOR_RIDER_ORDERS: TypedDocumentNode<G.SingleVendorRiderOr
           coordinates
         }
       }
+      deliveryAreaTitle
       deliveryAddress {
         location {
           coordinates

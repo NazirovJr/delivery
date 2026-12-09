@@ -226,6 +226,7 @@ export const en = {
   Restaurant: "Restaurant",
   "Delivery Address": "Delivery Address",
   "Landmark": "Landmark",
+  "Delivery area": "Delivery area",
   "Order comment": "Order comment",
   "Order marked as": "Order marked as",
   "Enable Location For Better Experience":

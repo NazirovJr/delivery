@@ -11,6 +11,7 @@ fragment NewOrder on Order {
       address
       location{coordinates}
     }
+    deliveryAreaTitle
     deliveryAddress{
       location{coordinates}
       deliveryAddress

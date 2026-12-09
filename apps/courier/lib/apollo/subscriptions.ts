@@ -59,6 +59,7 @@ export const SUBSCRIPTION_ZONE_ORDERS = gql`
             coordinates
           }
         }
+        deliveryAreaTitle
         deliveryAddress {
           location {
             coordinates
@@ -150,6 +151,7 @@ export const SINGLE_VENDOR_SUBSCRIPTION_ZONE_ORDERS = gql`
             coordinates
           }
         }
+        deliveryAreaTitle
         deliveryAddress {
           location {
             coordinates
@@ -239,6 +241,7 @@ export const SUBSCRIPTION_ASSIGNED_RIDER = gql`
             coordinates
           }
         }
+        deliveryAreaTitle
         deliveryAddress {
           location {
             coordinates
@@ -329,6 +332,7 @@ export const SINGLE_VENDOR_SUBSCRIPTION_ASSIGNED_RIDER = gql`
             coordinates
           }
         }
+        deliveryAreaTitle
         deliveryAddress {
           location {
             coordinates

@@ -442,3 +442,17 @@ Check key parity with `node scripts/check-i18n.mjs`.
 | `feedback.category.NO_SHOW` | Не явился | Наомад |
 | `feedback.category.UNSAFE` | Небезопасно | Ноамн |
 | `feedback.category.OTHER` | Другое | Дигар |
+
+## admin and courier: delivery areas and runs (`apps/admin/languages/tg.ts`, `apps/courier/languages/tg.js`)
+
+| Key | ru | tg |
+|---|---|---|
+| `order.freeDelivery` (admin) | Доставка бесплатная (за счёт сервиса: {{sum}}) | Расонидан ройгон (аз ҳисоби хидмат: {{sum}}) |
+| `neworder.free` (admin) | Бесплатно | Ройгон |
+| `neworder.area` (admin) | Область: {{title}} | Минтақа: {{title}} |
+| `neworder.freeFrom` (admin) | Бесплатно от {{sum}} | Ройгон аз {{sum}} |
+| `neworder.outOfZone` (admin) | Адрес вне зоны доставки | Суроға берун аз минтақаи расонидан аст |
+| `neworder.runsHint` (admin) | В {{area}} возим рейсами: {{times}} | Ба {{area}} бо рейсҳо мебарем: {{times}} |
+| `neworder.noRuns` (admin) | Ближайших рейсов нет | Рейсҳои наздик нест |
+| `neworder.issue.delivery` (admin) | зона доставки | минтақаи расонидан |
+| `Delivery area` (courier) | Зона доставки | Минтақаи расонидан |

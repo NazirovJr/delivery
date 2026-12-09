@@ -87,9 +87,10 @@ function OrderCard({ order }: { order: OfficeOrder }) {
       <DText variant="caption" color="inkMuted" style={{ marginTop: 2 }}>
         {`${t("orders.numberPrefix")} ${order.orderId ?? ""} · ${fmtWhen(order.createdAt)}`}
       </DText>
-      {order.restaurant?.officeRun || marks.length || scheduled ? (
+      {order.restaurant?.officeRun || marks.length || scheduled || order.deliveryAreaTitle ? (
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space[2], marginTop: space[2] }}>
           <OfficeRunPill restaurant={order.restaurant} />
+          {order.deliveryAreaTitle ? <StatusPill label={order.deliveryAreaTitle} tone="blue" /> : null}
           {scheduled ? <StatusPill label={`${t("sched.tag")} · ${scheduleWhen(order.scheduledFor, t)}`} tone="blue" /> : null}
           {waiting ? <StatusPill label={t("sched.waiting")} tone="neutral" /> : null}
           {marks.map((m) => <StatusPill key={m.key} label={t(`orders.tag${m.key[0].toUpperCase()}${m.key.slice(1)}`)} tone={m.key === "noAnswer" ? "danger" : "blue"} />)}

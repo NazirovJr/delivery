@@ -2317,6 +2317,7 @@ query RiderOrders {
         coordinates
       }
     }
+    deliveryAreaTitle
     deliveryAddress {
       location {
         coordinates
@@ -2430,6 +2431,7 @@ query SingleVendorRiderOrders($limit: Int, $offset: Int) {
         coordinates
       }
     }
+    deliveryAreaTitle
     deliveryAddress {
       location {
         coordinates
@@ -2587,6 +2589,7 @@ subscription SubscriptionZoneOrders($zoneId: String!) {
           coordinates
         }
       }
+      deliveryAreaTitle
       deliveryAddress {
         location {
           coordinates
@@ -2677,6 +2680,7 @@ subscription SingleVendorSubscriptionZoneOrders($zoneId: String!) {
           coordinates
         }
       }
+      deliveryAreaTitle
       deliveryAddress {
         location {
           coordinates
@@ -2765,6 +2769,7 @@ subscription SubscriptionAssignRider($riderId: String!) {
           coordinates
         }
       }
+      deliveryAreaTitle
       deliveryAddress {
         location {
           coordinates
@@ -2854,6 +2859,7 @@ subscription SingleVendorSubscriptionAssignRider($riderId: String!) {
           coordinates
         }
       }
+      deliveryAreaTitle
       deliveryAddress {
         location {
           coordinates
@@ -4104,6 +4110,25 @@ query OfficeCustomerLookup($phone: String!) {
 }
 
 # admin: admin/lib/apollo/documents.ts
+query DeliveryQuote($restaurant: String!, $latitude: Float!, $longitude: Float!, $itemsTotal: Float) {
+  deliveryQuote(
+    restaurant: $restaurant
+    latitude: $latitude
+    longitude: $longitude
+    itemsTotal: $itemsTotal
+  ) {
+    available
+    fee
+    baseFee
+    freeFrom
+    areaTitle
+    runTimes
+    nextRuns
+    message
+  }
+}
+
+# admin: admin/lib/apollo/documents.ts
 mutation OfficeCreateOrder($input: OfficeOrderInput!) {
   officeCreateOrder(input: $input) {
     ...OfficeOrderFields
@@ -4619,6 +4644,8 @@ fragment OfficeOrderFields on Order {
   orderStatus
   orderAmount
   deliveryCharges
+  deliverySubsidy
+  deliveryAreaTitle
   tipping
   taxationAmount
   discountAmount

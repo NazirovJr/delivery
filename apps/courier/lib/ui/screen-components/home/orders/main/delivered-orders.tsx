@@ -55,6 +55,7 @@ function HomeDeliveredOrdersMain(props: IOrderTabsComponentProps) {
         orderStatus={item.orderStatus}
         restaurant={item.restaurant}
         deliveryAddress={item.deliveryAddress}
+        deliveryAreaTitle={item.deliveryAreaTitle}
         instructions={item.instructions}
         paymentMethod={item.paymentMethod}
         orderAmount={item.orderAmount}

@@ -9,7 +9,13 @@ import {
   newIdempotencyKey,
   normalizePhone,
   OrderForm,
+  chosenRun,
+  payable,
+  Quote,
+  quoteIsFree,
+  runsOnly,
   scheduleDays,
+  scheduledAt,
   setQuantity,
   unitPrice,
 } from "@/lib/utils/new-order";
@@ -196,5 +202,51 @@ describe("formIssues scheduled", () => {
   it("asks for a time when scheduled without a slot", () => {
     expect(formIssues(form({ scheduled: true, slot: null }))).toEqual(["time"]);
     expect(formIssues(form({ scheduled: true, slot: 1 }))).toEqual([]);
+  });
+});
+
+describe("delivery quote", () => {
+  const run1 = "2026-12-10T10:00:00+05:00";
+  const run2 = "2026-12-10T15:00:00+05:00";
+  const quote = (over: Partial<Quote> = {}): Quote => ({ available: true, fee: 15, baseFee: 15, freeFrom: 100, areaTitle: "Village", runTimes: [], nextRuns: [], ...over });
+  const runQuote = quote({ runTimes: ["10:00", "15:00"], nextRuns: [run1, run2] });
+
+  it("blocks an address out of the zone, but not pickup", () => {
+    const q = quote({ available: false, fee: null, message: "far" });
+    expect(formIssues(form(), q)).toEqual(["delivery"]);
+    expect(formIssues(form({ pickup: true, address: "", pin: null }), q)).toEqual([]);
+  });
+
+  it("adds the quoted fee to the payable sum, nothing for pickup", () => {
+    expect(payable({ pickup: false }, 80, quote())).toBe(95);
+    expect(payable({ pickup: true }, 80, quote())).toBe(80);
+    expect(payable({ pickup: false }, 80, null)).toBe(80);
+  });
+
+  it("recognizes free delivery paid by the service", () => {
+    expect(quoteIsFree(quote({ fee: 0 }))).toBe(true);
+    expect(quoteIsFree(quote({ fee: 0, baseFee: 0 }))).toBe(false);
+    expect(quoteIsFree(quote())).toBe(false);
+  });
+
+  it("sends the first run by default and the picked one otherwise", () => {
+    const first = Date.parse(run1);
+    const second = Date.parse(run2);
+    expect(runsOnly(form(), runQuote)).toBe(true);
+    expect(scheduledAt(form(), runQuote)).toBe(first);
+    expect(scheduledAt(form({ slot: second }), runQuote)).toBe(second);
+    expect(scheduledAt(form({ slot: 5 }), runQuote)).toBe(first);
+    expect(chosenRun([], null)).toBeNull();
+  });
+
+  it("falls back to the usual schedule without runs", () => {
+    expect(scheduledAt(form(), quote())).toBeNull();
+    expect(scheduledAt(form({ scheduled: true, slot: 7 }), quote())).toBe(7);
+    expect(scheduledAt(form({ pickup: true }), runQuote)).toBeNull();
+  });
+
+  it("asks for a time when a run-only area has no runs soon", () => {
+    expect(formIssues(form(), quote({ runTimes: ["10:00"], nextRuns: [] }))).toEqual(["time"]);
+    expect(formIssues(form(), runQuote)).toEqual([]);
   });
 });

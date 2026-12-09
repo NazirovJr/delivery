@@ -233,6 +233,7 @@ export const ru = {
   Restaurant: "Ресторан",
   "Delivery Address": "Адрес доставки",
   "Landmark": "Ориентир",
+  "Delivery area": "Зона доставки",
   "Order comment": "Комментарий к заказу",
   "Order marked as": "Заказ отмечен как",
   "Enable Location For Better Experience":

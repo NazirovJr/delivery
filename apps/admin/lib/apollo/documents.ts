@@ -11,6 +11,8 @@ export const ORDER_FIELDS = gql`
     orderStatus
     orderAmount
     deliveryCharges
+    deliverySubsidy
+    deliveryAreaTitle
     tipping
     taxationAmount
     discountAmount
@@ -437,6 +439,21 @@ export const OFFICE_CUSTOMER_LOOKUP: TypedDocumentNode<Strict<G.OfficeCustomerLo
         latitude
         longitude
       }
+    }
+  }
+`;
+
+export const DELIVERY_QUOTE: TypedDocumentNode<Strict<G.DeliveryQuoteQuery>, G.DeliveryQuoteQueryVariables> = gql`
+  query DeliveryQuote($restaurant: String!, $latitude: Float!, $longitude: Float!, $itemsTotal: Float) {
+    deliveryQuote(restaurant: $restaurant, latitude: $latitude, longitude: $longitude, itemsTotal: $itemsTotal) {
+      available
+      fee
+      baseFee
+      freeFrom
+      areaTitle
+      runTimes
+      nextRuns
+      message
     }
   }
 `;

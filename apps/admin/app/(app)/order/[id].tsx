@@ -181,6 +181,7 @@ function OrderScreen() {
               <DText color="inkMuted">{`${sign < 0 ? "−" : ""}${formatPrice(v ?? 0, cur)}`}</DText>
             </View>
           ))}
+          {(order.deliverySubsidy ?? 0) > 0 ? <DText color="inkMuted">{t("order.freeDelivery", { sum: formatPrice(order.deliverySubsidy ?? 0, cur) })}</DText> : null}
           <View style={{ flexDirection: "row", justifyContent: "space-between", marginTop: space[2] }}>
             <DText variant="h3">{t("order.total")}</DText>
             <DText variant="price">{formatPrice(order.orderAmount ?? 0, cur)}</DText>
@@ -197,7 +198,12 @@ function OrderScreen() {
           phone={order.user?.phone}
           sub={[...new Set([order.deliveryAddress?.deliveryAddress, order.deliveryAddress?.details].filter(Boolean))].join(", ")}
           rating={ratingLabel(order.customerRating)}
-          extra={order.instructions ? <DText variant="caption" style={{ marginTop: space[2] }}>{`${t("order.instructions")}: ${order.instructions}`}</DText> : null}
+          extra={
+            <>
+              {order.deliveryAreaTitle ? <View style={{ flexDirection: "row", marginTop: space[2] }}><StatusPill label={order.deliveryAreaTitle} tone="blue" /></View> : null}
+              {order.instructions ? <DText variant="caption" style={{ marginTop: space[2] }}>{`${t("order.instructions")}: ${order.instructions}`}</DText> : null}
+            </>
+          }
         />
         <Row title={t("order.merchant")} name={order.restaurant?.name} phone={order.restaurant?.phone} sub={order.restaurant?.address} />
         {order.rider ? (

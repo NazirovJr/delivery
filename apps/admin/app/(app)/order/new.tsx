@@ -6,7 +6,7 @@ import { useTranslation } from "react-i18next";
 import { Alert, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { OFFICE_CREATE_ORDER, OFFICE_CUSTOMER_LOOKUP, OFFICE_MERCHANTS } from "@/lib/apollo/documents";
+import { DELIVERY_QUOTE, OFFICE_CREATE_ORDER, OFFICE_CUSTOMER_LOOKUP, OFFICE_MERCHANTS } from "@/lib/apollo/documents";
 import { Food, useAddons, useMenu } from "@/lib/hooks/useMerchants";
 import { Empty, ErrorState, Loading, Screen, TextField } from "@/lib/ui/common";
 import { AppBar, Button, Card, Chip, ChipRow, DText, formatPrice, OptionRow, QuantityStepper, SearchField, SectionHead, space, StatusPill, useDastras } from "@/lib/ui/dastras";
@@ -27,7 +27,14 @@ import {
   PHONE_PREFIX,
   Hours,
   Point,
+  chosenRun,
+  payable,
+  quoteFee,
+  quoteIsFree,
+  quoteRuns,
+  runsOnly,
   scheduleDays,
+  scheduledAt,
   setQuantity,
 } from "@/lib/utils/new-order";
 import { scheduleDay, scheduleWhen } from "@/lib/utils/order-marks";
@@ -75,7 +82,16 @@ function NewOrder() {
   const attempt = useRef({ fingerprint: "", key: newIdempotencyKey() });
   const [create, creating] = useMutation(OFFICE_CREATE_ORDER, { refetchQueries: ["OfficeOrders"] });
 
-  const issues = formIssues({ phone, name, customerFound: !!found, restaurantId, cart, pickup, address, pin, otherRecipient, recipientName, recipientPhone, scheduled, slot });
+  const quoteQuery = useQuery(DELIVERY_QUOTE, {
+    skip: !restaurantId || pickup || !pin,
+    variables: { restaurant: restaurantId ?? "", latitude: pin?.latitude ?? 0, longitude: pin?.longitude ?? 0, itemsTotal: cartTotal(cart) },
+    fetchPolicy: "network-only",
+  });
+  const quote = pickup || !pin ? null : quoteQuery.data?.deliveryQuote ?? null;
+  const form = { phone, name, customerFound: !!found, restaurantId, cart, pickup, address, pin, otherRecipient, recipientName, recipientPhone, scheduled, slot };
+  const issues = formIssues(form, quote);
+  const runs = quoteRuns(form, quote);
+  const run = chosenRun(runs, slot);
 
   const find = async () => {
     const normalized = normalizePhone(phone);
@@ -125,7 +141,7 @@ function NewOrder() {
       address: buildAddress({ pickup, address, pin }, details, merchantPin),
       isPickedUp: pickup,
       instructions: comment.trim() || undefined,
-      scheduledFor: scheduled && slot != null ? new Date(slot).toISOString() : undefined,
+      scheduledFor: scheduledAt(form, quote) != null ? new Date(scheduledAt(form, quote)!).toISOString() : undefined,
       recipient: otherRecipient ? { name: recipientName.trim() || undefined, phone: normalizePhone(recipientPhone)! } : undefined,
     };
     // A retry of the same order keeps its key; an edited order gets a new one.
@@ -155,6 +171,7 @@ function NewOrder() {
   };
 
   const total = cartTotal(cart);
+  const cur = t("common.currency");
 
   return (
     <Screen>
@@ -249,13 +266,43 @@ function NewOrder() {
               <TextField value={details} onChangeText={setDetails} />
             </Field>
             <PinMap label={t("neworder.pin")} hint={pin ? t("neworder.pinHint") : t("neworder.pinMissing")} pin={pin ?? merchantPin} onChange={setPin} focusKey={`${focusKey}:${restaurantId ?? ""}`} />
+            {quote ? (
+              <Card style={{ gap: space[1] }}>
+                {quote.available ? (
+                  <>
+                    <DText variant="bodyStrong">{`${t("neworder.delivery")}: ${quoteIsFree(quote) ? t("neworder.free") : formatPrice(quoteFee(form, quote), cur)}`}</DText>
+                    {quote.areaTitle ? <DText variant="caption" color="inkMuted">{t("neworder.area", { title: quote.areaTitle })}</DText> : null}
+                    {!quoteIsFree(quote) && quote.freeFrom ? <DText variant="caption" color="inkMuted">{t("neworder.freeFrom", { sum: formatPrice(quote.freeFrom, cur) })}</DText> : null}
+                  </>
+                ) : (
+                  <DText color="danger">{quote.message || t("neworder.outOfZone")}</DText>
+                )}
+              </Card>
+            ) : null}
           </>
         ) : null}
 
         <SectionHead title={t("sched.title")} />
-        <OptionRow title={t("sched.asap")} checked={!scheduled} onPress={() => setScheduled(false)} />
-        <OptionRow title={t("sched.atTime")} sub={scheduled && slot != null ? scheduleWhen(slot, t) : undefined} checked={scheduled} onPress={() => setScheduled(true)} />
-        {scheduled ? <SlotPicker hours={hours} day={dayStart} slot={slot} onDay={setDayStart} onSlot={setSlot} /> : null}
+        {runsOnly(form, quote) ? (
+          <>
+            <DText color="inkMuted">{t("neworder.runsHint", { area: quote?.areaTitle ?? "", times: quote?.runTimes.join(", ") ?? "" })}</DText>
+            {runs.length ? (
+              <ChipRow style={{ paddingHorizontal: 0 }}>
+                {runs.map((r) => (
+                  <Chip key={r} label={`${scheduleDay(r, t)} ${fmtTime(r)}`} selected={r === run} onPress={() => setSlot(r)} />
+                ))}
+              </ChipRow>
+            ) : (
+              <DText color="danger">{t("neworder.noRuns")}</DText>
+            )}
+          </>
+        ) : (
+          <>
+            <OptionRow title={t("sched.asap")} checked={!scheduled} onPress={() => setScheduled(false)} />
+            <OptionRow title={t("sched.atTime")} sub={scheduled && slot != null ? scheduleWhen(slot, t) : undefined} checked={scheduled} onPress={() => setScheduled(true)} />
+            {scheduled ? <SlotPicker hours={hours} day={dayStart} slot={slot} onDay={setDayStart} onSlot={setSlot} /> : null}
+          </>
+        )}
 
         <Toggle label={t("neworder.otherRecipient")} value={otherRecipient} onChange={setOtherRecipient} />
         {otherRecipient ? (
@@ -277,8 +324,20 @@ function NewOrder() {
         <Card style={{ gap: space[1] }}>
           <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
             <DText>{t("neworder.itemsSum")}</DText>
-            <DText variant="price">{formatPrice(total, t("common.currency"))}</DText>
+            <DText variant="price">{formatPrice(total, cur)}</DText>
           </View>
+          {quote?.available ? (
+            <>
+              <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
+                <DText>{t("neworder.delivery")}</DText>
+                <DText variant="price">{quoteIsFree(quote) ? t("neworder.free") : formatPrice(quoteFee(form, quote), cur)}</DText>
+              </View>
+              <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
+                <DText variant="h3">{t("neworder.total")}</DText>
+                <DText variant="price">{formatPrice(payable(form, total, quote), cur)}</DText>
+              </View>
+            </>
+          ) : null}
           <DText variant="caption" color="inkMuted">{t("neworder.serverTotal")}</DText>
         </Card>
       </ScrollView>

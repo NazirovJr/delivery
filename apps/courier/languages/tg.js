@@ -215,6 +215,7 @@ export const tg = {
   "Restaurant": "Муассиса",
   "Delivery Address": "Суроғаи расонидан",
   "Landmark": "Нишона",
+  "Delivery area": "Минтақаи расонидан",
   "Order comment": "Шарҳ ба фармоиш",
   "Order marked as": "Фармоиш қайд шуд ҳамчун",
   "Enable Location For Better Experience": "Барои кори беҳтар ҷойгиршавиро фаъол кунед",
