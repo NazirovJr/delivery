@@ -199,6 +199,7 @@ function Profile(props) {
           <SectionHead title={t('QuickLinks')} />
           <View style={ds.group}>
             <NavRow icon='chat' title={t('CustomerSupport')} onPress={() => navigation.navigate('CustomerSupport')} />
+            <NavRow icon='document' title={t('cmpMine')} onPress={() => navigation.navigate('MyComplaints')} />
             <NavRow icon='document' title={t('titleFAQ')} onPress={() => navigation.navigate('Help')} />
           </View>
         </View>

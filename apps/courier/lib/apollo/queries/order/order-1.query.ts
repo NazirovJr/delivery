@@ -3,6 +3,7 @@ query Order($id:String!){
     order(id:$id){
       _id
       orderId
+      deliveryAreaTitle
       deliveryAddress{
         location{coordinates}
         deliveryAddress
@@ -42,12 +43,19 @@ query Order($id:String!){
         name
       }
       paymentMethod
+      recipientName
+      recipientPhone
+      source
       orderAmount
       orderDate
       expectedTime
       isPickedUp
       deliveryCharges
       acceptedAt
+      readyAt
+      scheduledFor
+      arrivedAt
+      noAnswerAt
       pickedAt
       deliveredAt
       cancelledAt
@@ -69,6 +77,7 @@ export const myOrders = `#graphql
         address
         location{coordinates}
       }
+      deliveryAreaTitle
       deliveryAddress{
         location{coordinates}
         deliveryAddress
@@ -120,6 +129,9 @@ export const myOrders = `#graphql
         rating
       }
       paymentMethod
+      recipientName
+      recipientPhone
+      source
       paidAmount
       orderAmount
       orderStatus
@@ -134,6 +146,10 @@ export const myOrders = `#graphql
       isPickedUp
       deliveryCharges
       acceptedAt
+      readyAt
+      scheduledFor
+      arrivedAt
+      noAnswerAt
       pickedAt
       deliveredAt
       cancelledAt

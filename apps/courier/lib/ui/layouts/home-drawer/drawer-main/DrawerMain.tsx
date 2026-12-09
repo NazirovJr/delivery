@@ -17,6 +17,7 @@ const SCREENS = [
   { name: "language", label: "Language", title: "Language" },
   { name: "vehicle-type", label: "Vehicle Type", title: "Vehicle Type" },
   { name: "work-schedule", label: "Work Schedule", title: "Work Schedule" },
+  { name: "cash", label: "Cash on hand", title: "Cash on hand" },
   { name: "bank-management", label: "Bank Management", title: "Bank Management" },
   { name: "phone-setup", label: "Phone setup", title: "Phone setup" },
   { name: "help", label: "Help", title: "Help" },

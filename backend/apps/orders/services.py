@@ -5,8 +5,10 @@ are never trusted: everything is recalculated here with the same formulas the
 app uses (apps/orders/README in docs/), so the app's preview and our total agree.
 """
 from dataclasses import dataclass
+from datetime import datetime, time
 from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 
+from django.contrib.gis.db.models.functions import Area
 from django.contrib.gis.geos import Point
 from django.db import IntegrityError, transaction
 from django.db.models import F
@@ -14,14 +16,27 @@ from django.utils import timezone
 from django.utils.translation import gettext as _
 
 from apps.catalog.models import Addon, Coupon, Food, Option, Restaurant, Variation
-from apps.core.models import Configuration, Zone
+from apps.core.models import Configuration, DeliveryArea, Zone
 from apps.core.utils import TWO, haversine_km  # noqa: F401  (haversine_km is re-exported to dispatch)
 from apps.core.validators import is_id, parse_point
 
 from . import events
-from .models import ACTIVE_STATUSES, ChatMessage, Order, OrderItem, OrderStatus
+from .models import (
+    ACTIVE_STATUSES,
+    ChatMessage,
+    ErrandPayer,
+    Order,
+    OrderItem,
+    OrderKind,
+    OrderSource,
+    OrderStatus,
+    Rating,
+)
 
 MAX_TIP = Decimal(1000)  # TJS
+MIN_LEAD = timezone.timedelta(minutes=45)  # a scheduled order is placed at least this long ahead...
+MAX_LEAD = timezone.timedelta(days=7)  # ...and at most this
+RUN_MARGIN_MIN = 30  # a run is offered at least this long after the merchant's usual preparation time
 DAYS = ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"]
 
 
@@ -33,14 +48,107 @@ def q(v) -> Decimal:
     return Decimal(str(v)).quantize(TWO, rounding=ROUND_HALF_UP)
 
 
-def delivery_fee(restaurant: Restaurant, dest: Point, config: Configuration | None = None) -> Decimal:
-    """Same rule as the customer app's calculateAmount(): flat, or rate x km; never below the rate."""
+def area_for(p: Point):
+    """The price area covering the point: lowest sort_order, then the smallest."""
+    return (DeliveryArea.objects.filter(is_active=True, area__covers=p)
+            .annotate(size=Area("area")).order_by("sort_order", "size", "pk").first())
+
+
+def delivery_fee(restaurant: Restaurant, dest: Point, config: Configuration | None = None,
+                 area: DeliveryArea | None = None, origin: Point | None = None) -> Decimal:
+    """The area's fee; otherwise the customer app's calculateAmount(): flat, or rate x km; never below the rate.
+    origin: where the courier starts, when it is not the merchant (errands)."""
+    if area is not None:
+        return area.fee
     config = config or Configuration.get()
     rate = config.delivery_rate
     if config.cost_type == Configuration.CostType.PER_KM:
-        amount = q(Decimal(str(haversine_km(restaurant.location, dest))) * rate)
+        amount = q(Decimal(str(haversine_km(origin or restaurant.location, dest))) * rate)
         return amount if amount > 0 else rate
     return rate
+
+
+def own_delivery_price(restaurant: Restaurant, dest: Point, config: Configuration, area=None) -> Decimal:
+    """What the customer pays a merchant that delivers itself: its own fee, else the platform price with no free-delivery rule."""
+    if restaurant.own_delivery_fee is not None:
+        return restaurant.own_delivery_fee
+    return delivery_fee(restaurant, dest, config, area)
+
+
+def delivery_price(restaurant: Restaurant, dest: Point, goods: Decimal | None, config: Configuration, area=None):
+    """(what the customer pays, the full price, the free-delivery threshold). goods: items after discount."""
+    base = delivery_fee(restaurant, dest, config, area)
+    threshold = area.free_delivery_from if area is not None and area.free_delivery_from is not None \
+        else config.free_delivery_from
+    threshold = threshold if threshold and threshold > 0 else None
+    free = threshold is not None and goods is not None and goods >= threshold
+    return (Decimal(0) if free else base), base, threshold
+
+
+def delivery_quote(restaurant: Restaurant, dest: Point, items_total: Decimal | None = None) -> dict:
+    """What delivering this merchant's food to dest costs: the same pricing place_order applies."""
+    if zone_for(dest) is None:
+        return {"available": False, "message": _("We do not deliver to this address yet"),
+                "fee": None, "base_fee": None, "free_from": None, "area": None, "run_times": [], "next_runs": []}
+    config = Configuration.get()
+    area = area_for(dest)
+    if restaurant.own_delivery:
+        fee = own_delivery_price(restaurant, dest, config, area)
+        return {"available": True, "message": None, "fee": fee, "base_fee": fee, "free_from": None,
+                "area": area, "run_times": [], "next_runs": []}
+    fee, base, threshold = delivery_price(restaurant, dest, items_total, config, area)
+    return {"available": True, "message": None, "fee": fee, "base_fee": base, "free_from": threshold, "area": area,
+            "run_times": list(area.run_times) if area else [], "next_runs": next_runs(area, restaurant) if area and area.run_times else []}
+
+
+def errand_merchant(config: Configuration | None = None, lock=False) -> Restaurant | None:
+    """The active service merchant that carries errands; None while the service is off."""
+    rid = (config or Configuration.get()).errand_restaurant_id
+    qs = Restaurant.objects.select_for_update() if lock else Restaurant.objects
+    return qs.filter(pk=rid, is_active=True).first() if rid else None
+
+
+def errand_fee(config: Configuration, kind: str, dest: Point, pickup: Point | None, area) -> Decimal:
+    """Errands pay the usual area or distance price (from the pickup point when there is one); a purchase adds the surcharge.
+    No free-delivery rule: there is no platform goods total to waive it against."""
+    fee = delivery_fee(config.errand_restaurant, dest, config, area, origin=pickup)
+    return fee + config.errand_fee if kind == OrderKind.SHOPPING else fee
+
+
+def errand_quote(kind: str, dest: Point, pickup: Point | None = None) -> dict:
+    """What an errand to dest costs, shaped like delivery_quote."""
+    config = Configuration.get()
+    off = {"available": False, "message": None, "fee": None, "base_fee": None, "free_from": None, "area": None,
+           "run_times": [], "next_runs": []}
+    merchant = errand_merchant(config)
+    if merchant is None:
+        return {**off, "message": _("The service is not available yet")}
+    if kind not in (OrderKind.SHOPPING, OrderKind.PARCEL):
+        return {**off, "message": _("Unknown errand type")}
+    if zone_for(dest) is None or (pickup is not None and zone_for(pickup) is None):
+        return {**off, "message": _("We do not deliver to this address yet")}
+    if kind == OrderKind.PARCEL and pickup is None:
+        return {**off, "message": _("Choose where to pick the parcel up on the map")}
+    area = area_for(dest)
+    fee = errand_fee(config, kind, dest, pickup, area)
+    return {"available": True, "message": None, "fee": fee, "base_fee": fee, "free_from": None, "area": area,
+            "run_times": list(area.run_times) if area else [],
+            "next_runs": next_runs(area, merchant) if area and area.run_times else []}
+
+
+def next_runs(area: DeliveryArea, restaurant: Restaurant, now=None, limit=4) -> list:
+    """Upcoming runs of the area (today and tomorrow) the merchant can cook for: it must be open when cooking starts."""
+    now = now or timezone.now()
+    earliest = now + max(MIN_LEAD, timezone.timedelta(minutes=restaurant.delivery_time + RUN_MARGIN_MIN))
+    today = timezone.localtime(now).date()
+    runs = []
+    for day in (today, today + timezone.timedelta(days=1)):
+        for hhmm in area.run_times or []:
+            hour, minute = map(int, hhmm.split(":"))
+            at = timezone.make_aware(datetime.combine(day, time(hour, minute)))
+            if at >= earliest and is_open(restaurant, at=at - timezone.timedelta(minutes=restaurant.delivery_time)):
+                runs.append(at)
+    return runs[:limit]
 
 
 def _windows(restaurant: Restaurant, day: str):
@@ -68,6 +176,19 @@ def is_open(restaurant: Restaurant, at=None) -> bool:
 
 def zone_for(p: Point):
     return Zone.objects.filter(is_active=True, area__covers=p).first()
+
+
+def _pick_run(area, restaurant, scheduled_for, now):
+    """The nearest run when no time was asked for, otherwise the asked time must be one of the runs."""
+    runs = next_runs(area, restaurant, now, limit=None)
+    if scheduled_for is None:
+        if not runs:
+            raise OrderError(_("The merchant is closed now"))
+        return runs[0]
+    if scheduled_for.replace(second=0, microsecond=0) not in runs:
+        times = ", ".join(timezone.localtime(r).strftime("%d.%m %H:%M") for r in runs[:4])
+        raise OrderError(_("Delivery to this area runs at fixed times: %(times)s") % {"times": times or "-"})
+    return scheduled_for.replace(second=0, microsecond=0)
 
 
 @dataclass
@@ -149,37 +270,92 @@ def next_order_id(restaurant: Restaurant) -> str:
     return f"{restaurant.order_prefix}-{restaurant.pk}-{n:05d}"
 
 
-@transaction.atomic
-def place_order(user, *, restaurant_id, order_input, payment_method, address, is_picked_up,
-                tipping=0, coupon_code=None, instructions="", order_date=None, idempotency_key=None) -> Order:
-    if idempotency_key:
-        existing = Order.objects.filter(user=user, idempotency_key=idempotency_key).first()
-        if existing is not None:
-            return existing
+def clean_recipient(user, recipient, keep_own=False) -> dict:
+    """Order fields for a recipient other than the customer ({"name", "phone"}); empty when it is the customer
+    (unless keep_own: a parcel always names who receives it)."""
+    from apps.accounts.otp import OtpError, normalize_phone
+
+    if not recipient:
+        return {}
+    try:
+        phone = normalize_phone(recipient.get("phone") or "")
+    except OtpError:
+        raise OrderError(_("Invalid recipient phone number")) from None
+    if phone == user.phone_str and not keep_own:
+        return {}
+    return {"recipient_name": str(recipient.get("name") or "").strip()[:120], "recipient_phone": phone}
+
+
+def _existing(user, idempotency_key):
+    return Order.objects.filter(user=user, idempotency_key=idempotency_key).first() if idempotency_key else None
+
+
+def _clean_tip(tipping) -> Decimal:
     try:
         tip = max(q(tipping or 0), Decimal(0))
     except (InvalidOperation, ValueError):
         raise OrderError(_("Invalid tip amount")) from None
     if tip > MAX_TIP:
         raise OrderError(_("The tip cannot be more than %(max)s") % {"max": MAX_TIP})
+    return tip
+
+
+def _check_schedule(restaurant, area, scheduled_for, now, run):
+    """The time to deliver at (None: as soon as possible). run: the area sends couriers at fixed times."""
+    if run:
+        scheduled_for = _pick_run(area, restaurant, scheduled_for, now)
+    if scheduled_for is not None and not now + MIN_LEAD <= scheduled_for <= now + MAX_LEAD:
+        raise OrderError(_("Choose a time at least 45 minutes ahead and within 7 days"))
+    # a run is cooked delivery_time before it leaves, so the merchant must be open then, not on arrival
+    open_at = scheduled_for - timezone.timedelta(minutes=restaurant.delivery_time) if run else scheduled_for
+    if not restaurant.is_available or not is_open(restaurant, at=open_at):
+        raise OrderError(_("The merchant is closed now") if scheduled_for is None else _("The merchant is closed at this time"))
+    return scheduled_for
+
+
+def _save_new(fields, user, idempotency_key):
+    """(order, created); a lost idempotency race returns the order the winner made."""
+    try:
+        with transaction.atomic():  # savepoint: the outer transaction survives a lost race
+            return Order.objects.create(**fields), True
+    except IntegrityError:
+        existing = _existing(user, idempotency_key)
+        if existing is None:
+            raise
+        return existing, False
+
+
+@transaction.atomic
+def place_order(user, *, restaurant_id, order_input, payment_method, address, is_picked_up,
+                tipping=0, coupon_code=None, instructions="", order_date=None, idempotency_key=None,
+                recipient=None, source=OrderSource.APP, placed_by=None, scheduled_for=None) -> Order:
+    existing = _existing(user, idempotency_key)
+    if existing is not None:
+        return existing
+    tip = _clean_tip(tipping)
+    recipient_fields = clean_recipient(user, recipient)
     config = Configuration.get()
     restaurant = (Restaurant.objects.select_for_update().filter(pk=restaurant_id, is_active=True).first()
                   if is_id(restaurant_id) else None)
     if restaurant is None:
         raise OrderError(_("This merchant is not available"))
-    if not restaurant.is_available or not is_open(restaurant):
-        raise OrderError(_("The merchant is closed now"))
+    now = timezone.now()
     if (payment_method or "COD").upper() != "COD":
         raise OrderError(_("Only cash on delivery is available"))
 
     address = address or {}
     dest = parse_point(address.get("latitude"), address.get("longitude"), _("Choose a delivery address on the map"), OrderError)
+    area = None
     if is_picked_up:
         zone = restaurant.zone
     else:
         zone = zone_for(dest)
         if zone is None:
             raise OrderError(_("We do not deliver to this address yet"))
+        area = area_for(dest)
+    own = restaurant.own_delivery and not is_picked_up  # the merchant's own couriers: no runs, no platform subsidy
+    run = not own and area is not None and bool(area.run_times)
+    scheduled_for = _check_schedule(restaurant, area, scheduled_for, now, run)
 
     lines = price_lines(restaurant, order_input)
     items_total = sum((ln.unit_price * ln.quantity for ln in lines), Decimal(0))
@@ -188,7 +364,12 @@ def place_order(user, *, restaurant_id, order_input, payment_method, address, is
 
     coupon = find_coupon(coupon_code, restaurant)
     discount = q(items_total * coupon.discount / 100) if coupon else Decimal(0)
-    fee = Decimal(0) if is_picked_up else delivery_fee(restaurant, dest, config)
+    fee, subsidy = Decimal(0), Decimal(0)
+    if own:
+        fee = own_delivery_price(restaurant, dest, config, area)
+    elif not is_picked_up:
+        fee, base, _threshold = delivery_price(restaurant, dest, items_total - discount, config, area)
+        subsidy = base - fee
     tax = q((items_total - discount + fee) * restaurant.tax / 100)
     total = items_total - discount + fee + tax + tip
 
@@ -205,6 +386,9 @@ def place_order(user, *, restaurant_id, order_input, payment_method, address, is
         items_total=items_total,
         discount_amount=discount,
         delivery_charges=fee,
+        delivery_subsidy=subsidy,
+        own_delivery=own,
+        delivery_area=area,
         tipping=tip,
         taxation_amount=tax,
         order_amount=total,
@@ -213,17 +397,16 @@ def place_order(user, *, restaurant_id, order_input, payment_method, address, is
         is_picked_up=bool(is_picked_up),
         instructions=(instructions or "")[:1000],
         order_date=order_date or timezone.now(),
-        expected_time=timezone.now() + timezone.timedelta(minutes=restaurant.delivery_time),
+        scheduled_for=scheduled_for,
+        expected_time=scheduled_for or now + timezone.timedelta(minutes=restaurant.delivery_time),
         idempotency_key=idempotency_key or None,
+        source=source,
+        placed_by=placed_by,
+        **recipient_fields,
     )
-    try:
-        with transaction.atomic():  # savepoint: the outer transaction survives a lost race
-            order = Order.objects.create(**fields)
-    except IntegrityError:
-        existing = Order.objects.filter(user=user, idempotency_key=idempotency_key).first() if idempotency_key else None
-        if existing is None:
-            raise
-        return existing
+    order, created = _save_new(fields, user, idempotency_key)
+    if not created:
+        return order
     OrderItem.objects.bulk_create([
         OrderItem(
             order=order, food=ln.food, title=ln.food.title, description=ln.food.description,
@@ -236,6 +419,99 @@ def place_order(user, *, restaurant_id, order_input, payment_method, address, is
         for ln in lines
     ])
     events.order_changed(order, "new", actor=user, note="placed")
+    return order
+
+
+def _clean_pickup(kind, pickup):
+    """(address, point or None) of where the courier starts. A parcel needs both, a purchase may name neither."""
+    pickup = pickup or {}
+    address = str(pickup.get("address") or "").strip()[:255]
+    has_point = pickup.get("latitude") is not None or pickup.get("longitude") is not None
+    if kind == OrderKind.PARCEL and not (address and has_point):
+        raise OrderError(_("Say where to pick the parcel up and mark it on the map"))
+    point = parse_point(pickup.get("latitude"), pickup.get("longitude"), _("Choose the pickup place on the map"),
+                        OrderError) if has_point else None
+    return address, point
+
+
+@transaction.atomic
+def place_errand(user, *, kind, details, address, pickup=None, budget=None, recipient=None, payer="",
+                 tipping=0, instructions="", scheduled_for=None, idempotency_key=None,
+                 source=OrderSource.APP, placed_by=None) -> Order:
+    """A buy-and-deliver or parcel order. It is an ordinary order to the service merchant, with no menu items:
+    the platform's money is the delivery price (+ tip); the purchase is the courier's own money (Order.purchase_amount)."""
+    existing = _existing(user, idempotency_key)
+    if existing is not None:
+        return existing
+    config = Configuration.get()
+    merchant = errand_merchant(config, lock=True)
+    if merchant is None:
+        raise OrderError(_("The service is not available yet"))
+    if kind not in (OrderKind.SHOPPING, OrderKind.PARCEL):
+        raise OrderError(_("Unknown errand type"))
+    details = str(details or "").strip()
+    if not 3 <= len(details) <= 2000:
+        raise OrderError(_("Describe what to buy or deliver (3 to 2000 characters)"))
+    tip = _clean_tip(tipping)
+    recipient_fields, paid_by = {}, ""
+    if kind == OrderKind.SHOPPING:
+        budget = q(budget) if budget is not None else None
+        if budget is not None and not 0 < budget <= config.errand_max_purchase:
+            raise OrderError(_("The purchase budget must be more than 0 and at most %(max)s") % {"max": config.errand_max_purchase})
+        recipient_fields = clean_recipient(user, recipient)
+    else:
+        budget = None
+        if not recipient or not recipient.get("phone"):
+            raise OrderError(_("Say who receives the parcel"))
+        recipient_fields = clean_recipient(user, recipient, keep_own=True)
+        paid_by = str(payer or "").upper()
+        if paid_by not in ErrandPayer.values:
+            raise OrderError(_("Say who pays for the delivery: the sender or the recipient"))
+    pickup_address, pickup_point = _clean_pickup(kind, pickup)
+
+    address = address or {}
+    dest = parse_point(address.get("latitude"), address.get("longitude"), _("Choose a delivery address on the map"), OrderError)
+    zone = zone_for(dest)
+    if zone is None or (pickup_point is not None and zone_for(pickup_point) is None):
+        raise OrderError(_("We do not deliver to this address yet"))
+    area = area_for(dest)
+    now = timezone.now()
+    scheduled_for = _check_schedule(merchant, area, scheduled_for, now, run=area is not None and bool(area.run_times))
+    fee = errand_fee(config, kind, dest, pickup_point, area)
+
+    fields = dict(
+        order_id=next_order_id(merchant),
+        user=user,
+        restaurant=merchant,
+        zone=zone,
+        kind=kind,
+        errand_details=details,
+        errand_budget=budget,
+        pickup_address=pickup_address,
+        pickup_location=pickup_point,
+        payer=paid_by,
+        delivery_address=str(address.get("deliveryAddress") or "")[:255],
+        delivery_details=str(address.get("details") or "")[:255],
+        delivery_label=str(address.get("label") or "")[:60],
+        delivery_location=dest,
+        payment_method="COD",
+        items_total=0,
+        delivery_charges=fee,
+        delivery_area=area,
+        tipping=tip,
+        order_amount=fee + tip,
+        commission_rate=0,
+        instructions=(instructions or "")[:1000],
+        scheduled_for=scheduled_for,
+        expected_time=scheduled_for or now + timezone.timedelta(minutes=merchant.delivery_time),
+        idempotency_key=idempotency_key or None,
+        source=source,
+        placed_by=placed_by,
+        **recipient_fields,
+    )
+    order, created = _save_new(fields, user, idempotency_key)
+    if created:
+        events.order_changed(order, "new", actor=user, note=f"placed {kind.lower()}")
     return order
 
 
@@ -262,8 +538,15 @@ def _deliver(order):
     """Deliver and journal the money; the caller saves the order in the same transaction."""
     from apps.delivery.wallet import record_delivery
 
+    if order.kind == OrderKind.SHOPPING and order.purchase_amount is None:
+        raise OrderError(_("Enter the purchase amount first"))
     _guard(order.deliver)
     record_delivery(order)
+
+
+def _not_own_delivery(order):
+    if order.own_delivery:
+        raise OrderError(_("The merchant delivers this order"))
 
 
 def _check_restaurant(order, restaurant, actor):
@@ -291,6 +574,21 @@ def merchant_accept(order_id, restaurant, actor, minutes=None) -> Order:
 
 
 @transaction.atomic
+def merchant_ready(order_id, restaurant, actor) -> Order:
+    """The merchant says the order can be collected. Repeating it changes and sends nothing."""
+    order = _locked(order_id)
+    _check_restaurant(order, restaurant, actor)
+    if order.order_status not in (OrderStatus.ACCEPTED, OrderStatus.ASSIGNED):
+        raise OrderError(_("This order can no longer be changed this way"))
+    if order.ready_at is None:
+        order.ready_at = timezone.now()
+        order.save()
+        events.order_changed(order, "update", actor=actor, note="ready", skip=("customer", "dispatch"))
+        events.order_ready(order)
+    return order
+
+
+@transaction.atomic
 def merchant_reject(order_id, restaurant, actor, reason) -> Order:
     order = _locked(order_id)
     _check_restaurant(order, restaurant, actor)
@@ -313,6 +611,8 @@ def merchant_handed_to_customer(order_id, restaurant, actor) -> Order:
     _check_restaurant(order, restaurant, actor)
     if order.is_picked_up:
         _deliver(order)
+    elif order.own_delivery:
+        _guard(order.pick)
     elif order.rider_id is None:
         raise OrderError(_("A delivery order needs a courier before it can be picked up"))
     else:
@@ -323,11 +623,25 @@ def merchant_handed_to_customer(order_id, restaurant, actor) -> Order:
 
 
 @transaction.atomic
+def merchant_delivered(order_id, restaurant, actor) -> Order:
+    """The merchant's own courier handed the order over."""
+    order = _locked(order_id)
+    _check_restaurant(order, restaurant, actor)
+    if not order.own_delivery or order.order_status != OrderStatus.PICKED:
+        raise OrderError(_("This order can no longer be changed this way"))
+    _deliver(order)
+    order.save()
+    events.order_changed(order, "remove", actor=actor, note="delivered by the merchant")
+    return order
+
+
+@transaction.atomic
 def customer_cancel(order_id, user) -> Order:
     order = _locked(order_id)
     if order.user_id != user.pk:
         raise OrderError(_("Order not found"))
-    if order.order_status != OrderStatus.PENDING:
+    held = order.order_status == OrderStatus.ACCEPTED and order.scheduled_for is not None and order.released_at is None
+    if order.order_status != OrderStatus.PENDING and not held:
         raise OrderError(_("The merchant has already accepted this order. Contact support to cancel."))
     _guard(order.cancel, "cancelled by customer")
     order.save()
@@ -363,12 +677,14 @@ def deactivate_account(user):
     phone = user.phone
     if phone:
         OtpCode.objects.filter(phone=phone).delete()
-    Order.objects.filter(user=user).update(delivery_address="", delivery_details="", delivery_label="", instructions="")
+    Order.objects.filter(user=user).update(delivery_address="", delivery_details="", delivery_label="", instructions="",
+                                           recipient_name="", recipient_phone="")
     for order in Order.objects.filter(user=user).only("pk", "delivery_location"):
         p = order.delivery_location  # keep the area for reports (~1 km), drop the exact door
         Order.objects.filter(pk=order.pk).update(delivery_location=Point(round(p.x, 2), round(p.y, 2), srid=p.srid))
     ChatMessage.objects.filter(sender=user).update(message="", image="")
     Review.objects.filter(order__user=user).update(description="")
+    Rating.objects.filter(author=user).update(comment="")
     SupportTicket.objects.filter(user=user).delete()
     Notification.objects.filter(user=user).delete()
     user.addresses.all().delete()
@@ -387,6 +703,7 @@ def deactivate_account(user):
 def rider_take(order_id, rider, actor) -> Order:
     """A courier accepts an order offered to their zone. First to accept wins."""
     order = _locked(order_id)
+    _not_own_delivery(order)
     if not rider.is_active:
         raise OrderError(_("Your account is not active"))
     if Configuration.get().dispatch_mode == Configuration.DispatchMode.RECOMMEND:
@@ -399,6 +716,10 @@ def rider_take(order_id, rider, actor) -> Order:
         raise OrderError(_("This order is outside your zone"))
     if not rider.available:
         raise OrderError(_("Go online to take orders"))
+    from apps.delivery.wallet import rider_cash_held, riders_over_cash_limit
+
+    if rider.pk in riders_over_cash_limit():
+        raise OrderError(_("Hand your cash over to the office: you hold %(amount)s") % {"amount": rider_cash_held(rider)})
     _guard(order.assign, rider)
     order.is_rider_ringed = False
     order.save()
@@ -411,6 +732,7 @@ def staff_assign(order_id, rider, actor, note="", reassign=False) -> Order:
     """Office or auto-assign gives the order to a courier. Offline or busy ones are the caller's call.
     An already assigned order is taken over only on an explicit office `reassign`."""
     order = _locked(order_id)
+    _not_own_delivery(order)
     if not rider.is_active:
         raise OrderError(_("This courier is not active"))
     previous = order.rider
@@ -443,6 +765,70 @@ def rider_set_status(order_id, rider, actor, status) -> Order:
         raise OrderError(_("Unknown status"))
     order.save()
     events.order_changed(order, "update" if status == OrderStatus.PICKED else "remove", actor=actor, note=status.lower())
+    return order
+
+
+@transaction.atomic
+def rider_set_purchase(order_id, rider, actor, amount) -> Order:
+    """The courier enters what they paid for a purchase; can be corrected until it is delivered."""
+    order = _locked(order_id)
+    if order.rider_id != rider.pk:
+        raise OrderError(_("This order is not assigned to you"))
+    if order.kind != OrderKind.SHOPPING or order.order_status not in (OrderStatus.ASSIGNED, OrderStatus.PICKED):
+        raise OrderError(_("This order can no longer be changed this way"))
+    limit = Configuration.get().errand_max_purchase
+    try:
+        amount = q(amount)
+    except (InvalidOperation, ValueError):
+        amount = Decimal(0)
+    if not 0 < amount <= limit:
+        raise OrderError(_("The purchase amount must be more than 0 and at most %(max)s") % {"max": limit})
+    order.purchase_amount = amount
+    order.save()
+    events.order_changed(order, "update", actor=actor, note=f"purchase {amount}", skip=("customer", "dispatch"))
+    events.purchase_made(order)
+    return order
+
+
+@transaction.atomic
+def rider_mark(order_id, rider, actor, mark) -> Order:
+    """Courier marks 'at the address' or 'customer does not answer' on an order they carry. Repeats do nothing."""
+    order = _locked(order_id)
+    if order.rider_id != rider.pk:
+        raise OrderError(_("This order is not assigned to you"))
+    mark = (mark or "").upper()
+    if mark not in ("ARRIVED", "NO_ANSWER"):
+        raise OrderError(_("Unknown status"))
+    if order.order_status != OrderStatus.PICKED:
+        raise OrderError(_("This order can no longer be changed this way"))
+    field = "arrived_at" if mark == "ARRIVED" else "no_answer_at"
+    if mark == "NO_ANSWER" and order.arrived_at is None:
+        raise OrderError(_("Mark that you have arrived first"))
+    if getattr(order, field) is None:
+        setattr(order, field, timezone.now())
+        order.save()
+        events.order_changed(order, "update", actor=actor, note=mark.lower(), skip=("customer", "dispatch"))
+        events.courier_marked(order, mark)
+    return order
+
+
+@transaction.atomic
+def rider_release(order_id, rider, actor, reason) -> Order:
+    """A courier gives back an order they have not picked up yet; it goes looking for another courier."""
+    order = _locked(order_id)
+    if order.rider_id != rider.pk:
+        raise OrderError(_("This order is not assigned to you"))
+    reason = (reason or "").strip()[:255]
+    if not reason:
+        raise OrderError(_("Give a reason"))
+    if order.order_status == OrderStatus.PICKED:
+        raise OrderError(_("The order is already picked up. Contact the office"))
+    _guard(order.unassign)
+    order.save()
+    order.declined_riders.add(rider)
+    events.rider_unassigned(order, rider)
+    events.order_changed(order, "update", actor=actor, note=f"courier {rider.pk} released: {reason}", skip=("customer",))
+    events.courier_released(order)
     return order
 
 

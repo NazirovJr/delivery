@@ -78,6 +78,7 @@ function RestaurantDetailHeader({ restaurant, configuration, t, navigation, onOp
 
         <View style={styles.pills}>
           <StatusPill icon='scooter' label={`${t('dsDeliveryShort')} ${formatPrice(Number(configuration?.deliveryRate ?? 0))}`} />
+          {!!restaurant?.ownDelivery && <StatusPill icon='scooter' label={t('dsOwnDelivery')} />}
           {restaurant?.minimumOrder > 0 && (
             <StatusPill icon='bag' label={`${t('dsMinOrder')} ${formatPrice(Number(restaurant.minimumOrder))}`} />
           )}

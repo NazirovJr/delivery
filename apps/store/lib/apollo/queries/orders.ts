@@ -70,6 +70,8 @@ export const GET_ORDERS: TypedDocumentNode<G.OrdersQuery, G.OrdersQueryVariables
           email
         }
         paymentMethod
+        recipientName
+        source
         paidAmount
         orderAmount
         orderStatus
@@ -84,6 +86,7 @@ export const GET_ORDERS: TypedDocumentNode<G.OrdersQuery, G.OrdersQueryVariables
         pickedAt
         deliveryCharges
         isPickedUp
+        ownDelivery
         preparationTime
         eta {
           phase
@@ -96,6 +99,9 @@ export const GET_ORDERS: TypedDocumentNode<G.OrdersQuery, G.OrdersQueryVariables
           lastLocationAt
         }
         acceptedAt
+        readyAt
+        scheduledFor
+        releasedAt
         isRinged
         instructions
         rider {
@@ -105,6 +111,20 @@ export const GET_ORDERS: TypedDocumentNode<G.OrdersQuery, G.OrdersQueryVariables
           available
         }
         discountAmount
+        canRate
+        myRatings {
+          target
+          stars
+          comment
+        }
+        riderRating {
+          average
+          count
+        }
+        customerRating {
+          average
+          count
+        }
       }
     }
   `;
@@ -173,6 +193,8 @@ export const GET_ORDERS_SINGLE_VENDOR = gql`
         email
       }
       paymentMethod
+      recipientName
+      source
       paidAmount
       orderAmount
       orderStatus
@@ -187,8 +209,12 @@ export const GET_ORDERS_SINGLE_VENDOR = gql`
       pickedAt
       deliveryCharges
       isPickedUp
+      ownDelivery
       preparationTime
       acceptedAt
+      readyAt
+      scheduledFor
+      releasedAt
       isRinged
       instructions
       eta {
@@ -211,6 +237,20 @@ export const GET_ORDERS_SINGLE_VENDOR = gql`
         name
         username
         available
+      }
+      canRate
+      myRatings {
+        target
+        stars
+        comment
+      }
+      riderRating {
+        average
+        count
+      }
+      customerRating {
+        average
+        count
       }
     }
   }

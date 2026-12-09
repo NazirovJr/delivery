@@ -5,7 +5,7 @@ from leaflet.admin import LeafletGeoAdminMixin
 from modeltranslation.admin import TabbedTranslationAdmin
 from unfold.admin import ModelAdmin
 
-from .models import Banner, Configuration, Cuisine, LegalPage, Section, ShopType, Tipping, Zone
+from .models import Banner, Configuration, Cuisine, DeliveryArea, LegalPage, Section, ShopType, Tipping, Zone
 
 
 def call_link(phone):
@@ -24,12 +24,15 @@ class TranslatedAdmin(ModelAdmin, TabbedTranslationAdmin):
 @admin.register(Configuration)
 class ConfigurationAdmin(ModelAdmin):
     fieldsets = [
-        ("Money", {"fields": ["currency", "currency_symbol", "cost_type", "delivery_rate",
+        ("Money", {"fields": ["currency", "currency_symbol", "cost_type", "delivery_rate", "free_delivery_from",
                               "rider_share_of_delivery_fee", "default_commission_rate"]}),
         ("Sign-in", {"fields": ["skip_mobile_verification", "skip_email_verification"]}),
-        ("Merchants", {"fields": ["merchant_sms_fallback_minutes"]}),
+        ("Merchants", {"fields": ["merchant_sms_fallback_minutes", "unaccepted_alert_minutes"]}),
         ("Dispatch", {"fields": ["dispatch_mode", "max_rider_load", "office_phone", "unassigned_alert_minutes",
-                                 "dispatcher_phone"]}),
+                                 "dispatcher_phone", "rider_cash_limit"]}),
+        ("Errands", {"fields": ["errand_restaurant", "errand_fee", "errand_max_purchase"]}),
+        ("Payment by transfer", {"fields": ["transfer_enabled", "transfer_qr", "transfer_account", "transfer_recipient",
+                                            "transfer_note"]}),
         ("Apps", {"fields": ["customer_app_version_android", "customer_app_version_ios", "rider_app_version",
                              "restaurant_app_version", "terms_and_conditions", "privacy_policy", "support_phone"]}),
     ]
@@ -46,6 +49,13 @@ class ZoneAdmin(LeafletGeoAdminMixin, TranslatedAdmin):
     list_display = ["title", "tax", "is_active"]
     list_filter = ["is_active"]
     settings_overrides = {"DEFAULT_CENTER": (39.4952, 67.6093), "DEFAULT_ZOOM": 13}
+
+
+@admin.register(DeliveryArea)
+class DeliveryAreaAdmin(LeafletGeoAdminMixin, ModelAdmin):
+    list_display = ["title", "fee", "free_delivery_from", "run_times", "sort_order", "is_active"]
+    list_filter = ["is_active"]
+    settings_overrides = ZoneAdmin.settings_overrides
 
 
 @admin.register(ShopType)

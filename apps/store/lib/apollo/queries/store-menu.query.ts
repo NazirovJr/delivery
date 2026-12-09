@@ -29,6 +29,7 @@ export const STORE_STAFF: TypedDocumentNode<G.StoreStaffQuery, G.StoreStaffQuery
       username
       name
       isMe
+      role
     }
   }
 `;

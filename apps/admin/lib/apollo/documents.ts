@@ -11,12 +11,26 @@ export const ORDER_FIELDS = gql`
     orderStatus
     orderAmount
     deliveryCharges
+    deliverySubsidy
+    deliveryAreaTitle
     tipping
     taxationAmount
     discountAmount
     paymentMethod
+    transferStatus
     deliveryType
     isPickedUp
+    ownDelivery
+    kind
+    errandDetails
+    pickupAddress
+    pickupLocation {
+      coordinates
+    }
+    errandBudget
+    purchaseAmount
+    payer
+    amountToCollect
     instructions
     reason
     createdAt
@@ -25,6 +39,11 @@ export const ORDER_FIELDS = gql`
     pickedAt
     deliveredAt
     cancelledAt
+    readyAt
+    arrivedAt
+    noAnswerAt
+    scheduledFor
+    releasedAt
     restaurant {
       _id
       name
@@ -68,6 +87,14 @@ export const ORDER_FIELDS = gql`
       name
       phone
     }
+    riderRating {
+      average
+      count
+    }
+    customerRating {
+      average
+      count
+    }
   }
 `;
 
@@ -107,6 +134,8 @@ const MERCHANT_FIELDS = gql`
     minimumOrder
     isActive
     isAvailable
+    ownDelivery
+    ownDeliveryFee
     openingTimes {
       day
       times {
@@ -117,6 +146,10 @@ const MERCHANT_FIELDS = gql`
     officeRun
     createdByName
     staffCount
+    courierRating {
+      average
+      count
+    }
     createdAt
   }
 `;
@@ -270,6 +303,11 @@ export const OFFICE_RIDERS: TypedDocumentNode<Strict<G.OfficeRidersQuery>, G.Off
       locationUpdatedAt
       activeOrders
       unread
+      cashHeld
+      rating {
+        average
+        count
+      }
       lastMessage {
         ...OfficeMessageFields
       }
@@ -286,6 +324,10 @@ export const OFFICE_RIDER: TypedDocumentNode<Strict<G.OfficeRiderQuery>, G.Offic
       phone
       available
       activeOrders
+      rating {
+        average
+        count
+      }
     }
   }
 `;
@@ -373,6 +415,114 @@ export const OFFICE_HANDED_OVER: TypedDocumentNode<G.OfficeHandedOverMutation, G
     }
   }
   ${ORDER_FIELDS}
+`;
+
+export const OFFICE_ORDER_DELIVERED: TypedDocumentNode<G.OfficeOrderDeliveredMutation, G.OfficeOrderDeliveredMutationVariables> = gql`
+  mutation OfficeOrderDelivered($orderId: ID!) {
+    officeOrderDelivered(orderId: $orderId) {
+      ...OfficeOrderFields
+    }
+  }
+  ${ORDER_FIELDS}
+`;
+
+export const OFFICE_ORDER_READY: TypedDocumentNode<G.OfficeOrderReadyMutation, G.OfficeOrderReadyMutationVariables> = gql`
+  mutation OfficeOrderReady($orderId: ID!) {
+    officeOrderReady(orderId: $orderId) {
+      ...OfficeOrderFields
+    }
+  }
+  ${ORDER_FIELDS}
+`;
+
+export const OFFICE_CUSTOMER_LOOKUP: TypedDocumentNode<Strict<G.OfficeCustomerLookupQuery>, G.OfficeCustomerLookupQueryVariables> = gql`
+  query OfficeCustomerLookup($phone: String!) {
+    officeCustomerLookup(phone: $phone) {
+      user {
+        _id
+        name
+        phone
+      }
+      addresses {
+        _id
+        label
+        deliveryAddress
+        details
+        latitude
+        longitude
+      }
+      ordersCount
+      lastOrders {
+        _id
+        orderId
+        restaurantName
+        orderAmount
+        createdAt
+        deliveryAddress
+        details
+        latitude
+        longitude
+      }
+    }
+  }
+`;
+
+export const DELIVERY_QUOTE: TypedDocumentNode<Strict<G.DeliveryQuoteQuery>, G.DeliveryQuoteQueryVariables> = gql`
+  query DeliveryQuote($restaurant: String!, $latitude: Float!, $longitude: Float!, $itemsTotal: Float) {
+    deliveryQuote(restaurant: $restaurant, latitude: $latitude, longitude: $longitude, itemsTotal: $itemsTotal) {
+      available
+      fee
+      baseFee
+      freeFrom
+      areaTitle
+      runTimes
+      nextRuns
+      message
+    }
+  }
+`;
+
+export const OFFICE_CREATE_ORDER: TypedDocumentNode<Strict<G.OfficeCreateOrderMutation>, G.OfficeCreateOrderMutationVariables> = gql`
+  mutation OfficeCreateOrder($input: OfficeOrderInput!) {
+    officeCreateOrder(input: $input) {
+      ...OfficeOrderFields
+    }
+  }
+  ${ORDER_FIELDS}
+`;
+
+export const OFFICE_CREATE_ERRAND: TypedDocumentNode<Strict<G.OfficeCreateErrandMutation>, G.OfficeCreateErrandMutationVariables> = gql`
+  mutation OfficeCreateErrand($input: OfficeErrandInput!) {
+    officeCreateErrand(input: $input) {
+      ...OfficeOrderFields
+    }
+  }
+  ${ORDER_FIELDS}
+`;
+
+export const ERRAND_QUOTE: TypedDocumentNode<Strict<G.ErrandQuoteQuery>, G.ErrandQuoteQueryVariables> = gql`
+  query ErrandQuote($kind: String!, $latitude: Float!, $longitude: Float!, $pickupLatitude: Float, $pickupLongitude: Float) {
+    errandQuote(kind: $kind, latitude: $latitude, longitude: $longitude, pickupLatitude: $pickupLatitude, pickupLongitude: $pickupLongitude) {
+      available
+      fee
+      baseFee
+      freeFrom
+      areaTitle
+      runTimes
+      nextRuns
+      message
+    }
+  }
+`;
+
+export const OFFICE_ERRAND_SETTINGS: TypedDocumentNode<G.OfficeErrandSettingsQuery, G.OfficeErrandSettingsQueryVariables> = gql`
+  query OfficeErrandSettings {
+    configuration {
+      _id
+      errandEnabled
+      errandMaxPurchase
+    }
+  }
 `;
 
 export const OFFICE_MERCHANTS: TypedDocumentNode<Strict<G.OfficeMerchantsQuery>, G.OfficeMerchantsQueryVariables> = gql`
@@ -491,4 +641,186 @@ export const OFFICE_DELETE_ADDON: TypedDocumentNode<G.OfficeDeleteAddonMutation,
   mutation OfficeDeleteAddon($id: ID!) {
     officeDeleteAddon(id: $id)
   }
+`;
+
+const PARTY_FIELDS = gql`
+  fragment OfficePartyFields on PartyInfo {
+    role
+    id
+    name
+    phone
+  }
+`;
+
+const COMPLAINT_FIELDS = gql`
+  fragment OfficeComplaintFields on Complaint {
+    _id
+    orderId
+    orderPk
+    authorRole
+    about
+    category
+    text
+    status
+    resolution
+    createdAt
+    closedAt
+    handledBy
+    author {
+      ...OfficePartyFields
+    }
+    target {
+      ...OfficePartyFields
+    }
+  }
+  ${PARTY_FIELDS}
+`;
+
+export const OFFICE_COMPLAINTS: TypedDocumentNode<Strict<G.OfficeComplaintsQuery>, G.OfficeComplaintsQueryVariables> = gql`
+  query OfficeComplaints($status: String, $limit: Int, $offset: Int) {
+    officeComplaints(status: $status, limit: $limit, offset: $offset) {
+      ...OfficeComplaintFields
+    }
+  }
+  ${COMPLAINT_FIELDS}
+`;
+
+export const OFFICE_RESOLVE_COMPLAINT: TypedDocumentNode<Strict<G.OfficeResolveComplaintMutation>, G.OfficeResolveComplaintMutationVariables> = gql`
+  mutation OfficeResolveComplaint($id: ID!, $resolution: String!) {
+    officeResolveComplaint(id: $id, resolution: $resolution) {
+      ...OfficeComplaintFields
+    }
+  }
+  ${COMPLAINT_FIELDS}
+`;
+
+const RATING_FIELDS = gql`
+  fragment OfficeRatingFields on OfficeRating {
+    _id
+    orderPk
+    orderId
+    target
+    authorRole
+    stars
+    comment
+    isActive
+    createdAt
+    author {
+      ...OfficePartyFields
+    }
+    subject {
+      ...OfficePartyFields
+    }
+  }
+  ${PARTY_FIELDS}
+`;
+
+export const OFFICE_RATINGS: TypedDocumentNode<Strict<G.OfficeRatingsQuery>, G.OfficeRatingsQueryVariables> = gql`
+  query OfficeRatings($target: String, $maxStars: Int, $limit: Int, $offset: Int) {
+    officeRatings(target: $target, maxStars: $maxStars, limit: $limit, offset: $offset) {
+      ...OfficeRatingFields
+    }
+  }
+  ${RATING_FIELDS}
+`;
+
+export const OFFICE_HIDE_RATING: TypedDocumentNode<Strict<G.OfficeHideRatingMutation>, G.OfficeHideRatingMutationVariables> = gql`
+  mutation OfficeHideRating($id: ID!, $hidden: Boolean!) {
+    officeHideRating(id: $id, hidden: $hidden) {
+      ...OfficeRatingFields
+    }
+  }
+  ${RATING_FIELDS}
+`;
+
+export const OFFICE_TRANSFER_SETTINGS: TypedDocumentNode<G.OfficeTransferSettingsQuery, G.OfficeTransferSettingsQueryVariables> = gql`
+  query OfficeTransferSettings {
+    configuration {
+      _id
+      transferEnabled
+    }
+  }
+`;
+
+export const OFFICE_RIDER_CASH: TypedDocumentNode<Strict<G.OfficeRiderCashQuery>, G.OfficeRiderCashQueryVariables> = gql`
+  query OfficeRiderCash($riderId: ID!) {
+    officeRiderCash(riderId: $riderId) {
+      cashHeld
+      cashCollectedToday
+      pendingTransfers
+      cashLimit
+      handIns {
+        _id
+        amount
+        note
+        createdAt
+        receivedByName
+      }
+      recentOrders {
+        _id
+        orderId
+        orderAmount
+        paymentMethod
+        transferStatus
+        deliveredAt
+      }
+    }
+  }
+`;
+
+export const OFFICE_ACCEPT_CASH: TypedDocumentNode<G.OfficeAcceptCashMutation, G.OfficeAcceptCashMutationVariables> = gql`
+  mutation OfficeAcceptCash($riderId: ID!, $amount: Float!, $note: String) {
+    officeAcceptCash(riderId: $riderId, amount: $amount, note: $note) {
+      _id
+      amount
+    }
+  }
+`;
+
+export const OFFICE_TRANSFERS: TypedDocumentNode<Strict<G.OfficeTransfersQuery>, G.OfficeTransfersQueryVariables> = gql`
+  query OfficeTransfers($status: String, $limit: Int) {
+    officeTransfers(status: $status, limit: $limit) {
+      _id
+      amount
+      status
+      riderName
+      note
+      createdAt
+      order {
+        _id
+        orderId
+        restaurant {
+          _id
+          name
+        }
+      }
+    }
+  }
+`;
+
+export const OFFICE_REVIEW_TRANSFER: TypedDocumentNode<G.OfficeReviewTransferMutation, G.OfficeReviewTransferMutationVariables> = gql`
+  mutation OfficeReviewTransfer($id: ID!, $confirm: Boolean!, $note: String) {
+    officeReviewTransfer(id: $id, confirm: $confirm, note: $note) {
+      _id
+      status
+    }
+  }
+`;
+
+export const OFFICE_MARK_TRANSFER: TypedDocumentNode<G.OfficeMarkTransferMutation, G.OfficeMarkTransferMutationVariables> = gql`
+  mutation OfficeMarkTransfer($orderId: ID!, $note: String) {
+    officeMarkTransfer(orderId: $orderId, note: $note) {
+      ...OfficeOrderFields
+    }
+  }
+  ${ORDER_FIELDS}
+`;
+
+export const OFFICE_UNMARK_TRANSFER: TypedDocumentNode<G.OfficeUnmarkTransferMutation, G.OfficeUnmarkTransferMutationVariables> = gql`
+  mutation OfficeUnmarkTransfer($orderId: ID!) {
+    officeUnmarkTransfer(orderId: $orderId) {
+      ...OfficeOrderFields
+    }
+  }
+  ${ORDER_FIELDS}
 `;

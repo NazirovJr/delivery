@@ -67,6 +67,8 @@ export const SUBSCRIBE_PLACE_ORDER = gql`
           email
         }
         paymentMethod
+        recipientName
+        source
         paidAmount
         orderAmount
         orderStatus
@@ -81,9 +83,13 @@ export const SUBSCRIBE_PLACE_ORDER = gql`
         pickedAt
         deliveryCharges
         isPickedUp
+        ownDelivery
         preparationTime
         completionTime
         acceptedAt
+        readyAt
+        scheduledFor
+        releasedAt
         isRinged
         instructions
         eta {

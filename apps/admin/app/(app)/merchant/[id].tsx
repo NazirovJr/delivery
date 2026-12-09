@@ -2,16 +2,16 @@ import { useMutation, useQuery } from "@apollo/client";
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { mapsAvailable } from "@dastras/core";
 import { Alert, ScrollView, View } from "react-native";
-import MapView, { MapPressEvent, Marker, MarkerDragStartEndEvent } from "react-native-maps";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { OFFICE_MERCHANT, OFFICE_SAVE_MERCHANT, OFFICE_SHOP_TYPES, OFFICE_ZONES } from "@/lib/apollo/documents";
 import { alertError, Merchant, numText, parseNumber } from "@/lib/hooks/useMerchants";
 import { Empty, ErrorState, Loading, Screen, TextField } from "@/lib/ui/common";
-import { AppBar, Button, Card, Chip, ChipRow, DText, radius, SectionHead, space, useDastras } from "@/lib/ui/dastras";
+import { AppBar, Button, Card, Chip, ChipRow, DText, SectionHead, space, useDastras } from "@/lib/ui/dastras";
 import { Field, PhotoField, Toggle } from "@/lib/ui/form";
+import { PinMap } from "@/lib/ui/PinMap";
+import { ownFeeValue } from "@/lib/utils/own-delivery";
 import { withCapability } from "@/lib/ui/RequireCapability";
 
 const PENJIKENT = { latitude: 39.496, longitude: 67.61 };
@@ -91,6 +91,8 @@ function MerchantForm({ merchant }: { merchant: Merchant | null }) {
   const [logo, setLogo] = useState(merchant?.logo ?? null);
   const [isActive, setIsActive] = useState(merchant?.isActive ?? true);
   const [isAvailable, setIsAvailable] = useState(merchant?.isAvailable ?? true);
+  const [ownDelivery, setOwnDelivery] = useState(merchant?.ownDelivery ?? false);
+  const [ownFee, setOwnFee] = useState(numText(merchant?.ownDeliveryFee));
 
   const [save, saving] = useMutation(OFFICE_SAVE_MERCHANT, {
     refetchQueries: ["OfficeMerchants"],
@@ -109,6 +111,8 @@ function MerchantForm({ merchant }: { merchant: Merchant | null }) {
     if (!name.trim()) return Alert.alert(t("mform.nameRequired"));
     if (!address.trim()) return Alert.alert(t("mform.addressRequired"));
     if (delivery == null || minimum == null || delivery < 0 || minimum < 0) return Alert.alert(t("mform.numbersInvalid"));
+    const fee = ownFeeValue(ownDelivery, ownFee);
+    if (fee === undefined) return Alert.alert(t("mform.numbersInvalid"));
     if (DAYS.some((d) => hours[d].on && !(TIME_RE.test(hours[d].start) && TIME_RE.test(hours[d].end)))) return Alert.alert(t("mform.timeInvalid"));
     void save({
       variables: {
@@ -127,14 +131,14 @@ function MerchantForm({ merchant }: { merchant: Merchant | null }) {
           minimumOrder: minimum,
           isActive,
           isAvailable,
+          ownDelivery,
+          ownDeliveryFee: fee,
           // Untouched hours of an existing merchant are left as they are.
           openingTimes: !merchant || hoursTouched ? fromHours(hours) : undefined,
         },
       },
     });
   };
-
-  const movePin = (e: MarkerDragStartEndEvent | MapPressEvent) => setPin(e.nativeEvent.coordinate);
 
   return (
     <Screen>
@@ -156,18 +160,7 @@ function MerchantForm({ merchant }: { merchant: Merchant | null }) {
         <Field label={t("mform.address")}>
           <TextField value={address} onChangeText={setAddress} multiline style={{ minHeight: 64, textAlignVertical: "top" }} />
         </Field>
-        {mapsAvailable() && <Field label={t("mform.pin")} hint={t("mform.pinHint")}>
-          <View style={{ height: 240, borderRadius: radius.md, overflow: "hidden", borderWidth: 1, borderColor: c.line }}>
-            <MapView
-              style={{ flex: 1 }}
-              initialRegion={{ ...pin, latitudeDelta: 0.01, longitudeDelta: 0.01 }}
-              onPress={movePin}
-              toolbarEnabled={false}
-            >
-              <Marker draggable coordinate={pin} onDragEnd={movePin} />
-            </MapView>
-          </View>
-        </Field>}
+        <PinMap label={t("mform.pin")} hint={t("mform.pinHint")} pin={pin} onChange={setPin} />
         <Field label={t("mform.zone")}>
           <ChipRow style={{ paddingHorizontal: 0 }}>
             <Chip label={t("mform.zoneByAddress")} selected={zoneId == null} onPress={() => setZoneId(null)} />
@@ -215,6 +208,12 @@ function MerchantForm({ merchant }: { merchant: Merchant | null }) {
 
         <Toggle label={t("mform.isActive")} value={isActive} onChange={setIsActive} />
         <Toggle label={t("mform.isAvailable")} value={isAvailable} onChange={setIsAvailable} />
+        <Toggle label={t("mform.ownDelivery")} value={ownDelivery} onChange={setOwnDelivery} />
+        {ownDelivery ? (
+          <Field label={t("mform.ownDeliveryFee")} hint={t("mform.ownDeliveryFeeHint")}>
+            <TextField value={ownFee} onChangeText={setOwnFee} keyboardType="decimal-pad" />
+          </Field>
+        ) : null}
 
         {merchant ? (
           <Button label={t("merchants.menu")} icon="menu" block onPress={() => router.push({ pathname: "/menu/[restaurantId]", params: { restaurantId: merchant._id } })} />

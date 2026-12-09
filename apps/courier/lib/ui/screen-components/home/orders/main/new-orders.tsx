@@ -18,6 +18,7 @@ import { ORDER_TYPE } from "@/lib/utils/types";
 // Icon
 import { DText, Icon, useDastras } from "@/lib/ui/dastras";
 import { FlashList } from "@shopify/flash-list";
+import CashLimitBanner from "@/lib/ui/screen-components/cash/banner";
 import { useTranslation } from "react-i18next";
 import { useRiderMode } from "@/lib/context/global/rider-mode.context";
 import { isNewOrderForMode } from "@/lib/utils/order-state";
@@ -60,13 +61,20 @@ export default function HomeNewOrdersMain(props: IOrderTabsComponentProps) {
         orderStatus={item.orderStatus}
         restaurant={item.restaurant}
         deliveryAddress={item.deliveryAddress}
+        deliveryAreaTitle={item.deliveryAreaTitle}
         instructions={item.instructions}
         paymentMethod={item.paymentMethod}
+        transferStatus={item.transferStatus}
         orderAmount={item.orderAmount}
+        errand={item}
         paymentStatus={item.paymentStatus}
         acceptedAt={item.acceptedAt}
+        scheduledFor={item.scheduledFor}
         orderId={item.orderId}
         user={item.user}
+        recipientName={item.recipientName}
+        recipientPhone={item.recipientPhone}
+        source={item.source}
         eta={item.eta}
       />
     ),
@@ -116,6 +124,7 @@ export default function HomeNewOrdersMain(props: IOrderTabsComponentProps) {
         refreshing={networkStatusAssigned === NetworkStatus.refetch}
         onRefresh={refetchAssigned}
         renderItem={renderItem}
+        ListHeaderComponent={<CashLimitBanner />}
         ListEmptyComponent={renderListEmptyComponent}
       />
     </View>

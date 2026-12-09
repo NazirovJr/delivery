@@ -3,14 +3,19 @@
 Everything here needs a staff user; what a person may do comes from Django permissions.
 """
 from datetime import timedelta
+from decimal import Decimal
 from urllib.parse import urlparse
 
 from django.conf import settings
 from django.core.files.storage import default_storage
+from django.db import IntegrityError, transaction
 from django.db.models import Count, Q
 from django.utils import timezone
 from django.utils.translation import gettext as _
 
+from apps.accounts import otp
+from apps.accounts.models import User
+from apps.api import inputs
 from apps.api import serializers as S
 from apps.api.auth import issue_session
 from apps.api.upload import UPLOAD_PREFIX
@@ -21,11 +26,22 @@ from apps.core.models import Configuration, ShopType, Zone
 from apps.core.validators import is_id
 from apps.delivery import office_chat
 from apps.delivery.models import Rider
-from apps.orders import dispatch, services
-from apps.orders.models import ACTIVE_STATUSES, CLOSED_STATUSES, Order, OrderStatus
+from apps.delivery.services import accept_cash
+from apps.delivery.wallet import cash_held_by_rider, rider_cash
+from apps.orders import dispatch, ratings, services, transfers
+from apps.orders.models import (
+    ACTIVE_STATUSES,
+    CLOSED_STATUSES,
+    Order,
+    OrderSource,
+    OrderStatus,
+    Rating,
+    TransferPayment,
+)
 
-from .common import UserError, authenticate_throttled, ctx, guarded, paginate
+from .common import UserError, as_dict, authenticate_throttled, ctx, guarded, paginate, parse_scheduled
 from .config import mutation, query
+from .customer import IDEMPOTENCY_KEY_RE, errand_args
 from .store import clean_opening_times
 
 PERM = {
@@ -35,6 +51,7 @@ PERM = {
     "settings": "core.change_configuration",
 }
 SEND_PERM = "delivery.add_officemessage"
+ORDER_PERM = "orders.add_order"
 ORDER_LIMIT = 300
 
 
@@ -92,7 +109,7 @@ def _queue(name):
     if name == "pending":
         return Q(order_status=OrderStatus.PENDING)
     if name == "unassigned":
-        return Q(order_status=OrderStatus.ACCEPTED, is_picked_up=False, rider__isnull=True)
+        return Q(order_status=OrderStatus.ACCEPTED, is_picked_up=False, rider__isnull=True, own_delivery=False)
     if name == "active":
         return Q(order_status__in=ACTIVE_STATUSES)
     if name == "done":
@@ -114,6 +131,87 @@ def resolve_office_order(obj, info, id):
     _need(info, "dispatch")
     o = S.orders_qs(Order.objects.filter(pk=id)).first() if is_id(id) else None
     return S.order(o) if o else None
+
+
+def _customer_by_phone(raw_phone, for_update=False):
+    """(E.164 phone, the customer with it or None); a staff, courier or blocked account is not a customer to order for."""
+    phone = otp.normalize_phone(raw_phone)
+    qs = User.objects.select_for_update() if for_update else User.objects
+    user = qs.filter(phone=phone).first()
+    if user is not None and (user.role != User.Role.CUSTOMER or not user.is_active):
+        raise UserError(_("This phone number belongs to another account"))
+    return phone, user
+
+
+@query.field("officeCustomerLookup")
+@guarded
+def resolve_office_customer_lookup(obj, info, phone):
+    _need(info, perm=ORDER_PERM)
+    user = _customer_by_phone(phone)[1]
+    if user is None:
+        return {"user": None, "addresses": [], "ordersCount": 0, "lastOrders": []}
+    orders = Order.objects.filter(user=user)
+    return {
+        "user": {"_id": str(user.pk), "name": user.name or None, "phone": user.phone_str},
+        "addresses": [{"_id": str(a.pk), "label": a.label, "deliveryAddress": a.delivery_address,
+                       "details": a.details, "latitude": a.location.y, "longitude": a.location.x}
+                      for a in user.addresses.all()],
+        "ordersCount": orders.count(),
+        "lastOrders": [{"_id": str(o.pk), "orderId": o.order_id, "restaurantName": o.restaurant.name,
+                        "orderAmount": S.money(o.order_amount), "createdAt": S.iso(o.created_at),
+                        "deliveryAddress": o.delivery_address, "details": o.delivery_details,
+                        "latitude": o.delivery_location.y, "longitude": o.delivery_location.x}
+                       for o in orders.select_related("restaurant").order_by("-created_at", "-pk")[:5]],
+    }
+
+
+def _office_order(info, input, place):
+    """An operator takes the order by phone. The customer is found by phone or created (no password, phone unconfirmed).
+    place(customer, actor, key) makes the order."""
+    actor = _need(info, perm=ORDER_PERM)
+    key = input.get("idempotencyKey")
+    if key is not None and not IDEMPOTENCY_KEY_RE.fullmatch(key):
+        raise UserError(_("Invalid request key"))
+    name = (input.get("name") or "").strip()[:150]
+    with transaction.atomic():
+        phone, customer = _customer_by_phone(input["phone"], for_update=True)
+        if customer is None:
+            try:
+                with transaction.atomic():
+                    customer = User.objects.create_customer(phone, name)
+            except IntegrityError:  # a parallel request made the account first
+                customer = _customer_by_phone(phone, for_update=True)[1]
+        elif name and not customer.name:
+            customer.name = name
+            customer.save(update_fields=["name"])
+        order = place(customer, actor, key)
+    return S.order(S.orders_qs(Order.objects.filter(pk=order.pk)).get())
+
+
+@mutation.field("officeCreateOrder")
+@guarded
+def resolve_office_create_order(obj, info, input):
+    return _office_order(info, input, lambda customer, actor, key: services.place_order(
+        customer,
+        restaurant_id=input["restaurantId"],
+        order_input=input["orderInput"],
+        payment_method="COD",
+        address=as_dict(input.get("address"), "address"),
+        is_picked_up=bool(input.get("isPickedUp")),
+        instructions=input.get("instructions") or "",
+        idempotency_key=key,
+        recipient=input.get("recipient"),
+        scheduled_for=parse_scheduled(input.get("scheduledFor")),
+        source=OrderSource.OFFICE,
+        placed_by=actor,
+    ))
+
+
+@mutation.field("officeCreateErrand")
+@guarded
+def resolve_office_create_errand(obj, info, input):
+    return _office_order(info, input, lambda customer, actor, key: services.place_errand(
+        customer, **errand_args(input), source=OrderSource.OFFICE, placed_by=actor))
 
 
 @query.field("riderSuggestions")
@@ -141,6 +239,13 @@ def resolve_office_accept(obj, info, orderId, minutes=None):
     return S.order(services.merchant_accept(_order_id(orderId), None, user, minutes))
 
 
+@mutation.field("officeOrderReady")
+@guarded
+def resolve_office_ready(obj, info, orderId):
+    user = _need(info, "dispatch")
+    return S.order(services.merchant_ready(_order_id(orderId), None, user))
+
+
 @mutation.field("officeRejectOrder")
 @guarded
 def resolve_office_reject(obj, info, orderId, reason):
@@ -155,6 +260,13 @@ def resolve_office_handed(obj, info, orderId):
     return S.order(services.merchant_handed_to_customer(_order_id(orderId), None, user))
 
 
+@mutation.field("officeOrderDelivered")
+@guarded
+def resolve_office_delivered(obj, info, orderId):
+    user = _need(info, "dispatch")
+    return S.order(services.merchant_delivered(_order_id(orderId), None, user))
+
+
 @mutation.field("officeCancelOrder")
 @guarded
 def resolve_office_cancel(obj, info, orderId, reason):
@@ -165,14 +277,16 @@ def resolve_office_cancel(obj, info, orderId, reason):
 # ---------------- couriers and chat ----------------
 
 def _riders():
-    return Rider.objects.select_related("user", "zone").annotate(
+    qs = Rider.objects.select_related("user", "zone").annotate(
         load=Count("orders", filter=Q(orders__order_status__in=dispatch.LOAD_STATUSES), distinct=True),
         unread_n=Count("office_messages", filter=Q(office_messages__from_office=False,
                                                    office_messages__read_at__isnull=True), distinct=True))
+    return ratings.annotate(qs, Rating.Target.RIDER, "rating")
 
 
-def _office_rider(rd):
-    return S.office_rider(rd, active_orders=rd.load, unread=rd.unread_n)
+def _office_rider(rd, cash=None):
+    return S.office_rider(rd, active_orders=rd.load, unread=rd.unread_n,
+                          cash_held=None if cash is None else cash.get(rd.pk, Decimal(0)))
 
 
 @query.field("officeRiders")
@@ -187,7 +301,8 @@ def resolve_office_riders(obj, info, search=None, onlineOnly=None, limit=None, o
         qs = qs.filter(Q(user__name__icontains=s) | Q(user__username__icontains=s) | Q(user__phone__icontains=s))
     rows = paginate(qs.order_by("-available", "user__name", "pk"), limit=limit, offset=offset,
                     default=settings.OFFICE_LIST_CAP, maximum=settings.OFFICE_LIST_CAP)
-    return [_office_rider(rd) for rd in rows]
+    cash = cash_held_by_rider()
+    return [_office_rider(rd, cash) for rd in rows]
 
 
 @query.field("officeRider")
@@ -196,6 +311,61 @@ def resolve_office_rider(obj, info, id):
     _need(info, "couriers")
     rd = _riders().filter(pk=id).first() if is_id(id) else None
     return _office_rider(rd) if rd else None
+
+
+@query.field("officeRiderCash")
+@guarded
+def resolve_office_rider_cash(obj, info, riderId):
+    _need(info, "couriers")
+    return S.rider_cash(rider_cash(get_object(Rider, riderId, _("Courier"))))
+
+
+@mutation.field("officeAcceptCash")
+@guarded
+def resolve_office_accept_cash(obj, info, riderId, amount, note=None):
+    user = _need(info, perm="delivery.add_cashhandin")
+    rider = get_object(Rider.objects.select_related("user"), riderId, _("Courier"))
+    return S.cash_handin(accept_cash(rider, inputs.money(amount, _("The amount")), user, (note or "").strip()))
+
+
+# ---------------- transfers ----------------
+
+@query.field("officeTransfers")
+@guarded
+def resolve_office_transfers(obj, info, status=None, limit=None, offset=None):
+    _need(info, "dispatch")
+    status = (status or TransferPayment.Status.PENDING).upper()
+    if status not in TransferPayment.Status.values:
+        raise UserError(_("Unknown list"))
+    qs = TransferPayment.objects.filter(status=status).select_related("rider__user").order_by("-created_at", "-pk")
+    rows = paginate(qs, limit=limit, offset=offset, default=ORDER_LIMIT, maximum=ORDER_LIMIT)
+    orders = S.orders_qs(Order.objects.filter(pk__in=[t.order_id for t in rows])).in_bulk()
+    for t in rows:
+        t.order = orders[t.order_id]
+    return [S.transfer_payment(t) for t in rows]
+
+
+@mutation.field("officeMarkTransfer")
+@guarded
+def resolve_office_mark_transfer(obj, info, orderId, note=None):
+    user = _need(info, "dispatch")
+    return S.order(transfers.office_mark(_order_id(orderId), user, (note or "").strip()))
+
+
+@mutation.field("officeUnmarkTransfer")
+@guarded
+def resolve_office_unmark_transfer(obj, info, orderId):
+    user = _need(info, "dispatch")
+    return S.order(transfers.office_unmark(_order_id(orderId), user))
+
+
+@mutation.field("officeReviewTransfer")
+@guarded
+def resolve_office_review_transfer(obj, info, id, confirm, note=None):
+    user = _need(info, "dispatch")
+    t = transfers.review(id if is_id(id) else 0, user, confirm, (note or "").strip())
+    t.order = S.orders_qs(Order.objects.filter(pk=t.order_id)).get()
+    return S.transfer_payment(t)
 
 
 @query.field("officeChat")
@@ -297,7 +467,7 @@ def _image(data, key):
 @guarded
 def resolve_office_merchants(obj, info, search=None, limit=None, offset=None):
     _need(info, "merchants")
-    qs = catalog.merchants()
+    qs = ratings.annotate(catalog.merchants(), Rating.Target.RESTAURANT, "rating")
     if search and search.strip():
         s = search.strip()
         qs = qs.filter(Q(name__icontains=s) | Q(phone__icontains=s) | Q(address__icontains=s))

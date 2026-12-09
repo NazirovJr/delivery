@@ -7,11 +7,12 @@ from django.utils.translation import gettext as _
 
 from apps.api import pubsub
 from apps.core.validators import parse_point
+from apps.orders import events
 from apps.orders.models import OrderStatus
 from apps.orders.services import OrderError
 
-from .models import WithdrawRequest
-from .wallet import cash_lock, restaurant_wallet, rider_wallet
+from .models import CashHandIn, Rider, WithdrawRequest
+from .wallet import cash_lock, restaurant_wallet, rider_cash_held, rider_wallet
 
 
 def request_withdraw(owner, amount):
@@ -27,6 +28,8 @@ def request_withdraw(owner, amount):
             if WithdrawRequest.objects.filter(status=WithdrawRequest.Status.REQUESTED, **{field: owner}).exists():
                 raise in_progress
             money = wallet(owner)
+            if money["current"] <= 0:
+                raise OrderError(_("There is nothing to withdraw: your balance is not positive"))
             if amount > money["current"]:
                 raise OrderError(_("The amount is more than your balance"))
             held = cash_lock(money["current"], money.get("cash_held", 0), amount)
@@ -35,6 +38,20 @@ def request_withdraw(owner, amount):
             return WithdrawRequest.objects.create(request_amount=amount, **{field: owner})
     except IntegrityError:
         raise in_progress from None
+
+
+def accept_cash(rider, amount, actor, note=""):
+    """The office takes cash from a courier: up to what they hold. The courier row is locked against a double press."""
+    with transaction.atomic():
+        Rider.objects.select_for_update().get(pk=rider.pk)
+        held = rider_cash_held(rider)
+        if amount <= 0:
+            raise OrderError(_("Enter an amount"))
+        if amount > held:
+            raise OrderError(_("The courier holds only %(amount)s") % {"amount": held})
+        handin = CashHandIn.objects.create(rider=rider, amount=amount, received_by=actor, note=note[:255])
+    events.cash_accepted(rider, amount, held - amount)
+    return handin
 
 
 def update_location(rider, latitude, longitude, accuracy=None, heading=None, speed=None):

@@ -82,12 +82,15 @@ export const STORE_PROFILE: TypedDocumentNode<Strict<G.StoreProfileQuery>, G.Sto
         isActive
         isAvailable
         slug
+        shareUrl
         commissionRate
         tax
         notificationToken
         enableNotification
         shopType
         phone
+        ownDelivery
+        role
         hasBusinessDetails
         openingTimes {
           day
@@ -116,12 +119,15 @@ export const STORE_PROFILE_SINGLE_VENDOR: TypedDocumentNode<Strict<G.SingleVendo
       isActive
       isAvailable
       slug
+      shareUrl
       commissionRate
       tax
       notificationToken
       enableNotification
       shopType
       phone
+      ownDelivery
+      role
       bussinessDetails {
         bankName
         accountNumber

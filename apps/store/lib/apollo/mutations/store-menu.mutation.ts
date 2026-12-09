@@ -55,10 +55,11 @@ export const ADD_FOOD: TypedDocumentNode<G.StoreAddFoodMutation, G.StoreAddFoodM
 `;
 
 export const ADD_STAFF: TypedDocumentNode<G.StoreAddStaffMutation, G.StoreAddStaffMutationVariables> = gql`
-  mutation StoreAddStaff($username: String!, $password: String!, $name: String) {
-    storeAddStaff(username: $username, password: $password, name: $name) {
+  mutation StoreAddStaff($username: String!, $password: String!, $name: String, $role: String) {
+    storeAddStaff(username: $username, password: $password, name: $name, role: $role) {
       _id
       username
+      role
     }
   }
 `;

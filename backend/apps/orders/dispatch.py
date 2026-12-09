@@ -9,6 +9,7 @@ from django.utils import timezone
 
 from apps.core.models import Configuration
 from apps.delivery.models import Rider
+from apps.delivery.wallet import riders_over_cash_limit
 
 from .models import OrderStatus
 from .services import OrderError, haversine_km, staff_assign
@@ -30,6 +31,7 @@ def rider_suggestions(order):
     now = timezone.now()
     riders = (
         Rider.objects.filter(zone_id=order.zone_id, is_active=True, available=True)
+        .exclude(declined_orders=order)
         .select_related("user")
         .annotate(load=Count("orders", filter=Q(orders__order_status__in=LOAD_STATUSES)),
                   last_assigned=Max("orders__assigned_at"))
@@ -52,9 +54,12 @@ def auto_assign(order):
         with transaction.atomic():
             with connection.cursor() as cur:  # load is read and the order assigned under the zone lock
                 cur.execute("SELECT pg_advisory_xact_lock(%s, %s)", [ZONE_LOCK_NS, order.zone_id or 0])
+            over_cash = riders_over_cash_limit()
             for s in rider_suggestions(order):
                 if s["active_orders"] >= limit:
                     break  # sorted by load: everyone after is busier
+                if s["rider"].pk in over_cash:
+                    continue
                 staff_assign(order.pk, s["rider"], None, note="auto")
                 return True
     except OrderError as e:
@@ -63,4 +68,5 @@ def auto_assign(order):
 
 
 def needs_courier(order):
-    return order.order_status == OrderStatus.ACCEPTED and not order.is_picked_up and not order.rider_id
+    return (order.order_status == OrderStatus.ACCEPTED and not order.is_picked_up and not order.rider_id
+            and not order.is_held and not order.own_delivery)

@@ -24,6 +24,56 @@ export const UPDATE_ORDER_STATUS_RIDER: TypedDocumentNode<G.UpdateOrderStatusRid
   }
 `;
 
+export const RIDER_MARK_ORDER: TypedDocumentNode<G.RiderMarkOrderMutation, G.RiderMarkOrderMutationVariables> = gql`
+  mutation RiderMarkOrder($id: String!, $mark: String!) {
+    riderMarkOrder(id: $id, mark: $mark) {
+      _id
+      orderStatus
+      arrivedAt
+      noAnswerAt
+    }
+  }
+`;
+
+export const RIDER_RELEASE_ORDER: TypedDocumentNode<G.RiderReleaseOrderMutation, G.RiderReleaseOrderMutationVariables> = gql`
+  mutation RiderReleaseOrder($id: String!, $reason: String!) {
+    riderReleaseOrder(id: $id, reason: $reason) {
+      _id
+      orderStatus
+    }
+  }
+`;
+
+export const RIDER_MARK_TRANSFER: TypedDocumentNode<G.RiderMarkTransferMutation, G.RiderMarkTransferMutationVariables> = gql`
+  mutation RiderMarkTransfer($id: String!) {
+    riderMarkTransfer(id: $id) {
+      _id
+      paymentMethod
+      transferStatus
+    }
+  }
+`;
+
+export const RIDER_UNMARK_TRANSFER: TypedDocumentNode<G.RiderUnmarkTransferMutation, G.RiderUnmarkTransferMutationVariables> = gql`
+  mutation RiderUnmarkTransfer($id: String!) {
+    riderUnmarkTransfer(id: $id) {
+      _id
+      paymentMethod
+      transferStatus
+    }
+  }
+`;
+
+export const RIDER_SET_PURCHASE: TypedDocumentNode<G.RiderSetPurchaseMutation, G.RiderSetPurchaseMutationVariables> = gql`
+  mutation RiderSetPurchase($id: String!, $amount: Float!) {
+    riderSetPurchase(id: $id, amount: $amount) {
+      _id
+      purchaseAmount
+      amountToCollect
+    }
+  }
+`;
+
 export const cancelOrder = `#graphql
           mutation($abortOrderId: String!){
             abortOrder(id: $abortOrderId) {
@@ -191,3 +241,32 @@ export const placeOrder = `#graphql
       instructions
     }
   }`;
+
+export const RATE_ORDER: TypedDocumentNode<G.RateOrderMutation, G.RateOrderMutationVariables> = gql`
+  mutation RateOrder($orderId: ID!, $target: String!, $stars: Int!, $comment: String) {
+    rateOrder(orderId: $orderId, target: $target, stars: $stars, comment: $comment) {
+      orderId
+      canRate
+      myRatings {
+        target
+        stars
+        comment
+      }
+    }
+  }
+`;
+
+export const FILE_COMPLAINT: TypedDocumentNode<G.FileComplaintMutation, G.FileComplaintMutationVariables> = gql`
+  mutation FileComplaint($orderId: ID!, $about: String!, $category: String!, $text: String!) {
+    fileComplaint(orderId: $orderId, about: $about, category: $category, text: $text) {
+      _id
+      orderId
+      about
+      category
+      text
+      status
+      resolution
+      createdAt
+    }
+  }
+`;

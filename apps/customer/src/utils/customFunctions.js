@@ -117,4 +117,11 @@ const getErrorMessage = (error) => {
   }
 }
 
-export { calculateDistance, calulateRemainingTime, groupAndCount, sortReviews, calculateAmount, isOpen, sortRestaurantsByOpenStatus, truncateText, getErrorMessage }
+// Translation key for the courier/kitchen mark on an active order, or null.
+const getOrderMarkKey = (order) => {
+  if (order?.isPickedUp && order?.readyAt) return 'dsLiveReady'
+  if (order?.arrivedAt && [ORDER_STATUS_ENUM.ASSIGNED, ORDER_STATUS_ENUM.PICKED].includes(order?.orderStatus)) return 'dsCourierArrived'
+  return null
+}
+
+export { getOrderMarkKey, calculateDistance, calulateRemainingTime, groupAndCount, sortReviews, calculateAmount, isOpen, sortRestaurantsByOpenStatus, truncateText, getErrorMessage }

@@ -15,6 +15,13 @@ class CoreConfig(AppConfig):
         # every app, so the last run sees every app's permissions
         post_migrate.connect(ensure_roles, dispatch_uid="dastras-office-roles")
 
+        from django.db.models.signals import pre_save
+
+        from .images import COMPRESSED_FIELDS, compress_new_upload
+
+        for label in COMPRESSED_FIELDS:
+            pre_save.connect(compress_new_upload, sender=label, dispatch_uid=f"dastras-compress-{label}")
+
         # Change history (who changed what) for the records money and orders depend on.
         from auditlog.registry import auditlog
 

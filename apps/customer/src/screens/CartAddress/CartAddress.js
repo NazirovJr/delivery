@@ -90,6 +90,10 @@ function CartAddresses(props) {
       details: tempSelectedAddress.details
     })
     mutate({ variables: { id: tempSelectedAddress._id } })
+    if (props.route?.params?.returnTo) {
+      props.navigation.goBack()
+      return
+    }
     props.navigation.navigate('Checkout', {
       longitude: +location.longitude,
       latitude: +location.latitude,

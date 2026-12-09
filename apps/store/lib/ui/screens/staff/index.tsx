@@ -1,7 +1,8 @@
 // Dastras: the merchant's own staff logins for this app (list, add, remove).
 import { ADD_STAFF, REMOVE_STAFF } from "@/lib/apollo/mutations/store-menu.mutation";
 import { STORE_STAFF } from "@/lib/apollo/queries/store-menu.query";
-import { Button, Card, DText, useDastras } from "@/lib/ui/dastras";
+import { roleErrorText } from "@/lib/utils/methods/role-access";
+import { Button, Card, Chip, DText, useDastras } from "@/lib/ui/dastras";
 import { TextField } from "@/lib/ui/useable-components";
 import { ApolloError, useMutation, useQuery } from "@apollo/client";
 import { useBottomTabBarHeight } from "@react-navigation/bottom-tabs";
@@ -21,6 +22,7 @@ interface IStaff {
   username: string;
   name: string;
   isMe: boolean;
+  role?: string | null;
 }
 
 export default function StaffScreen() {
@@ -31,11 +33,11 @@ export default function StaffScreen() {
     fetchPolicy: "cache-and-network",
   });
   const onError = (e: ApolloError) =>
-    showMessage({ message: e.graphQLErrors[0]?.message ?? t("Something went wrong"), type: "danger" });
+    showMessage({ message: roleErrorText(e.graphQLErrors[0]?.message, t), type: "danger" });
   const refetchStaff = { refetchQueries: [{ query: STORE_STAFF }], awaitRefetchQueries: true, onError };
   const [addStaff, { loading: adding }] = useMutation(ADD_STAFF, refetchStaff);
   const [removeStaff] = useMutation(REMOVE_STAFF, refetchStaff);
-  const [form, setForm] = useState({ username: "", name: "", password: "" });
+  const [form, setForm] = useState({ username: "", name: "", password: "", role: "STAFF" });
 
   const onAdd = () => {
     if (!form.username.trim() || form.password.length < 8) {
@@ -43,7 +45,7 @@ export default function StaffScreen() {
     }
     addStaff({ variables: { ...form, username: form.username.trim() } }).then((res) => {
       if (!res.data) return;
-      setForm({ username: "", name: "", password: "" });
+      setForm({ username: "", name: "", password: "", role: "STAFF" });
       showMessage({ message: t("Login created. Give it to your staff member."), type: "success" });
     });
   };
@@ -69,7 +71,7 @@ export default function StaffScreen() {
             <View style={{ flex: 1 }}>
               <DText variant="h3">{s.name || s.username}</DText>
               <DText variant="caption" color="inkMuted">
-                {s.username}
+                {t(s.role === "OWNER" ? "Owner" : "Staff member")} · {s.username}
                 {s.isMe ? ` · ${t("you")}` : ""}
               </DText>
             </View>
@@ -87,6 +89,16 @@ export default function StaffScreen() {
             onChangeText={(name) => setForm((f) => ({ ...f, name }))} />
           <TextField placeholder={t("Password (at least 8 characters)")} secureTextEntry autoCapitalize="none"
             value={form.password} onChangeText={(password) => setForm((f) => ({ ...f, password }))} />
+          <View style={{ flexDirection: "row", gap: 8 }}>
+            {(["STAFF", "OWNER"] as const).map((r) => (
+              <Chip
+                key={r}
+                label={t(r === "OWNER" ? "Owner" : "Staff member")}
+                selected={form.role === r}
+                onPress={() => setForm((f) => ({ ...f, role: r }))}
+              />
+            ))}
+          </View>
           <Button label={t("Create login")} variant="primary" size="lg" block loading={adding} onPress={onAdd} />
         </Card>
       </ScrollView>

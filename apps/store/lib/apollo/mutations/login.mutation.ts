@@ -17,6 +17,7 @@ export const STORE_LOGIN: TypedDocumentNode<G.RestaurantLoginMutation, G.Restaur
       refreshToken
       refreshTokenExpiration
       restaurantId
+      role
     }
   }
 `;

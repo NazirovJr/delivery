@@ -18,6 +18,7 @@ import { Message } from "@/lib/hooks/useOffice";
 import { Screen } from "@/lib/ui/common";
 import { AppBar, Icon, IconButton, radius, space, type, useDastras } from "@/lib/ui/dastras";
 import { callNumber } from "@/lib/utils/call-number";
+import { ratingLabel } from "@/lib/utils/office-ratings";
 import { withCapability } from "@/lib/ui/RequireCapability";
 
 const OFFICE = "office";
@@ -141,7 +142,7 @@ function ChatScreen() {
     <Screen>
       <AppBar
         title={name}
-        subtitle={rider ? t("riders.load", { n: rider.activeOrders }) : undefined}
+        subtitle={rider ? [ratingLabel(rider.rating), t("riders.load", { n: rider.activeOrders })].filter(Boolean).join(" · ") : undefined}
         onBack={() => router.back()}
         backLabel={t("common.back")}
         actions={<IconButton icon="phone" label={t("common.call")} variant="blue" onPress={() => callNumber(rider?.phone)} />}

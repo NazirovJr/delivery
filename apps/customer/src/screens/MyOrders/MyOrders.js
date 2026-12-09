@@ -96,6 +96,7 @@ function MyOrders(props) {
           theme={currentTheme}
           orderId={reviewInfo.order._id}
           rating={reviewInfo.selectedRating ?? 0}
+          reviewed={Boolean(reviewInfo.order.review)}
         />
       )}
     </>

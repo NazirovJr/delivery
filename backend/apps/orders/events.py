@@ -28,9 +28,22 @@ CUSTOMER_MESSAGES = {
 }
 
 
-def order_changed(order, origin, actor=None, note=""):
+# errands go to the service merchant that nobody cooks for: the office takes the request
+ERRAND_MESSAGES = {
+    OrderStatus.ACCEPTED: ("Заявка принята", "Заявка {order} принята, ищем курьера."),
+}
+
+
+# the merchant's own couriers carry these orders: nobody is "assigned"
+OWN_DELIVERY_MESSAGES = {
+    OrderStatus.PICKED: ("Заказ в пути", "{restaurant} везёт ваш заказ {order}. Подготовьте {amount} сомони наличными."),
+}
+
+
+def order_changed(order, origin, actor=None, note="", skip=()):
+    """`skip` leaves out parts of the fan-out: "customer" (status push) and "dispatch" (courier search)."""
     OrderEvent.objects.create(order=order, status=order.order_status, actor=actor, note=note[:255])
-    transaction.on_commit(lambda: _after_commit(order, origin), robust=True)
+    transaction.on_commit(lambda: _after_commit(order, origin, tuple(skip)), robust=True)
 
 
 def rider_unassigned(order, rider):
@@ -40,7 +53,7 @@ def rider_unassigned(order, rider):
     )
 
 
-def _after_commit(order, origin):
+def _after_commit(order, origin, skip=()):
     try:
         _publish_realtime(order, origin)
     except Exception:
@@ -48,7 +61,7 @@ def _after_commit(order, origin):
     try:
         from .tasks import fan_out_order_event
 
-        fan_out_order_event.delay(order.pk, origin)
+        fan_out_order_event.delay(order.pk, origin, list(skip))
     except Exception:  # broker down: the order stays committed, the client must not retry it
         log.exception("could not queue fan-out for order %s", order.pk)
 
@@ -63,7 +76,7 @@ def _publish_realtime(order, origin):
     pubsub.publish(pubsub.ch_office_orders(), msg)
 
 
-def _fan_out(order_pk, origin):
+def _fan_out(order_pk, origin, skip=()):
     """Push, SMS, notification and dispatch for an order change (Celery task body)."""
     from . import dispatch
     from .models import Order
@@ -79,9 +92,17 @@ def _fan_out(order_pk, origin):
             from .tasks import schedule_merchant_sms_fallback
 
             schedule_merchant_sms_fallback(order.pk)
-    _push_customer(order)
+            from .tasks import schedule_unaccepted_alert
+
+            schedule_unaccepted_alert(order.pk)
+    if "customer" not in skip:
+        _push_customer(order)
+    if order.order_status == OrderStatus.ACCEPTED and order.recipient_phone:
+        _sms_recipient(order)
 
     # last, so the customer hears "accepted" before "courier assigned" when AUTO assigns at once
+    if "dispatch" in skip:
+        return
     if dispatch.needs_courier(order):
         _dispatch(order, msg)
     elif order.order_status in (OrderStatus.ASSIGNED, OrderStatus.CANCELLED):
@@ -118,32 +139,148 @@ def rider_assigned(order, rider):
         {"type": "assigned_order", "orderId": str(order.pk)}, NEW_ORDER), robust=True)
 
 
+def order_ready(order):
+    """The merchant says it is ready: the assigned courier (or the customer, for pickup) is told."""
+    from apps.accounts.push import NEW_ORDER, notify_user, send_push
+
+    def send():
+        if order.is_picked_up:
+            notify_user(order.user, "Заказ готов", f"Заказ {order.order_id} можно забирать в {order.restaurant.name}",
+                        {"type": "order", "orderId": str(order.pk), "status": order.order_status})
+        elif order.rider_id:
+            send_push(order.rider.user.notification_token, "Заказ готов",
+                      f"{order.restaurant.name}: {order.order_id} можно забирать",
+                      {"type": "order_ready", "orderId": str(order.pk)}, NEW_ORDER)
+
+    transaction.on_commit(send, robust=True)
+
+
+def courier_marked(order, mark):
+    """Courier at the door / customer not answering: tell the customer (and the office, with an SMS to the customer)."""
+    from apps.accounts.push import notify_user
+
+    def send():
+        data = {"type": "order", "orderId": str(order.pk), "status": order.order_status}
+        if mark == "ARRIVED":
+            notify_user(order.user, "Курьер на месте", f"Курьер {order.rider.user.name} у вашего адреса. "
+                        f"Заказ {order.order_id}, к оплате {order.amount_to_collect} сомони", data)
+            return
+        notify_user(order.user, "Курьер не может до вас дозвониться",
+                    f"Курьер ждёт вас с заказом {order.order_id}. Пожалуйста, выйдите на связь.", data)
+        _sms_customer(order, "Dastras: курьер у вашего адреса и не может дозвониться. Ответьте на звонок.")
+        _push_office(order, "Клиент не отвечает", f"{order.restaurant.name}: {order.order_id}")
+
+    transaction.on_commit(send, robust=True)
+
+
+def transfer_marked(order, rider):
+    """A courier marked an order as paid by transfer: the office has to check it."""
+    transaction.on_commit(lambda: _push_office(order, "Перевод на проверку", f"{order.order_id}: {order.order_amount} "
+                                               f"сомони, курьер {rider.user.name}"), robust=True)
+
+
+def cash_accepted(rider, amount, left):
+    from apps.accounts.push import notify_user
+
+    transaction.on_commit(lambda: notify_user(rider.user, "Офис принял наличные",
+                                              f"{amount} сомони. Осталось сдать {left}", {"type": "cash"}), robust=True)
+
+
+def _sms_customer(order, text):
+    from apps.accounts.sms import get_sender
+
+    if not order.user.phone:
+        return
+    try:
+        get_sender().send(order.user.phone, text, f"noa{order.pk}")
+    except Exception:
+        log.exception("sms to the customer of %s failed", order.order_id)
+
+
+def _sms_recipient(order):
+    """One SMS to the person who receives the order, when the merchant accepts it."""
+    from django.utils import timezone
+
+    from apps.accounts.sms import get_sender
+
+    from .models import Order
+
+    if not Order.objects.filter(pk=order.pk, recipient_sms_sent_at__isnull=True).update(recipient_sms_sent_at=timezone.now()):
+        return
+    text = (f"Dastras: вам оформили заказ {order.order_id} из {order.restaurant.name}. "
+            f"К оплате курьеру {order.order_amount} сомони. Курьер позвонит.")
+    try:
+        get_sender().send(order.recipient_phone, text, f"rcp{order.pk}")
+    except Exception:
+        log.exception("sms to the recipient of %s failed", order.order_id)
+        Order.objects.filter(pk=order.pk).update(recipient_sms_sent_at=None)
+
+
+def courier_released(order):
+    """A courier gave the order back: the office is told."""
+    transaction.on_commit(
+        lambda: _push_office(order, "Курьер отказался от заказа", f"{order.restaurant.name}: {order.order_id}"),
+        robust=True,
+    )
+
+
 def _push_customer(order):
     from apps.accounts.push import notify_user
 
-    texts = CUSTOMER_MESSAGES.get(order.order_status)
+    texts = ((order.is_errand and ERRAND_MESSAGES.get(order.order_status))
+             or (order.own_delivery and OWN_DELIVERY_MESSAGES.get(order.order_status))
+             or CUSTOMER_MESSAGES.get(order.order_status))
     if not texts:
         return
     title, body = texts
     rider_name = order.rider.user.name if order.rider_id else ""
     body = body.format(
         restaurant=order.restaurant.name, order=order.order_id, rider=rider_name,
-        amount=order.order_amount, reason=order.reason,
+        amount=order.amount_to_collect, reason=order.reason,
     )
     notify_user(order.user, title, body, {"type": "order", "orderId": str(order.pk), "status": order.order_status})
+
+
+def purchase_made(order):
+    """The courier entered the purchase amount: the customer sees what to pay."""
+    from apps.accounts.push import notify_user
+
+    body = (f"Заказ {order.order_id}: покупки {order.purchase_amount} + доставка {order.order_amount} = "
+            f"{order.amount_to_collect} сомони наличными.")
+    transaction.on_commit(lambda: notify_user(
+        order.user, "Покупка сделана", body,
+        {"type": "order", "orderId": str(order.pk), "status": order.order_status}), robust=True)
+
+
+def _restaurant_tokens(restaurant):
+    tokens = list(restaurant.staff.exclude(notification_token="").values_list("notification_token", flat=True))
+    if restaurant.enable_notification and restaurant.notification_token:
+        tokens.insert(0, restaurant.notification_token)
+    return tokens
 
 
 def _push_restaurant_new_order(order):
     from apps.accounts.push import NEW_ORDER, send_pushes
 
-    r = order.restaurant
     with override("ru"):
         title = _("New order")
-    tokens = list(r.staff.exclude(notification_token="").values_list("notification_token", flat=True))
-    if r.enable_notification and r.notification_token:
-        tokens.insert(0, r.notification_token)
     data = {"type": "new_order", "orderId": str(order.pk)}
-    send_pushes([(t, title, f"{order.order_id}: {order.order_amount} TJS", data, NEW_ORDER) for t in tokens])
+    send_pushes([(t, title, f"{order.order_id}: {order.order_amount} TJS", data, NEW_ORDER)
+                 for t in _restaurant_tokens(order.restaurant)])
+
+
+def push_restaurant_prepare(order):
+    """A scheduled order is due soon: the merchant should start cooking."""
+    from django.utils import timezone
+
+    from apps.accounts.push import NEW_ORDER, send_pushes
+
+    with override("ru"):
+        title = _("Time to prepare order %(order)s for %(time)s") % {
+            "order": order.order_id, "time": timezone.localtime(order.scheduled_for).strftime("%H:%M")}
+    data = {"type": "new_order", "orderId": str(order.pk)}
+    send_pushes([(t, title, f"{order.order_id}: {order.order_amount} TJS", data, NEW_ORDER)
+                 for t in _restaurant_tokens(order.restaurant)])
 
 
 def _push_office(order, title, body):

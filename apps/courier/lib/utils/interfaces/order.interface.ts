@@ -4,6 +4,11 @@ import { IGlobalComponentProps } from "./global.interface";
 import { IRestaurantProfile } from "./resturant.interface";
 import { IRiderProfile } from "./user.interface";
 
+export type ErrandFields = Pick<
+  IOrder,
+  "amountToCollect" | "kind" | "errandDetails" | "pickupAddress" | "pickupLocation" | "errandBudget" | "purchaseAmount" | "payer"
+>;
+
 export interface IOrderComponentProps extends IGlobalComponentProps {
   tab: ORDER_TYPE;
   _id: IOrder['_id'];
@@ -11,12 +16,20 @@ export interface IOrderComponentProps extends IGlobalComponentProps {
   orderStatus: IOrder['orderStatus'];
   restaurant: IOrder['restaurant'];
   deliveryAddress: IOrder['deliveryAddress'];
+  deliveryAreaTitle?: IOrder['deliveryAreaTitle'];
   instructions?: IOrder['instructions'];
   paymentMethod: IOrder['paymentMethod'];
+  transferStatus?: IOrder['transferStatus'];
   orderAmount: IOrder['orderAmount'];
+  errand?: ErrandFields;
   paymentStatus: IOrder['paymentStatus'];
   acceptedAt: IOrder['acceptedAt'];
+  readyAt?: IOrder['readyAt'];
+  scheduledFor?: IOrder['scheduledFor'];
   user: IOrder['user'];
+  recipientName?: IOrder["recipientName"];
+  recipientPhone?: IOrder["recipientPhone"];
+  source?: IOrder["source"];
   eta?: IOrder['eta'];
 }
 
@@ -24,6 +37,7 @@ export interface IOrder {
   _id: string;
   orderId: string;
   paymentMethod?: string;
+  transferStatus?: string | null;
   items: Array<{
     variation: {
       price: number;
@@ -50,7 +64,15 @@ export interface IOrder {
   paymentStatus: string;
   createdAt: string;
   acceptedAt: string;
+  readyAt?: string | null;
+  scheduledFor?: string | null;
+  arrivedAt?: string | null;
+  noAnswerAt?: string | null;
+  recipientName?: string | null;
+  recipientPhone?: string | null;
+  source?: string | null;
   instructions?: string;
+  deliveryAreaTitle?: string | null;
   deliveryAddress: {
     deliveryAddress: string;
     details?: string;
@@ -59,6 +81,14 @@ export interface IOrder {
     };
   };
   orderAmount: number;
+  amountToCollect?: number | null;
+  kind?: string | null;
+  errandDetails?: string | null;
+  pickupAddress?: string | null;
+  pickupLocation?: { coordinates: Array<number> } | null;
+  errandBudget?: number | null;
+  purchaseAmount?: number | null;
+  payer?: string | null;
   orderStatus: string;
   orderState?: string;
   preparationTime: string;
@@ -79,4 +109,7 @@ export interface IOrder {
   isRiderRinged: boolean;
   rider: IRiderProfile;
   restaurant: IRestaurantProfile;
+  canRate?: string[] | null;
+  myRatings?: Array<{ target: string; stars: number; comment?: string | null }> | null;
+  customerRating?: { average?: number | null; count: number } | null;
 }

@@ -26,6 +26,7 @@ import FlashMessageComponent from "../flash-message";
 const SetTimeScreenAndAcceptOrder = ({
   id,
   orderId,
+  scheduled,
   handleDismissModal,
   onOrderAccepted,
 }: ISetOrderTimeComponentProps) => {
@@ -90,27 +91,33 @@ const SetTimeScreenAndAcceptOrder = ({
     <View style={{ flex: 1, alignSelf: "stretch", paddingHorizontal: 16, paddingBottom: 80 }}>
       <View style={{ flexDirection: "row", alignItems: "center", marginVertical: 16 }}>
         <DText variant="h3" align="center" style={{ flex: 1 }}>
-          {t("Set Preparation Time")}
+          {scheduled ? t("Accept scheduled order") : t("Set Preparation Time")}
         </DText>
         <IconButton icon="close" label={t("Cancel")} variant="ghost" onPress={handleDismissModal} />
       </View>
 
-      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, marginBottom: 24 }}>
-        {TIMES.map((time) => (
-          <Chip
-            key={time}
-            label={`${time} ${t("mins")}`}
-            selected={selectedTime === time}
-            onPress={() => setSelectedTime(time)}
-          />
-        ))}
-      </View>
+      {scheduled ? (
+        <DText color="inkMuted" style={{ marginBottom: 24 }}>
+          {t("Start cooking when the 'Time to cook' notification arrives")}
+        </DText>
+      ) : (
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, marginBottom: 24 }}>
+          {TIMES.map((time) => (
+            <Chip
+              key={time}
+              label={`${time} ${t("mins")}`}
+              selected={selectedTime === time}
+              onPress={() => setSelectedTime(time)}
+            />
+          ))}
+        </View>
+      )}
 
       <CustomContinueButton
         disabled={isSubmitting}
         isLoading={isSubmitting}
         onPress={onAcceptOrderHandler}
-        title={t("Done")}
+        title={scheduled ? t("Accept") : t("Done")}
       />
       {Platform.OS === "android" && (
         <Button

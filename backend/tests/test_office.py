@@ -610,7 +610,7 @@ def test_upload_saves_an_image_and_returns_an_absolute_url(client, api, staff, z
     r = _upload(client, token_for(staff), PNG)
     assert r.status_code == 200
     url = r.json()["url"]
-    assert url.startswith("http") and url.endswith(".png") and "/media/office/" in url
+    assert url.startswith("http") and url.endswith(".jpg") and "/media/office/" in url
     assert len(list((tmp_path / "office").iterdir())) == 1
     # the url goes back into a merchant
     got = api(SAVE_MERCHANT, {"i": {"name": "Pic", "address": "x", "latitude": LAT, "longitude": LNG, "image": url}},

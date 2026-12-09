@@ -1783,3 +1783,372 @@ msgstr "В группе можно выбрать не более 100 позиц
 #: apps/api/inputs.py
 msgid "%(name)s must be a number"
 msgstr "%(name)s должно быть числом"
+
+#: apps/core/templates/core/menu_page.html
+msgid "Open in the app"
+msgstr "Открыть в приложении"
+
+#: apps/core/templates/core/menu_page.html
+msgid "Download the app"
+msgstr "Скачать приложение"
+
+#: apps/core/templates/core/menu_page.html
+msgid "Order by phone"
+msgstr "Заказать по телефону"
+
+#: apps/core/templates/core/menu_page.html
+msgid "from %(price)s"
+msgstr "от %(price)s"
+
+#: apps/core/templates/core/menu_page.html
+msgid "Opening hours"
+msgstr "Часы работы"
+
+#: apps/core/templates/core/menu_page.html
+msgid "Menu"
+msgstr "Меню"
+
+msgid "Alert the office if a merchant does not accept a new order after (minutes)"
+msgstr "Сообщить в офис, если заведение не приняло новый заказ за (минут)"
+
+msgid "0 turns the alert off. Does not apply to merchants run by the office."
+msgstr "0 выключает оповещение. Не относится к заведениям, которые ведёт офис."
+
+msgid "Mark that you have arrived first"
+msgstr "Сначала отметьте, что вы на месте"
+
+msgid "Give a reason"
+msgstr "Укажите причину"
+
+msgid "The order is already picked up. Contact the office"
+msgstr "Заказ уже забран. Свяжитесь с офисом"
+
+msgid "Invalid recipient phone number"
+msgstr "Неверный номер телефона получателя"
+
+msgid "Customer app"
+msgstr "Приложение клиента"
+
+msgid "Office, by phone"
+msgstr "Офис, по звонку"
+
+msgid "placed by"
+msgstr "оформил"
+
+msgid "The office employee who took the order by phone."
+msgstr "Сотрудник офиса, принявший заказ по телефону."
+
+msgid "Choose a time at least 45 minutes ahead and within 7 days"
+msgstr "Выберите время не раньше чем через 45 минут и не позже чем через 7 дней"
+
+msgid "The merchant is closed at this time"
+msgstr "В это время заведение закрыто"
+
+#, python-format
+msgid "Time to prepare order %(order)s for %(time)s"
+msgstr "Пора готовить заказ %(order)s к %(time)s"
+
+msgid "deliver at"
+msgstr "доставить к"
+
+msgid "Other"
+msgstr "Другое"
+
+msgid "Rudeness"
+msgstr "Грубость"
+
+msgid "Lateness"
+msgstr "Опоздание"
+
+msgid "Wrong or incomplete order"
+msgstr "Не тот или неполный заказ"
+
+msgid "Money or change"
+msgstr "Деньги или сдача"
+
+msgid "Did not show up or answer"
+msgstr "Не вышел или не отвечал"
+
+msgid "Unsafe behaviour"
+msgstr "Небезопасное поведение"
+
+msgid "rating"
+msgstr "оценка"
+
+msgid "ratings"
+msgstr "оценки"
+
+msgid "shown"
+msgstr "показывается"
+
+msgid "Untick to hide the rating from the totals."
+msgstr "Снимите галочку, чтобы скрыть оценку из рейтинга."
+
+msgid "You cannot rate this"
+msgstr "Это нельзя оценить"
+
+msgid "The time to rate this order has passed"
+msgstr "Время для оценки этого заказа истекло"
+
+msgid "The rating must be from 1 to 5"
+msgstr "Оценка должна быть от 1 до 5"
+
+msgid "This order had no courier"
+msgstr "В этом заказе не было курьера"
+
+msgid "You have already rated this"
+msgstr "Вы уже оценили"
+
+msgid "Unknown complaint type"
+msgstr "Неизвестный вид жалобы"
+
+#, python-format
+msgid "Describe the problem in %(min)d to %(max)d characters"
+msgstr "Опишите проблему от %(min)d до %(max)d символов"
+
+msgid "You cannot complain about yourself"
+msgstr "Нельзя жаловаться на себя"
+
+msgid "Too many complaints today. Try again tomorrow."
+msgstr "Слишком много жалоб за сутки. Попробуйте завтра."
+
+msgid "You already have an open complaint about this"
+msgstr "У вас уже есть открытая жалоба на это"
+
+#, python-format
+msgid "Complaint: %(category)s, order %(order)s"
+msgstr "Жалоба: %(category)s, заказ %(order)s"
+
+msgid "Complaint not found"
+msgstr "Жалоба не найдена"
+
+#, python-format
+msgid "Write the decision (up to %(max)d characters)"
+msgstr "Напишите решение (до %(max)d символов)"
+
+msgid "The complaint is already closed"
+msgstr "Жалоба уже закрыта"
+
+msgid "Unknown rating target"
+msgstr "Неизвестная цель оценки"
+
+msgid "Rating not found"
+msgstr "Оценка не найдена"
+msgid "free delivery from"
+msgstr "бесплатная доставка от"
+
+msgid "Items total (after discount) from which delivery is free for the customer. Empty or 0: off."
+msgstr "Сумма блюд (после скидки), от которой доставка для клиента бесплатна. Пусто или 0: выключено."
+
+msgid "delivery fee"
+msgstr "цена доставки"
+
+msgid "Items total from which delivery here is free. Empty: the platform setting applies."
+msgstr "Сумма блюд, от которой доставка сюда бесплатна. Пусто: действует общая настройка."
+
+msgid "run times"
+msgstr "время рейсов"
+
+msgid "Delivery here only at these times, for example [\"09:00\", \"15:30\"]. Empty: any time."
+msgstr "Доставка сюда только в это время, например [\"09:00\", \"15:30\"]. Пусто: в любое время."
+
+msgid "sort order"
+msgstr "порядок"
+
+msgid "delivery area"
+msgstr "область доставки"
+
+msgid "delivery areas"
+msgstr "области доставки"
+
+msgid "Run times must be a sorted list of unique times like 09:00."
+msgstr "Время рейсов: отсортированный список уникальных времён вида 09:00."
+
+#, python-format
+msgid "Delivery to this area runs at fixed times: %(times)s"
+msgstr "Доставка в эту область идёт по рейсам: %(times)s"
+
+msgid "accept payment by transfer"
+msgstr "принимать оплату переводом"
+
+msgid "company QR code"
+msgstr "QR-код компании"
+
+msgid "wallet / phone number"
+msgstr "номер кошелька / телефона"
+
+msgid "recipient name"
+msgstr "имя получателя"
+
+msgid "hint for the customer"
+msgstr "подсказка клиенту"
+
+msgid "For example: Dushanbe City, Alif - by the single QR."
+msgstr "Например: Dushanbe City, Alif - по единому QR."
+
+msgid "courier cash limit"
+msgstr "лимит наличных у курьера"
+
+msgid "A courier holding this much cash or more cannot take new orders until they hand it in. Empty: off."
+msgstr "Курьер, у которого на руках столько наличных или больше, не может брать новые заказы, пока не сдаст их. Пусто: выключено."
+
+msgid "Transfer"
+msgstr "Перевод"
+
+msgid "To check"
+msgstr "На проверке"
+
+msgid "Confirmed"
+msgstr "Подтверждён"
+
+msgid "Rejected"
+msgstr "Отклонён"
+
+msgid "status"
+msgstr "статус"
+
+msgid "note"
+msgstr "заметка"
+
+msgid "transfer payment"
+msgstr "оплата переводом"
+
+msgid "transfer payments"
+msgstr "оплаты переводом"
+
+msgid "Payment by transfer is not available"
+msgstr "Оплата переводом недоступна"
+
+msgid "The office has confirmed this transfer"
+msgstr "Офис уже подтвердил этот перевод"
+
+msgid "Transfer not found"
+msgstr "Перевод не найден"
+
+msgid "This transfer has already been checked"
+msgstr "Этот перевод уже проверен"
+
+#, python-format
+msgid "Hand your cash over to the office: you hold %(amount)s"
+msgstr "Сдайте наличные в офис: на руках %(amount)s"
+
+#, python-format
+msgid "The courier holds only %(amount)s"
+msgstr "У курьера на руках только %(amount)s"
+
+#, python-format
+msgid "%(n)s transfers checked"
+msgstr "Проверено переводов: %(n)s"
+
+msgid "Confirm: the money arrived"
+msgstr "Подтвердить: деньги пришли"
+
+msgid "Reject: the courier took cash"
+msgstr "Отклонить: курьер взял наличные"
+msgid "An owner must be on the staff."
+msgstr "Владелец должен быть в составе сотрудников."
+
+msgid "The merchant delivers this order"
+msgstr "Этот заказ доставляет заведение"
+
+msgid "There is nothing to withdraw: your balance is not positive"
+msgstr "Выводить нечего: баланс не положительный"
+
+msgid "Unknown role"
+msgstr "Неизвестная роль"
+
+msgid "You cannot remove the last owner"
+msgstr "Нельзя удалить последнего владельца"
+
+msgid "Enter a delivery fee from 0 to 1,000,000"
+msgstr "Укажите стоимость доставки от 0 до 1 000 000"
+
+msgid "owners"
+msgstr "владельцы"
+
+msgid "Staff accounts that see money and change prices, menu and staff."
+msgstr "Аккаунты сотрудников, которые видят деньги и меняют цены, меню и сотрудников."
+
+msgid "delivers with its own couriers"
+msgstr "доставляет своими курьерами"
+
+msgid "own delivery fee, TJS"
+msgstr "своя цена доставки, сомони"
+
+msgid "Empty = the platform's delivery price."
+msgstr "Пусто = цена доставки платформы."
+
+msgid "delivered by the merchant"
+msgstr "доставляет заведение"
+
+msgid "Food"
+msgstr "Еда"
+
+msgid "Buy and deliver"
+msgstr "Купи и привези"
+
+msgid "Parcel"
+msgstr "Посылка"
+
+msgid "Sender"
+msgstr "Отправитель"
+
+msgid "Recipient"
+msgstr "Получатель"
+
+msgid "purchase amount"
+msgstr "сумма покупки"
+
+msgid "What the courier paid for the purchase from their own money."
+msgstr "Сколько курьер заплатил за покупку из своих денег."
+
+msgid "errands merchant"
+msgstr "заведение для поручений"
+
+msgid "The service merchant (no staff accounts) that carries buy-and-deliver and parcel orders. Empty: errands are off."
+msgstr "Служебное заведение (без сотрудников), на которое оформляются «купи и привези» и посылки. Пусто: поручения выключены."
+
+msgid "errand surcharge"
+msgstr "надбавка за покупку"
+
+msgid "Added to the delivery price of a buy-and-deliver order."
+msgstr "Добавляется к цене доставки заказа «купи и привези»."
+
+msgid "errand purchase limit"
+msgstr "потолок суммы покупки"
+
+msgid "The most a courier pays from their own pocket for one purchase."
+msgstr "Максимум, который курьер платит из своих денег за одну покупку."
+
+msgid "The service is not available yet"
+msgstr "Услуга пока недоступна"
+
+msgid "Unknown errand type"
+msgstr "Неизвестный вид поручения"
+
+msgid "Choose where to pick the parcel up on the map"
+msgstr "Отметьте на карте, откуда забрать посылку"
+
+msgid "Say where to pick the parcel up and mark it on the map"
+msgstr "Укажите, откуда забрать посылку, и отметьте место на карте"
+
+msgid "Choose the pickup place on the map"
+msgstr "Отметьте место на карте"
+
+msgid "Describe what to buy or deliver (3 to 2000 characters)"
+msgstr "Опишите, что купить или привезти (от 3 до 2000 символов)"
+
+msgid "The purchase budget must be more than 0 and at most %(max)s"
+msgstr "Бюджет покупки должен быть больше 0 и не более %(max)s"
+
+msgid "Say who receives the parcel"
+msgstr "Укажите, кто получит посылку"
+
+msgid "Say who pays for the delivery: the sender or the recipient"
+msgstr "Укажите, кто платит за доставку: отправитель или получатель"
+
+msgid "Enter the purchase amount first"
+msgstr "Сначала введите сумму покупки"
+
+msgid "The purchase amount must be more than 0 and at most %(max)s"
+msgstr "Сумма покупки должна быть больше 0 и не более %(max)s"

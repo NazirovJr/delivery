@@ -15,11 +15,12 @@ class MessageInline(TabularInline):
 
 @admin.register(SupportTicket)
 class SupportTicketAdmin(ModelAdmin):
-    list_display = ["title", "user", "category", "order", "status", "updated_at"]
-    list_filter = ["status", "category"]
+    list_display = ["title", "user", "author_role", "about", "category", "order", "status", "updated_at"]
+    list_filter = ["status", "about", "author_role", "category"]
     search_fields = ["title", "user__phone", "order__order_id"]
     list_editable = ["status"]
-    readonly_fields = ["user", "order", "created_at"]
+    readonly_fields = ["user", "order", "author_role", "restaurant", "about", "about_restaurant", "about_rider",
+                       "about_customer", "handled_by", "closed_at", "created_at"]
     inlines = [MessageInline]
 
     def save_formset(self, request, form, formset, change):

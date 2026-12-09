@@ -7,8 +7,8 @@ from unfold.admin import ModelAdmin, TabularInline
 
 from apps.core.admin import call_link
 
-from . import dispatch, services
-from .models import ACTIVE_STATUSES, ChatMessage, Order, OrderEvent, OrderItem, Refund
+from . import dispatch, services, transfers
+from .models import ACTIVE_STATUSES, ChatMessage, Order, OrderEvent, OrderItem, Rating, Refund, TransferPayment
 
 
 class ItemInline(TabularInline):
@@ -85,7 +85,7 @@ class ActiveFilter(admin.SimpleListFilter):
         if self.value() == "active":
             return qs.filter(order_status__in=ACTIVE_STATUSES)
         if self.value() == "unassigned":
-            return qs.filter(order_status="ACCEPTED", rider__isnull=True, is_picked_up=False)
+            return qs.filter(order_status="ACCEPTED", rider__isnull=True, is_picked_up=False, own_delivery=False)
         if self.value() == "office_queue":
             return qs.filter(order_status="PENDING", restaurant__staff__isnull=True)
         return qs
@@ -97,7 +97,7 @@ class OrderAdmin(ModelAdmin):
 
     list_display = ["order_id", "created_at", "restaurant", "user", "order_status", "rider", "waiting",
                     "order_amount", "is_picked_up"]
-    list_filter = [ActiveFilter, "order_status", "restaurant", "zone", "created_at"]
+    list_filter = [ActiveFilter, "order_status", "source", "restaurant", "zone", "created_at"]
     search_fields = ["order_id", "user__phone", "user__name", "restaurant__name"]
     date_hierarchy = "created_at"
     autocomplete_fields = ["rider"]
@@ -109,18 +109,21 @@ class OrderAdmin(ModelAdmin):
         "discount_amount", "delivery_charges", "tipping", "taxation_amount", "order_amount", "paid_amount",
         "commission_rate", "coupon", "is_picked_up", "instructions", "reason", "order_date", "expected_time",
         "preparation_time", "completion_time", "accepted_at", "assigned_at", "picked_at", "delivered_at",
-        "cancelled_at", "created_at", "suggested_couriers", "merchant_phone", "rider_phone",
+        "cancelled_at", "ready_at", "arrived_at", "no_answer_at", "created_at", "source", "placed_by",
+        "suggested_couriers", "merchant_phone", "rider_phone",
     ]
     fieldsets = [
         (None, {"fields": ["order_id", "order_status", "rider", "rider_phone", "suggested_couriers", "user",
                            "restaurant", "merchant_phone", "zone", "reason"]}),
         (_("Delivery"), {"fields": ["is_picked_up", "delivery_address", "delivery_details", "delivery_label",
-                                    "delivery_location", "instructions"]}),
+                                    "delivery_location", "instructions", "recipient_name", "recipient_phone",
+                                    "source", "placed_by"]}),
         (_("Money (TJS)"), {"fields": ["payment_method", "payment_status", "items_total", "discount_amount",
                                        "delivery_charges", "tipping", "taxation_amount", "order_amount",
                                        "paid_amount", "commission_rate", "coupon"]}),
         (_("Times"), {"fields": ["created_at", "order_date", "accepted_at", "preparation_time", "assigned_at",
-                                 "picked_at", "delivered_at", "cancelled_at", "expected_time", "completion_time"]}),
+                                 "picked_at", "delivered_at", "cancelled_at", "ready_at", "arrived_at", "no_answer_at",
+                                 "expected_time", "completion_time"]}),
     ]
 
     def has_add_permission(self, request):
@@ -229,3 +232,54 @@ class RefundAdmin(ModelAdmin):
 
     def has_delete_permission(self, request, obj=None):
         return False
+
+
+@admin.register(Rating)
+class RatingAdmin(ModelAdmin):
+    list_display = ["order", "author_role", "target", "stars", "is_active", "created_at"]
+    list_filter = ["target", "stars", "is_active"]
+    list_editable = ["is_active"]
+    search_fields = ["order__order_id"]
+    readonly_fields = ["order", "author", "author_role", "target", "restaurant", "rider", "customer", "stars", "comment",
+                       "created_at"]
+
+    def has_add_permission(self, request, obj=None):
+        return False
+
+
+@admin.register(TransferPayment)
+class TransferPaymentAdmin(ModelAdmin):
+    """Payments by transfer to check against the wallet statement; read-only, decided with the actions."""
+
+    list_display = ["created_at", "order", "amount", "status", "rider", "reviewed_by", "note"]
+    list_filter = ["status", "created_at"]
+    search_fields = ["order__order_id", "rider__user__name"]
+    date_hierarchy = "created_at"
+    actions = ["confirm", "reject"]
+
+    def get_readonly_fields(self, request, obj=None):
+        return [f.name for f in self.model._meta.fields]
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+    def _review(self, request, queryset, confirm):
+        done = 0
+        for t in queryset.filter(status=TransferPayment.Status.PENDING):
+            try:
+                transfers.review(t.pk, request.user, confirm)
+                done += 1
+            except services.OrderError as e:
+                messages.warning(request, f"{t.order.order_id}: {e}")
+        messages.success(request, _("%(n)s transfers checked") % {"n": done})
+
+    @admin.action(description=_("Confirm: the money arrived"), permissions=["change"])
+    def confirm(self, request, queryset):
+        self._review(request, queryset, True)
+
+    @admin.action(description=_("Reject: the courier took cash"), permissions=["change"])
+    def reject(self, request, queryset):
+        self._review(request, queryset, False)

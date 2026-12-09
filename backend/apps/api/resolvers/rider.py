@@ -14,9 +14,9 @@ from apps.core.models import Configuration
 from apps.core.validators import is_id
 from apps.delivery import services as wallet_services
 from apps.delivery.models import Rider, WithdrawRequest
-from apps.delivery.wallet import earning_days
-from apps.orders import services
-from apps.orders.models import ACTIVE_STATUSES, Order, OrderStatus
+from apps.delivery.wallet import earning_days, rider_cash
+from apps.orders import services, transfers
+from apps.orders.models import ACTIVE_STATUSES, HELD, Order, OrderStatus
 
 from .common import UserError, as_dict, authenticate_throttled, ctx, guarded, paginate, window
 from .config import mutation, query
@@ -73,7 +73,7 @@ def resolve_rider_orders(obj, info, limit=None, offset=None):
     cond = Q(rider=rider) & (Q(order_status__in=ACTIVE_STATUSES) | Q(updated_at__gte=since))
     # RECOMMEND: the office assigns, couriers are not offered anything; AUTO: only what no courier fit is offered
     if rider.available and rider.is_active and Configuration.get().dispatch_mode != Configuration.DispatchMode.RECOMMEND:
-        cond |= Q(zone_id=rider.zone_id, order_status=OrderStatus.ACCEPTED, rider__isnull=True, is_picked_up=False)
+        cond |= Q(zone_id=rider.zone_id, order_status=OrderStatus.ACCEPTED, rider__isnull=True, is_picked_up=False, own_delivery=False) & ~HELD
     qs = S.orders_qs(Order.objects.filter(cond)).order_by("-created_at")
     return [S.order(o) for o in paginate(qs, limit=limit, offset=offset, default=100, maximum=settings.MAX_FEED_SIZE)]
 
@@ -99,6 +99,47 @@ def resolve_assign(obj, info, id):
 def resolve_rider_status(obj, info, id, status):
     rider = ctx(info).require_rider()
     return S.order(services.rider_set_status(id, rider, ctx(info).user, status))
+
+
+@mutation.field("riderSetPurchase")
+@guarded
+def resolve_rider_purchase(obj, info, id, amount):
+    rider = ctx(info).require_rider()
+    return S.order(services.rider_set_purchase(id, rider, ctx(info).user, amount))
+
+
+@mutation.field("riderMarkOrder")
+@guarded
+def resolve_rider_mark(obj, info, id, mark):
+    rider = ctx(info).require_rider()
+    return S.order(services.rider_mark(id, rider, ctx(info).user, mark))
+
+
+@mutation.field("riderReleaseOrder")
+@guarded
+def resolve_rider_release(obj, info, id, reason):
+    rider = ctx(info).require_rider()
+    return S.order(services.rider_release(id, rider, ctx(info).user, reason))
+
+
+@mutation.field("riderMarkTransfer")
+@guarded
+def resolve_rider_mark_transfer(obj, info, id):
+    rider = ctx(info).require_rider()
+    return S.order(transfers.rider_mark(id, rider, ctx(info).user))
+
+
+@mutation.field("riderUnmarkTransfer")
+@guarded
+def resolve_rider_unmark_transfer(obj, info, id):
+    rider = ctx(info).require_rider()
+    return S.order(transfers.rider_unmark(id, rider, ctx(info).user))
+
+
+@query.field("riderCash")
+@guarded
+def resolve_rider_cash(obj, info):
+    return S.rider_cash(rider_cash(ctx(info).require_rider()))
 
 
 @mutation.field("updateRiderLocation")
@@ -205,7 +246,7 @@ def resolve_create_withdraw(obj, info, requestAmount, userId=None):
     if rider is not None:
         owner = rider
     else:
-        owner = ctx(info).require_restaurant(userId if is_id(userId) else None, MONEY_PERMS)
+        owner = ctx(info).require_restaurant(userId if is_id(userId) else None, MONEY_PERMS, owner=True)
     return S.withdraw_request(wallet_services.request_withdraw(owner, amount))
 
 
@@ -216,7 +257,7 @@ def resolve_transactions(obj, info, **_kw):
     if rider is not None:
         qs = rider.withdrawals.all()
     else:
-        qs = ctx(info).require_restaurant().withdrawals.all()
+        qs = ctx(info).require_restaurant(owner=True).withdrawals.all()
     return {"data": [
         {"status": w.status, "amountTransferred": float(w.request_amount), "createdAt": S.iso(w.created_at)}
         for w in qs.filter(status=WithdrawRequest.Status.TRANSFERRED)[:100]

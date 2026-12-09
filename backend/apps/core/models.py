@@ -1,7 +1,7 @@
 from django.contrib.gis.db import models
 from django.utils.translation import gettext_lazy as _
 
-from .validators import non_negative, percent_validators
+from .validators import non_negative, percent_validators, validate_run_times
 
 
 class Configuration(models.Model):
@@ -24,6 +24,10 @@ class Configuration(models.Model):
     )
     delivery_rate = models.DecimalField(_("delivery fee / rate per km"), max_digits=10, decimal_places=2, default=10,
                                         validators=non_negative)
+    free_delivery_from = models.DecimalField(
+        _("free delivery from"), max_digits=10, decimal_places=2, null=True, blank=True, validators=non_negative,
+        help_text=_("Items total (after discount) from which delivery is free for the customer. Empty or 0: off."),
+    )
     rider_share_of_delivery_fee = models.DecimalField(
         _("courier share of delivery fee, %"), max_digits=5, decimal_places=2, default=100,
         validators=percent_validators,
@@ -48,6 +52,10 @@ class Configuration(models.Model):
         _("Alert the office if no courier takes an accepted order after (minutes)"), default=5,
         help_text=_("0 turns the alert off. Couriers in the zone are reminded at the same time."),
     )
+    unaccepted_alert_minutes = models.PositiveSmallIntegerField(
+        _("Alert the office if a merchant does not accept a new order after (minutes)"), default=5,
+        help_text=_("0 turns the alert off. Does not apply to merchants run by the office."),
+    )
     dispatcher_phone = models.CharField(
         _("Office phone for alerts (SMS)"), max_length=32, blank=True,
         help_text=_("For example +992 92 000 0000. Empty: no SMS, the order still shows as late in the admin."),
@@ -62,6 +70,31 @@ class Configuration(models.Model):
     max_rider_load = models.PositiveSmallIntegerField(
         _("Orders a courier can carry at once"), default=2,
         help_text=_("Automatic assignment skips couriers with this many orders or more."),
+    )
+    transfer_enabled = models.BooleanField(_("accept payment by transfer"), default=False)
+    transfer_qr = models.ImageField(_("company QR code"), upload_to="config/", blank=True)
+    transfer_account = models.CharField(_("wallet / phone number"), max_length=64, blank=True)
+    transfer_recipient = models.CharField(_("recipient name"), max_length=120, blank=True)
+    transfer_note = models.CharField(
+        _("hint for the customer"), max_length=255, blank=True,
+        help_text=_("For example: Dushanbe City, Alif - by the single QR."),
+    )
+    rider_cash_limit = models.DecimalField(
+        _("courier cash limit"), max_digits=10, decimal_places=2, null=True, blank=True, validators=non_negative,
+        help_text=_("A courier holding this much cash or more cannot take new orders until they hand it in. Empty: off."),
+    )
+    errand_restaurant = models.ForeignKey(
+        "catalog.Restaurant", null=True, blank=True, on_delete=models.SET_NULL, related_name="+",
+        verbose_name=_("errands merchant"),
+        help_text=_("The service merchant (no staff accounts) that carries buy-and-deliver and parcel orders. Empty: errands are off."),
+    )
+    errand_fee = models.DecimalField(
+        _("errand surcharge"), max_digits=10, decimal_places=2, default=0, validators=non_negative,
+        help_text=_("Added to the delivery price of a buy-and-deliver order."),
+    )
+    errand_max_purchase = models.DecimalField(
+        _("errand purchase limit"), max_digits=10, decimal_places=2, default=500, validators=non_negative,
+        help_text=_("The most a courier pays from their own pocket for one purchase."),
     )
 
     class Meta:
@@ -87,6 +120,32 @@ class Zone(models.Model):
     class Meta:
         verbose_name = _("delivery zone")
         verbose_name_plural = _("delivery zones")
+
+    def __str__(self):
+        return self.title
+
+
+class DeliveryArea(models.Model):
+    """A price area (a village, a district) over the dispatch zones: its own delivery fee, free-delivery threshold and runs."""
+
+    title = models.CharField(_("title"), max_length=100)
+    area = models.PolygonField(_("area"), geography=True)
+    fee = models.DecimalField(_("delivery fee"), max_digits=10, decimal_places=2, validators=non_negative)
+    free_delivery_from = models.DecimalField(
+        _("free delivery from"), max_digits=10, decimal_places=2, null=True, blank=True, validators=non_negative,
+        help_text=_("Items total from which delivery here is free. Empty: the platform setting applies."),
+    )
+    run_times = models.JSONField(
+        _("run times"), default=list, blank=True, validators=[validate_run_times],
+        help_text=_('Delivery here only at these times, for example ["09:00", "15:30"]. Empty: any time.'),
+    )
+    is_active = models.BooleanField(_("active"), default=True)
+    sort_order = models.PositiveSmallIntegerField(_("sort order"), default=0)
+
+    class Meta:
+        verbose_name = _("delivery area")
+        verbose_name_plural = _("delivery areas")
+        ordering = ["sort_order", "title"]
 
     def __str__(self):
         return self.title

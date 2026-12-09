@@ -25,7 +25,11 @@ import {
 } from "@/lib/utils/interfaces/order.interface";
 import { calculateDistance } from "@/lib/utils/methods/custom-functions";
 import { orderLandmark } from "@/lib/utils/methods";
+import { getOrderContacts } from "@/lib/utils/order-contacts";
+import { amountToCollect as amountToCollectOf } from "@/lib/utils/cash";
+import { errandLabel, getPickupPoint, isErrand, purchaseBreakdown } from "@/lib/utils/errand";
 import { fmtTime } from "@dastras/core";
+import { fmtScheduledAt } from "@/lib/utils/scheduled-time";
 
 const AVERAGE_SPEED_KMH = 25;
 
@@ -98,16 +102,26 @@ const Order = ({
   orderStatus,
   restaurant,
   deliveryAddress,
+  deliveryAreaTitle,
   instructions,
   paymentMethod,
+  transferStatus,
   orderAmount,
+  errand,
   paymentStatus,
   acceptedAt,
+  readyAt,
+  scheduledFor,
   user,
+  recipientName,
+  recipientPhone,
+  source,
   eta,
   tab,
 }: IOrderComponentProps) => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const scheduledWhen = scheduledFor ? fmtScheduledAt(scheduledFor, { t, lang: i18n.language }) : "";
+  const contacts = getOrderContacts({ user, recipientName, recipientPhone, source });
   const { c } = useDastras();
   const { mutateAssignOrder, loadingAssignOrder } = useOrder({
     _id,
@@ -121,8 +135,10 @@ const Order = ({
   const riderLng = Number(riderLocation?.longitude);
   const customerLng = Number(deliveryAddress?.location?.coordinates?.[0]);
   const customerLat = Number(deliveryAddress?.location?.coordinates?.[1]);
-  const restaurantLng = Number(restaurant?.location?.coordinates?.[0]);
-  const restaurantLat = Number(restaurant?.location?.coordinates?.[1]);
+  const errandKind = !!errand && isErrand(errand);
+  const pickup = getPickupPoint({ ...errand, restaurant });
+  const restaurantLng = pickup.location?.longitude ?? NaN;
+  const restaurantLat = pickup.location?.latitude ?? NaN;
 
   const hasRiderLocation =
     Number.isFinite(riderLat) &&
@@ -187,7 +203,9 @@ const Order = ({
   };
 
   const isPaid = paymentStatus === "PAID";
-  const amountToCollect = Number(orderAmount);
+  const amountToCollect = amountToCollectOf({ orderAmount, amountToCollect: errand?.amountToCollect, paymentStatus, transferStatus });
+  const breakdown = errand ? purchaseBreakdown({ ...errand, orderAmount }) : null;
+  const paidByTransfer = transferStatus === "PENDING" || transferStatus === "CONFIRMED";
 
   return (
     <Card style={{ marginHorizontal: 16, marginBottom: 12 }}>
@@ -199,14 +217,17 @@ const Order = ({
         <View className="flex-row items-start justify-between gap-3">
           <View style={{ flex: 1 }}>
             <DText variant="h3" numberOfLines={2}>
-              {restaurant.name}
+              {errandKind ? t(errandLabel(errand) ?? "") : restaurant.name}
             </DText>
             <DText variant="caption" color="inkMuted" selectable>
               {t("Order ID")}
               {orderId}
             </DText>
           </View>
-          <StatusPill label={t(orderStatus)} tone="blue" />
+          <View className="items-end gap-1">
+            <StatusPill label={t(orderStatus)} tone="blue" />
+            {orderStatus === "ASSIGNED" && !!readyAt && <StatusPill label={t("Ready")} tone="saffron" icon="check" />}
+          </View>
         </View>
 
         <View className="mt-3 gap-2">
@@ -217,7 +238,7 @@ const Order = ({
                 {t("Pickup Address")}
               </DText>
               <DText variant="caption" numberOfLines={2}>
-                {restaurant.address || "—"}
+                {errandKind ? (pickup.anywhere ? t("Buy anywhere convenient") : pickup.address || "—") : restaurant.address || "—"}
               </DText>
             </View>
           </View>
@@ -230,6 +251,11 @@ const Order = ({
               <DText variant="caption" numberOfLines={2}>
                 {deliveryAddress.deliveryAddress || "—"}
               </DText>
+              {!!deliveryAreaTitle && (
+                <DText variant="caption" color="inkMuted" numberOfLines={1}>
+                  {t("Delivery area")}: {deliveryAreaTitle}
+                </DText>
+              )}
               {!!landmark && (
                 <DText variant="caption" color="inkMuted" numberOfLines={2}>
                   {t("Landmark")}: {landmark}
@@ -242,11 +268,26 @@ const Order = ({
               )}
             </View>
           </View>
+          {errandKind && !!errand?.errandDetails?.trim() && (
+            <DText variant="caption" numberOfLines={3}>
+              {errand.errandDetails.trim()}
+            </DText>
+          )}
+          {errandKind && !!errand?.errandBudget && !breakdown && (
+            <DText variant="caption" color="inkMuted">
+              {t("Approximate amount")}: {formatPrice(errand.errandBudget)}
+            </DText>
+          )}
         </View>
 
         <View className="flex-row flex-wrap gap-2 mt-3">
+          {!!scheduledWhen && (
+            <StatusPill label={t("Deliver {{when}}", { when: scheduledWhen })} tone="saffron" icon="clock" />
+          )}
           <StatusPill label={deliveryTimeLabel} icon="clock" />
           <StatusPill label={distanceLabel} icon="scooter" />
+          {contacts.isOffice && <StatusPill label={t("By phone")} tone="saffron" icon="phone" />}
+          {contacts.hasRecipient && <StatusPill label={t("For someone else")} />}
         </View>
 
         <View
@@ -255,11 +296,16 @@ const Order = ({
         >
           <View style={{ flex: 1 }}>
             <DText variant="caption" color="inkMuted">
-              {isPaid ? t("Paid") : t("Collect cash")}
+              {paidByTransfer ? t("Paid by transfer") : isPaid ? t("Paid") : t("Collect cash")}
             </DText>
+            {!!breakdown && !isPaid && !paidByTransfer && (
+              <DText variant="caption" color="inkMuted">
+                {t("Shopping")} {formatPrice(breakdown.purchase)} + {t("delivery")} {formatPrice(breakdown.delivery)}
+              </DText>
+            )}
           </View>
           <DText variant="price">
-            {formatPrice(Number.isFinite(amountToCollect) ? amountToCollect : 0)}
+            {formatPrice(amountToCollect)}
           </DText>
         </View>
       </Pressable>
@@ -305,9 +351,18 @@ const areOrderPropsEqual = (
     prevProps.orderId === nextProps.orderId &&
     prevProps.orderStatus === nextProps.orderStatus &&
     prevProps.paymentMethod === nextProps.paymentMethod &&
+    prevProps.transferStatus === nextProps.transferStatus &&
     prevProps.orderAmount === nextProps.orderAmount &&
+    prevProps.errand?.kind === nextProps.errand?.kind &&
+    prevProps.errand?.amountToCollect === nextProps.errand?.amountToCollect &&
+    prevProps.errand?.purchaseAmount === nextProps.errand?.purchaseAmount &&
+    prevProps.errand?.errandDetails === nextProps.errand?.errandDetails &&
+    prevProps.errand?.pickupAddress === nextProps.errand?.pickupAddress &&
+    prevProps.errand?.errandBudget === nextProps.errand?.errandBudget &&
     prevProps.paymentStatus === nextProps.paymentStatus &&
     prevProps.acceptedAt === nextProps.acceptedAt &&
+    prevProps.readyAt === nextProps.readyAt &&
+    prevProps.scheduledFor === nextProps.scheduledFor &&
     prevProps.restaurant?.name === nextProps.restaurant?.name &&
     prevProps.restaurant?.address === nextProps.restaurant?.address &&
     prevProps.restaurant?.image === nextProps.restaurant?.image &&
@@ -316,9 +371,13 @@ const areOrderPropsEqual = (
     prevProps.deliveryAddress?.deliveryAddress ===
       nextProps.deliveryAddress?.deliveryAddress &&
     sameDeliveryLocation &&
+    prevProps.deliveryAreaTitle === nextProps.deliveryAreaTitle &&
     prevProps.user?._id === nextProps.user?._id &&
     prevProps.user?.name === nextProps.user?.name &&
-    prevProps.user?.phone === nextProps.user?.phone
+    prevProps.user?.phone === nextProps.user?.phone &&
+    prevProps.recipientName === nextProps.recipientName &&
+    prevProps.recipientPhone === nextProps.recipientPhone &&
+    prevProps.source === nextProps.source
   );
 };
 

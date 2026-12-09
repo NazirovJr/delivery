@@ -1,4 +1,6 @@
+import useStoreRole from "@/lib/hooks/useStoreRole";
 import { BottomNav, IconName, useDastras } from "@/lib/ui/dastras";
+import { canUse, type StoreFeature } from "@/lib/utils/methods/role-access";
 import { BottomTabBarProps } from "@react-navigation/bottom-tabs";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Tabs, usePathname } from "expo-router";
@@ -13,6 +15,8 @@ const TAB_ICONS: Record<string, IconName> = {
   profile: "user",
 };
 
+const TAB_FEATURES: Record<string, StoreFeature> = { wallet: "wallet", earnings: "earnings" };
+
 const DastrasTabBar = ({
   state,
   descriptors,
@@ -20,8 +24,11 @@ const DastrasTabBar = ({
   hidden,
 }: BottomTabBarProps & { hidden: boolean }) => {
   const insets = useSafeAreaInsets();
+  const role = useStoreRole();
   if (hidden) return <View />;
-  const routes = state.routes.filter((r) => TAB_ICONS[r.name]);
+  const routes = state.routes.filter(
+    (r) => TAB_ICONS[r.name] && (!TAB_FEATURES[r.name] || canUse(role, TAB_FEATURES[r.name])),
+  );
   const active = routes.findIndex((r) => r.key === state.routes[state.index]?.key);
   return (
     <BottomNav
