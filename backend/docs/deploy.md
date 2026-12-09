@@ -11,6 +11,18 @@ certificate by itself). This setup is tested by `tools/smoke_test.py` in CI.
 - A domain for the API, for example `api.dastras.tj`, with an **A record**
   pointing to the server's IP.
 
+What the compose file does so this fits on that server:
+
+- **Redis keeps its data.** It is the Celery queue (reminders, push, SMS) and websocket pub/sub, so it writes an
+  append-only file (AOF, flushed every second) to the `redisdata` volume: queued tasks survive a restart. It is
+  capped at 256 MB with `noeviction` (when full it refuses writes instead of dropping queue keys).
+- **Logs are rotated**: every container keeps at most 5 files of 10 MB, so logs cannot fill the disk.
+- **Memory limits** stop one container from taking the whole 4 GB (and the OOM killer from picking Postgres):
+  `db` 1g, `web` 768m, `worker` 512m, `beat` 256m, `redis` 320m, `caddy` 128m, `migrate` 512m. On a bigger server
+  raise them in `.env`, e.g. `DASTRAS_DB_MEM=2g`, `DASTRAS_WEB_MEM=1536m` (also `DASTRAS_WORKER_MEM`,
+  `DASTRAS_BEAT_MEM`, `DASTRAS_REDIS_MEM`, `DASTRAS_CADDY_MEM`, `DASTRAS_MIGRATE_MEM`), then `docker compose up -d`.
+  If you raise `redis`, raise `--maxmemory` in `docker-compose.yml` too.
+
 ## 1. Install Docker (once)
 
 ```bash
