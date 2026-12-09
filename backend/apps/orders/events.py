@@ -214,17 +214,35 @@ def _push_customer(order):
     notify_user(order.user, title, body, {"type": "order", "orderId": str(order.pk), "status": order.order_status})
 
 
+def _restaurant_tokens(restaurant):
+    tokens = list(restaurant.staff.exclude(notification_token="").values_list("notification_token", flat=True))
+    if restaurant.enable_notification and restaurant.notification_token:
+        tokens.insert(0, restaurant.notification_token)
+    return tokens
+
+
 def _push_restaurant_new_order(order):
     from apps.accounts.push import NEW_ORDER, send_pushes
 
-    r = order.restaurant
     with override("ru"):
         title = _("New order")
-    tokens = list(r.staff.exclude(notification_token="").values_list("notification_token", flat=True))
-    if r.enable_notification and r.notification_token:
-        tokens.insert(0, r.notification_token)
     data = {"type": "new_order", "orderId": str(order.pk)}
-    send_pushes([(t, title, f"{order.order_id}: {order.order_amount} TJS", data, NEW_ORDER) for t in tokens])
+    send_pushes([(t, title, f"{order.order_id}: {order.order_amount} TJS", data, NEW_ORDER)
+                 for t in _restaurant_tokens(order.restaurant)])
+
+
+def push_restaurant_prepare(order):
+    """A scheduled order is due soon: the merchant should start cooking."""
+    from django.utils import timezone
+
+    from apps.accounts.push import NEW_ORDER, send_pushes
+
+    with override("ru"):
+        title = _("Time to prepare order %(order)s for %(time)s") % {
+            "order": order.order_id, "time": timezone.localtime(order.scheduled_for).strftime("%H:%M")}
+    data = {"type": "new_order", "orderId": str(order.pk)}
+    send_pushes([(t, title, f"{order.order_id}: {order.order_amount} TJS", data, NEW_ORDER)
+                 for t in _restaurant_tokens(order.restaurant)])
 
 
 def _push_office(order, title, body):

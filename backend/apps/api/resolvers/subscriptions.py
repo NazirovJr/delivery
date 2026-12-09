@@ -87,7 +87,7 @@ def _serialize(fn, obj, tree, info=None):
 
 @db_async
 def _can_see_order(user, pk, office=False):
-    o = Order.objects.filter(pk=pk).select_related("rider").first()
+    o = Order.objects.filter(pk=pk).select_related("rider", "restaurant").first()
     if o is None:
         return False
     if office or o.user_id == user.pk:
@@ -95,7 +95,7 @@ def _can_see_order(user, pk, office=False):
     if o.rider_id and o.rider.user_id == user.pk:
         return True
     rider = Rider.objects.filter(user=user).first()
-    if rider and rider.is_active and o.zone_id == rider.zone_id and o.rider_id is None and o.order_status == OrderStatus.ACCEPTED:
+    if rider and rider.is_active and o.zone_id == rider.zone_id and o.rider_id is None and o.order_status == OrderStatus.ACCEPTED and not o.is_held:
         return True
     return user.restaurants.filter(pk=o.restaurant_id).exists()
 

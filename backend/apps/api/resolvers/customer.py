@@ -31,6 +31,7 @@ from .common import (
     ctx,
     guarded,
     paginate,
+    parse_scheduled,
     rate_limit,
     window,
 )
@@ -353,7 +354,7 @@ PLACE_ORDER_LIMIT = 10  # per user per rate-limit window
 @guarded
 def resolve_place_order(obj, info, restaurant, orderInput, paymentMethod, address, isPickedUp,
                         tipping=0, couponCode=None, instructions=None, orderDate=None, idempotencyKey=None,
-                        recipient=None, **_ignored):
+                        recipient=None, scheduledFor=None, **_ignored):
     """Client-sent deliveryCharges, taxationAmount and checkout totals are ignored.
 
     A repeated idempotencyKey from the same user returns the order it created the first time.
@@ -383,6 +384,7 @@ def resolve_place_order(obj, info, restaurant, orderInput, paymentMethod, addres
         order_date=when if when and when > timezone.now() else None,
         idempotency_key=idempotencyKey,
         recipient=recipient,
+        scheduled_for=parse_scheduled(scheduledFor),
     )
     return S.order(order)
 

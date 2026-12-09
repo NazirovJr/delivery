@@ -22,6 +22,8 @@ from . import events
 from .models import ACTIVE_STATUSES, ChatMessage, Order, OrderItem, OrderSource, OrderStatus
 
 MAX_TIP = Decimal(1000)  # TJS
+MIN_LEAD = timezone.timedelta(minutes=45)  # a scheduled order is placed at least this long ahead...
+MAX_LEAD = timezone.timedelta(days=7)  # ...and at most this
 DAYS = ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"]
 
 
@@ -167,7 +169,7 @@ def clean_recipient(user, recipient) -> dict:
 @transaction.atomic
 def place_order(user, *, restaurant_id, order_input, payment_method, address, is_picked_up,
                 tipping=0, coupon_code=None, instructions="", order_date=None, idempotency_key=None,
-                recipient=None, source=OrderSource.APP, placed_by=None) -> Order:
+                recipient=None, source=OrderSource.APP, placed_by=None, scheduled_for=None) -> Order:
     if idempotency_key:
         existing = Order.objects.filter(user=user, idempotency_key=idempotency_key).first()
         if existing is not None:
@@ -184,8 +186,11 @@ def place_order(user, *, restaurant_id, order_input, payment_method, address, is
                   if is_id(restaurant_id) else None)
     if restaurant is None:
         raise OrderError(_("This merchant is not available"))
-    if not restaurant.is_available or not is_open(restaurant):
-        raise OrderError(_("The merchant is closed now"))
+    now = timezone.now()
+    if scheduled_for is not None and not now + MIN_LEAD <= scheduled_for <= now + MAX_LEAD:
+        raise OrderError(_("Choose a time at least 45 minutes ahead and within 7 days"))
+    if not restaurant.is_available or not is_open(restaurant, at=scheduled_for):
+        raise OrderError(_("The merchant is closed now") if scheduled_for is None else _("The merchant is closed at this time"))
     if (payment_method or "COD").upper() != "COD":
         raise OrderError(_("Only cash on delivery is available"))
 
@@ -230,7 +235,8 @@ def place_order(user, *, restaurant_id, order_input, payment_method, address, is
         is_picked_up=bool(is_picked_up),
         instructions=(instructions or "")[:1000],
         order_date=order_date or timezone.now(),
-        expected_time=timezone.now() + timezone.timedelta(minutes=restaurant.delivery_time),
+        scheduled_for=scheduled_for,
+        expected_time=scheduled_for or now + timezone.timedelta(minutes=restaurant.delivery_time),
         idempotency_key=idempotency_key or None,
         source=source,
         placed_by=placed_by,
@@ -362,7 +368,8 @@ def customer_cancel(order_id, user) -> Order:
     order = _locked(order_id)
     if order.user_id != user.pk:
         raise OrderError(_("Order not found"))
-    if order.order_status != OrderStatus.PENDING:
+    held = order.order_status == OrderStatus.ACCEPTED and order.scheduled_for is not None and order.released_at is None
+    if order.order_status != OrderStatus.PENDING and not held:
         raise OrderError(_("The merchant has already accepted this order. Contact support to cancel."))
     _guard(order.cancel, "cancelled by customer")
     order.save()

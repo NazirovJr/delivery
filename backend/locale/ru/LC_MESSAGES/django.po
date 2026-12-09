@@ -1837,3 +1837,16 @@ msgstr "оформил"
 
 msgid "The office employee who took the order by phone."
 msgstr "Сотрудник офиса, принявший заказ по телефону."
+
+msgid "Choose a time at least 45 minutes ahead and within 7 days"
+msgstr "Выберите время не раньше чем через 45 минут и не позже чем через 7 дней"
+
+msgid "The merchant is closed at this time"
+msgstr "В это время заведение закрыто"
+
+#, python-format
+msgid "Time to prepare order %(order)s for %(time)s"
+msgstr "Пора готовить заказ %(order)s к %(time)s"
+
+msgid "deliver at"
+msgstr "доставить к"

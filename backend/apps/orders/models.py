@@ -1,3 +1,5 @@
+from datetime import timedelta
+
 from django.conf import settings
 from django.contrib.gis.db import models
 from django.core.validators import MaxValueValidator, MinValueValidator
@@ -18,6 +20,8 @@ class OrderStatus(models.TextChoices):
 
 
 ACTIVE_STATUSES = [OrderStatus.PENDING, OrderStatus.ACCEPTED, OrderStatus.ASSIGNED, OrderStatus.PICKED]
+RELEASE_MARGIN = timedelta(minutes=15)  # a scheduled order goes to couriers this long before the merchant's delivery time
+HELD = models.Q(scheduled_for__isnull=False, released_at__isnull=True)  # scheduled orders not yet offered to couriers
 CLOSED_STATUSES = [OrderStatus.DELIVERED, OrderStatus.CANCELLED, OrderStatus.CANCELLEDBYREST]
 
 
@@ -89,6 +93,9 @@ class Order(FSMModelMixin, models.Model):
     delivered_at = models.DateTimeField(null=True, blank=True)
     cancelled_at = models.DateTimeField(null=True, blank=True)
     ready_at = models.DateTimeField(null=True, blank=True)
+    scheduled_for = models.DateTimeField(_("deliver at"), null=True, blank=True, db_index=True)
+    # When a scheduled order went to the couriers; empty for it until then, and always for ordinary orders
+    released_at = models.DateTimeField(null=True, blank=True, editable=False)
     arrived_at = models.DateTimeField(null=True, blank=True)
     no_answer_at = models.DateTimeField(null=True, blank=True)
     # Couriers who gave this order back: not offered it again, but may still take it by hand
@@ -101,6 +108,7 @@ class Order(FSMModelMixin, models.Model):
     unassigned_alerts = models.PositiveSmallIntegerField(default=0, editable=False)
     unassigned_alert_at = models.DateTimeField(null=True, blank=True, editable=False)
     unaccepted_alert_at = models.DateTimeField(null=True, blank=True, editable=False)
+    scheduled_alert_at = models.DateTimeField(null=True, blank=True, editable=False)
     is_ringed = models.BooleanField(default=True)
     is_rider_ringed = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
@@ -132,13 +140,31 @@ class Order(FSMModelMixin, models.Model):
     def is_active(self):
         return self.order_status in ACTIVE_STATUSES
 
+    @property
+    def release_at(self):
+        """When a scheduled order goes to the couriers: the merchant's delivery time and a margin before the due time."""
+        if self.scheduled_for is None:
+            return None
+        return self.scheduled_for - timedelta(minutes=self.restaurant.delivery_time) - RELEASE_MARGIN
+
+    @property
+    def is_held(self):
+        """A scheduled order that is not yet offered to couriers."""
+        return self.scheduled_for is not None and self.released_at is None and self.release_at > timezone.now()
+
     # --- state machine (django-fsm-2). Callers save() and log the event. ---
     @transition(order_status, source=OrderStatus.PENDING, target=OrderStatus.ACCEPTED)
     def accept(self, minutes):
         now = timezone.now()
         self.accepted_at = now
-        self.preparation_time = now + timezone.timedelta(minutes=minutes)
-        self.completion_time = self.preparation_time + timezone.timedelta(minutes=self.restaurant.delivery_time)
+        if self.scheduled_for is not None:
+            self.preparation_time = max(now, self.scheduled_for - timezone.timedelta(minutes=self.restaurant.delivery_time))
+            self.completion_time = self.scheduled_for
+            if self.release_at <= now:
+                self.released_at = now  # accepted late: dispatched like an ordinary order
+        else:
+            self.preparation_time = now + timezone.timedelta(minutes=minutes)
+            self.completion_time = self.preparation_time + timezone.timedelta(minutes=self.restaurant.delivery_time)
         self.expected_time = self.completion_time
 
     @transition(order_status, source=[OrderStatus.ACCEPTED], target=OrderStatus.ASSIGNED)

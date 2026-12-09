@@ -22,6 +22,7 @@ RETRY = dict(
     retry_backoff=10, retry_backoff_max=300, retry_jitter=True, max_retries=5,
 )
 SWEEP_BATCH = 200
+UNACCEPTED_SCHEDULED_WARNING = timedelta(minutes=30)  # the office hears this long before a scheduled order must go out
 CLAIM_SLACK = timedelta(seconds=5)  # a countdown task may fire a moment before its interval is up
 
 
@@ -109,11 +110,11 @@ def unassigned_alert_task(order_pk):
     from .models import Order, OrderStatus
 
     order = Order.objects.select_related("restaurant").filter(pk=order_pk).first()
-    if order is None or order.order_status != OrderStatus.ACCEPTED or order.rider_id or order.is_picked_up:
+    if order is None or order.order_status != OrderStatus.ACCEPTED or order.rider_id or order.is_picked_up or order.is_held:
         return "skipped"
     config = Configuration.get()
     now = timezone.now()
-    last = order.unassigned_alert_at or order.accepted_at or order.created_at
+    last = order.unassigned_alert_at or order.released_at or order.accepted_at or order.created_at
     if order.unassigned_alerts >= settings.UNASSIGNED_ALERT_MAX or now < last + timedelta(minutes=config.unassigned_alert_minutes) - CLAIM_SLACK:
         return "skipped"
     # compare-and-swap on the counter: the countdown and the sweep cannot both pass
@@ -132,7 +133,7 @@ def unassigned_alert_task(order_pk):
     phone = config.dispatcher_phone
     if not phone:
         return "reminded"
-    minutes = int((timezone.now() - (order.accepted_at or order.created_at)).total_seconds() // 60)
+    minutes = int((timezone.now() - (order.released_at or order.accepted_at or order.created_at)).total_seconds() // 60)
     text = f"Dastras: order {order.order_id} ({order.restaurant.name}) has no courier for {minutes} min."
     try:
         get_sender().send(phone, text, f"una{order.pk}")
@@ -158,7 +159,7 @@ def sweep_reminders_task():
     from apps.catalog.models import Restaurant
     from apps.core.models import Configuration
 
-    from .models import Order, OrderStatus
+    from .models import HELD, Order, OrderStatus
 
     config = Configuration.get()
     now = timezone.now()
@@ -188,8 +189,48 @@ def sweep_reminders_task():
         waiting = Order.objects.filter(
             order_status=OrderStatus.ACCEPTED, rider__isnull=True, is_picked_up=False,
             unassigned_alerts__lt=settings.UNASSIGNED_ALERT_MAX,
-        ).filter(Q(unassigned_alert_at__lte=due) | Q(unassigned_alert_at__isnull=True, accepted_at__lte=due)).values_list("pk", flat=True)[:SWEEP_BATCH]
+        ).exclude(HELD).filter(
+            Q(unassigned_alert_at__lte=due)
+            | Q(unassigned_alert_at__isnull=True, released_at__lte=due)
+            | Q(unassigned_alert_at__isnull=True, released_at__isnull=True, accepted_at__lte=due)
+        ).values_list("pk", flat=True)[:SWEEP_BATCH]
         for pk in waiting:
             unassigned_alert_task.delay(pk)
             queued += 1
-    return queued
+    return queued + release_scheduled_orders()
+
+
+def release_scheduled_orders():
+    """Hand accepted scheduled orders whose time has come to the couriers, and warn the office about unaccepted ones."""
+    from django.db.models import DateTimeField, DurationField, ExpressionWrapper
+
+    from . import events
+    from .models import RELEASE_MARGIN, Order, OrderStatus
+
+    now = timezone.now()
+    release_at = ExpressionWrapper(
+        F("scheduled_for") - ExpressionWrapper(F("restaurant__delivery_time") * timedelta(minutes=1), output_field=DurationField())
+        - RELEASE_MARGIN, output_field=DateTimeField())
+    scheduled = Order.objects.filter(scheduled_for__gt=now - timedelta(days=1)).annotate(due_at=release_at)
+    done = 0
+    for order in scheduled.filter(order_status=OrderStatus.ACCEPTED, released_at__isnull=True, due_at__lte=now
+                                  ).select_related("restaurant")[:SWEEP_BATCH]:
+        if not Order.objects.filter(pk=order.pk, order_status=OrderStatus.ACCEPTED, released_at__isnull=True).update(released_at=now):
+            continue
+        order.released_at = now
+        try:
+            events.push_restaurant_prepare(order)
+        except Exception:
+            log.exception("prepare push failed for %s", order.order_id)
+        events.order_changed(order, "update", note="released to couriers", skip=("customer",))
+        done += 1
+    unaccepted = scheduled.filter(order_status=OrderStatus.PENDING, scheduled_alert_at__isnull=True,
+                                  due_at__lte=now + UNACCEPTED_SCHEDULED_WARNING).select_related("restaurant")
+    for order in unaccepted[:SWEEP_BATCH]:
+        if Order.objects.filter(pk=order.pk, scheduled_alert_at__isnull=True).update(scheduled_alert_at=now):
+            from .events import _push_office
+
+            _push_office(order, "Заказ ко времени не принят",
+                         f"{order.restaurant.name}: {order.order_id}, к {timezone.localtime(order.scheduled_for):%H:%M}")
+            done += 1
+    return done

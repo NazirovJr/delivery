@@ -172,6 +172,8 @@ type Mutation {
     checkoutQuoteId: String
     "someone else receives the order"
     recipient: RecipientInput
+    "ISO 8601: deliver at this time (45 minutes to 7 days ahead)"
+    scheduledFor: String
   ): Order
   abortOrder(id: String!): Order
   reviewOrder(reviewInput: ReviewInput!): Order
@@ -686,6 +688,8 @@ type Order {
   deliveredAt: String
   cancelledAt: String
   scheduledAt: String
+  scheduledFor: String
+  releasedAt: String
   isRinged: Boolean
   isRiderRinged: Boolean
   eta: OrderEta
@@ -1172,6 +1176,7 @@ input OfficeOrderInput {
   instructions: String
   recipient: RecipientInput
   idempotencyKey: String
+  scheduledFor: String
 }
 
 type OfficeCustomerUser {

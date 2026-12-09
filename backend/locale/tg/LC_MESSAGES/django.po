@@ -1839,3 +1839,16 @@ msgstr "сабт кард"
 
 msgid "The office employee who took the order by phone."
 msgstr "Корманди дафтар, ки фармоишро тавассути телефон қабул кард."
+
+msgid "Choose a time at least 45 minutes ahead and within 7 days"
+msgstr "Вақтро на барвақттар аз 45 дақиқа ва на дертар аз 7 рӯз интихоб кунед"
+
+msgid "The merchant is closed at this time"
+msgstr "Дар ин вақт муассиса баста аст"
+
+#, python-format
+msgid "Time to prepare order %(order)s for %(time)s"
+msgstr "Вақти тайёр кардани фармоиши %(order)s ба соати %(time)s расид"
+
+msgid "deliver at"
+msgstr "расонидан ба соати"

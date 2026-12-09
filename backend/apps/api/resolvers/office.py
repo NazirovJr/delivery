@@ -27,7 +27,7 @@ from apps.delivery.models import Rider
 from apps.orders import dispatch, services
 from apps.orders.models import ACTIVE_STATUSES, CLOSED_STATUSES, Order, OrderSource, OrderStatus
 
-from .common import UserError, as_dict, authenticate_throttled, ctx, guarded, paginate
+from .common import UserError, as_dict, authenticate_throttled, ctx, guarded, paginate, parse_scheduled
 from .config import mutation, query
 from .customer import IDEMPOTENCY_KEY_RE
 from .store import clean_opening_times
@@ -183,6 +183,7 @@ def resolve_office_create_order(obj, info, input):
             instructions=input.get("instructions") or "",
             idempotency_key=key,
             recipient=input.get("recipient"),
+            scheduled_for=parse_scheduled(input.get("scheduledFor")),
             source=OrderSource.OFFICE,
             placed_by=actor,
         )

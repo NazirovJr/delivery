@@ -11,7 +11,7 @@ from django.utils.translation import gettext as _
 from apps.core.models import Configuration
 from apps.delivery.models import Rider
 from apps.delivery.wallet import cash_held_by_rider
-from apps.orders.models import ACTIVE_STATUSES, Order, OrderStatus
+from apps.orders.models import ACTIVE_STATUSES, HELD, Order, OrderStatus
 
 
 def _money(value):
@@ -33,7 +33,7 @@ def dashboard_callback(request, context):
     active = Order.objects.filter(order_status__in=ACTIVE_STATUSES).count()
 
     late_after = timedelta(minutes=cfg.unassigned_alert_minutes or 5)
-    waiting = (Order.objects.filter(order_status=OrderStatus.ACCEPTED, rider__isnull=True, is_picked_up=False)
+    waiting = (Order.objects.filter(order_status=OrderStatus.ACCEPTED, rider__isnull=True, is_picked_up=False).exclude(HELD)
                .select_related("restaurant").order_by("accepted_at")[:20])
     pending = (Order.objects.filter(order_status=OrderStatus.PENDING)
                .select_related("restaurant").order_by("created_at")[:20])
