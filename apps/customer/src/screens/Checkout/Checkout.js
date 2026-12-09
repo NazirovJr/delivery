@@ -6,7 +6,7 @@ import gql from 'graphql-tag'
 import * as Crypto from 'expo-crypto'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Modalize } from 'react-native-modalize'
-import { getTipping } from '../../apollo/queries'
+import { DELIVERY_QUOTE, getTipping } from '../../apollo/queries'
 import { applyCoupon, placeOrder } from '../../apollo/mutations'
 import { scale } from '../../utils/scaling'
 import { theme } from '../../utils/themeColors'
@@ -31,9 +31,9 @@ import CustomerMarker from '../../assets/SVG/customer-marker'
 import { FulfillmentMode } from '../../components/Checkout/FulfillmentMode'
 import { Instructions } from '../../components/Checkout/Instructions'
 import PickUp from '../../components/Pickup'
-import { ScheduleSheet } from '../../components/Checkout/ScheduleSheet'
+import { RunSheet, ScheduleSheet } from '../../components/Checkout/ScheduleSheet'
 import { isOpen } from '../../utils/customFunctions'
-import { SCHEDULE_MIN_LEAD_MIN, formatScheduledAt } from '../../utils/schedule'
+import { SCHEDULE_MIN_LEAD_MIN, formatRunAt, formatScheduledAt } from '../../utils/schedule'
 import { WrongAddressModal } from '../../components/Checkout/WrongAddressModal'
 import { calculateOrderPricing } from '../../utils/orderPricing'
 import { populateCart } from '../../utils/populateCart'
@@ -84,7 +84,8 @@ function Checkout(props) {
   const [orderDate, setOrderDate] = useState(new Date())
   const [scheduledFor, setScheduledFor] = useState(null)
   const [isModalOpen, setIsModalOpen] = useState(false)
-  const [deliveryCharges, setDeliveryCharges] = useState(0)
+  const [localDelivery, setLocalDelivery] = useState(0)
+  const [runAt, setRunAt] = useState(null)
   const [voucherCode, setVoucherCode] = useState('')
   const [tip, setTip] = useState(null)
   const [tipAmount, setTipAmount] = useState('')
@@ -237,6 +238,24 @@ function Checkout(props) {
   })
 
   const [selectedTip, setSelectedTip] = useState()
+  const itemsTotal = useMemo(
+    () => Number(calculateOrderPricing({ cart, discountPercent: coupon?.discount }).discountedSubtotal.toFixed(2)),
+    [cart, coupon?.discount]
+  )
+  const quoteLat = Number(location?.latitude)
+  const quoteLon = Number(location?.longitude)
+  const { data: quoteData } = useQuery(DELIVERY_QUOTE, {
+    variables: { restaurant: cartRestaurant, latitude: quoteLat, longitude: quoteLon, itemsTotal },
+    skip: isPickup || !cartRestaurant || !Number.isFinite(quoteLat) || !Number.isFinite(quoteLon) || (!quoteLat && !quoteLon),
+    fetchPolicy: 'network-only'
+  })
+  // No answer yet (or no network): keep the local estimate so ordering is never blocked
+  const quote = isPickup ? null : quoteData?.deliveryQuote
+  const deliveryCharges = quote?.available ? Number(quote.fee) : localDelivery
+  const zoneBlocked = !!quote && !quote.available
+  const nextRuns = quote?.available ? quote.nextRuns || [] : []
+  const isRun = !!quote?.available && !!quote.runTimes?.length
+  const freeFrom = quote?.available ? Number(quote.freeFrom) || 0 : 0
   const pricing = useMemo(() => calculateOrderPricing({
     cart,
     discountPercent: coupon?.discount,
@@ -281,7 +300,7 @@ function Checkout(props) {
         let amount = calculateAmount(costType, configuration.deliveryRate, distance)
 
         if (isSubscribed) {
-          setDeliveryCharges(amount > 0 ? amount : configuration.deliveryRate)
+          setLocalDelivery(amount > 0 ? amount : configuration.deliveryRate)
         }
       }
     })()
@@ -438,7 +457,11 @@ function Checkout(props) {
     return !errors.name && !errors.phone
   }
 
-  const isScheduled = !isPickup && !!scheduledFor
+  useEffect(() => {
+    setRunAt((prev) => (prev && nextRuns.includes(prev) ? prev : nextRuns[0] || null))
+  }, [quote])
+
+  const isScheduled = !isPickup && (isRun ? !!runAt : !!scheduledFor)
 
   function validateOrder() {
     if (forOther && !validateRecipient()) return false
@@ -446,7 +469,15 @@ function Checkout(props) {
       showAvailablityMessage()
       return
     }
-    if (isScheduled && scheduledFor < Date.now() + SCHEDULE_MIN_LEAD_MIN * 60000) {
+    if (zoneBlocked) {
+      FlashMessage({ message: quote.message || t('dsNoDelivery') })
+      return false
+    }
+    if (isRun && !runAt) {
+      FlashMessage({ message: t('dsRunNone') })
+      return false
+    }
+    if (isScheduled && !isRun && scheduledFor < Date.now() + SCHEDULE_MIN_LEAD_MIN * 60000) {
       setScheduledFor(null)
       FlashMessage({ message: t('dsScheduleHint') })
       return false
@@ -520,7 +551,7 @@ function Checkout(props) {
         deliveryCharges: isPickup ? 0 : deliveryCharges,
         instructions
       }
-      if (isScheduled) orderVariables.scheduledFor = new Date(scheduledFor).toISOString()
+      if (isScheduled) orderVariables.scheduledFor = isRun ? runAt : new Date(scheduledFor).toISOString()
 
       if (forOther) {
         orderVariables.recipient = { name: recipientName.trim(), phone: normalizeRecipientPhone(recipientPhone) }
@@ -743,11 +774,15 @@ function Checkout(props) {
 
                   <OptionRow
                     icon='clock'
-                    title={isScheduled ? t('dsDeliverWhen', { when: formatScheduledAt(scheduledFor, t) }) : `${t(isPickup ? 'pickUp' : 'delivery')} ${deliveryTime} ${t('mins')}`}
-                    sub={t('dsChange')}
+                    title={isRun
+                      ? (runAt ? t('dsDeliverWhen', { when: formatRunAt(runAt, t) }) : t('dsRunNone'))
+                      : isScheduled ? t('dsDeliverWhen', { when: formatScheduledAt(scheduledFor, t) }) : `${t(isPickup ? 'pickUp' : 'delivery')} ${deliveryTime} ${t('mins')}`}
+                    sub={isRun ? t('dsRunDelivery', { area: quote.areaTitle }) : t('dsChange')}
                     hideControl
                     onPress={() => onModalOpen(calenderModalRef)}
                   />
+
+                  {zoneBlocked && <DText variant='caption' style={{ color: c.danger }}>{quote.message || t('dsNoDelivery')}</DText>}
 
                   <Instructions theme={currentTheme} title={t('orderComment')} message={instructions} />
 
@@ -834,7 +869,20 @@ function Checkout(props) {
                   <Card style={[ds.totals, { borderColor: c.line }]}>
                     <DText variant='h3'>{t('paymentSummary')}</DText>
                     <SummaryRow label={t('dsDishes')} value={formatPrice(pricing.subtotal)} />
-                    {!isPickup && <SummaryRow label={t('dsDelivery')} value={formatPrice(deliveryCharges)} />}
+                    {!isPickup && (
+                      <SummaryRow
+                        label={t('dsDelivery')}
+                        value={quote?.available && deliveryCharges === 0 && Number(quote.baseFee) > 0 ? t('dsFree') : formatPrice(deliveryCharges)}
+                        was={quote?.available && deliveryCharges === 0 && Number(quote.baseFee) > 0 ? formatPrice(Number(quote.baseFee)) : null}
+                      />
+                    )}
+                    {!isPickup && freeFrom > 0 && (
+                      <DText variant='caption' color='inkMuted'>
+                        {deliveryCharges > 0 && itemsTotal < freeFrom
+                          ? t('dsFreeDeliveryAdd', { amount: formatPrice(freeFrom - itemsTotal) })
+                          : t('dsFreeDeliveryFrom', { amount: formatPrice(freeFrom) })}
+                      </DText>
+                    )}
                     {pricing.taxationAmount > 0 && <SummaryRow label={t('taxFee')} value={formatPrice(pricing.taxationAmount)} />}
                     {!isPickup && <SummaryRow label={t('tip')} value={formatPrice(pricing.tipAmount)} />}
                     {!!coupon && <SummaryRow label={t('voucherDiscount')} value={`-${formatPrice(couponDiscount)}`} />}
@@ -938,7 +986,9 @@ function Checkout(props) {
       <Modalize ref={calenderModalRef} {...sheetProps(c)} modalHeight={HEIGHT * 0.7}>
         <View style={ds.sheet}>
           <SheetRibbon />
-          {isPickup
+          {isRun
+            ? <RunSheet areaTitle={quote.areaTitle} runs={nextRuns} value={runAt} t={t} onApply={(value) => { setRunAt(value); calenderModalRef.current.close() }} />
+            : isPickup
             ? (
               <>
                 <PickUp minimumTime={restaurant?.deliveryTime} setOrderDate={setOrderDate} isPickedUp={isPickup} setIsPickedUp={setIsPickup} orderDate={orderDate} pickupTextColor={c.ink} />
@@ -953,11 +1003,14 @@ function Checkout(props) {
   )
 }
 
-function SummaryRow({ label, value }) {
+function SummaryRow({ label, value, was }) {
   return (
     <View style={ds.row}>
       <DText color='inkMuted'>{label}</DText>
-      <DText variant='bodyStrong'>{value}</DText>
+      <View style={ds.was}>
+        {!!was && <DText color='inkMuted' style={{ textDecorationLine: 'line-through' }}>{was}</DText>}
+        <DText variant='bodyStrong'>{value}</DText>
+      </View>
     </View>
   )
 }
@@ -974,6 +1027,7 @@ const ds = StyleSheet.create({
   tipHead: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' },
   totals: { borderWidth: 1, borderRadius: radius.md, gap: space[2] },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space[3] },
+  was: { flexDirection: 'row', alignItems: 'center', gap: space[2] },
   divider: { height: 1, marginVertical: space[1] },
   bottom: { paddingHorizontal: space[4], paddingTop: space[3] },
   sheet: { padding: space[4], paddingTop: space[6], gap: space[3] },

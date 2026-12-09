@@ -272,6 +272,8 @@ export const restaurantFragment = gql`
           orderDate
           expectedTime
           scheduledFor
+          deliverySubsidy
+          deliveryAreaTitle
           releasedAt
           preparationTime
           isPickedUp
@@ -488,6 +490,8 @@ export const order = `query Order($id:String!){
     orderDate
     expectedTime
     scheduledFor
+    deliverySubsidy
+    deliveryAreaTitle
     releasedAt
     isPickedUp
     recipientName
@@ -608,6 +612,8 @@ export const myOrders = `query Orders($offset:Int){
     orderDate
     expectedTime
     scheduledFor
+    deliverySubsidy
+    deliveryAreaTitle
     releasedAt
     isPickedUp
     recipientName
@@ -710,6 +716,8 @@ const ordersFieldsBody = `
     orderDate
     expectedTime
     scheduledFor
+    deliverySubsidy
+    deliveryAreaTitle
     releasedAt
     isPickedUp
     recipientName
@@ -754,6 +762,7 @@ export const getConfiguration = `query Configuration{
     publishableKey
     enableCustomerDemoMode
     customerDemoZoneId
+    freeDeliveryFrom
   }
 }`
 
@@ -1149,6 +1158,8 @@ export const orderFragment = `fragment NewOrder on Order {
   orderDate
   expectedTime
   scheduledFor
+  deliverySubsidy
+  deliveryAreaTitle
   releasedAt
   isPickedUp
   recipientName
@@ -1417,4 +1428,19 @@ query NearByRestaurantsCuisines(
     shopType
   }
 }
+`
+
+export const DELIVERY_QUOTE = gql`
+  query DeliveryQuote($restaurant: String!, $latitude: Float!, $longitude: Float!, $itemsTotal: Float) {
+    deliveryQuote(restaurant: $restaurant, latitude: $latitude, longitude: $longitude, itemsTotal: $itemsTotal) {
+      available
+      fee
+      baseFee
+      freeFrom
+      areaTitle
+      runTimes
+      nextRuns
+      message
+    }
+  }
 `

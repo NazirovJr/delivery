@@ -451,8 +451,9 @@ function OrderDetail(props) {
             </View>
             <View style={ds.line}>
               <DText color='inkMuted'>{t('dsDelivery')}</DText>
-              <DText>{formatPrice(deliveryCharges)}</DText>
+              <DText>{order?.deliverySubsidy > 0 ? t('dsFree') : formatPrice(deliveryCharges)}</DText>
             </View>
+            {!!order?.deliveryAreaTitle && <DText variant='caption' color='inkMuted'>{t('dsDeliveryArea', { area: order.deliveryAreaTitle })}</DText>}
             {discountAmount ? <View style={ds.line}><DText color='inkMuted'>{t('discount', { defaultValue: 'Discount' })}</DText><DText>{`−${formatPrice(discountAmount)}`}</DText></View> : null}
             <View style={ds.line}>
               <DText variant='h3'>{t('dsTotal')}</DText>

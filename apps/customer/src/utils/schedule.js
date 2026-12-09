@@ -37,6 +37,13 @@ export function formatScheduleDay(day, t, now = Date.now()) {
 // Order placed for a time and not yet handed to couriers.
 export const isWaitingScheduled = (order) => !!order?.scheduledFor && !order?.releasedAt
 
+// «сегодня к 15:00» for a delivery run
+export function formatRunAt(input, t, now = Date.now()) {
+  const date = parseTimestamp(input)
+  if (!date) return ''
+  return `${formatScheduleDay(dayNumber(date.getTime()), t, now)} ${t('dsByTime', { time: fmtTime(date) })}`
+}
+
 // «к 19:30», «завтра к 19:30», «12 дек. к 19:30»
 export function formatScheduledAt(input, t, now = Date.now()) {
   const date = parseTimestamp(input)

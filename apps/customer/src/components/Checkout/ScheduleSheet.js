@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react'
 import { View, StyleSheet } from 'react-native'
 import { fmtTime } from '@dastras/core'
 import { Button, Chip, ChipRow, DText, space } from '../../ui/dastras'
-import { buildScheduleSlots, formatScheduleDay } from '../../utils/schedule'
+import { buildScheduleSlots, formatRunAt, formatScheduleDay } from '../../utils/schedule'
 
 export const ScheduleSheet = ({ openingTimes, value, onApply, t }) => {
   const days = useMemo(() => buildScheduleSlots(openingTimes), [openingTimes, value])
@@ -39,6 +39,22 @@ export const ScheduleSheet = ({ openingTimes, value, onApply, t }) => {
     </View>
   )
 }
+
+export const RunSheet = ({ areaTitle, runs, value, onApply, t }) => (
+  <View style={ds.root}>
+    <DText variant='h3'>{t('dsRunDelivery', { area: areaTitle })}</DText>
+    {runs.length
+      ? (
+        <>
+          <DText variant='caption' color='inkMuted'>{t('dsRunPick')}</DText>
+          <View style={ds.slots}>
+            {runs.map((run) => <Chip key={run} label={formatRunAt(run, t)} selected={run === value} onPress={() => onApply(run)} />)}
+          </View>
+        </>
+        )
+      : <DText variant='body' color='inkMuted'>{t('dsRunNone')}</DText>}
+  </View>
+)
 
 const ds = StyleSheet.create({
   root: { gap: space[3], paddingTop: space[3] },

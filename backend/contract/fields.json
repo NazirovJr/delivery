@@ -3032,6 +3032,7 @@
    "publishableKey": {},
    "enableCustomerDemoMode": {},
    "customerDemoZoneId": {},
+   "freeDeliveryFrom": {},
    "riderAppSentryUrl": {},
    "officePhone": {},
    "restaurantAppSentryUrl": {}
@@ -3062,6 +3063,41 @@
   },
   "ops": [
    "Cuisines"
+  ],
+  "files": [
+   "customer/src/apollo/queries.js"
+  ]
+ },
+ "query.deliveryQuote": {
+  "apps": [
+   "customer"
+  ],
+  "args": {
+   "restaurant": [
+    "\"String!\""
+   ],
+   "latitude": [
+    "\"Float!\""
+   ],
+   "longitude": [
+    "\"Float!\""
+   ],
+   "itemsTotal": [
+    "\"Float\""
+   ]
+  },
+  "selection": {
+   "available": {},
+   "fee": {},
+   "baseFee": {},
+   "freeFrom": {},
+   "areaTitle": {},
+   "runTimes": {},
+   "nextRuns": {},
+   "message": {}
+  },
+  "ops": [
+   "DeliveryQuote"
   ],
   "files": [
    "customer/src/apollo/queries.js"
@@ -4469,6 +4505,8 @@
    "orderDate": {},
    "expectedTime": {},
    "scheduledFor": {},
+   "deliverySubsidy": {},
+   "deliveryAreaTitle": {},
    "releasedAt": {},
    "isPickedUp": {},
    "recipientName": {},
@@ -4615,6 +4653,8 @@
    "orderDate": {},
    "expectedTime": {},
    "scheduledFor": {},
+   "deliverySubsidy": {},
+   "deliveryAreaTitle": {},
    "releasedAt": {},
    "isPickedUp": {},
    "recipientName": {},

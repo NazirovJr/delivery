@@ -808,6 +808,8 @@ query Order($id: String!) {
     orderDate
     expectedTime
     scheduledFor
+    deliverySubsidy
+    deliveryAreaTitle
     releasedAt
     isPickedUp
     recipientName
@@ -945,6 +947,8 @@ query Orders($offset: Int) {
     orderDate
     expectedTime
     scheduledFor
+    deliverySubsidy
+    deliveryAreaTitle
     releasedAt
     isPickedUp
     recipientName
@@ -990,6 +994,7 @@ query Configuration {
     publishableKey
     enableCustomerDemoMode
     customerDemoZoneId
+    freeDeliveryFrom
   }
 }
 
@@ -1566,6 +1571,25 @@ query NearByRestaurantsCuisines($latitude: Float!, $longitude: Float!, $shopType
     description
     image
     shopType
+  }
+}
+
+# customer: customer/src/apollo/queries.js
+query DeliveryQuote($restaurant: String!, $latitude: Float!, $longitude: Float!, $itemsTotal: Float) {
+  deliveryQuote(
+    restaurant: $restaurant
+    latitude: $latitude
+    longitude: $longitude
+    itemsTotal: $itemsTotal
+  ) {
+    available
+    fee
+    baseFee
+    freeFrom
+    areaTitle
+    runTimes
+    nextRuns
+    message
   }
 }
 
@@ -4376,6 +4400,8 @@ fragment RestaurantFields on Restaurant {
         orderDate
         expectedTime
         scheduledFor
+        deliverySubsidy
+        deliveryAreaTitle
         releasedAt
         preparationTime
         isPickedUp
@@ -4550,6 +4576,8 @@ fragment NewOrder on Order {
   orderDate
   expectedTime
   scheduledFor
+  deliverySubsidy
+  deliveryAreaTitle
   releasedAt
   isPickedUp
   recipientName
