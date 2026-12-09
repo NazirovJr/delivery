@@ -170,7 +170,7 @@ class OrderAdmin(ModelAdmin):
         # Never save the stale form instance: status and money may have changed since it was opened.
         if change and "rider" in form.changed_data and obj.rider_id:
             try:
-                services.staff_assign(obj.pk, obj.rider, request.user)
+                services.staff_assign(obj.pk, obj.rider, request.user, reassign=True)
             except services.OrderError as e:
                 messages.error(request, str(e))
 

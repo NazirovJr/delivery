@@ -131,7 +131,7 @@ def resolve_rider_suggestions(obj, info, orderId):
 def resolve_office_assign(obj, info, orderId, riderId):
     user = _need(info, "dispatch")
     rider = get_object(Rider, riderId, _("Courier"), is_active=True)
-    return S.order(services.staff_assign(_order_id(orderId), rider, user))
+    return S.order(services.staff_assign(_order_id(orderId), rider, user, reassign=True))
 
 
 @mutation.field("officeAcceptOrder")
