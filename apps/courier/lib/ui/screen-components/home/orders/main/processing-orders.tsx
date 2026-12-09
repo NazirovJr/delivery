@@ -60,12 +60,20 @@ function HomeProcessingOrdersMain(props: IOrderTabsComponentProps) {
         orderStatus={item.orderStatus}
         restaurant={item.restaurant}
         deliveryAddress={item.deliveryAddress}
+        deliveryAreaTitle={item.deliveryAreaTitle}
         instructions={item.instructions}
         paymentMethod={item.paymentMethod}
+        transferStatus={item.transferStatus}
         orderAmount={item.orderAmount}
+        errand={item}
         paymentStatus={item.paymentStatus}
         acceptedAt={item.acceptedAt}
+        scheduledFor={item.scheduledFor}
+        readyAt={item.readyAt}
         user={item.user}
+        recipientName={item.recipientName}
+        recipientPhone={item.recipientPhone}
+        source={item.source}
         eta={item.eta}
       />
     ),

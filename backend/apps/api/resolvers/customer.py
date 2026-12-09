@@ -31,6 +31,7 @@ from .common import (
     ctx,
     guarded,
     paginate,
+    parse_scheduled,
     rate_limit,
     window,
 )
@@ -352,7 +353,8 @@ PLACE_ORDER_LIMIT = 10  # per user per rate-limit window
 @mutation.field("placeOrder")
 @guarded
 def resolve_place_order(obj, info, restaurant, orderInput, paymentMethod, address, isPickedUp,
-                        tipping=0, couponCode=None, instructions=None, orderDate=None, idempotencyKey=None, **_ignored):
+                        tipping=0, couponCode=None, instructions=None, orderDate=None, idempotencyKey=None,
+                        recipient=None, scheduledFor=None, **_ignored):
     """Client-sent deliveryCharges, taxationAmount and checkout totals are ignored.
 
     A repeated idempotencyKey from the same user returns the order it created the first time.
@@ -381,8 +383,33 @@ def resolve_place_order(obj, info, restaurant, orderInput, paymentMethod, addres
         instructions=instructions or "",
         order_date=when if when and when > timezone.now() else None,
         idempotency_key=idempotencyKey,
+        recipient=recipient,
+        scheduled_for=parse_scheduled(scheduledFor),
     )
     return S.order(order)
+
+
+def errand_args(input):
+    """place_errand keywords from an ErrandInput / OfficeErrandInput."""
+    return dict(
+        kind=input["kind"], details=input["details"], address=as_dict(input.get("address"), "address"),
+        pickup=input.get("pickup"), budget=input.get("budget"), recipient=input.get("recipient"),
+        payer=input.get("payer") or "", tipping=input.get("tipping") or 0, instructions=input.get("instructions") or "",
+        scheduled_for=parse_scheduled(input.get("scheduledFor")), idempotency_key=input.get("idempotencyKey"),
+    )
+
+
+@mutation.field("placeErrand")
+@guarded
+def resolve_place_errand(obj, info, input):
+    user = ctx(info).require_user()
+    key = input.get("idempotencyKey")
+    if key is not None and not IDEMPOTENCY_KEY_RE.fullmatch(key):
+        raise UserError(_("Invalid request key"))
+    rate_limit("place-order", user.pk, PLACE_ORDER_LIMIT)
+    if not user.phone_is_verified and not Configuration.get().skip_mobile_verification:
+        raise UserError(_("Confirm your phone number before ordering"))
+    return S.order(services.place_errand(user, **errand_args(input)))
 
 
 def _my_order(info, order_id):
@@ -442,6 +469,8 @@ def resolve_review(obj, info, reviewInput):
     o = _my_order(info, data.get("order"))
     if o.order_status != OrderStatus.DELIVERED:
         raise UserError(_("You can rate an order after it is delivered"))
+    if o.is_errand:  # the service merchant is not reviewed; the courier is graded via rateOrder
+        raise UserError(_("You cannot rate this"))
     rating = data["rating"]  # checked by ReviewInput
     Review.objects.update_or_create(
         order=o, defaults={"restaurant": o.restaurant, "rating": rating,

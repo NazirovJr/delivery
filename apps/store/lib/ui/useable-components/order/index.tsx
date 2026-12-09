@@ -1,21 +1,20 @@
-import { useSubscription } from "@apollo/client";
 import { Button, Card, DText, Icon, StatusPill, formatPrice, useDastras } from "@/lib/ui/dastras";
 import { ConfigurationContext } from "@/lib/context/global/configuration.context";
-import {
-  SUBSCRIPTION_ORDER,
-  SUBSCRIPTION_ORDER_MULTI_VENDOR,
-} from "@/lib/apollo/subscriptions";
-import { useStoreMode } from "@/lib/context/global/store-mode.context";
 import { MAX_TIME } from "@/lib/utils/constants";
 import { IOrder } from "@/lib/utils/interfaces/order.interface";
 import { orderSubTotal } from "@/lib/utils/methods";
 import { fmtTime, parseTimestamp } from "@dastras/core";
 import { getIsAcceptButtonVisible } from "@/lib/utils/methods/gloabl";
+import { isWaitingForTime, ownDeliveryStep } from "@/lib/utils/methods/order-groups";
+import { fmtScheduledAt } from "@/lib/utils/methods/scheduled-time";
 import { ORDER_TYPE } from "@/lib/utils/types";
+import { OrderFeedback } from "@/lib/ui/ratings/OrderFeedback";
 import { memo, useContext, useEffect, useRef, useState } from "react";
-import { View } from "react-native";
+import { Alert, View } from "react-native";
 import CountdownTimer from "../custom-timer";
+import DeclineOrderDialog from "./decline-order-dialog";
 import NewOrderOverview from "./new-order-overview";
+import OwnDeliveryPanel from "./own-delivery-panel";
 import OrderItem from "./order-item";
 import {
   AmountRow,
@@ -27,6 +26,8 @@ import {
 import { useSoundContext } from "@/lib/context/global/sound.context";
 import useCancelOrder from "@/lib/hooks/useCancelOrder";
 import useOrderPickedUp from "@/lib/hooks/useOrderPickedUp";
+import useOrderDelivered from "@/lib/hooks/useOrderDelivered";
+import useOrderReady from "@/lib/hooks/useOrderReady";
 import { useTranslation } from "react-i18next";
 
 interface IOrderProps {
@@ -56,21 +57,12 @@ const Order = ({
   const { c } = useDastras();
   const { silenceRing } = useSoundContext();
   const configuration = useContext(ConfigurationContext);
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { cancelOrder, loading: loadingCancelOrder } = useCancelOrder();
   const { pickedUp, loading: loadingPicked } = useOrderPickedUp();
-  const { isSingleVendor } = useStoreMode();
-
-  // Keep this order's status live in real time. The subscription result is
-  // written into the normalized cache (keyed by _id), so orderStatus/isPickedUp
-  // update here without waiting for a refetch or the 60s poll.
-  useSubscription(
-    isSingleVendor ? SUBSCRIPTION_ORDER : SUBSCRIPTION_ORDER_MULTI_VENDOR,
-    {
-      variables: { id: order?._id },
-      skip: !order?._id,
-    },
-  );
+  const { markReady, loading: loadingReady } = useOrderReady();
+  const { markDelivered, loading: loadingDelivered } = useOrderDelivered();
+  const [declineOpen, setDeclineOpen] = useState(false);
 
   // Ref
   const timer = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -113,14 +105,31 @@ const Order = ({
   }
 
   // Handlers
-  const onCancelOrderHandler = async () => {
+  const onCancelOrderHandler = async (reason: string) => {
     await silenceRing();
-    await cancelOrder(order._id, "not available");
+    await cancelOrder(order._id, reason);
+    setDeclineOpen(false);
   };
+
+  const waitingForTime = isWaitingForTime(order);
+  const scheduledWhen = order.scheduledFor
+    ? fmtScheduledAt(order.scheduledFor, { t, lang: i18n.language })
+    : "";
+  const canMarkReady =
+    ["ACCEPTED", "ASSIGNED"].includes(order.orderStatus ?? "") &&
+    !order.readyAt &&
+    !waitingForTime;
+  const readyTime = fmtTime(order.readyAt);
 
   const onPickupOrder = () => {
     pickedUp(order._id);
   };
+  const ownStep = ownDeliveryStep(order);
+  const onOwnDelivered = () =>
+    Alert.alert(t("Order delivered to the customer?"), `${t("Order ID")}${order.orderId}`, [
+      { text: t("Cancel"), style: "cancel" },
+      { text: t("Confirm"), onPress: () => markDelivered(order._id) },
+    ]);
 
   // Use Effects
   useEffect(() => {
@@ -168,11 +177,55 @@ const Order = ({
                 .filter(Boolean)
                 .join(" · ")}
             </DText>
+            {!!order.recipientName?.trim() && (
+              <DText variant="caption" color="inkMuted" style={{ marginTop: 2 }}>
+                {t("Recipient")}: {order.recipientName.trim()}
+              </DText>
+            )}
           </View>
           <View accessibilityLabel={`${t("Status")}: ${t(order?.orderStatus ?? "")}`}>
             <StatusPill label={t(order?.orderStatus ?? "")} tone="blue" />
+            {order.source === "OFFICE" && (
+              <View style={{ marginTop: 6 }}>
+                <StatusPill label={t("By phone")} tone="saffron" />
+              </View>
+            )}
+            {!!order.ownDelivery && (
+              <View style={{ marginTop: 6 }}>
+                <StatusPill label={t("Our delivery")} tone="blue" />
+              </View>
+            )}
+            {order.readyAt && (
+              <View style={{ marginTop: 6 }}>
+                <StatusPill
+                  label={`${t("Ready")}${readyTime ? ` · ${readyTime}` : ""}`}
+                  tone="saffron"
+                />
+              </View>
+            )}
           </View>
         </View>
+
+        {!!scheduledWhen && (order.orderStatus === "PENDING" || waitingForTime) && (
+          <View
+            style={{
+              alignItems: "center",
+              backgroundColor: c.blueSoft,
+              borderRadius: 12,
+              flexDirection: "row",
+              gap: 10,
+              marginTop: 12,
+              padding: 12,
+            }}
+          >
+            <Icon name="clock" size={22} color={c.blue} />
+            <DText variant={waitingForTime ? "bodyStrong" : "h3"} color="blue" style={{ flex: 1 }}>
+              {waitingForTime
+                ? t("Waiting for time · {{when}}", { when: scheduledWhen })
+                : t("Scheduled order: {{when}}", { when: scheduledWhen })}
+            </DText>
+          </View>
+        )}
 
         {order.orderStatus === "PENDING" && <NewOrderOverview order={order} />}
 
@@ -202,8 +255,14 @@ const Order = ({
             ))}
         </View>
 
+        {!!order.ownDelivery && ["ACCEPTED", "PICKED"].includes(order.orderStatus ?? "") && (
+          <OwnDeliveryPanel order={order} />
+        )}
+
         {order.orderStatus === "ACCEPTED" &&
           !order.isPickedUp &&
+          !order.ownDelivery &&
+          !waitingForTime &&
           !order.rider?._id && (
             <View
               style={{
@@ -270,8 +329,7 @@ const Order = ({
                 label={t("Decline")}
                 variant="danger"
                 size="lg"
-                loading={loadingCancelOrder}
-                onPress={() => onCancelOrderHandler()}
+                onPress={() => setDeclineOpen(true)}
                 style={styles.actionButton}
               />
               {handlePresentModalPress && (
@@ -300,24 +358,58 @@ const Order = ({
           order?.orderStatus ?? "",
         ) && (
           <>
-            <View style={[styles.fulfillmentSection, { borderColor: c.line }]}>
-              <View style={[styles.fulfillmentIcon, { backgroundColor: c.blueSoft }]}>
-                <Icon name="clock" size={22} color={c.blue} />
-              </View>
-              <View style={{ flex: 1 }}>
-                <DText variant="label" color="inkMuted">
-                  {t("Time Left")}
-                </DText>
-                <View style={styles.timerRow}>
-                  <CountdownTimer duration={totalPrep} />
+            {!waitingForTime && (
+              <View style={[styles.fulfillmentSection, { borderColor: c.line }]}>
+                <View style={[styles.fulfillmentIcon, { backgroundColor: c.blueSoft }]}>
+                  <Icon name="clock" size={22} color={c.blue} />
                 </View>
-                {etaWindow && (
-                  <DText variant="caption" color="inkMuted" style={{ marginTop: 2 }}>
-                    {t("Estimated delivery")} {etaWindow}
+                <View style={{ flex: 1 }}>
+                  <DText variant="label" color="inkMuted">
+                    {t("Time Left")}
                   </DText>
-                )}
+                  <View style={styles.timerRow}>
+                    <CountdownTimer duration={totalPrep} />
+                  </View>
+                  {!!scheduledWhen && (
+                    <DText variant="bodyStrong" style={{ marginTop: 2 }}>
+                      {t("Deliver {{when}}", { when: scheduledWhen })}
+                    </DText>
+                  )}
+                  {etaWindow && (
+                    <DText variant="caption" color="inkMuted" style={{ marginTop: 2 }}>
+                      {t("Estimated delivery")} {etaWindow}
+                    </DText>
+                  )}
+                </View>
               </View>
-            </View>
+            )}
+
+            {canMarkReady && (
+              <View style={styles.actionRow}>
+                <Button
+                  label={t("Order Ready")}
+                  variant="primary"
+                  size="lg"
+                  loading={loadingReady}
+                  disabled={loadingReady}
+                  onPress={() => markReady(order._id)}
+                  style={styles.actionButton}
+                />
+              </View>
+            )}
+
+            {ownStep && (
+              <View style={styles.actionRow}>
+                <Button
+                  label={ownStep === "handover" ? t("Handed to courier") : t("Mark as Delivered")}
+                  variant="primary"
+                  size="lg"
+                  loading={ownStep === "handover" ? loadingPicked : loadingDelivered}
+                  onPress={ownStep === "handover" ? onPickupOrder : onOwnDelivered}
+                  style={styles.actionButton}
+                />
+              </View>
+            )}
 
             {order.orderStatus === "ACCEPTED" && order.isPickedUp && (
               <View style={styles.actionRow}>
@@ -333,7 +425,19 @@ const Order = ({
             )}
           </>
         )}
+
+        {order.orderStatus !== "PENDING" && (
+          <View style={{ marginTop: 12 }}>
+            <OrderFeedback order={order} />
+          </View>
+        )}
       </Card>
+      <DeclineOrderDialog
+        isVisible={declineOpen}
+        loading={loadingCancelOrder}
+        onClose={() => setDeclineOpen(false)}
+        onConfirm={onCancelOrderHandler}
+      />
     </View>
   );
 };
@@ -344,7 +448,13 @@ export default memo(Order, (prevProps, nextProps) => {
   if (prevProps.order.updatedAt !== nextProps.order.updatedAt) return false;
   if (prevProps.order.orderStatus !== nextProps.order.orderStatus) return false;
   if (prevProps.order.isPickedUp !== nextProps.order.isPickedUp) return false;
+  if (prevProps.order.ownDelivery !== nextProps.order.ownDelivery) return false;
+  if (prevProps.order.readyAt !== nextProps.order.readyAt) return false;
+  if (prevProps.order.releasedAt !== nextProps.order.releasedAt) return false;
+  if (prevProps.order.scheduledFor !== nextProps.order.scheduledFor) return false;
   if (prevProps.order.rider?._id !== nextProps.order.rider?._id) return false;
+  if (prevProps.order.canRate?.join() !== nextProps.order.canRate?.join()) return false;
+  if (prevProps.order.myRatings?.length !== nextProps.order.myRatings?.length) return false;
   if (prevProps.order.preparationTime !== nextProps.order.preparationTime) {
     return false;
   }

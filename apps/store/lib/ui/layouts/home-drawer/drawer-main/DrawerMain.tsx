@@ -98,6 +98,14 @@ export default function DrawerMain() {
         }}
       />
       <Drawer.Screen
+        name="reviews"
+        options={{
+          drawerLabel: t("Reviews"),
+          title: t("Reviews"),
+          drawerIcon: ({ color, size }) => <Icon name="star" color={color} size={size} />,
+        }}
+      />
+      <Drawer.Screen
         name="language"
         options={{
           drawerLabel: t("Language"),

@@ -4,6 +4,8 @@ import {
   DrawerContentScrollView,
 } from "@react-navigation/drawer";
 import { useContext } from "react";
+import useStoreRole from "@/lib/hooks/useStoreRole";
+import { canUse, type StoreFeature } from "@/lib/utils/methods/role-access";
 import { Alert, Linking, TouchableOpacity, View } from "react-native";
 
 // Context
@@ -27,6 +29,12 @@ import { router } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { ScrollView } from "react-native-gesture-handler";
 
+const DRAWER_FEATURES: Record<string, StoreFeature> = {
+  "work-schedule": "workSchedule",
+  staff: "staff",
+  "bank-management": "bankDetails",
+};
+
 export default function CustomDrawerContent(
   props: DrawerContentComponentProps,
 ) {
@@ -35,6 +43,7 @@ export default function CustomDrawerContent(
   const { c } = useDastras();
   const { t } = useTranslation();
   const { logout } = useContext(AuthContext);
+  const role = useStoreRole();
 
   const handleLogoutConfirmation = () => {
     Alert.alert(
@@ -87,6 +96,8 @@ export default function CustomDrawerContent(
         {props.state.routes.map((route, index) => {
           const isFocused = props.state.index === index;
           const { options } = props.descriptors[route.key];
+          const feature = DRAWER_FEATURES[route.name];
+          if (feature && !canUse(role, feature)) return null;
           if (route.name === "profile") {
             return (
               <TouchableOpacity

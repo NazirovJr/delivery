@@ -24,7 +24,7 @@ mutation SendChatMessage($orderId: ID!, $messageInput: ChatMessageInput!) {
 }
 
 # customer: customer/src/apollo/mutations.js
-mutation PlaceOrder($restaurant: String!, $orderInput: [OrderInput!]!, $paymentMethod: String!, $couponCode: String, $tipping: Float!, $taxationAmount: Float!, $address: AddressInput!, $orderDate: String!, $isPickedUp: Boolean!, $deliveryCharges: Float!, $instructions: String, $idempotencyKey: String) {
+mutation PlaceOrder($restaurant: String!, $orderInput: [OrderInput!]!, $paymentMethod: String!, $couponCode: String, $tipping: Float!, $taxationAmount: Float!, $address: AddressInput!, $orderDate: String!, $scheduledFor: String, $isPickedUp: Boolean!, $deliveryCharges: Float!, $instructions: String, $idempotencyKey: String, $recipient: RecipientInput) {
   placeOrder(
     restaurant: $restaurant
     orderInput: $orderInput
@@ -34,10 +34,12 @@ mutation PlaceOrder($restaurant: String!, $orderInput: [OrderInput!]!, $paymentM
     taxationAmount: $taxationAmount
     address: $address
     orderDate: $orderDate
+    scheduledFor: $scheduledFor
     isPickedUp: $isPickedUp
     deliveryCharges: $deliveryCharges
     instructions: $instructions
     idempotencyKey: $idempotencyKey
+    recipient: $recipient
   ) {
     _id
     orderId
@@ -99,10 +101,127 @@ mutation PlaceOrder($restaurant: String!, $orderInput: [OrderInput!]!, $paymentM
     paymentMethod
     paidAmount
     orderAmount
+    kind
+    errandDetails
+    pickupAddress
+    pickupLocation {
+      coordinates
+    }
+    errandBudget
+    purchaseAmount
+    payer
+    amountToCollect
     orderStatus
     orderDate
     expectedTime
+    scheduledFor
+    releasedAt
     isPickedUp
+    recipientName
+    recipientPhone
+    readyAt
+    arrivedAt
+    noAnswerAt
+    tipping
+    taxationAmount
+    createdAt
+    completionTime
+    preparationTime
+    deliveryCharges
+    acceptedAt
+    pickedAt
+    deliveredAt
+    cancelledAt
+    assignedAt
+    instructions
+    discountAmount
+  }
+}
+
+# customer: customer/src/apollo/mutations.js
+mutation PlaceErrand($input: ErrandInput!) {
+  placeErrand(input: $input) {
+    _id
+    orderId
+    restaurant {
+      _id
+      name
+      image
+      address
+      location {
+        coordinates
+      }
+    }
+    deliveryAddress {
+      location {
+        coordinates
+      }
+      deliveryAddress
+      id
+    }
+    items {
+      _id
+      title
+      food
+      description
+      image
+      quantity
+      variation {
+        _id
+        title
+        price
+        discounted
+      }
+      addons {
+        _id
+        options {
+          _id
+          title
+          description
+          price
+        }
+        title
+        description
+        quantityMinimum
+        quantityMaximum
+      }
+    }
+    user {
+      _id
+      name
+      phone
+    }
+    rider {
+      _id
+      name
+    }
+    review {
+      _id
+    }
+    paymentMethod
+    paidAmount
+    orderAmount
+    kind
+    errandDetails
+    pickupAddress
+    pickupLocation {
+      coordinates
+    }
+    errandBudget
+    purchaseAmount
+    payer
+    amountToCollect
+    orderStatus
+    orderDate
+    expectedTime
+    scheduledFor
+    releasedAt
+    isPickedUp
+    recipientName
+    recipientPhone
+    readyAt
+    arrivedAt
+    noAnswerAt
     tipping
     taxationAmount
     createdAt
@@ -308,6 +427,16 @@ mutation ReviewOrder($order: String!, $rating: Int!, $description: String) {
     paymentMethod
     paidAmount
     orderAmount
+    kind
+    errandDetails
+    pickupAddress
+    pickupLocation {
+      coordinates
+    }
+    errandBudget
+    purchaseAmount
+    payer
+    amountToCollect
     orderStatus
     tipping
     taxationAmount
@@ -316,7 +445,14 @@ mutation ReviewOrder($order: String!, $rating: Int!, $description: String) {
     preparationTime
     orderDate
     expectedTime
+    scheduledFor
+    releasedAt
     isPickedUp
+    recipientName
+    recipientPhone
+    readyAt
+    arrivedAt
+    noAnswerAt
     deliveryCharges
     acceptedAt
     pickedAt
@@ -520,6 +656,43 @@ mutation VerifyOtp($otp: String!, $email: String, $phone: String) {
   }
 }
 
+# customer: customer/src/apollo/mutations.js
+mutation RateOrder($orderId: ID!, $target: String!, $stars: Int!, $comment: String) {
+  rateOrder(orderId: $orderId, target: $target, stars: $stars, comment: $comment) {
+    orderId
+    canRate
+    myRatings {
+      target
+      stars
+      comment
+    }
+    riderRating {
+      average
+      count
+    }
+  }
+}
+
+# customer: customer/src/apollo/mutations.js
+mutation FileComplaint($orderId: ID!, $about: String!, $category: String!, $text: String!) {
+  fileComplaint(
+    orderId: $orderId
+    about: $about
+    category: $category
+    text: $text
+  ) {
+    _id
+    orderId
+    about
+    category
+    text
+    status
+    resolution
+    createdAt
+    closedAt
+  }
+}
+
 # customer: customer/src/apollo/publicAccess.js
 mutation MetricsGeneral {
   metricsGeneral {
@@ -702,6 +875,8 @@ query Order($id: String!) {
       name
       image
       address
+      phone
+      ownDelivery
       location {
         coordinates
       }
@@ -726,22 +901,77 @@ query Order($id: String!) {
         }
       }
     }
+    rider {
+      _id
+      name
+      phone
+    }
+    review {
+      _id
+      rating
+    }
+    canRate
+    myRatings {
+      target
+      stars
+      comment
+    }
+    riderRating {
+      average
+      count
+    }
     user {
       _id
       name
       email
     }
     paymentMethod
+    ownDelivery
+    transferStatus
     orderAmount
+    kind
+    errandDetails
+    pickupAddress
+    pickupLocation {
+      coordinates
+    }
+    errandBudget
+    purchaseAmount
+    payer
+    amountToCollect
     orderDate
     expectedTime
+    scheduledFor
+    deliverySubsidy
+    deliveryAreaTitle
+    releasedAt
     isPickedUp
+    recipientName
+    recipientPhone
+    readyAt
+    arrivedAt
+    noAnswerAt
     deliveryCharges
     acceptedAt
     pickedAt
     deliveredAt
     cancelledAt
     assignedAt
+  }
+}
+
+# customer: customer/src/apollo/queries.js
+query MyComplaints($limit: Int, $offset: Int) {
+  myComplaints(limit: $limit, offset: $offset) {
+    _id
+    orderId
+    about
+    category
+    text
+    status
+    resolution
+    createdAt
+    closedAt
   }
 }
 
@@ -772,6 +1002,8 @@ query Orders($offset: Int) {
       name
       image
       address
+      phone
+      ownDelivery
       location {
         coordinates
       }
@@ -824,13 +1056,35 @@ query Orders($offset: Int) {
       name
       phone
     }
+    canRate
+    myRatings {
+      target
+      stars
+      comment
+    }
+    riderRating {
+      average
+      count
+    }
     review {
       _id
       rating
     }
     paymentMethod
+    ownDelivery
+    transferStatus
     paidAmount
     orderAmount
+    kind
+    errandDetails
+    pickupAddress
+    pickupLocation {
+      coordinates
+    }
+    errandBudget
+    purchaseAmount
+    payer
+    amountToCollect
     orderStatus
     paymentStatus
     tipping
@@ -840,7 +1094,16 @@ query Orders($offset: Int) {
     preparationTime
     orderDate
     expectedTime
+    scheduledFor
+    deliverySubsidy
+    deliveryAreaTitle
+    releasedAt
     isPickedUp
+    recipientName
+    recipientPhone
+    readyAt
+    arrivedAt
+    noAnswerAt
     deliveryCharges
     acceptedAt
     pickedAt
@@ -879,6 +1142,14 @@ query Configuration {
     publishableKey
     enableCustomerDemoMode
     customerDemoZoneId
+    freeDeliveryFrom
+    transferEnabled
+    transferQr
+    transferAccount
+    transferRecipient
+    transferNote
+    errandEnabled
+    errandMaxPurchase
   }
 }
 
@@ -911,6 +1182,7 @@ query Restaurants($latitude: Float, $longitude: Float, $shopType: String) {
         coordinates
       }
       deliveryTime
+      ownDelivery
       minimumOrder
       tax
       shopType
@@ -1007,6 +1279,7 @@ query Restaurants($latitude: Float, $longitude: Float, $shopType: String, $page:
       image
       logo
       deliveryTime
+      ownDelivery
       minimumOrder
       isAvailable
       tax
@@ -1046,6 +1319,7 @@ query TopRatedVendors($latitude: Float!, $longitude: Float!) {
     name
     image
     deliveryTime
+    ownDelivery
     tax
     shopType
     reviewData {
@@ -1077,6 +1351,7 @@ query Restaurant($id: String) {
       coordinates
     }
     deliveryTime
+    ownDelivery
     minimumOrder
     tax
     reviewCount
@@ -1192,6 +1467,7 @@ query UserFavourite($latitude: Float, $longitude: Float) {
       coordinates
     }
     deliveryTime
+    ownDelivery
     minimumOrder
     shopType
     tax
@@ -1301,6 +1577,7 @@ query GetRecentOrderRestaurants($latitude: Float!, $longitude: Float!) {
     name
     image
     deliveryTime
+    ownDelivery
     tax
     shopType
     reviewData {
@@ -1338,6 +1615,7 @@ query GetMostOrderedRestaurants($latitude: Float!, $longitude: Float!) {
     name
     image
     deliveryTime
+    ownDelivery
     tax
     shopType
     reviewData {
@@ -1458,16 +1736,71 @@ query NearByRestaurantsCuisines($latitude: Float!, $longitude: Float!, $shopType
   }
 }
 
+# customer: customer/src/apollo/queries.js
+query DeliveryQuote($restaurant: String!, $latitude: Float!, $longitude: Float!, $itemsTotal: Float) {
+  deliveryQuote(
+    restaurant: $restaurant
+    latitude: $latitude
+    longitude: $longitude
+    itemsTotal: $itemsTotal
+  ) {
+    available
+    fee
+    baseFee
+    freeFrom
+    areaTitle
+    runTimes
+    nextRuns
+    message
+  }
+}
+
+# customer: customer/src/apollo/queries.js
+query ErrandQuote($kind: String!, $latitude: Float!, $longitude: Float!, $pickupLatitude: Float, $pickupLongitude: Float) {
+  errandQuote(
+    kind: $kind
+    latitude: $latitude
+    longitude: $longitude
+    pickupLatitude: $pickupLatitude
+    pickupLongitude: $pickupLongitude
+  ) {
+    available
+    fee
+    baseFee
+    areaTitle
+    runTimes
+    nextRuns
+    message
+  }
+}
+
 # customer: customer/src/apollo/subscriptions.js
 subscription SubscriptionOrder($id: String!) {
   subscriptionOrder(id: $id) {
     _id
     orderStatus
+    kind
+    errandDetails
+    pickupAddress
+    pickupLocation {
+      coordinates
+    }
+    errandBudget
+    purchaseAmount
+    payer
+    amountToCollect
+    recipientName
+    recipientPhone
+    readyAt
+    arrivedAt
+    noAnswerAt
     rider {
       _id
     }
     completionTime
     preparationTime
+    scheduledFor
+    releasedAt
     eta {
       phase
       source
@@ -1600,6 +1933,16 @@ subscription OrderStatusChanged($userId: String!) {
       paymentMethod
       paidAmount
       orderAmount
+      kind
+      errandDetails
+      pickupAddress
+      pickupLocation {
+        coordinates
+      }
+      errandBudget
+      purchaseAmount
+      payer
+      amountToCollect
       orderStatus
       paymentStatus
       tipping
@@ -1609,7 +1952,14 @@ subscription OrderStatusChanged($userId: String!) {
       preparationTime
       orderDate
       expectedTime
+      scheduledFor
+      releasedAt
       isPickedUp
+      recipientName
+      recipientPhone
+      readyAt
+      arrivedAt
+      noAnswerAt
       deliveryCharges
       acceptedAt
       pickedAt
@@ -1682,6 +2032,12 @@ query Configuration {
     currencySymbol
     riderAppSentryUrl
     officePhone
+    transferEnabled
+    transferQr
+    transferAccount
+    transferRecipient
+    transferNote
+    errandMaxPurchase
   }
 }
 
@@ -1754,6 +2110,51 @@ mutation UpdateOrderStatusRider($id: String!, $status: String!) {
   updateOrderStatusRider(id: $id, status: $status) {
     _id
     orderStatus
+  }
+}
+
+# courier: courier/lib/apollo/mutations/order.mutation.ts
+mutation RiderMarkOrder($id: String!, $mark: String!) {
+  riderMarkOrder(id: $id, mark: $mark) {
+    _id
+    orderStatus
+    arrivedAt
+    noAnswerAt
+  }
+}
+
+# courier: courier/lib/apollo/mutations/order.mutation.ts
+mutation RiderReleaseOrder($id: String!, $reason: String!) {
+  riderReleaseOrder(id: $id, reason: $reason) {
+    _id
+    orderStatus
+  }
+}
+
+# courier: courier/lib/apollo/mutations/order.mutation.ts
+mutation RiderMarkTransfer($id: String!) {
+  riderMarkTransfer(id: $id) {
+    _id
+    paymentMethod
+    transferStatus
+  }
+}
+
+# courier: courier/lib/apollo/mutations/order.mutation.ts
+mutation RiderUnmarkTransfer($id: String!) {
+  riderUnmarkTransfer(id: $id) {
+    _id
+    paymentMethod
+    transferStatus
+  }
+}
+
+# courier: courier/lib/apollo/mutations/order.mutation.ts
+mutation RiderSetPurchase($id: String!, $amount: Float!) {
+  riderSetPurchase(id: $id, amount: $amount) {
+    _id
+    purchaseAmount
+    amountToCollect
   }
 }
 
@@ -1836,6 +2237,38 @@ mutation ReviewOrder($order: String!, $rating: Int!, $description: String) {
     deliveredAt
     cancelledAt
     assignedAt
+  }
+}
+
+# courier: courier/lib/apollo/mutations/order.mutation.ts
+mutation RateOrder($orderId: ID!, $target: String!, $stars: Int!, $comment: String) {
+  rateOrder(orderId: $orderId, target: $target, stars: $stars, comment: $comment) {
+    orderId
+    canRate
+    myRatings {
+      target
+      stars
+      comment
+    }
+  }
+}
+
+# courier: courier/lib/apollo/mutations/order.mutation.ts
+mutation FileComplaint($orderId: ID!, $about: String!, $category: String!, $text: String!) {
+  fileComplaint(
+    orderId: $orderId
+    about: $about
+    category: $category
+    text: $text
+  ) {
+    _id
+    orderId
+    about
+    category
+    text
+    status
+    resolution
+    createdAt
   }
 }
 
@@ -1928,6 +2361,35 @@ mutation UpdateWorkSchedule($riderId: String!, $workSchedule: [DayScheduleInput!
 mutation Mutation($requestAmount: Float!) {
   createWithdrawRequest(requestAmount: $requestAmount) {
     status
+  }
+}
+
+# courier: courier/lib/apollo/queries/cash.query.ts
+query RiderCash {
+  riderCash {
+    cashHeld
+    cashCollectedToday
+    pendingTransfers
+    cashLimit
+    handIns {
+      _id
+      amount
+      note
+      createdAt
+      receivedByName
+    }
+    recentOrders {
+      _id
+      orderId
+      orderAmount
+      paymentMethod
+      transferStatus
+      deliveredAt
+      restaurant {
+        _id
+        name
+      }
+    }
   }
 }
 
@@ -2099,6 +2561,10 @@ query RiderOrders {
     orderId
     createdAt
     acceptedAt
+    readyAt
+    scheduledFor
+    arrivedAt
+    noAnswerAt
     pickedAt
     assignedAt
     isPickedUp
@@ -2114,6 +2580,7 @@ query RiderOrders {
         coordinates
       }
     }
+    deliveryAreaTitle
     deliveryAddress {
       location {
         coordinates
@@ -2155,8 +2622,21 @@ query RiderOrders {
       phone
     }
     paymentMethod
+    recipientName
+    recipientPhone
+    source
     paidAmount
     orderAmount
+    amountToCollect
+    kind
+    errandDetails
+    pickupAddress
+    pickupLocation {
+      coordinates
+    }
+    errandBudget
+    purchaseAmount
+    payer
     paymentStatus
     orderStatus
     tipping
@@ -2185,6 +2665,16 @@ query RiderOrders {
       name
       username
     }
+    canRate
+    myRatings {
+      target
+      stars
+      comment
+    }
+    customerRating {
+      average
+      count
+    }
   }
 }
 
@@ -2195,6 +2685,10 @@ query SingleVendorRiderOrders($limit: Int, $offset: Int) {
     orderId
     createdAt
     acceptedAt
+    readyAt
+    scheduledFor
+    arrivedAt
+    noAnswerAt
     pickedAt
     assignedAt
     isPickedUp
@@ -2210,6 +2704,7 @@ query SingleVendorRiderOrders($limit: Int, $offset: Int) {
         coordinates
       }
     }
+    deliveryAreaTitle
     deliveryAddress {
       location {
         coordinates
@@ -2251,8 +2746,22 @@ query SingleVendorRiderOrders($limit: Int, $offset: Int) {
       phone
     }
     paymentMethod
+    transferStatus
+    recipientName
+    recipientPhone
+    source
     paidAmount
     orderAmount
+    amountToCollect
+    kind
+    errandDetails
+    pickupAddress
+    pickupLocation {
+      coordinates
+    }
+    errandBudget
+    purchaseAmount
+    payer
     paymentStatus
     orderStatus
     orderState
@@ -2282,6 +2791,44 @@ query SingleVendorRiderOrders($limit: Int, $offset: Int) {
       name
       username
     }
+    canRate
+    myRatings {
+      target
+      stars
+      comment
+    }
+    customerRating {
+      average
+      count
+    }
+  }
+}
+
+# courier: courier/lib/apollo/queries/rider.query.ts
+query RiderMyRating {
+  riderMyRating {
+    average
+    count
+    reviews {
+      stars
+      comment
+      authorRole
+      createdAt
+    }
+  }
+}
+
+# courier: courier/lib/apollo/queries/rider.query.ts
+query MyComplaints($limit: Int, $offset: Int) {
+  myComplaints(limit: $limit, offset: $offset) {
+    _id
+    orderId
+    about
+    category
+    text
+    status
+    resolution
+    createdAt
   }
 }
 
@@ -2307,6 +2854,10 @@ subscription SubscriptionZoneOrders($zoneId: String!) {
       _id
       createdAt
       acceptedAt
+      readyAt
+      scheduledFor
+      arrivedAt
+      noAnswerAt
       expectedTime
       pickedAt
       assignedAt
@@ -2322,6 +2873,7 @@ subscription SubscriptionZoneOrders($zoneId: String!) {
           coordinates
         }
       }
+      deliveryAreaTitle
       deliveryAddress {
         location {
           coordinates
@@ -2362,8 +2914,21 @@ subscription SubscriptionZoneOrders($zoneId: String!) {
         phone
       }
       paymentMethod
+      recipientName
+      recipientPhone
+      source
       paidAmount
       orderAmount
+      amountToCollect
+      kind
+      errandDetails
+      pickupAddress
+      pickupLocation {
+        coordinates
+      }
+      errandBudget
+      purchaseAmount
+      payer
       paymentStatus
       orderStatus
       tipping
@@ -2390,6 +2955,10 @@ subscription SingleVendorSubscriptionZoneOrders($zoneId: String!) {
       _id
       createdAt
       acceptedAt
+      readyAt
+      scheduledFor
+      arrivedAt
+      noAnswerAt
       expectedTime
       pickedAt
       assignedAt
@@ -2405,6 +2974,7 @@ subscription SingleVendorSubscriptionZoneOrders($zoneId: String!) {
           coordinates
         }
       }
+      deliveryAreaTitle
       deliveryAddress {
         location {
           coordinates
@@ -2445,8 +3015,22 @@ subscription SingleVendorSubscriptionZoneOrders($zoneId: String!) {
         phone
       }
       paymentMethod
+      transferStatus
+      recipientName
+      recipientPhone
+      source
       paidAmount
       orderAmount
+      amountToCollect
+      kind
+      errandDetails
+      pickupAddress
+      pickupLocation {
+        coordinates
+      }
+      errandBudget
+      purchaseAmount
+      payer
       paymentStatus
       orderStatus
       orderState
@@ -2473,6 +3057,10 @@ subscription SubscriptionAssignRider($riderId: String!) {
       orderId
       createdAt
       acceptedAt
+      readyAt
+      scheduledFor
+      arrivedAt
+      noAnswerAt
       pickedAt
       isPickedUp
       deliveredAt
@@ -2486,6 +3074,7 @@ subscription SubscriptionAssignRider($riderId: String!) {
           coordinates
         }
       }
+      deliveryAreaTitle
       deliveryAddress {
         location {
           coordinates
@@ -2527,8 +3116,21 @@ subscription SubscriptionAssignRider($riderId: String!) {
         phone
       }
       paymentMethod
+      recipientName
+      recipientPhone
+      source
       paidAmount
       orderAmount
+      amountToCollect
+      kind
+      errandDetails
+      pickupAddress
+      pickupLocation {
+        coordinates
+      }
+      errandBudget
+      purchaseAmount
+      payer
       paymentStatus
       orderStatus
       tipping
@@ -2555,6 +3157,10 @@ subscription SingleVendorSubscriptionAssignRider($riderId: String!) {
       orderId
       createdAt
       acceptedAt
+      readyAt
+      scheduledFor
+      arrivedAt
+      noAnswerAt
       pickedAt
       isPickedUp
       deliveredAt
@@ -2568,6 +3174,7 @@ subscription SingleVendorSubscriptionAssignRider($riderId: String!) {
           coordinates
         }
       }
+      deliveryAreaTitle
       deliveryAddress {
         location {
           coordinates
@@ -2609,8 +3216,22 @@ subscription SingleVendorSubscriptionAssignRider($riderId: String!) {
         phone
       }
       paymentMethod
+      transferStatus
+      recipientName
+      recipientPhone
+      source
       paidAmount
       orderAmount
+      amountToCollect
+      kind
+      errandDetails
+      pickupAddress
+      pickupLocation {
+        coordinates
+      }
+      errandBudget
+      purchaseAmount
+      payer
       paymentStatus
       orderStatus
       orderState
@@ -2690,6 +3311,7 @@ mutation RestaurantLogin($username: String!, $password: String!, $notificationTo
     refreshToken
     refreshTokenExpiration
     restaurantId
+    role
   }
 }
 
@@ -2762,6 +3384,23 @@ mutation OrderPickedUp($_id: String!) {
   }
 }
 
+# store: store/lib/apollo/mutations/order.mutation.ts
+mutation StoreOrderReady($orderId: ID!) {
+  storeOrderReady(orderId: $orderId) {
+    _id
+    orderStatus
+    readyAt
+  }
+}
+
+# store: store/lib/apollo/mutations/order.mutation.ts
+mutation StoreOrderDelivered($orderId: ID!) {
+  storeOrderDelivered(orderId: $orderId) {
+    _id
+    orderStatus
+  }
+}
+
 # store: store/lib/apollo/mutations/store-menu.mutation.ts
 mutation StoreSetFoodStock($foodId: ID!, $outOfStock: Boolean!) {
   storeSetFoodStock(foodId: $foodId, outOfStock: $outOfStock) {
@@ -2806,10 +3445,16 @@ mutation StoreAddFood($categoryId: ID!, $title: String!, $price: Float!, $descri
 }
 
 # store: store/lib/apollo/mutations/store-menu.mutation.ts
-mutation StoreAddStaff($username: String!, $password: String!, $name: String) {
-  storeAddStaff(username: $username, password: $password, name: $name) {
+mutation StoreAddStaff($username: String!, $password: String!, $name: String, $role: String) {
+  storeAddStaff(
+    username: $username
+    password: $password
+    name: $name
+    role: $role
+  ) {
     _id
     username
+    role
   }
 }
 
@@ -2975,6 +3620,8 @@ query Orders {
       email
     }
     paymentMethod
+    recipientName
+    source
     paidAmount
     orderAmount
     orderStatus
@@ -2989,6 +3636,7 @@ query Orders {
     pickedAt
     deliveryCharges
     isPickedUp
+    ownDelivery
     preparationTime
     eta {
       phase
@@ -3001,6 +3649,9 @@ query Orders {
       lastLocationAt
     }
     acceptedAt
+    readyAt
+    scheduledFor
+    releasedAt
     isRinged
     instructions
     rider {
@@ -3010,6 +3661,20 @@ query Orders {
       available
     }
     discountAmount
+    canRate
+    myRatings {
+      target
+      stars
+      comment
+    }
+    riderRating {
+      average
+      count
+    }
+    customerRating {
+      average
+      count
+    }
   }
 }
 
@@ -3077,6 +3742,8 @@ query SingleVendorStoreOrders($offset: Int, $limit: Int) {
       email
     }
     paymentMethod
+    recipientName
+    source
     paidAmount
     orderAmount
     orderStatus
@@ -3091,8 +3758,12 @@ query SingleVendorStoreOrders($offset: Int, $limit: Int) {
     pickedAt
     deliveryCharges
     isPickedUp
+    ownDelivery
     preparationTime
     acceptedAt
+    readyAt
+    scheduledFor
+    releasedAt
     isRinged
     instructions
     eta {
@@ -3115,6 +3786,34 @@ query SingleVendorStoreOrders($offset: Int, $limit: Int) {
       name
       username
       available
+    }
+    canRate
+    myRatings {
+      target
+      stars
+      comment
+    }
+    riderRating {
+      average
+      count
+    }
+    customerRating {
+      average
+      count
+    }
+  }
+}
+
+# store: store/lib/apollo/queries/rating.query.ts
+query StoreCourierReviews {
+  storeCourierReviews {
+    average
+    count
+    reviews {
+      stars
+      comment
+      authorRole
+      createdAt
     }
   }
 }
@@ -3145,6 +3844,7 @@ query StoreStaff {
     username
     name
     isMe
+    role
   }
 }
 
@@ -3211,12 +3911,15 @@ query StoreProfile($restaurantId: String!) {
     isActive
     isAvailable
     slug
+    shareUrl
     commissionRate
     tax
     notificationToken
     enableNotification
     shopType
     phone
+    ownDelivery
+    role
     hasBusinessDetails
     openingTimes {
       day
@@ -3244,12 +3947,15 @@ query SingleVendorStoreProfile($restaurantId: String!) {
     isActive
     isAvailable
     slug
+    shareUrl
     commissionRate
     tax
     notificationToken
     enableNotification
     shopType
     phone
+    ownDelivery
+    role
     bussinessDetails {
       bankName
       accountNumber
@@ -3360,6 +4066,8 @@ subscription SubscribePlaceOrder($restaurant: String!) {
         email
       }
       paymentMethod
+      recipientName
+      source
       paidAmount
       orderAmount
       orderStatus
@@ -3374,8 +4082,13 @@ subscription SubscribePlaceOrder($restaurant: String!) {
       pickedAt
       deliveryCharges
       isPickedUp
+      ownDelivery
       preparationTime
+      completionTime
       acceptedAt
+      readyAt
+      scheduledFor
+      releasedAt
       isRinged
       instructions
       eta {
@@ -3395,30 +4108,6 @@ subscription SubscribePlaceOrder($restaurant: String!) {
         available
       }
       discountAmount
-    }
-  }
-}
-
-# store: store/lib/apollo/subscriptions.ts
-subscription SubscriptionOrder($id: String!) {
-  subscriptionOrder(id: $id) {
-    _id
-    orderStatus
-    isPickedUp
-    rider {
-      _id
-    }
-    completionTime
-    preparationTime
-    eta {
-      phase
-      source
-      readyAt
-      estimatedArrivalAt
-      windowStartAt
-      windowEndAt
-      calculatedAt
-      lastLocationAt
     }
   }
 }
@@ -3632,6 +4321,11 @@ query OfficeRiders($search: String, $onlineOnly: Boolean, $limit: Int, $offset: 
     locationUpdatedAt
     activeOrders
     unread
+    cashHeld
+    rating {
+      average
+      count
+    }
     lastMessage {
       ...OfficeMessageFields
     }
@@ -3646,6 +4340,10 @@ query OfficeRider($id: ID!) {
     phone
     available
     activeOrders
+    rating {
+      average
+      count
+    }
   }
 }
 
@@ -3720,6 +4418,94 @@ subscription SubscriptionOfficeInbox {
 mutation OfficeHandedOver($orderId: ID!) {
   officeHandedOver(orderId: $orderId) {
     ...OfficeOrderFields
+  }
+}
+
+# admin: admin/lib/apollo/documents.ts
+mutation OfficeOrderDelivered($orderId: ID!) {
+  officeOrderDelivered(orderId: $orderId) {
+    ...OfficeOrderFields
+  }
+}
+
+# admin: admin/lib/apollo/documents.ts
+mutation OfficeOrderReady($orderId: ID!) {
+  officeOrderReady(orderId: $orderId) {
+    ...OfficeOrderFields
+  }
+}
+
+# admin: admin/lib/apollo/documents.ts
+query OfficeCustomerLookup($phone: String!) {
+  officeCustomerLookup(phone: $phone) {
+    user {
+      _id
+      name
+      phone
+    }
+    addresses {
+      _id
+      label
+      deliveryAddress
+      details
+      latitude
+      longitude
+    }
+    ordersCount
+    lastOrders {
+      _id
+      orderId
+      restaurantName
+      orderAmount
+      createdAt
+      deliveryAddress
+      details
+      latitude
+      longitude
+    }
+  }
+}
+
+# admin: admin/lib/apollo/documents.ts
+mutation OfficeCreateOrder($input: OfficeOrderInput!) {
+  officeCreateOrder(input: $input) {
+    ...OfficeOrderFields
+  }
+}
+
+# admin: admin/lib/apollo/documents.ts
+mutation OfficeCreateErrand($input: OfficeErrandInput!) {
+  officeCreateErrand(input: $input) {
+    ...OfficeOrderFields
+  }
+}
+
+# admin: admin/lib/apollo/documents.ts
+query ErrandQuote($kind: String!, $latitude: Float!, $longitude: Float!, $pickupLatitude: Float, $pickupLongitude: Float) {
+  errandQuote(
+    kind: $kind
+    latitude: $latitude
+    longitude: $longitude
+    pickupLatitude: $pickupLatitude
+    pickupLongitude: $pickupLongitude
+  ) {
+    available
+    fee
+    baseFee
+    freeFrom
+    areaTitle
+    runTimes
+    nextRuns
+    message
+  }
+}
+
+# admin: admin/lib/apollo/documents.ts
+query OfficeErrandSettings {
+  configuration {
+    _id
+    errandEnabled
+    errandMaxPurchase
   }
 }
 
@@ -3818,6 +4604,122 @@ mutation OfficeSaveAddon($input: OfficeAddonInput!) {
 # admin: admin/lib/apollo/documents.ts
 mutation OfficeDeleteAddon($id: ID!) {
   officeDeleteAddon(id: $id)
+}
+
+# admin: admin/lib/apollo/documents.ts
+query OfficeComplaints($status: String, $limit: Int, $offset: Int) {
+  officeComplaints(status: $status, limit: $limit, offset: $offset) {
+    ...OfficeComplaintFields
+  }
+}
+
+# admin: admin/lib/apollo/documents.ts
+mutation OfficeResolveComplaint($id: ID!, $resolution: String!) {
+  officeResolveComplaint(id: $id, resolution: $resolution) {
+    ...OfficeComplaintFields
+  }
+}
+
+# admin: admin/lib/apollo/documents.ts
+query OfficeRatings($target: String, $maxStars: Int, $limit: Int, $offset: Int) {
+  officeRatings(
+    target: $target
+    maxStars: $maxStars
+    limit: $limit
+    offset: $offset
+  ) {
+    ...OfficeRatingFields
+  }
+}
+
+# admin: admin/lib/apollo/documents.ts
+mutation OfficeHideRating($id: ID!, $hidden: Boolean!) {
+  officeHideRating(id: $id, hidden: $hidden) {
+    ...OfficeRatingFields
+  }
+}
+
+# admin: admin/lib/apollo/documents.ts
+query OfficeTransferSettings {
+  configuration {
+    _id
+    transferEnabled
+  }
+}
+
+# admin: admin/lib/apollo/documents.ts
+query OfficeRiderCash($riderId: ID!) {
+  officeRiderCash(riderId: $riderId) {
+    cashHeld
+    cashCollectedToday
+    pendingTransfers
+    cashLimit
+    handIns {
+      _id
+      amount
+      note
+      createdAt
+      receivedByName
+    }
+    recentOrders {
+      _id
+      orderId
+      orderAmount
+      paymentMethod
+      transferStatus
+      deliveredAt
+    }
+  }
+}
+
+# admin: admin/lib/apollo/documents.ts
+mutation OfficeAcceptCash($riderId: ID!, $amount: Float!, $note: String) {
+  officeAcceptCash(riderId: $riderId, amount: $amount, note: $note) {
+    _id
+    amount
+  }
+}
+
+# admin: admin/lib/apollo/documents.ts
+query OfficeTransfers($status: String, $limit: Int) {
+  officeTransfers(status: $status, limit: $limit) {
+    _id
+    amount
+    status
+    riderName
+    note
+    createdAt
+    order {
+      _id
+      orderId
+      restaurant {
+        _id
+        name
+      }
+    }
+  }
+}
+
+# admin: admin/lib/apollo/documents.ts
+mutation OfficeReviewTransfer($id: ID!, $confirm: Boolean!, $note: String) {
+  officeReviewTransfer(id: $id, confirm: $confirm, note: $note) {
+    _id
+    status
+  }
+}
+
+# admin: admin/lib/apollo/documents.ts
+mutation OfficeMarkTransfer($orderId: ID!, $note: String) {
+  officeMarkTransfer(orderId: $orderId, note: $note) {
+    ...OfficeOrderFields
+  }
+}
+
+# admin: admin/lib/apollo/documents.ts
+mutation OfficeUnmarkTransfer($orderId: ID!) {
+  officeUnmarkTransfer(orderId: $orderId) {
+    ...OfficeOrderFields
+  }
 }
 
 # core: ../packages/core/apollo/operations.ts
@@ -3956,6 +4858,8 @@ fragment RestaurantFields on Restaurant {
           userType
         }
         paymentMethod
+        ownDelivery
+        transferStatus
         paidAmount
         orderAmount
         status
@@ -3995,8 +4899,17 @@ fragment RestaurantFields on Restaurant {
         completionTime
         orderDate
         expectedTime
+        scheduledFor
+        deliverySubsidy
+        deliveryAreaTitle
+        releasedAt
         preparationTime
         isPickedUp
+        recipientName
+        recipientPhone
+        readyAt
+        arrivedAt
+        noAnswerAt
         acceptedAt
         pickedAt
         deliveredAt
@@ -4014,6 +4927,7 @@ fragment RestaurantFields on Restaurant {
         address
         username
         deliveryTime
+        ownDelivery
         minimumOrder
         sections
         rating
@@ -4047,6 +4961,7 @@ fragment RestaurantFields on Restaurant {
   }
   username
   deliveryTime
+  ownDelivery
   minimumOrder
   sections
   rating
@@ -4107,6 +5022,8 @@ fragment NewOrder on Order {
     name
     image
     address
+    phone
+    ownDelivery
     location {
       coordinates
     }
@@ -4157,12 +5074,33 @@ fragment NewOrder on Order {
     _id
   }
   paymentMethod
+  ownDelivery
+  transferStatus
   paidAmount
   orderAmount
+  kind
+  errandDetails
+  pickupAddress
+  pickupLocation {
+    coordinates
+  }
+  errandBudget
+  purchaseAmount
+  payer
+  amountToCollect
   orderStatus
   orderDate
   expectedTime
+  scheduledFor
+  deliverySubsidy
+  deliveryAreaTitle
+  releasedAt
   isPickedUp
+  recipientName
+  recipientPhone
+  readyAt
+  arrivedAt
+  noAnswerAt
   tipping
   taxationAmount
   createdAt
@@ -4197,12 +5135,26 @@ fragment OfficeOrderFields on Order {
   orderStatus
   orderAmount
   deliveryCharges
+  deliverySubsidy
+  deliveryAreaTitle
   tipping
   taxationAmount
   discountAmount
   paymentMethod
+  transferStatus
   deliveryType
   isPickedUp
+  ownDelivery
+  kind
+  errandDetails
+  pickupAddress
+  pickupLocation {
+    coordinates
+  }
+  errandBudget
+  purchaseAmount
+  payer
+  amountToCollect
   instructions
   reason
   createdAt
@@ -4211,6 +5163,11 @@ fragment OfficeOrderFields on Order {
   pickedAt
   deliveredAt
   cancelledAt
+  readyAt
+  arrivedAt
+  noAnswerAt
+  scheduledFor
+  releasedAt
   restaurant {
     _id
     name
@@ -4254,6 +5211,14 @@ fragment OfficeOrderFields on Order {
     name
     phone
   }
+  riderRating {
+    average
+    count
+  }
+  customerRating {
+    average
+    count
+  }
 }
 
 fragment OfficeMessageFields on OfficeMessage {
@@ -4289,6 +5254,8 @@ fragment OfficeMerchantFields on OfficeMerchant {
   minimumOrder
   isActive
   isAvailable
+  ownDelivery
+  ownDeliveryFee
   openingTimes {
     day
     times {
@@ -4299,6 +5266,10 @@ fragment OfficeMerchantFields on OfficeMerchant {
   officeRun
   createdByName
   staffCount
+  courierRating {
+    average
+    count
+  }
   createdAt
 }
 
@@ -4330,5 +5301,51 @@ fragment OfficeAddonFields on Addon {
   quantityMinimum
   quantityMaximum
   options
+}
+
+fragment OfficePartyFields on PartyInfo {
+  role
+  id
+  name
+  phone
+}
+
+fragment OfficeComplaintFields on Complaint {
+  _id
+  orderId
+  orderPk
+  authorRole
+  about
+  category
+  text
+  status
+  resolution
+  createdAt
+  closedAt
+  handledBy
+  author {
+    ...OfficePartyFields
+  }
+  target {
+    ...OfficePartyFields
+  }
+}
+
+fragment OfficeRatingFields on OfficeRating {
+  _id
+  orderPk
+  orderId
+  target
+  authorRole
+  stars
+  comment
+  isActive
+  createdAt
+  author {
+    ...OfficePartyFields
+  }
+  subject {
+    ...OfficePartyFields
+  }
 }
 

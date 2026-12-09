@@ -7,6 +7,12 @@ export interface IConfiguration {
   _id: string;
   riderAppSentryUrl: string;
   officePhone?: string | null;
+  transferEnabled?: boolean | null;
+  transferQr?: string | null;
+  transferAccount?: string | null;
+  transferRecipient?: string | null;
+  transferNote?: string | null;
+  errandMaxPurchase?: number | null;
   currency: string;
   currencySymbol: string;
 }

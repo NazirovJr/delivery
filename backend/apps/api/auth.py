@@ -198,9 +198,10 @@ class Ctx:
             raise GraphQLError("Forbidden", extensions={"code": "FORBIDDEN"})
         return user
 
-    def require_restaurant(self, restaurant_id=None, perms=("catalog.change_restaurant",)):
+    def require_restaurant(self, restaurant_id=None, perms=("catalog.change_restaurant",), owner=False):
         """The caller's restaurant. Store accounts get their own (token `rid`, else the first one).
-        Office staff must name the restaurant and hold every permission in `perms`."""
+        Office staff must name the restaurant and hold every permission in `perms`.
+        `owner`: a store account must also be an owner of it (money, prices, staff, profile)."""
         user = self.require_user()
         restaurant_id = restaurant_id or self.claims.get("rid")
         if self.is_office:
@@ -215,6 +216,6 @@ class Ctx:
             r = qs.filter(pk=restaurant_id).first()
         else:
             r = qs.first()
-        if r is None:
-            raise GraphQLError("Restaurant not found", extensions={"code": "FORBIDDEN"})
+        if r is None or (owner and not self.is_office and not r.is_owner(user)):
+            raise GraphQLError("Restaurant not found" if r is None else "Forbidden", extensions={"code": "FORBIDDEN"})
         return r

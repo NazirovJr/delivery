@@ -10,6 +10,7 @@ import OrdersContext from '../../context/Orders'
 import { useTranslation } from 'react-i18next'
 import EmptyView from '../EmptyView/EmptyView'
 import { ORDER_STATUS_ENUM } from '../../utils/enums'
+import { errandTitle, isErrand } from '../../utils/errand'
 import { Button, Card, DText, Spinner, StatusPill, formatPrice, space, useDastras } from '../../ui/dastras'
 
 function EmptyPast() {
@@ -53,6 +54,7 @@ const Item = ({ item, navigation, onPressReview }) => {
   const { t } = useTranslation()
   const { c } = useDastras()
   const cancelled = item.orderStatus === 'CANCELLED' || item.orderStatus === 'CANCELLEDBYREST'
+  const errand = isErrand(item)
 
   return (
     <Card
@@ -61,17 +63,17 @@ const Item = ({ item, navigation, onPressReview }) => {
     >
       <View style={ds.row}>
         <View style={{ flex: 1 }}>
-          <DText variant='h3' numberOfLines={1}>{item.restaurant.name}</DText>
+          <DText variant='h3' numberOfLines={1}>{errand ? errandTitle(item, t) : item.restaurant.name}</DText>
           <DText variant='caption' color='inkMuted'>{formatDate(cancelled ? item.cancelledAt || item.completionTime : item.deliveredAt)}</DText>
         </View>
         <StatusPill tone={cancelled ? 'danger' : 'blue'} icon={cancelled ? 'close' : 'check'} label={cancelled ? t('dsRCancelled') : t('dsRDelivered')} />
       </View>
-      <DText variant='caption' color='inkMuted' numberOfLines={2}>{getItems(item.items)}</DText>
+      <DText variant='caption' color='inkMuted' numberOfLines={2}>{errand ? item.errandDetails : getItems(item.items)}</DText>
       <View style={[ds.row, { justifyContent: 'space-between' }]}>
-        <DText variant='price'>{formatPrice(parseFloat(item.orderAmount))}</DText>
-        <Button variant='secondary' size='sm' label={t('dsRRepeat')} onPress={() => navigation.navigate('Reorder', { item })} />
+        <DText variant='price'>{formatPrice(parseFloat(errand ? item.amountToCollect : item.orderAmount))}</DText>
+        {!errand && <Button variant='secondary' size='sm' label={t('dsRRepeat')} onPress={() => navigation.navigate('Reorder', { item })} />}
       </View>
-      {!cancelled && (
+      {!cancelled && !errand && (
         <View style={[ds.row, ds.rate, { borderTopColor: c.line }]}>
           <DText variant='caption' color='inkMuted'>{t('tapToRate')}</DText>
           <View style={{ flexDirection: 'row', gap: 10 }}>
@@ -80,6 +82,9 @@ const Item = ({ item, navigation, onPressReview }) => {
             ))}
           </View>
         </View>
+      )}
+      {!cancelled && item.canRate?.includes('RIDER') && !!item.rider && (
+        <Button variant='secondary' size='sm' icon='scooter' label={t('rtRateCourier')} onPress={() => onPressReview(item, 0)} />
       )}
     </Card>
   )

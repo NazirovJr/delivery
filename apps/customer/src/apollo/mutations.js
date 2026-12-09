@@ -25,8 +25,8 @@ export const sendChatMessage = `mutation SendChatMessage($orderId: ID!, $message
   `
 
 export const placeOrder = `
-  mutation PlaceOrder($restaurant:String!,$orderInput:[OrderInput!]!,$paymentMethod:String!,$couponCode:String,$tipping:Float!, $taxationAmount: Float!,$address:AddressInput!, $orderDate: String!,$isPickedUp: Boolean!, $deliveryCharges: Float!, $instructions: String, $idempotencyKey: String){
-    placeOrder(restaurant:$restaurant,orderInput: $orderInput,paymentMethod:$paymentMethod,couponCode:$couponCode,tipping:$tipping, taxationAmount: $taxationAmount, address:$address, orderDate: $orderDate,isPickedUp: $isPickedUp, deliveryCharges:$deliveryCharges, instructions: $instructions, idempotencyKey: $idempotencyKey) {
+  mutation PlaceOrder($restaurant:String!,$orderInput:[OrderInput!]!,$paymentMethod:String!,$couponCode:String,$tipping:Float!, $taxationAmount: Float!,$address:AddressInput!, $orderDate: String!,$scheduledFor: String,$isPickedUp: Boolean!, $deliveryCharges: Float!, $instructions: String, $idempotencyKey: String, $recipient: RecipientInput){
+    placeOrder(restaurant:$restaurant,orderInput: $orderInput,paymentMethod:$paymentMethod,couponCode:$couponCode,tipping:$tipping, taxationAmount: $taxationAmount, address:$address, orderDate: $orderDate,scheduledFor: $scheduledFor,isPickedUp: $isPickedUp, deliveryCharges:$deliveryCharges, instructions: $instructions, idempotencyKey: $idempotencyKey, recipient: $recipient) {
       _id
       orderId
       restaurant{
@@ -83,10 +83,105 @@ export const placeOrder = `
       paymentMethod
       paidAmount
       orderAmount
+      kind errandDetails pickupAddress pickupLocation{coordinates} errandBudget purchaseAmount payer amountToCollect
       orderStatus
       orderDate
       expectedTime
+      scheduledFor
+      releasedAt
       isPickedUp
+      recipientName
+      recipientPhone
+      readyAt
+      arrivedAt
+      noAnswerAt
+      tipping
+      taxationAmount
+      createdAt
+      completionTime
+      preparationTime
+      deliveryCharges
+      acceptedAt
+      pickedAt
+      deliveredAt
+      cancelledAt
+      assignedAt
+      instructions
+      discountAmount
+    }
+  }`
+
+export const placeErrand = `
+  mutation PlaceErrand($input: ErrandInput!){
+    placeErrand(input: $input) {
+      _id
+      orderId
+      restaurant{
+        _id
+        name
+        image
+        address
+        location{coordinates}
+      }
+      deliveryAddress{
+        location{coordinates}
+        deliveryAddress
+        id
+      }
+      items{
+        _id
+        title
+        food
+        description
+        image
+        quantity
+        variation{
+          _id
+          title
+          price
+          discounted
+        }
+        addons{
+          _id
+          options{
+            _id
+            title
+            description
+            price
+          }
+          title
+          description
+          quantityMinimum
+          quantityMaximum
+        }
+      }
+      user{
+        _id
+        name
+        phone
+      }
+      rider{
+        _id
+        name
+      }
+      review{
+        _id
+      }
+      paymentMethod
+      paidAmount
+      orderAmount
+      kind errandDetails pickupAddress pickupLocation{coordinates} errandBudget purchaseAmount payer amountToCollect
+      orderStatus
+      orderDate
+      expectedTime
+      scheduledFor
+      releasedAt
+      isPickedUp
+      recipientName
+      recipientPhone
+      readyAt
+      arrivedAt
+      noAnswerAt
       tipping
       taxationAmount
       createdAt
@@ -273,6 +368,7 @@ export const reviewOrder = `mutation ReviewOrder(
       paymentMethod
       paidAmount
       orderAmount
+      kind errandDetails pickupAddress pickupLocation{coordinates} errandBudget purchaseAmount payer amountToCollect
       orderStatus
       tipping
       taxationAmount
@@ -281,7 +377,14 @@ export const reviewOrder = `mutation ReviewOrder(
       preparationTime
       orderDate
       expectedTime
+      scheduledFor
+      releasedAt
       isPickedUp
+      recipientName
+      recipientPhone
+      readyAt
+      arrivedAt
+      noAnswerAt
       deliveryCharges
       acceptedAt
       pickedAt
@@ -470,3 +573,18 @@ export const VERIFY_OTP = gql`
     }
 }
 `
+
+export const rateOrder = `mutation RateOrder($orderId:ID!,$target:String!,$stars:Int!,$comment:String){
+  rateOrder(orderId:$orderId,target:$target,stars:$stars,comment:$comment){
+    orderId
+    canRate
+    myRatings{ target stars comment }
+    riderRating{ average count }
+  }
+}`
+
+export const fileComplaint = `mutation FileComplaint($orderId:ID!,$about:String!,$category:String!,$text:String!){
+  fileComplaint(orderId:$orderId,about:$about,category:$category,text:$text){
+    _id orderId about category text status resolution createdAt closedAt
+  }
+}`

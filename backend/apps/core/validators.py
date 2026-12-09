@@ -9,6 +9,7 @@ from django.utils.translation import gettext_lazy as _
 
 DAYS = ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"]
 HHMM = re.compile(r"(\d{2}:\d{2})?")
+RUN_TIME = re.compile(r"([01]\d|2[0-3]):[0-5]\d")
 
 percent_validators = [MinValueValidator(0), MaxValueValidator(100)]
 non_negative = [MinValueValidator(0)]
@@ -22,6 +23,15 @@ def _time_ok(t):
         return 0 <= int(t[0]) <= 23 and 0 <= int(t[1]) <= 59
     except (TypeError, ValueError):
         return False
+
+
+def validate_run_times(value):
+    """["09:00", "15:30"]: sorted, no duplicates."""
+    bad = ValidationError(_("Run times must be a sorted list of unique times like 09:00."))
+    if not isinstance(value, list) or not all(isinstance(t, str) and RUN_TIME.fullmatch(t) for t in value):
+        raise bad
+    if value != sorted(set(value)):
+        raise bad
 
 
 def validate_opening_times(value):

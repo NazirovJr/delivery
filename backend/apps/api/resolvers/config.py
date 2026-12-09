@@ -1,9 +1,17 @@
+import math
+
 from ariadne import MutationType, QueryType
+from django.utils.translation import gettext as _
 
 from apps.api import compat
 from apps.api import serializers as S
 from apps.api.auth import issue_public_token
+from apps.api.resolvers.common import UserError, guarded
+from apps.catalog.models import Restaurant
 from apps.core.models import Banner, Configuration, Cuisine, ShopType, Tipping, Zone
+from apps.core.validators import is_id, parse_point
+from apps.orders import services
+from apps.orders.services import q
 
 query = QueryType()
 mutation = MutationType()
@@ -18,6 +26,7 @@ def resolve_configuration(*_):
         "currencySymbol": c.currency_symbol,
         "deliveryRate": float(c.delivery_rate),
         "costType": c.cost_type,
+        "freeDeliveryFrom": float(c.free_delivery_from) if c.free_delivery_from else None,
         "twilioEnabled": True,  # tells the app phone verification is available
         "skipMobileVerification": c.skip_mobile_verification,
         "skipEmailVerification": c.skip_email_verification,
@@ -26,7 +35,43 @@ def resolve_configuration(*_):
         "privacyPolicy": c.privacy_policy or _site_url("privacy"),
         **compat.CONFIGURATION,
         "officePhone": c.office_phone or c.dispatcher_phone or None,
+        "transferEnabled": c.transfer_enabled,
+        "transferQr": S.media(c.transfer_qr) or None,
+        "transferAccount": c.transfer_account,
+        "transferRecipient": c.transfer_recipient,
+        "transferNote": c.transfer_note,
+        "errandEnabled": services.errand_merchant(c) is not None,
+        "errandMaxPurchase": float(c.errand_max_purchase),
     }
+
+
+@query.field("deliveryQuote")
+@guarded
+def resolve_delivery_quote(obj, info, restaurant, latitude, longitude, itemsTotal=None):
+    place = Restaurant.objects.filter(pk=restaurant, is_active=True).first() if is_id(restaurant) else None
+    if place is None:
+        raise UserError(_("This merchant is not available"))
+    dest = parse_point(latitude, longitude, exc=UserError)
+    total = None if itemsTotal is None or not math.isfinite(itemsTotal) else q(itemsTotal)
+    return _quote(services.delivery_quote(place, dest, total))
+
+
+def _quote(r):
+    return {
+        "available": r["available"], "message": r["message"], "fee": S.money(r["fee"]), "baseFee": S.money(r["base_fee"]),
+        "freeFrom": S.money(r["free_from"]), "areaTitle": r["area"].title if r["area"] else None,
+        "runTimes": r["run_times"], "nextRuns": [S.iso(t) for t in r["next_runs"]],
+    }
+
+
+@query.field("errandQuote")
+@guarded
+def resolve_errand_quote(obj, info, kind, latitude, longitude, pickupLatitude=None, pickupLongitude=None):
+    dest = parse_point(latitude, longitude, exc=UserError)
+    pickup = None
+    if pickupLatitude is not None or pickupLongitude is not None:
+        pickup = parse_point(pickupLatitude, pickupLongitude, exc=UserError)
+    return _quote(services.errand_quote(kind, dest, pickup))
 
 
 @query.field("getVersions")

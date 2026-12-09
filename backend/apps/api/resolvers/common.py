@@ -6,6 +6,8 @@ from django.conf import settings
 from django.contrib.auth import authenticate
 from django.core.cache import cache
 from django.core.exceptions import ValidationError
+from django.utils import timezone
+from django.utils.dateparse import parse_datetime
 from django.utils.translation import gettext as _
 from graphql import GraphQLError
 
@@ -94,6 +96,19 @@ def authenticate_throttled(info, username, password):
         if ip_key:
             _drop(ip_key)
     return user
+
+
+def parse_scheduled(value):
+    """ISO 8601 string to an aware datetime (None when empty)."""
+    if not value:
+        return None
+    try:
+        when = parse_datetime(value)
+    except ValueError:
+        when = None
+    if when is None:
+        raise UserError(_("Invalid order date"))
+    return timezone.make_aware(when) if timezone.is_naive(when) else when
 
 
 def as_dict(value, name="input"):

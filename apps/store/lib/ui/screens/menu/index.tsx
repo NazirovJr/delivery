@@ -1,6 +1,8 @@
 // Dastras: menu editing for the merchant (stock, visibility, prices, new items).
 import { ADD_CATEGORY, ADD_FOOD, SET_FOOD_STOCK, SET_FOOD_VISIBLE, SET_VARIATION_PRICE } from "@/lib/apollo/mutations/store-menu.mutation";
 import { STORE_MENU } from "@/lib/apollo/queries/store-menu.query";
+import useStoreRole from "@/lib/hooks/useStoreRole";
+import { canUse, roleErrorText } from "@/lib/utils/methods/role-access";
 import { Button, Card, Chip, DText, ProductCard, StatusPill, useDastras } from "@/lib/ui/dastras";
 import { SwitchButton, TextField } from "@/lib/ui/useable-components";
 import { ApolloError, useMutation, useQuery } from "@apollo/client";
@@ -38,12 +40,13 @@ interface ICategory {
 export default function MenuScreen() {
   const { c } = useDastras();
   const { t } = useTranslation();
+  const canEdit = canUse(useStoreRole(), "menuEdit");
   const tabBarHeight = useBottomTabBarHeight();
   const { data, loading, refetch } = useQuery<{ storeMenu: ICategory[] }>(STORE_MENU, {
     fetchPolicy: "cache-and-network",
   });
   const onError = (e: ApolloError) =>
-    showMessage({ message: e.graphQLErrors[0]?.message ?? t("Something went wrong"), type: "danger" });
+    showMessage({ message: roleErrorText(e.graphQLErrors[0]?.message, t), type: "danger" });
   const refetchMenu = { refetchQueries: [{ query: STORE_MENU }], awaitRefetchQueries: true, onError };
   const [setStock] = useMutation(SET_FOOD_STOCK, { onError });
   const [setVisible] = useMutation(SET_FOOD_VISIBLE, { onError });
@@ -125,6 +128,7 @@ export default function MenuScreen() {
                       onToggle={(on) => setStock({ variables: { foodId: f._id, outOfStock: !on } })}
                     />
                   </View>
+                  {canEdit && (
                   <View style={styles.row}>
                     <DText variant="bodyStrong" style={{ flex: 1 }}>{t("Shown to customers")}</DText>
                     <SwitchButton
@@ -132,7 +136,8 @@ export default function MenuScreen() {
                       onToggle={(on) => setVisible({ variables: { foodId: f._id, visible: on } })}
                     />
                   </View>
-                  {f.variations.map((v) => (
+                  )}
+                  {canEdit && f.variations.map((v) => (
                     <View key={v._id} style={styles.row}>
                       <DText color="inkMuted" style={{ flex: 1 }} numberOfLines={1}>
                         {v.title}: {v.price.toFixed(2)}
@@ -155,6 +160,7 @@ export default function MenuScreen() {
           </View>
         ))}
 
+        {canEdit && (<>
         <Card style={{ gap: 12 }}>
           <DText variant="h2">{t("Add an item")}</DText>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
@@ -180,6 +186,7 @@ export default function MenuScreen() {
           <Button label={t("Add category")} variant="secondary" size="lg" block loading={addingCategory} onPress={onAddCategory} />
         </Card>
         <DText variant="caption" color="inkMuted">{t("Photos and add-ons are edited by the Dastras office.")}</DText>
+        </>)}
       </ScrollView>
     </SafeAreaView>
   );

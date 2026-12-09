@@ -26,6 +26,7 @@ import ErrorView from '../../components/ErrorView/ErrorView'
 import ActiveOrders from '../../components/Main/ActiveOrders/ActiveOrders'
 import MainLoadingUI from '../../components/Main/LoadingUI/MainLoadingUI'
 import Banner from '../../components/Main/Banner/Banner'
+import ErrandTiles from '../../components/Main/ErrandTiles/ErrandTiles'
 import CustomApartmentIcon from '../../assets/SVG/imageComponents/CustomApartmentIcon'
 import MainModalize from '../../components/Main/Modalize/MainModalize'
 import { getErrorMessage, sortRestaurantsByOpenStatus } from '../../utils/customFunctions'
@@ -62,6 +63,7 @@ const MAX_AUTO_RETRIES = 3
 const SECTION_KEYS = [
   'header',
   'banner',
+  'errands',
   'activeOrders',
   'popular',
   'orderAgain',
@@ -163,7 +165,7 @@ function Main(props) {
   }, [error, isTransientNetworkError, retriesExhausted, refetchRestaurants])
 
   const { data: banners, refetch: refetchBanners } = useQuery(GET_BANNERS, {
-    fetchPolicy: 'cache-first',
+    fetchPolicy: 'cache-and-network',
     nextFetchPolicy: 'cache-first'
   })
   const { data: allCuisines, refetch: refetchCuisines } = useQuery(GET_CUISINES, {
@@ -408,6 +410,8 @@ function Main(props) {
         return <HomeHeader onOpenAddress={onOpen} activeFilters={activeFilters} onToggleFilter={toggleFilter} />
       case 'banner':
         return <View style={themedStyles.promoGap}><Banner banners={banners?.banners} /></View>
+      case 'errands':
+        return <ErrandTiles />
       case 'activeOrders':
         return <ActiveOrders />
       case 'popular':

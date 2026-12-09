@@ -8,29 +8,47 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
   OFFICE_ACCEPT_ORDER,
   OFFICE_ASSIGN_RIDER,
+  OFFICE_ORDER_DELIVERED,
   OFFICE_CANCEL_ORDER,
   OFFICE_HANDED_OVER,
+  OFFICE_MARK_TRANSFER,
   OFFICE_ORDER,
+  OFFICE_ORDER_READY,
   OFFICE_REJECT_ORDER,
+  OFFICE_TRANSFER_SETTINGS,
+  OFFICE_UNMARK_TRANSFER,
   RIDER_SUGGESTIONS,
 } from "@/lib/apollo/documents";
 import { useAuth } from "@/lib/context/auth";
 import { useOrderEvents } from "@/lib/hooks/useOffice";
 import { Empty, ErrorState, LiveOffNotice, Loading, Screen, Sheet, TextField } from "@/lib/ui/common";
 import {
-  AppBar, Button, Card, Chip, ChipRow, DText, formatDistance, formatPrice, Icon, IconButton, OptionRow, space, useDastras,
+  AppBar, Button, Card, Chip, ChipRow, DText, formatDistance, formatPrice, Icon, IconButton, OptionRow, radius, space, StatusPill, useDastras,
 } from "@/lib/ui/dastras";
-import { isClosed, OfficeOrder, OfficeRunPill, OrderStatusPill } from "@/lib/ui/order-parts";
+import { ErrandCollect, ErrandInfo, ErrandPill, isClosed, OfficeOrder, OfficeRunPill, OrderStatusPill, OwnDeliveryPill } from "@/lib/ui/order-parts";
 import { callNumber } from "@/lib/utils/call-number";
-import { fmtDateTime } from "@dastras/core";
+import { ratingLabel } from "@/lib/utils/office-ratings";
+import { fmtDateTime, fmtTime } from "@dastras/core";
 import type { RiderSuggestionsQuery } from "@/lib/gql/graphql";
 import type { Strict } from "@/lib/gql/strict";
+import { canMarkTransfer, canUnmarkTransfer, isTransfer, showTransfer } from "@/lib/utils/cash";
 import { itemTotal } from "@/lib/utils/format";
+import { orderMarks, scheduleWhen } from "@/lib/utils/order-marks";
 import { withCapability } from "@/lib/ui/RequireCapability";
 
 type Suggestion = Strict<RiderSuggestionsQuery>["riderSuggestions"][number];
 
 const ACCEPT_MINUTES = [10, 15, 20, 30, 45, 60];
+
+function Alarm({ text, children }: { text: string; children: ReactNode }) {
+  const { c } = useDastras();
+  return (
+    <View style={{ backgroundColor: c.dangerSoft, borderRadius: radius.md, padding: space[3], gap: space[2] }}>
+      <DText variant="bodyStrong" color="danger">{text}</DText>
+      {children}
+    </View>
+  );
+}
 
 function OrderScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -44,9 +62,10 @@ function OrderScreen() {
   });
   const { failed: liveOff } = useOrderEvents(() => void refetch());
 
-  const [sheet, setSheet] = useState<null | "accept" | "reject" | "assign" | "cancel">(null);
+  const [sheet, setSheet] = useState<null | "accept" | "reject" | "assign" | "cancel" | "transfer">(null);
   const [minutes, setMinutes] = useState(20);
   const [reason, setReason] = useState("");
+  const [transferNote, setTransferNote] = useState("");
 
   const fail = (e: ApolloError) => Alert.alert(e.graphQLErrors?.[0]?.message || t("common.error"));
   const done = () => { setSheet(null); setReason(""); };
@@ -54,6 +73,11 @@ function OrderScreen() {
   const [reject, rejecting] = useMutation(OFFICE_REJECT_ORDER, { onCompleted: done, onError: fail });
   const [cancel, cancelling] = useMutation(OFFICE_CANCEL_ORDER, { onCompleted: done, onError: fail });
   const [handOver, handingOver] = useMutation(OFFICE_HANDED_OVER, { onError: fail });
+  const [markDelivered, markingDelivered] = useMutation(OFFICE_ORDER_DELIVERED, { onError: fail });
+  const [markReady, markingReady] = useMutation(OFFICE_ORDER_READY, { onError: fail });
+  const [markTransfer, markingTransfer] = useMutation(OFFICE_MARK_TRANSFER, { onCompleted: () => { setSheet(null); setTransferNote(""); }, onError: fail });
+  const [unmarkTransfer, unmarkingTransfer] = useMutation(OFFICE_UNMARK_TRANSFER, { onError: fail });
+  const transferEnabled = useQuery(OFFICE_TRANSFER_SETTINGS).data?.configuration?.transferEnabled;
   const [assign, assigning] = useMutation(OFFICE_ASSIGN_RIDER, { onCompleted: done, onError: fail });
   const suggestions = useQuery(RIDER_SUGGESTIONS, {
     variables: { orderId: id },
@@ -75,11 +99,16 @@ function OrderScreen() {
   const status = order.orderStatus ?? "";
   const cur = t("common.currency");
   const canDispatch = can("dispatch");
-  const canAssign = canDispatch && (status === "ACCEPTED" || status === "ASSIGNED") && !order.isPickedUp;
-  const canHandOver = canDispatch && !!order.isPickedUp && status === "ACCEPTED";
+  const canHandOver = canDispatch && (!!order.isPickedUp || !!order.ownDelivery) && status === "ACCEPTED";
+  const handKey = order.isPickedUp ? "handedOver" : "sentOut";
   const canCancel = canDispatch && !isClosed(status) && status !== "PENDING";
+  const { errand, marks, noAnswer, merchantSilent, canMarkReady, scheduled, waiting, ownDelivery, canAssign: assignable, canMarkDelivered } = orderMarks(order);
+  const canAssign = canDispatch && assignable;
   const reasonOk = reason.trim().length > 0;
   const orderId = order._id;
+  const transferShown = showTransfer(transferEnabled, order);
+  const transferMark = canDispatch && canMarkTransfer(transferEnabled, order, isClosed(status));
+  const transferUnmark = canDispatch && canUnmarkTransfer(order, isClosed(status));
   const presets = [t("order.reasonOutOfStock"), t("order.reasonClosed"), t("order.reasonCustomer")];
 
   const confirmAssign = (s: Suggestion) =>
@@ -88,13 +117,14 @@ function OrderScreen() {
       { text: t("order.assign"), onPress: () => void assign({ variables: { orderId, riderId: s.rider._id } }) },
     ]);
 
-  const Row = ({ title, name, phone, sub, chat, extra }: { title: string; name?: string | null; phone?: string | null; sub?: string | null; chat?: boolean; extra?: ReactNode }) => (
+  const Row = ({ title, name, phone, sub, rating, chat, extra }: { title: string; name?: string | null; phone?: string | null; sub?: string | null; rating?: string | null; chat?: boolean; extra?: ReactNode }) => (
     <Card>
       <DText variant="label" color="inkMuted">{title.toUpperCase()}</DText>
       <View style={{ flexDirection: "row", alignItems: "center", gap: space[2], marginTop: space[2] }}>
         <View style={{ flex: 1 }}>
           <DText variant="bodyStrong">{name || t("common.unknown")}</DText>
           {phone ? <DText variant="caption" color="inkMuted">{phone}</DText> : null}
+          {rating ? <DText variant="caption" color="inkMuted">{rating}</DText> : null}
           {sub ? <DText variant="caption" color="inkMuted">{sub}</DText> : null}
         </View>
         {chat && order.rider ? <IconButton icon="chat" label={t("order.chat")} onPress={() => router.push({ pathname: "/chat/[riderId]", params: { riderId: order.rider!._id } })} /> : null}
@@ -117,11 +147,33 @@ function OrderScreen() {
         <View style={{ flexDirection: "row", gap: space[2], flexWrap: "wrap" }}>
           <OrderStatusPill status={status} />
           <OfficeRunPill restaurant={order.restaurant} />
+          <ErrandPill order={order} />
+          <OwnDeliveryPill order={order} />
+          {scheduled ? <StatusPill label={`${t("sched.tag")} · ${scheduleWhen(order.scheduledFor, t)}`} tone="blue" /> : null}
+          {waiting ? <StatusPill label={t("sched.waiting")} tone="neutral" /> : null}
         </View>
+        {ownDelivery ? <DText variant="caption" color="inkMuted">{t("order.ownDeliveryHint")}</DText> : null}
         {order.reason ? <DText variant="caption" color="danger">{order.reason}</DText> : null}
+        {marks.length ? (
+          <DText variant="caption" color="inkMuted">
+            {marks.map((m) => `${t(`order.mark${m.key[0].toUpperCase()}${m.key.slice(1)}`)} ${fmtTime(m.at)}`).join(" · ")}
+          </DText>
+        ) : null}
+        {noAnswer ? (
+          <Alarm text={t("order.noAnswerAlert")}>
+            <Button label={t("order.callCustomer")} variant="danger" icon="phone" block onPress={() => callNumber(order.user?.phone)} />
+            {order.rider ? <Button label={t("order.callCourier")} variant="quiet" icon="phone" block onPress={() => callNumber(order.rider?.phone)} /> : null}
+          </Alarm>
+        ) : null}
+        {merchantSilent ? (
+          <Alarm text={t("order.silent")}>
+            <Button label={t("order.callMerchant")} variant="danger" icon="phone" block onPress={() => callNumber(order.restaurant?.phone)} />
+          </Alarm>
+        ) : null}
 
         <Card>
-          <DText variant="label" color="inkMuted">{t("order.items").toUpperCase()}</DText>
+          <DText variant="label" color="inkMuted">{t(errand ? "errand.title" : "order.items").toUpperCase()}</DText>
+          {errand ? <ErrandInfo order={order} /> : null}
           {(order.items ?? []).map((it) => (
             <View key={it._id} style={{ marginTop: space[3] }}>
               <View style={{ flexDirection: "row", justifyContent: "space-between", gap: space[3] }}>
@@ -147,14 +199,39 @@ function OrderScreen() {
               <DText color="inkMuted">{`${sign < 0 ? "−" : ""}${formatPrice(v ?? 0, cur)}`}</DText>
             </View>
           ))}
+          {(order.deliverySubsidy ?? 0) > 0 ? <DText color="inkMuted">{t("order.freeDelivery", { sum: formatPrice(order.deliverySubsidy ?? 0, cur) })}</DText> : null}
           <View style={{ flexDirection: "row", justifyContent: "space-between", marginTop: space[2] }}>
             <DText variant="h3">{t("order.total")}</DText>
             <DText variant="price">{formatPrice(order.orderAmount ?? 0, cur)}</DText>
           </View>
+          {errand ? <ErrandCollect order={order} /> : null}
           <View style={{ flexDirection: "row", alignItems: "center", gap: space[2], marginTop: space[2] }}>
             <Icon name="cash" size={18} color={c.inkMuted} />
-            <DText variant="caption" color="inkMuted">{t("order.cash")}</DText>
+            <DText variant="caption" color="inkMuted">
+              {isTransfer(order)
+                ? `${t("order.payTransfer")}${order.transferStatus ? ` · ${t(`order.transfer${order.transferStatus}`, { defaultValue: order.transferStatus })}` : ""}`
+                : t("order.cash")}
+            </DText>
           </View>
+          {transferShown && (transferMark || transferUnmark) ? (
+            <View style={{ marginTop: space[3] }}>
+              {transferMark ? <Button label={t("order.markTransfer")} variant="secondary" block onPress={() => setSheet("transfer")} /> : null}
+              {transferUnmark ? (
+                <Button
+                  label={t("order.unmarkTransfer")}
+                  variant="quiet"
+                  block
+                  loading={unmarkingTransfer.loading}
+                  onPress={() =>
+                    Alert.alert(t("order.unmarkTransferConfirm"), undefined, [
+                      { text: t("common.cancel"), style: "cancel" },
+                      { text: t("order.unmarkTransfer"), onPress: () => void unmarkTransfer({ variables: { orderId } }) },
+                    ])
+                  }
+                />
+              ) : null}
+            </View>
+          ) : null}
         </Card>
 
         <Row
@@ -162,11 +239,17 @@ function OrderScreen() {
           name={order.user?.name}
           phone={order.user?.phone}
           sub={[...new Set([order.deliveryAddress?.deliveryAddress, order.deliveryAddress?.details].filter(Boolean))].join(", ")}
-          extra={order.instructions ? <DText variant="caption" style={{ marginTop: space[2] }}>{`${t("order.instructions")}: ${order.instructions}`}</DText> : null}
+          rating={ratingLabel(order.customerRating)}
+          extra={
+            <>
+              {order.deliveryAreaTitle ? <View style={{ flexDirection: "row", marginTop: space[2] }}><StatusPill label={order.deliveryAreaTitle} tone="blue" /></View> : null}
+              {order.instructions ? <DText variant="caption" style={{ marginTop: space[2] }}>{`${t("order.instructions")}: ${order.instructions}`}</DText> : null}
+            </>
+          }
         />
         <Row title={t("order.merchant")} name={order.restaurant?.name} phone={order.restaurant?.phone} sub={order.restaurant?.address} />
         {order.rider ? (
-          <Row title={t("order.courier")} name={order.rider.name} phone={order.rider.phone} chat />
+          <Row title={t("order.courier")} name={order.rider.name} phone={order.rider.phone} rating={ratingLabel(order.riderRating)} chat />
         ) : (
           <Card>
             <DText variant="label" color="inkMuted">{t("order.courier").toUpperCase()}</DText>
@@ -185,15 +268,45 @@ function OrderScreen() {
           ) : null}
           {canHandOver ? (
             <Button
-              label={t("order.handedOver")}
+              label={t(`order.${handKey}`)}
               variant="primary"
               size="lg"
               block
               loading={handingOver.loading}
               onPress={() =>
-                Alert.alert(t("order.handedOverConfirm"), undefined, [
+                Alert.alert(t(`order.${handKey}Confirm`), undefined, [
                   { text: t("common.cancel"), style: "cancel" },
-                  { text: t("order.handedOver"), onPress: () => void handOver({ variables: { orderId } }) },
+                  { text: t(`order.${handKey}`), onPress: () => void handOver({ variables: { orderId } }) },
+                ])
+              }
+            />
+          ) : null}
+          {canMarkReady ? (
+            <Button
+              label={t("order.setReady")}
+              variant="secondary"
+              size="lg"
+              block
+              loading={markingReady.loading}
+              onPress={() =>
+                Alert.alert(t("order.setReadyConfirm"), undefined, [
+                  { text: t("common.cancel"), style: "cancel" },
+                  { text: t("order.setReady"), onPress: () => void markReady({ variables: { orderId } }) },
+                ])
+              }
+            />
+          ) : null}
+          {canMarkDelivered ? (
+            <Button
+              label={t("order.markDelivered")}
+              variant="primary"
+              size="lg"
+              block
+              loading={markingDelivered.loading}
+              onPress={() =>
+                Alert.alert(t("order.markDeliveredConfirm"), undefined, [
+                  { text: t("common.cancel"), style: "cancel" },
+                  { text: t("order.markDelivered"), onPress: () => void markDelivered({ variables: { orderId } }) },
                 ])
               }
             />
@@ -229,6 +342,11 @@ function OrderScreen() {
           />
         </Sheet>
       ))}
+
+      <Sheet visible={sheet === "transfer"} title={t("order.markTransferConfirm")} onClose={() => setSheet(null)}>
+        <TextField value={transferNote} onChangeText={setTransferNote} placeholder={t("order.transferNote")} style={{ marginBottom: space[4] }} />
+        <Button label={t("order.markTransfer")} variant="primary" size="lg" block loading={markingTransfer.loading} onPress={() => void markTransfer({ variables: { orderId, note: transferNote.trim() || undefined } })} />
+      </Sheet>
 
       <Sheet visible={sheet === "assign"} title={t("order.assignTitle")} onClose={() => setSheet(null)}>
         {suggestions.loading && !suggestions.data ? (

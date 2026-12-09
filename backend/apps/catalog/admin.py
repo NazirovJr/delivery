@@ -1,3 +1,4 @@
+from django import forms
 from django.contrib import admin
 from django.db.models import Count
 from django.utils.translation import gettext_lazy as _
@@ -19,14 +20,24 @@ class CategoryInline(TranslationTabularInline, TabularInline):
     show_change_link = True
 
 
+class RestaurantForm(forms.ModelForm):
+    def clean(self):
+        data = super().clean()
+        staff, owners = data.get("staff"), data.get("owners")
+        if staff is not None and owners is not None and not set(owners) <= set(staff):
+            self.add_error("owners", _("An owner must be on the staff."))
+        return data
+
+
 @admin.register(Restaurant)
 class RestaurantAdmin(LeafletGeoAdminMixin, TranslatedAdmin):
+    form = RestaurantForm
     list_display = ["name", "zone", "shop_type", "is_active", "is_available", "call", "account"]
     list_filter = ["is_active", "is_available", "zone", "shop_type"]
     list_editable = ["is_active"]
     search_fields = ["name", "phone", "slug"]
     prepopulated_fields = {"slug": ["name"]}
-    filter_horizontal = ["staff", "cuisines"]
+    filter_horizontal = ["staff", "owners", "cuisines"]
     inlines = [CategoryInline]
     actions = ["approve"]
     settings_overrides = {"DEFAULT_CENTER": (39.4952, 67.6093), "DEFAULT_ZOOM": 15}
@@ -36,7 +47,8 @@ class RestaurantAdmin(LeafletGeoAdminMixin, TranslatedAdmin):
         (_("Where"), {"fields": ["address", "location", "zone"]}),
         (_("Ordering"), {"fields": ["is_active", "is_available", "opening_times", "delivery_time", "minimum_order",
                                     "tax", "commission_rate", "order_prefix"]}),
-        (_("Access and payouts"), {"fields": ["staff", "created_by", "business_details", "enable_notification"]}),
+        (_("Delivery"), {"fields": ["own_delivery", "own_delivery_fee"]}),
+        (_("Access and payouts"), {"fields": ["staff", "owners", "created_by", "business_details", "enable_notification"]}),
     ]
 
     def get_queryset(self, request):

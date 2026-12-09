@@ -15,6 +15,7 @@ import { useStoreMode } from "@/lib/context/global/store-mode.context";
 import PublicAccessTokenService from "@/lib/services/public-access-token.service";
 import { getAuthSession } from "@dastras/core";
 import { removeItem } from "../services";
+import { roleStorageKey } from "../utils/methods/role-access";
 
 const useLogin = () => {
   const [isLoading, setIsLoading] = useState<boolean>(false);
@@ -72,6 +73,7 @@ const useLogin = () => {
 
     if (restaurantLogin?.restaurantId && restaurantLogin.token) {
       await setItem(storeIdKey, restaurantLogin.restaurantId);
+      if (restaurantLogin.role) await setItem(roleStorageKey(storeIdKey), restaurantLogin.role);
       await setTokenAsync(restaurantLogin.token, restaurantLogin.refreshToken);
       router.replace(ROUTES.home);
     }

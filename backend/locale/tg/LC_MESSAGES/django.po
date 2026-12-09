@@ -1785,3 +1785,372 @@ msgstr "Дар гурӯҳ на зиёда аз 100 интихоб мумкин �
 #: apps/api/inputs.py
 msgid "%(name)s must be a number"
 msgstr "%(name)s бояд рақам бошад"
+
+#: apps/core/templates/core/menu_page.html
+msgid "Open in the app"
+msgstr "Дар барнома кушодан"
+
+#: apps/core/templates/core/menu_page.html
+msgid "Download the app"
+msgstr "Боргирии барнома"
+
+#: apps/core/templates/core/menu_page.html
+msgid "Order by phone"
+msgstr "Фармоиш тавассути телефон"
+
+#: apps/core/templates/core/menu_page.html
+msgid "from %(price)s"
+msgstr "аз %(price)s"
+
+#: apps/core/templates/core/menu_page.html
+msgid "Opening hours"
+msgstr "Вақти корӣ"
+
+#: apps/core/templates/core/menu_page.html
+msgid "Menu"
+msgstr "Меню"
+
+msgid "Alert the office if a merchant does not accept a new order after (minutes)"
+msgstr "Ба идора хабар додан, агар муассиса фармоиши навро дар давоми (дақиқа) қабул накунад"
+
+msgid "0 turns the alert off. Does not apply to merchants run by the office."
+msgstr "0 огоҳиро хомӯш мекунад. Ба муассисаҳое, ки дафтар идора мекунад, дахл надорад."
+
+msgid "Mark that you have arrived first"
+msgstr "Аввал қайд кунед, ки расидаед"
+
+msgid "Give a reason"
+msgstr "Сабабро нависед"
+
+msgid "The order is already picked up. Contact the office"
+msgstr "Фармоиш аллакай гирифта шудааст. Бо дафтар тамос гиред"
+
+msgid "Invalid recipient phone number"
+msgstr "Рақами телефони қабулкунанда нодуруст аст"
+
+msgid "Customer app"
+msgstr "Барномаи муштарӣ"
+
+msgid "Office, by phone"
+msgstr "Дафтар, тавассути занг"
+
+msgid "placed by"
+msgstr "сабт кард"
+
+msgid "The office employee who took the order by phone."
+msgstr "Корманди дафтар, ки фармоишро тавассути телефон қабул кард."
+
+msgid "Choose a time at least 45 minutes ahead and within 7 days"
+msgstr "Вақтро на барвақттар аз 45 дақиқа ва на дертар аз 7 рӯз интихоб кунед"
+
+msgid "The merchant is closed at this time"
+msgstr "Дар ин вақт муассиса баста аст"
+
+#, python-format
+msgid "Time to prepare order %(order)s for %(time)s"
+msgstr "Вақти тайёр кардани фармоиши %(order)s ба соати %(time)s расид"
+
+msgid "deliver at"
+msgstr "расонидан ба соати"
+
+msgid "Other"
+msgstr "Дигар"
+
+msgid "Rudeness"
+msgstr "Дурушт муомила кардан"
+
+msgid "Lateness"
+msgstr "Дер кардан"
+
+msgid "Wrong or incomplete order"
+msgstr "Фармоиши нодуруст ё нопурра"
+
+msgid "Money or change"
+msgstr "Пул ё бақияи пул"
+
+msgid "Did not show up or answer"
+msgstr "Наомад ё ҷавоб надод"
+
+msgid "Unsafe behaviour"
+msgstr "Рафтори хатарнок"
+
+msgid "rating"
+msgstr "баҳо"
+
+msgid "ratings"
+msgstr "баҳоҳо"
+
+msgid "shown"
+msgstr "намоиш дода мешавад"
+
+msgid "Untick to hide the rating from the totals."
+msgstr "Барои пинҳон кардани баҳо аз рейтинг нишонаро бардоред."
+
+msgid "You cannot rate this"
+msgstr "Инро баҳо додан мумкин нест"
+
+msgid "The time to rate this order has passed"
+msgstr "Мӯҳлати баҳодиҳии ин фармоиш гузашт"
+
+msgid "The rating must be from 1 to 5"
+msgstr "Баҳо бояд аз 1 то 5 бошад"
+
+msgid "This order had no courier"
+msgstr "Дар ин фармоиш хаткашон набуд"
+
+msgid "You have already rated this"
+msgstr "Шумо аллакай баҳо додаед"
+
+msgid "Unknown complaint type"
+msgstr "Навъи шикоят номаълум аст"
+
+#, python-format
+msgid "Describe the problem in %(min)d to %(max)d characters"
+msgstr "Мушкилотро аз %(min)d то %(max)d аломат тавсиф кунед"
+
+msgid "You cannot complain about yourself"
+msgstr "Аз худ шикоят кардан мумкин нест"
+
+msgid "Too many complaints today. Try again tomorrow."
+msgstr "Имрӯз шикоятҳо хеле зиёданд. Фардо кӯшиш кунед."
+
+msgid "You already have an open complaint about this"
+msgstr "Шумо аллакай дар ин бора шикояти кушода доред"
+
+#, python-format
+msgid "Complaint: %(category)s, order %(order)s"
+msgstr "Шикоят: %(category)s, фармоиши %(order)s"
+
+msgid "Complaint not found"
+msgstr "Шикоят ёфт нашуд"
+
+#, python-format
+msgid "Write the decision (up to %(max)d characters)"
+msgstr "Қарорро нависед (то %(max)d аломат)"
+
+msgid "The complaint is already closed"
+msgstr "Шикоят аллакай баста шудааст"
+
+msgid "Unknown rating target"
+msgstr "Ҳадафи баҳо номаълум аст"
+
+msgid "Rating not found"
+msgstr "Баҳо ёфт нашуд"
+msgid "free delivery from"
+msgstr "расонидани ройгон аз"
+
+msgid "Items total (after discount) from which delivery is free for the customer. Empty or 0: off."
+msgstr "Маблағи хӯрокҳо (баъди тахфиф), ки аз он расонидан барои муштарӣ ройгон аст. Холӣ ё 0: хомӯш."
+
+msgid "delivery fee"
+msgstr "нархи расонидан"
+
+msgid "Items total from which delivery here is free. Empty: the platform setting applies."
+msgstr "Маблағи хӯрокҳо, ки аз он расонидан ба ин ҷо ройгон аст. Холӣ: танзими умумӣ амал мекунад."
+
+msgid "run times"
+msgstr "вақти рейсҳо"
+
+msgid "Delivery here only at these times, for example [\"09:00\", \"15:30\"]. Empty: any time."
+msgstr "Расонидан ба ин ҷо танҳо дар ин вақтҳо, масалан [\"09:00\", \"15:30\"]. Холӣ: дар ҳар вақт."
+
+msgid "sort order"
+msgstr "тартиб"
+
+msgid "delivery area"
+msgstr "ноҳияи расонидан"
+
+msgid "delivery areas"
+msgstr "ноҳияҳои расонидан"
+
+msgid "Run times must be a sorted list of unique times like 09:00."
+msgstr "Вақти рейсҳо: рӯйхати мураттаби вақтҳои гуногун монанди 09:00."
+
+#, python-format
+msgid "Delivery to this area runs at fixed times: %(times)s"
+msgstr "Расонидан ба ин ноҳия бо рейсҳо: %(times)s"
+
+msgid "accept payment by transfer"
+msgstr "қабули пардохт тавассути интиқол"
+
+msgid "company QR code"
+msgstr "QR-коди ширкат"
+
+msgid "wallet / phone number"
+msgstr "рақами ҳамён / телефон"
+
+msgid "recipient name"
+msgstr "номи гиранда"
+
+msgid "hint for the customer"
+msgstr "маслиҳат ба муштарӣ"
+
+msgid "For example: Dushanbe City, Alif - by the single QR."
+msgstr "Масалан: Dushanbe City, Alif - бо QR-и ягона."
+
+msgid "courier cash limit"
+msgstr "ҳадди пули нақд дар дасти курер"
+
+msgid "A courier holding this much cash or more cannot take new orders until they hand it in. Empty: off."
+msgstr "Курере, ки дар дасташ ин қадар пули нақд ё бештар аст, то супоридани он фармоиши нав гирифта наметавонад. Холӣ: хомӯш."
+
+msgid "Transfer"
+msgstr "Интиқол"
+
+msgid "To check"
+msgstr "Барои санҷиш"
+
+msgid "Confirmed"
+msgstr "Тасдиқ шуд"
+
+msgid "Rejected"
+msgstr "Рад шуд"
+
+msgid "status"
+msgstr "ҳолат"
+
+msgid "note"
+msgstr "эзоҳ"
+
+msgid "transfer payment"
+msgstr "пардохт тавассути интиқол"
+
+msgid "transfer payments"
+msgstr "пардохтҳо тавассути интиқол"
+
+msgid "Payment by transfer is not available"
+msgstr "Пардохт тавассути интиқол дастнорас аст"
+
+msgid "The office has confirmed this transfer"
+msgstr "Идора ин интиқолро аллакай тасдиқ кардааст"
+
+msgid "Transfer not found"
+msgstr "Интиқол ёфт нашуд"
+
+msgid "This transfer has already been checked"
+msgstr "Ин интиқол аллакай санҷида шудааст"
+
+#, python-format
+msgid "Hand your cash over to the office: you hold %(amount)s"
+msgstr "Пули нақдро ба идора супоред: дар дастатон %(amount)s"
+
+#, python-format
+msgid "The courier holds only %(amount)s"
+msgstr "Дар дасти курер танҳо %(amount)s аст"
+
+#, python-format
+msgid "%(n)s transfers checked"
+msgstr "Интиқолҳои санҷидашуда: %(n)s"
+
+msgid "Confirm: the money arrived"
+msgstr "Тасдиқ: пул омад"
+
+msgid "Reject: the courier took cash"
+msgstr "Рад: курер пули нақд гирифт"
+msgid "An owner must be on the staff."
+msgstr "Соҳиб бояд аз ҷумлаи кормандон бошад."
+
+msgid "The merchant delivers this order"
+msgstr "Ин фармоишро худи муассиса мерасонад"
+
+msgid "There is nothing to withdraw: your balance is not positive"
+msgstr "Баровардан чизе нест: тавозун мусбат нест"
+
+msgid "Unknown role"
+msgstr "Нақши номаълум"
+
+msgid "You cannot remove the last owner"
+msgstr "Соҳиби охиринро хориҷ кардан мумкин нест"
+
+msgid "Enter a delivery fee from 0 to 1,000,000"
+msgstr "Нархи расониданро аз 0 то 1 000 000 ворид кунед"
+
+msgid "owners"
+msgstr "соҳибон"
+
+msgid "Staff accounts that see money and change prices, menu and staff."
+msgstr "Ҳисобҳои кормандоне, ки пулро мебинанд ва нарх, меню ва кормандонро иваз мекунанд."
+
+msgid "delivers with its own couriers"
+msgstr "бо курерҳои худ мерасонад"
+
+msgid "own delivery fee, TJS"
+msgstr "нархи расонидани худӣ, сомонӣ"
+
+msgid "Empty = the platform's delivery price."
+msgstr "Холӣ = нархи расонидани платформа."
+
+msgid "delivered by the merchant"
+msgstr "муассиса мерасонад"
+
+msgid "Food"
+msgstr "Ғизо"
+
+msgid "Buy and deliver"
+msgstr "Бихар ва расон"
+
+msgid "Parcel"
+msgstr "Баста"
+
+msgid "Sender"
+msgstr "Фиристанда"
+
+msgid "Recipient"
+msgstr "Қабулкунанда"
+
+msgid "purchase amount"
+msgstr "маблағи харид"
+
+msgid "What the courier paid for the purchase from their own money."
+msgstr "Курер барои харид аз пули худ чӣ қадар пардохт кард."
+
+msgid "errands merchant"
+msgstr "муассиса барои супоришҳо"
+
+msgid "The service merchant (no staff accounts) that carries buy-and-deliver and parcel orders. Empty: errands are off."
+msgstr "Муассисаи хизматӣ (бе кормандон), ки ба он «бихар ва расон» ва баста ба расмият дароварда мешаванд. Холӣ: супоришҳо хомӯшанд."
+
+msgid "errand surcharge"
+msgstr "иловаи харид"
+
+msgid "Added to the delivery price of a buy-and-deliver order."
+msgstr "Ба нархи расонидани фармоиши «бихар ва расон» илова мешавад."
+
+msgid "errand purchase limit"
+msgstr "ҳадди маблағи харид"
+
+msgid "The most a courier pays from their own pocket for one purchase."
+msgstr "Бештарин маблағе, ки курер барои як харид аз пули худ месупорад."
+
+msgid "The service is not available yet"
+msgstr "Хизматрасонӣ ҳоло дастнорас аст"
+
+msgid "Unknown errand type"
+msgstr "Навъи супориш номаълум аст"
+
+msgid "Choose where to pick the parcel up on the map"
+msgstr "Дар харита нишон диҳед, ки бастаро аз куҷо гирифтан лозим аст"
+
+msgid "Say where to pick the parcel up and mark it on the map"
+msgstr "Нишон диҳед, ки бастаро аз куҷо гирифтан лозим аст ва ҷойро дар харита қайд кунед"
+
+msgid "Choose the pickup place on the map"
+msgstr "Ҷойро дар харита қайд кунед"
+
+msgid "Describe what to buy or deliver (3 to 2000 characters)"
+msgstr "Нависед, ки чӣ харидан ё овардан лозим аст (аз 3 то 2000 аломат)"
+
+msgid "The purchase budget must be more than 0 and at most %(max)s"
+msgstr "Буҷети харид бояд аз 0 зиёд ва на беш аз %(max)s бошад"
+
+msgid "Say who receives the parcel"
+msgstr "Нишон диҳед, ки бастаро кӣ мегирад"
+
+msgid "Say who pays for the delivery: the sender or the recipient"
+msgstr "Нишон диҳед, ки хизмати расонидан кӣ пардохт мекунад: фиристанда ё қабулкунанда"
+
+msgid "Enter the purchase amount first"
+msgstr "Аввал маблағи харидро ворид кунед"
+
+msgid "The purchase amount must be more than 0 and at most %(max)s"
+msgstr "Маблағи харид бояд аз 0 зиёд ва на беш аз %(max)s бошад"

@@ -9,7 +9,8 @@ from django.db.models.functions import Coalesce
 from django.utils import timezone
 
 from apps.core.utils import haversine_km
-from apps.orders.models import ACTIVE_STATUSES
+from apps.orders import ratings, transfers
+from apps.orders.models import ACTIVE_STATUSES, Rating
 
 from . import compat
 
@@ -32,6 +33,11 @@ def media(f):
     url = f.url
     base = getattr(settings, "PUBLIC_BASE_URL", "")
     return url if url.startswith("http") or not base else base.rstrip("/") + url
+
+
+def share_url(r):
+    base = settings.PUBLIC_BASE_URL.rstrip("/")
+    return f"{base}/m/{r.slug}/" if base else None
 
 
 def point(p):
@@ -188,6 +194,21 @@ def _sees_restaurant(r):
     return allowed
 
 
+def _owns_restaurant(r):
+    """Owners of the merchant (money, bank details), or office staff who manage merchants."""
+    def allowed(info):
+        u = _viewer(info)
+        if u is None:
+            return False
+        return (u.is_staff and u.has_perm("catalog.change_restaurant")) or any(o.pk == u.pk for o in r.owners.all())
+
+    return allowed
+
+
+def staff_role(r, user):
+    return "OWNER" if user.is_staff or r.is_owner(user) else "STAFF"
+
+
 def _sees_rider(rd):
     """The courier themself, or office staff who manage couriers."""
     def allowed(info):
@@ -210,6 +231,7 @@ def restaurant(r, here=None):
         return get
 
     own = _sees_restaurant(r)
+    owns = _owns_restaurant(r)
 
     memo = {}
 
@@ -219,7 +241,7 @@ def restaurant(r, here=None):
                 memo.update(restaurant_wallet(r))
             return float(memo[key])
 
-        return _gated(own, get)
+        return _gated(owns, get)
 
     distance = None
     if here is not None:
@@ -234,6 +256,7 @@ def restaurant(r, here=None):
         "orderPrefix": r.order_prefix,
         "name": r.name,
         "slug": r.slug,
+        "shareUrl": share_url(r),
         "image": media(r.image),
         "logo": media(r.logo),
         "address": r.address,
@@ -250,6 +273,7 @@ def restaurant(r, here=None):
         "tags": r.tags or [],
         "isAvailable": r.is_available,
         "isActive": r.is_active,
+        "ownDelivery": r.own_delivery,
         "rating": stats("avg"),
         "reviewAverage": stats("avg"),
         "reviewCount": stats("n"),
@@ -262,13 +286,13 @@ def restaurant(r, here=None):
         "distanceWithCurrentLocation": distance,
         "enableNotification": r.enable_notification,
         "notificationToken": _gated(own, lambda: r.notification_token),
-        "bussinessDetails": _gated(own, lambda: {
+        "bussinessDetails": _gated(owns, lambda: {
             "bankName": bd.get("bankName", ""),
             "accountName": bd.get("accountName", ""),
             "accountCode": bd.get("accountCode", ""),
             "accountNumber": bd.get("accountNumber", ""),
         }),
-        "hasBusinessDetails": _gated(own, lambda: bool(bd.get("accountNumber"))),
+        "hasBusinessDetails": _gated(owns, lambda: bool(bd.get("accountNumber"))),
         "totalWalletAmount": wallet("total"),
         "withdrawnWalletAmount": wallet("withdrawn"),
         "currentWalletAmount": wallet("current"),
@@ -283,7 +307,7 @@ def restaurant_qs(qs=None, menu=False):
 
     reviews = Review.objects.filter(restaurant=OuterRef("pk"), is_active=True).order_by().values("restaurant")
     qs = (Restaurant.objects.all() if qs is None else qs).select_related("shop_type", "zone", "created_by")
-    qs = qs.prefetch_related("staff", "cuisines").annotate(
+    qs = qs.prefetch_related("staff", "owners", "cuisines").annotate(
         review_avg=Subquery(reviews.annotate(a=Avg("rating")).values("a")),
         review_n=Coalesce(Subquery(reviews.annotate(c=Count("pk")).values("c")), 0),
         default_commission=Subquery(Configuration.objects.filter(pk=1).values("default_commission_rate")),
@@ -299,8 +323,11 @@ def restaurant_qs(qs=None, menu=False):
 
 def orders_qs(qs):
     """Orders with everything order() reads, so a list costs a constant number of queries."""
-    return qs.select_related("user", "zone", "rider__user", "rider__zone", "review__restaurant").prefetch_related(
-        "items", Prefetch("restaurant", queryset=restaurant_qs()))
+    qs = ratings.annotate(ratings.annotate(qs, Rating.Target.RIDER, "rider_rating", "rider_id"),
+                          Rating.Target.CUSTOMER, "customer_rating", "user_id")
+    return qs.select_related("user", "zone", "delivery_area", "rider__user", "rider__zone", "review__restaurant",
+                             "transfer").prefetch_related(
+        "items", "ratings", Prefetch("restaurant", queryset=restaurant_qs()))
 
 
 # ---------- users ----------
@@ -341,16 +368,22 @@ _USER_PRIVATE = ("phoneIsVerified", "email", "emailIsVerified", "notificationTok
                  "isOrderNotification", "isOfferNotification", "addresses", "favourite")
 
 
+def _order_callers(o):
+    """Who may see the phone of the order's people: the customer, staff, the order's courier and its merchant's staff."""
+    def allowed(info):
+        v = _viewer(info)
+        return v is not None and (
+            v.pk == o.user_id or v.is_staff or (o.rider_id is not None and o.rider.user_id == v.pk)
+            or any(s.pk == v.pk for s in o.restaurant.staff.all()))
+
+    return allowed
+
+
 def _order_customer(o):
     """The order's customer for everyone but themself: _id and name; phone only for those who must call."""
     d = user(o.user)
     viewer = lambda info: (v := _viewer(info)) is not None and v.pk == o.user_id  # noqa: E731
-
-    def callers(info):
-        v = _viewer(info)
-        return viewer(info) or (v is not None and (
-            v.is_staff or (o.rider_id is not None and o.rider.user_id == v.pk)
-            or any(s.pk == v.pk for s in o.restaurant.staff.all())))
+    callers = _order_callers(o)
 
     for k in (*_USER_PRIVATE, "phone"):
         v = d[k]
@@ -474,6 +507,31 @@ def eta(o):
     }
 
 
+def order_ratings(o):
+    """Grade fields of an order. The customer sees the courier's total, never their own; the courier and merchant see the customer's."""
+    role = lambda info: ratings.role_in(o, _viewer(info))  # noqa: E731
+    seen = lambda info: (v := _viewer(info)) is not None and (v.is_staff or role(info) is not None)  # noqa: E731
+    sees_customer = lambda info: (v := _viewer(info)) is not None and (  # noqa: E731
+        v.is_staff or role(info) in (Rating.Role.RIDER, Rating.Role.MERCHANT))
+
+    def mine(info, **_k):
+        r = role(info)
+        return [{"target": g.target, "stars": g.stars, "comment": g.comment}
+                for g in o.ratings.all() if r is not None and g.author_role == r]
+
+    def can_rate(info, **_k):
+        return ratings.can_rate(o, role(info), [(g.author_role, g.target) for g in o.ratings.all()])
+
+    return {
+        "myRatings": mine,
+        "canRate": can_rate,
+        "riderRating": _gated(lambda info: o.rider_id and seen(info),
+                              lambda: ratings.summary(o, Rating.Target.RIDER, "rider_rating", o.rider_id)),
+        "customerRating": _gated(sees_customer,
+                                 lambda: ratings.summary(o, Rating.Target.CUSTOMER, "customer_rating", o.user_id)),
+    }
+
+
 def order(o):
     from apps.catalog.models import Review
 
@@ -484,7 +542,9 @@ def order(o):
             return None
         return review(r, with_order=False)
 
+    callers = _order_callers(o)
     return {
+        **order_ratings(o),
         "_id": str(o.pk),
         "id": str(o.pk),
         "orderId": o.order_id,
@@ -503,10 +563,22 @@ def order(o):
         "review": get_review,
         "zone": lambda *_a, **_k: zone(o.zone),
         "paymentMethod": o.payment_method,
+        "transferStatus": lambda *_a, **_k: transfers.status_of(o),
         "paymentStatus": o.payment_status,
         "paidAmount": money(o.paid_amount),
         "orderAmount": money(o.order_amount),
         "deliveryCharges": money(o.delivery_charges),
+        "deliverySubsidy": money(o.delivery_subsidy),
+        "ownDelivery": o.own_delivery,
+        "deliveryAreaTitle": o.delivery_area.title if o.delivery_area_id else None,
+        "kind": o.kind,
+        "errandDetails": o.errand_details,
+        "pickupAddress": o.pickup_address,
+        "pickupLocation": point(o.pickup_location),
+        "errandBudget": money(o.errand_budget),
+        "purchaseAmount": money(o.purchase_amount),
+        "payer": o.payer or None,
+        "amountToCollect": money(o.amount_to_collect),
         "tipping": money(o.tipping),
         "taxationAmount": money(o.taxation_amount),
         "discountAmount": money(o.discount_amount),
@@ -518,6 +590,9 @@ def order(o):
         "isPickedUp": o.is_picked_up,
         "deliveryType": "PICKUP" if o.is_picked_up else "DELIVERY",
         "instructions": o.instructions,
+        "recipientName": _gated(callers, lambda: o.recipient_name or None),
+        "recipientPhone": _gated(callers, lambda: o.recipient_phone or None),
+        "source": o.source,
         "orderDate": iso(o.order_date),
         "expectedTime": iso(o.expected_time),
         "preparationTime": iso(o.preparation_time),
@@ -527,9 +602,14 @@ def order(o):
         "acceptedAt": iso(o.accepted_at),
         "assignedAt": iso(o.assigned_at),
         "pickedAt": iso(o.picked_at),
+        "readyAt": iso(o.ready_at),
+        "arrivedAt": iso(o.arrived_at),
+        "noAnswerAt": iso(o.no_answer_at),
         "deliveredAt": iso(o.delivered_at),
         "cancelledAt": iso(o.cancelled_at),
-        "scheduledAt": None,
+        "scheduledAt": iso(o.scheduled_for),
+        "scheduledFor": iso(o.scheduled_for),
+        "releasedAt": iso(o.released_at),
         "isRinged": o.is_ringed,
         "isRiderRinged": o.is_rider_ringed,
         "eta": lambda *_a, **_k: eta(o),
@@ -586,6 +666,50 @@ def ticket(t):
     }
 
 
+def _party(role, name=None, pk=None, phone=None):
+    return {"role": role, "id": str(pk) if pk else None, "name": name, "phone": phone}
+
+
+def complaint(t, office=False):
+    """A complaint; names and phones of the people only for the office."""
+    d = {
+        "_id": str(t.pk), "id": str(t.pk),
+        "orderId": t.order.order_id if t.order_id else None,
+        "authorRole": t.author_role, "about": t.about, "category": t.category, "text": t.description,
+        "status": t.status, "resolution": t.resolution,
+        "createdAt": iso(t.created_at), "closedAt": iso(t.closed_at),
+    }
+    if office:
+        a = t.user
+        target = ({"RESTAURANT": lambda: _party("RESTAURANT", t.about_restaurant.name, t.about_restaurant_id, t.about_restaurant.phone),
+                   "RIDER": lambda: _party("RIDER", t.about_rider.user.name, t.about_rider_id, t.about_rider.user.phone_str),
+                   "CUSTOMER": lambda: _party("CUSTOMER", t.about_customer.name, t.about_customer_id, t.about_customer.phone_str),
+                   }.get(t.about) or (lambda: _party("PLATFORM")))
+        d.update(author=_party(t.author_role, a.name or a.username, a.pk, a.phone_str), target=target(),
+                 handledBy=(t.handled_by.name or t.handled_by.username) if t.handled_by_id else None,
+                 orderPk=str(t.order_id) if t.order_id else None)
+    return d
+
+
+def rating_review(g):
+    return {"stars": g.stars, "comment": g.comment, "authorRole": g.author_role, "createdAt": iso(g.created_at)}
+
+
+def my_rating(summary, grades):
+    return {**summary, "reviews": [rating_review(g) for g in grades]}
+
+
+def office_rating(g):
+    """A grade with its author and subject, for the office."""
+    a = g.author
+    subject = {"RESTAURANT": lambda: _party("RESTAURANT", g.restaurant.name, g.restaurant_id, g.restaurant.phone),
+               "RIDER": lambda: _party("RIDER", g.rider.user.name, g.rider_id, g.rider.user.phone_str),
+               "CUSTOMER": lambda: _party("CUSTOMER", g.customer.name, g.customer_id, g.customer.phone_str)}[g.target]
+    return {**rating_review(g), "_id": str(g.pk), "target": g.target, "isActive": g.is_active,
+            "orderPk": str(g.order_id), "orderId": g.order.order_id,
+            "author": _party(g.author_role, a.name or a.username, a.pk, a.phone_str), "subject": subject()}
+
+
 def ticket_message(m):
     return {
         "_id": str(m.pk),
@@ -612,8 +736,31 @@ def office_message(m):
     }
 
 
-def office_rider(rd, active_orders=None, unread=None, last=None):
+def transfer_payment(t):
+    return {
+        "_id": str(t.pk), "order": order(t.order), "amount": money(t.amount), "status": t.status,
+        "riderName": (t.rider.user.name or t.rider.user.username) if t.rider_id else None,
+        "note": t.note, "createdAt": iso(t.created_at),
+    }
+
+
+def cash_handin(h):
+    return {"_id": str(h.pk), "amount": money(h.amount), "note": h.note, "createdAt": iso(h.created_at),
+            "receivedByName": h.received_by.name or h.received_by.username}
+
+
+def rider_cash(c):
+    return {
+        "cashHeld": money(c["cash_held"]), "cashCollectedToday": money(c["cash_collected_today"]),
+        "pendingTransfers": money(c["pending_transfers"]), "cashLimit": money(c["cash_limit"]),
+        "handIns": [cash_handin(h) for h in c["hand_ins"]], "recentOrders": [order(o) for o in c["recent_orders"]],
+    }
+
+
+def office_rider(rd, active_orders=None, unread=None, last=None, cash_held=None):
     """A courier as the office sees them. Counts come from annotations when the caller has them."""
+    from apps.delivery.wallet import rider_cash_held
+
     u = rd.user
     if active_orders is None:
         active_orders = rd.orders.filter(order_status__in=["ASSIGNED", "PICKED"]).count()
@@ -634,6 +781,8 @@ def office_rider(rd, active_orders=None, unread=None, last=None):
         "activeOrders": active_orders,
         "unread": unread,
         "lastMessage": office_message(last) if last else None,
+        "rating": ratings.summary(rd, Rating.Target.RIDER, "rating", rd.pk),
+        "cashHeld": money(cash_held) if cash_held is not None else (lambda *_a, **_k: money(rider_cash_held(rd))),
     }
 
 
@@ -644,6 +793,7 @@ def office_merchant(r):
     return {
         "_id": str(r.pk),
         "name": r.name,
+        "shareUrl": share_url(r),
         "shopType": {"_id": str(r.shop_type_id), "name": r.shop_type.name, "slug": r.shop_type.slug,
                      "image": media(r.shop_type.image)} if r.shop_type_id else None,
         "address": r.address,
@@ -656,10 +806,13 @@ def office_merchant(r):
         "minimumOrder": money(r.minimum_order),
         "isActive": r.is_active,
         "isAvailable": r.is_available,
+        "ownDelivery": r.own_delivery,
+        "ownDeliveryFee": money(r.own_delivery_fee),
         "openingTimes": opening_times(r),
         "officeRun": staff_n == 0,
         "createdByName": (r.created_by.name or r.created_by.username) if r.created_by_id else None,
         "staffCount": staff_n,
+        "courierRating": ratings.summary(r, Rating.Target.RESTAURANT, "rating", r.pk),
         "createdAt": iso(r.created_at),
     }
 

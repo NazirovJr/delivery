@@ -66,6 +66,7 @@ Loaded for an agent automatically together with the root `CLAUDE.md` when it wor
 | Document | What it covers |
 |---|---|
 | [plan.md](plan.md) | Pilot launch plan: what is ready, blockers, risks, questions for the owner |
+| [city-features.md](city-features.md) | Small-city features: what was added, what to configure, decisions for the owner, limits |
 | [backend/docs/feature-status.md](../backend/docs/feature-status.md) | Feature readiness by app (snapshot of December 5, 2026) |
 | [backend/docs/office-guide.md](../backend/docs/office-guide.md) | A guide for office staff on working in the admin site |
 | [test-week.md](test-week.md) | Test-week scenarios on phones |

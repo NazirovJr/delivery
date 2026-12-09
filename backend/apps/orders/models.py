@@ -1,3 +1,5 @@
+from datetime import timedelta
+
 from django.conf import settings
 from django.contrib.gis.db import models
 from django.core.validators import MaxValueValidator, MinValueValidator
@@ -18,16 +20,35 @@ class OrderStatus(models.TextChoices):
 
 
 ACTIVE_STATUSES = [OrderStatus.PENDING, OrderStatus.ACCEPTED, OrderStatus.ASSIGNED, OrderStatus.PICKED]
+RELEASE_MARGIN = timedelta(minutes=15)  # a scheduled order goes to couriers this long before the merchant's delivery time
+HELD = models.Q(scheduled_for__isnull=False, released_at__isnull=True)  # scheduled orders not yet offered to couriers
 CLOSED_STATUSES = [OrderStatus.DELIVERED, OrderStatus.CANCELLED, OrderStatus.CANCELLEDBYREST]
 
 
 class PaymentMethod(models.TextChoices):
     COD = "COD", _("Cash on delivery")
+    TRANSFER = "TRANSFER", _("Transfer")
 
 
 class PaymentStatus(models.TextChoices):
     PENDING = "PENDING", _("Pending")
     PAID = "PAID", _("Paid")
+
+
+class OrderSource(models.TextChoices):
+    APP = "APP", _("Customer app")
+    OFFICE = "OFFICE", _("Office, by phone")
+
+
+class OrderKind(models.TextChoices):
+    FOOD = "FOOD", _("Food")
+    SHOPPING = "SHOPPING", _("Buy and deliver")
+    PARCEL = "PARCEL", _("Parcel")
+
+
+class ErrandPayer(models.TextChoices):
+    SENDER = "SENDER", _("Sender")
+    RECIPIENT = "RECIPIENT", _("Recipient")
 
 
 class Order(FSMModelMixin, models.Model):
@@ -46,11 +67,34 @@ class Order(FSMModelMixin, models.Model):
     delivery_label = models.CharField(max_length=60, blank=True)
     delivery_location = models.PointField(geography=True)
 
+    # Someone else receives the order (a relative abroad orders for parents); blank when the customer does
+    recipient_name = models.CharField(max_length=120, blank=True)
+    recipient_phone = models.CharField(max_length=20, blank=True)
+    source = models.CharField(max_length=10, choices=OrderSource.choices, default=OrderSource.APP)
+    placed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+",
+        verbose_name=_("placed by"), help_text=_("The office employee who took the order by phone."),
+    )
+
+    # Errands (buy-and-deliver, parcel): a list or description instead of menu items, and a pickup point
+    kind = models.CharField(max_length=10, choices=OrderKind.choices, default=OrderKind.FOOD)
+    errand_details = models.TextField(blank=True)
+    pickup_address = models.CharField(max_length=255, blank=True)
+    pickup_location = models.PointField(geography=True, null=True, blank=True)
+    errand_budget = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)  # the customer's estimate
+    purchase_amount = models.DecimalField(_("purchase amount"), max_digits=12, decimal_places=2, null=True, blank=True,
+                                          help_text=_("What the courier paid for the purchase from their own money."))
+    payer = models.CharField(max_length=10, choices=ErrandPayer.choices, blank=True)
+
     payment_method = models.CharField(max_length=10, choices=PaymentMethod.choices, default=PaymentMethod.COD)
     payment_status = models.CharField(max_length=10, choices=PaymentStatus.choices, default=PaymentStatus.PENDING)
     items_total = models.DecimalField(max_digits=12, decimal_places=2)
     discount_amount = models.DecimalField(max_digits=12, decimal_places=2, default=0)
     delivery_charges = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    # Delivery the platform paid for the customer (free delivery); the courier still earns on charges + subsidy
+    delivery_subsidy = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    own_delivery = models.BooleanField(_("delivered by the merchant"), default=False)
+    delivery_area = models.ForeignKey("core.DeliveryArea", null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
     tipping = models.DecimalField(max_digits=12, decimal_places=2, default=0)
     taxation_amount = models.DecimalField(max_digits=12, decimal_places=2, default=0)
     order_amount = models.DecimalField(_("total to collect"), max_digits=12, decimal_places=2)
@@ -74,12 +118,23 @@ class Order(FSMModelMixin, models.Model):
     picked_at = models.DateTimeField(null=True, blank=True)
     delivered_at = models.DateTimeField(null=True, blank=True)
     cancelled_at = models.DateTimeField(null=True, blank=True)
+    ready_at = models.DateTimeField(null=True, blank=True)
+    scheduled_for = models.DateTimeField(_("deliver at"), null=True, blank=True, db_index=True)
+    # When a scheduled order went to the couriers; empty for it until then, and always for ordinary orders
+    released_at = models.DateTimeField(null=True, blank=True, editable=False)
+    arrived_at = models.DateTimeField(null=True, blank=True)
+    no_answer_at = models.DateTimeField(null=True, blank=True)
+    # Couriers who gave this order back: not offered it again, but may still take it by hand
+    declined_riders = models.ManyToManyField("delivery.Rider", blank=True, related_name="declined_orders")
     # Client-generated per checkout attempt, so a double tap or retry returns the same order
     idempotency_key = models.CharField(max_length=64, null=True, blank=True)
     # Bookkeeping for the timed reminders (apps.orders.tasks), so a repeated or recovered task never double-sends
     merchant_sms_sent_at = models.DateTimeField(null=True, blank=True, editable=False)
+    recipient_sms_sent_at = models.DateTimeField(null=True, blank=True, editable=False)
     unassigned_alerts = models.PositiveSmallIntegerField(default=0, editable=False)
     unassigned_alert_at = models.DateTimeField(null=True, blank=True, editable=False)
+    unaccepted_alert_at = models.DateTimeField(null=True, blank=True, editable=False)
+    scheduled_alert_at = models.DateTimeField(null=True, blank=True, editable=False)
     is_ringed = models.BooleanField(default=True)
     is_rider_ringed = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
@@ -108,16 +163,43 @@ class Order(FSMModelMixin, models.Model):
         return self.order_id
 
     @property
+    def amount_to_collect(self):
+        """What the courier takes from the customer: the delivery plus what they paid out for the purchase."""
+        return self.order_amount + (self.purchase_amount or 0)
+
+    @property
+    def is_errand(self):
+        return self.kind != OrderKind.FOOD
+
+    @property
     def is_active(self):
         return self.order_status in ACTIVE_STATUSES
+
+    @property
+    def release_at(self):
+        """When a scheduled order goes to the couriers: the merchant's delivery time and a margin before the due time."""
+        if self.scheduled_for is None:
+            return None
+        return self.scheduled_for - timedelta(minutes=self.restaurant.delivery_time) - RELEASE_MARGIN
+
+    @property
+    def is_held(self):
+        """A scheduled order that is not yet offered to couriers."""
+        return self.scheduled_for is not None and self.released_at is None and self.release_at > timezone.now()
 
     # --- state machine (django-fsm-2). Callers save() and log the event. ---
     @transition(order_status, source=OrderStatus.PENDING, target=OrderStatus.ACCEPTED)
     def accept(self, minutes):
         now = timezone.now()
         self.accepted_at = now
-        self.preparation_time = now + timezone.timedelta(minutes=minutes)
-        self.completion_time = self.preparation_time + timezone.timedelta(minutes=self.restaurant.delivery_time)
+        if self.scheduled_for is not None:
+            self.preparation_time = max(now, self.scheduled_for - timezone.timedelta(minutes=self.restaurant.delivery_time))
+            self.completion_time = self.scheduled_for
+            if self.release_at <= now:
+                self.released_at = now  # accepted late: dispatched like an ordinary order
+        else:
+            self.preparation_time = now + timezone.timedelta(minutes=minutes)
+            self.completion_time = self.preparation_time + timezone.timedelta(minutes=self.restaurant.delivery_time)
         self.expected_time = self.completion_time
 
     @transition(order_status, source=[OrderStatus.ACCEPTED], target=OrderStatus.ASSIGNED)
@@ -125,11 +207,16 @@ class Order(FSMModelMixin, models.Model):
         self.rider = rider
         self.assigned_at = timezone.now()
 
+    @transition(order_status, source=OrderStatus.ASSIGNED, target=OrderStatus.ACCEPTED)
+    def unassign(self):
+        self.rider = None
+        self.assigned_at = None
+
     @transition(
         order_status,
         source=[OrderStatus.ACCEPTED, OrderStatus.ASSIGNED],
         target=OrderStatus.PICKED,
-        conditions=[lambda o: o.is_picked_up or o.rider_id is not None],  # delivery needs a courier
+        conditions=[lambda o: o.is_picked_up or o.own_delivery or o.rider_id is not None],  # delivery needs a courier
     )
     def pick(self):
         self.picked_at = timezone.now()
@@ -265,3 +352,74 @@ class Refund(models.Model):
                 record_refund(self)
             return
         return super().save(*args, **kwargs)
+
+
+class Rating(models.Model):
+    """One participant's grade of another on a delivered order (the customer's grade of the merchant is catalog.Review)."""
+
+    class Role(models.TextChoices):
+        CUSTOMER = "CUSTOMER", _("Customer")
+        RIDER = "RIDER", _("Courier")
+        MERCHANT = "MERCHANT", _("Merchant")
+
+    class Target(models.TextChoices):
+        RESTAURANT = "RESTAURANT", _("Merchant")
+        RIDER = "RIDER", _("Courier")
+        CUSTOMER = "CUSTOMER", _("Customer")
+
+    order = models.ForeignKey(Order, on_delete=models.CASCADE, related_name="ratings")
+    author = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="+")
+    author_role = models.CharField(max_length=10, choices=Role.choices)
+    target = models.CharField(max_length=10, choices=Target.choices)
+    # exactly one of these is set, as `target` says
+    restaurant = models.ForeignKey("catalog.Restaurant", null=True, blank=True, on_delete=models.CASCADE, related_name="courier_ratings")
+    rider = models.ForeignKey("delivery.Rider", null=True, blank=True, on_delete=models.CASCADE, related_name="ratings")
+    customer = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.CASCADE, related_name="ratings_received")
+    stars = models.PositiveSmallIntegerField(validators=[MinValueValidator(1), MaxValueValidator(5)])
+    comment = models.CharField(max_length=500, blank=True)
+    is_active = models.BooleanField(_("shown"), default=True, help_text=_("Untick to hide the rating from the totals."))
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = _("rating")
+        verbose_name_plural = _("ratings")
+        ordering = ["-created_at", "-pk"]
+        constraints = [
+            models.UniqueConstraint(fields=["order", "author_role", "target"], name="rating_once_per_direction"),
+        ]
+        indexes = [
+            models.Index(fields=["rider", "is_active"], name="rating_rider_idx"),
+            models.Index(fields=["customer", "is_active"], name="rating_customer_idx"),
+            models.Index(fields=["restaurant", "is_active"], name="rating_restaurant_idx"),
+        ]
+
+    def __str__(self):
+        return f"{self.order_id} {self.author_role}->{self.target}: {self.stars}"
+
+
+class TransferPayment(models.Model):
+    """Payment of an order by wallet transfer to the company: marked by the courier or the office, checked by the office."""
+
+    class Status(models.TextChoices):
+        PENDING = "PENDING", _("To check")
+        CONFIRMED = "CONFIRMED", _("Confirmed")
+        REJECTED = "REJECTED", _("Rejected")
+
+    order = models.OneToOneField(Order, on_delete=models.CASCADE, related_name="transfer", verbose_name=_("order"))
+    amount = models.DecimalField(_("amount, TJS"), max_digits=12, decimal_places=2)
+    status = models.CharField(_("status"), max_length=10, choices=Status.choices, default=Status.PENDING)
+    marked_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+    rider = models.ForeignKey("delivery.Rider", null=True, blank=True, on_delete=models.SET_NULL, related_name="transfers",
+                              verbose_name=_("courier"))
+    reviewed_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+    reviewed_at = models.DateTimeField(null=True, blank=True)
+    note = models.CharField(_("note"), max_length=255, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = _("transfer payment")
+        verbose_name_plural = _("transfer payments")
+        ordering = ["-created_at", "-pk"]
+
+    def __str__(self):
+        return f"{self.order_id} {self.amount} {self.status}"

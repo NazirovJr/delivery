@@ -9,7 +9,9 @@ from django.core.files.storage import default_storage
 from django.http import JsonResponse
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_POST
-from PIL import Image, ImageOps
+from PIL import Image
+
+from apps.core.images import compress_image
 
 from .auth import user_from_authorization
 
@@ -34,22 +36,14 @@ def _image_type(head):
 
 
 def _clean(data, ext):
-    """Decode the image, drop EXIF and other metadata, apply the orientation; None if it is not a real image."""
+    """(bytes, extension) of the lightened image without metadata; None if it is not a real image."""
     try:
         with Image.open(io.BytesIO(data)) as probe:
             w, h = probe.size
-            if w > MAX_SIDE or h > MAX_SIDE or w * h > MAX_PIXELS:
+            if w > MAX_SIDE or h > MAX_SIDE or w * h > MAX_PIXELS or probe.format != SAVE_FORMAT[ext]:
                 return None
             probe.verify()
-        with Image.open(io.BytesIO(data)) as img:
-            if img.format != SAVE_FORMAT[ext]:
-                return None
-            img = ImageOps.exif_transpose(img)
-            if ext == "jpg" and img.mode not in ("RGB", "L"):
-                img = img.convert("RGB")
-            out = io.BytesIO()
-            img.save(out, SAVE_FORMAT[ext], **({"quality": 90} if ext != "png" else {}))
-            return out.getvalue()
+        return compress_image(data)
     except (OSError, ValueError, SyntaxError, Image.DecompressionBombError):
         return None
 
@@ -85,9 +79,10 @@ def office_upload(request):
     ext = _image_type(data[:12])
     if ext is None:
         return _error("Only JPEG, PNG or WebP images", 415)
-    data = _clean(data, ext)
-    if data is None:
+    cleaned = _clean(data, ext)
+    if cleaned is None:
         return _error("The file is not a valid image", 415)
+    data, ext = cleaned
     name = default_storage.save(f"{UPLOAD_PREFIX}{uuid.uuid4().hex}.{ext}", ContentFile(data))
     url = default_storage.url(name)
     if not url.startswith("http"):

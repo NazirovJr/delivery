@@ -29,6 +29,13 @@ describe("shouldSendFix", () => {
     expect(shouldSendFix(prev, fix({ recordedAt: 109_000, latitude: moved(100) }))).toBe(true);
   });
 
+  it("sends a close fix after the max silence, but not before", () => {
+    const prev = fix();
+    expect(shouldSendFix(prev, fix({ recordedAt: 129_000 }))).toBe(false);
+    expect(shouldSendFix(prev, fix({ recordedAt: 130_000 }))).toBe(true);
+    expect(shouldSendFix(prev, fix({ recordedAt: 130_000, accuracy: 80 }))).toBe(false);
+  });
+
   it("takes coordinates as strings (foreground) or numbers (background)", () => {
     const prev = fix({ latitude: 39.5, longitude: 67.6 });
     expect(shouldSendFix(prev, fix({ recordedAt: 120_000, latitude: Number(moved(50)) }))).toBe(true);

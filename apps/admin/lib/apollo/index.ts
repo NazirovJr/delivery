@@ -23,6 +23,8 @@ export const createCache = () =>
           officeOrders: paged(["queue"]),
           officeRiders: paged(["search", "onlineOnly", "limit"]),
           officeMerchants: paged(["search"]),
+          officeComplaints: paged(["status", "limit"]),
+          officeRatings: paged(["target", "maxStars"]),
         },
       },
     },
@@ -48,6 +50,7 @@ const setupApollo = () => {
     tokens,
     getLanguage: async () => (await AsyncStorage.getItem("lang")) || "ru",
     cache: createCache(),
+    persist: { storage: AsyncStorage, key: "apollo-cache:admin" },
     onSessionExpired: () => {
       runtime.closeSocket();
       onSessionExpired?.();

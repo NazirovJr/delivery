@@ -58,6 +58,23 @@ phone yet**, so every app line below is still "not tried on a device".
 | Audit log | Built | Orders, money, menus, settings |
 | Live map of couriers | Built | OpenStreetMap, refreshes every 15 s; no Google key needed |
 
+## Small-city features (9 December 2026)
+
+Built and covered by tests, not tried on a phone. Set-up, owner decisions and
+known limits are in `docs/city-features.md` (Russian).
+
+| Feature | Status | Note |
+|---|---|---|
+| Phone orders taken by the office, order for a relative | Built | Customer found or created by phone; separate recipient |
+| Order for a set time | Built | 45 minutes to 7 days ahead; released to merchant and couriers in advance |
+| Delivery areas, village runs, free delivery from a total | Built | Areas drawn in the admin; none drawn: the old price |
+| Merchant's own delivery, owner and cashier roles | Built | Merchant takes the cash and owes the commission |
+| Payment by transfer (QR) | Built, off | `transfer_enabled` in settings; pilot stays cash only |
+| Courier cash on hand, hand-in at the office, cash limit | Built | Over the limit a courier cannot take orders |
+| Buy-and-deliver and parcels | Built, off until set up | Needs the service merchant chosen in settings |
+| Ratings and complaints between customer, courier and merchant | Built | Office reviews complaints |
+| Order flow marks, office alerts, lighter images, menu link | Built | Ready, arrived, customer not answering, courier release |
+
 ## What needs the owner
 
 Server and domain; Expo and Firebase projects (push, builds, store listings);

@@ -10,6 +10,8 @@ import analytics from '../../utils/analytics'
 import { customMapStyle } from '../../utils/customMapStyles'
 import { useTranslation } from 'react-i18next'
 import ModalDropdown from '../../components/Picker/ModalDropdown'
+import { mapsAvailable } from '@dastras/core'
+import MapFallback from '../../components/MapFallback/MapFallback'
 import { LocationContext } from '../../context/Location'
 import { AppBar, Button, DText, Icon, SheetRibbon, radius, space, useDastras } from '../../ui/dastras'
 
@@ -108,6 +110,7 @@ export default function SelectLocation(props) {
         <AppBar title={t('setLocation')} onBack={goBack} backLabel={t('dsBack')} />
       </View>
       <View style={{ flex: 1 }}>
+        {!mapsAvailable() ? <MapFallback message={t('mapUnavailableCity')} /> : <>
         <MapView
           ref={mapRef}
           initialRegion={coordinates}
@@ -124,6 +127,7 @@ export default function SelectLocation(props) {
         <View style={ds.pin} pointerEvents='none'>
           <Icon name='pin' size={40} color={c.blue} />
         </View>
+        </>}
       </View>
       <View style={[ds.sheet, shadow.float, { backgroundColor: c.surfaceRaised, paddingBottom: Math.max(inset.bottom, space[4]) }]}>
         <SheetRibbon />

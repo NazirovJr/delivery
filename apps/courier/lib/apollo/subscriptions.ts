@@ -40,6 +40,10 @@ export const SUBSCRIPTION_ZONE_ORDERS = gql`
         _id
         createdAt
         acceptedAt
+        readyAt
+        scheduledFor
+        arrivedAt
+        noAnswerAt
         expectedTime
         pickedAt
         assignedAt
@@ -55,6 +59,7 @@ export const SUBSCRIPTION_ZONE_ORDERS = gql`
             coordinates
           }
         }
+        deliveryAreaTitle
         deliveryAddress {
           location {
             coordinates
@@ -95,8 +100,21 @@ export const SUBSCRIPTION_ZONE_ORDERS = gql`
           phone
         }
         paymentMethod
+        recipientName
+        recipientPhone
+        source
         paidAmount
         orderAmount
+        amountToCollect
+        kind
+        errandDetails
+        pickupAddress
+        pickupLocation {
+          coordinates
+        }
+        errandBudget
+        purchaseAmount
+        payer
         paymentStatus
         orderStatus
         tipping
@@ -124,6 +142,10 @@ export const SINGLE_VENDOR_SUBSCRIPTION_ZONE_ORDERS = gql`
         _id
         createdAt
         acceptedAt
+        readyAt
+        scheduledFor
+        arrivedAt
+        noAnswerAt
         expectedTime
         pickedAt
         assignedAt
@@ -139,6 +161,7 @@ export const SINGLE_VENDOR_SUBSCRIPTION_ZONE_ORDERS = gql`
             coordinates
           }
         }
+        deliveryAreaTitle
         deliveryAddress {
           location {
             coordinates
@@ -179,8 +202,22 @@ export const SINGLE_VENDOR_SUBSCRIPTION_ZONE_ORDERS = gql`
           phone
         }
         paymentMethod
+        transferStatus
+        recipientName
+        recipientPhone
+        source
         paidAmount
         orderAmount
+        amountToCollect
+        kind
+        errandDetails
+        pickupAddress
+        pickupLocation {
+          coordinates
+        }
+        errandBudget
+        purchaseAmount
+        payer
         paymentStatus
         orderStatus
         orderState
@@ -208,6 +245,10 @@ export const SUBSCRIPTION_ASSIGNED_RIDER = gql`
         orderId
         createdAt
         acceptedAt
+        readyAt
+        scheduledFor
+        arrivedAt
+        noAnswerAt
         pickedAt
         isPickedUp
         deliveredAt
@@ -221,6 +262,7 @@ export const SUBSCRIPTION_ASSIGNED_RIDER = gql`
             coordinates
           }
         }
+        deliveryAreaTitle
         deliveryAddress {
           location {
             coordinates
@@ -262,8 +304,21 @@ export const SUBSCRIPTION_ASSIGNED_RIDER = gql`
           phone
         }
         paymentMethod
+        recipientName
+        recipientPhone
+        source
         paidAmount
         orderAmount
+        amountToCollect
+        kind
+        errandDetails
+        pickupAddress
+        pickupLocation {
+          coordinates
+        }
+        errandBudget
+        purchaseAmount
+        payer
         paymentStatus
         orderStatus
         tipping
@@ -291,6 +346,10 @@ export const SINGLE_VENDOR_SUBSCRIPTION_ASSIGNED_RIDER = gql`
         orderId
         createdAt
         acceptedAt
+        readyAt
+        scheduledFor
+        arrivedAt
+        noAnswerAt
         pickedAt
         isPickedUp
         deliveredAt
@@ -304,6 +363,7 @@ export const SINGLE_VENDOR_SUBSCRIPTION_ASSIGNED_RIDER = gql`
             coordinates
           }
         }
+        deliveryAreaTitle
         deliveryAddress {
           location {
             coordinates
@@ -345,8 +405,22 @@ export const SINGLE_VENDOR_SUBSCRIPTION_ASSIGNED_RIDER = gql`
           phone
         }
         paymentMethod
+        transferStatus
+        recipientName
+        recipientPhone
+        source
         paidAmount
         orderAmount
+        amountToCollect
+        kind
+        errandDetails
+        pickupAddress
+        pickupLocation {
+          coordinates
+        }
+        errandBudget
+        purchaseAmount
+        payer
         paymentStatus
         orderStatus
         orderState

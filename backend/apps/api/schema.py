@@ -9,6 +9,7 @@ from .resolvers import (  # noqa: F401 (register fields)
     config,
     customer,
     office,
+    ratings,
     rider,
     store,
     store_menu,

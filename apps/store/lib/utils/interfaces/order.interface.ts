@@ -100,6 +100,8 @@ export interface IOrder {
   items: Item[];
   user: User;
   paymentMethod?: string;
+  recipientName?: string | null;
+  source?: string | null;
   paidAmount?: number;
   orderAmount?: number;
   status: boolean;
@@ -114,6 +116,10 @@ export interface IOrder {
   tipping: number;
   taxationAmount: number;
   rider?: Rider;
+  canRate?: string[] | null;
+  myRatings?: Array<{ target: string; stars: number; comment?: string | null }> | null;
+  riderRating?: { average?: number | null; count: number } | null;
+  customerRating?: { average?: number | null; count: number } | null;
   review?: Review;
   zone: Zone;
   completionTime?: string;
@@ -131,7 +137,11 @@ export interface IOrder {
   expectedTime?: string;
   preparationTime?: string;
   isPickedUp: boolean;
+  ownDelivery?: boolean | null;
   acceptedAt?: string;
+  readyAt?: string | null;
+  scheduledFor?: string | null;
+  releasedAt?: string | null;
   pickedAt?: string;
   deliveredAt?: string;
   cancelledAt?: string;

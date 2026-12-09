@@ -25,7 +25,9 @@ const ROUTE_ICONS: Record<string, IconName> = {
   language: "chat",
   "vehicle-type": "scooter",
   "work-schedule": "clock",
+  cash: "cash",
   "bank-management": "card",
+  "phone-setup": "sliders",
   help: "phone",
 };
 

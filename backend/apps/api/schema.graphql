@@ -39,6 +39,10 @@ type Query {
   # configuration
   configuration: Configuration
   publicConfiguration: Configuration
+  "What delivery to this point costs, free-delivery threshold and runs; public"
+  deliveryQuote(restaurant: String!, latitude: Float!, longitude: Float!, itemsTotal: Float): DeliveryQuote
+  "what an errand (SHOPPING | PARCEL) to this point costs"
+  errandQuote(kind: String!, latitude: Float!, longitude: Float!, pickupLatitude: Float, pickupLongitude: Float): DeliveryQuote
   getVersions: Versions
   tips: Tipping
   taxes: Taxation
@@ -170,7 +174,13 @@ type Mutation {
     isPriority: Boolean
     idempotencyKey: String
     checkoutQuoteId: String
+    "someone else receives the order"
+    recipient: RecipientInput
+    "ISO 8601: deliver at this time (45 minutes to 7 days ahead)"
+    scheduledFor: String
   ): Order
+  "buy-and-deliver or a parcel: an order without menu items to the service merchant"
+  placeErrand(input: ErrandInput!): Order
   abortOrder(id: String!): Order
   reviewOrder(reviewInput: ReviewInput!): Order
   sendChatMessage(message: ChatMessageInput!, orderId: ID!): ChatResult
@@ -184,6 +194,10 @@ type Mutation {
   toggleAvailablity(id: String): Rider
   assignOrder(id: String!): Order
   updateOrderStatusRider(id: String!, status: String!): Order
+  riderMarkOrder(id: String!, mark: String!): Order
+  "the courier enters what they paid for a purchase (SHOPPING order)"
+  riderSetPurchase(id: String!, amount: Float!): Order
+  riderReleaseOrder(id: String!, reason: String!): Order
   updateRiderLocation(
     latitude: String!
     longitude: String!
@@ -205,6 +219,8 @@ type Mutation {
   acceptOrder(_id: String!, time: String): Order
   cancelOrder(_id: String!, reason: String!): Order
   orderPickedUp(_id: String!): Order
+  "the merchant's own courier handed the order over (only for ownDelivery orders)"
+  storeOrderDelivered(orderId: ID!): Order!
   muteRing(orderId: String): Boolean
   updateTimings(id: String!, openingTimes: [TimingsInput]): Restaurant
   updateRestaurantBussinessDetails(id: String!, bussinessDetails: BussinessDetailsInput): RestaurantResult
@@ -217,8 +233,9 @@ type Mutation {
   storeSetFoodVisible(foodId: ID!, visible: Boolean!): Food
   storeSetVariationPrice(variationId: ID!, price: Float!): Variation
   storeAddCategory(title: String!): Category
+  storeOrderReady(orderId: ID!): Order!
   storeAddFood(categoryId: ID!, title: String!, price: Float!, description: String): Food
-  storeAddStaff(username: String!, password: String!, name: String): StaffMember
+  storeAddStaff(username: String!, password: String!, name: String, role: String): StaffMember
   storeRemoveStaff(id: ID!): Boolean
 }
 
@@ -235,11 +252,28 @@ type Subscription {
 
 # ---------- configuration ----------
 
+type DeliveryQuote {
+  available: Boolean!
+  "what the customer pays at the given itemsTotal"
+  fee: Float
+  "the price without free delivery"
+  baseFee: Float
+  "items total from which delivery is free, or null"
+  freeFrom: Float
+  areaTitle: String
+  runTimes: [String!]!
+  "ISO times of the nearest available runs (up to 4)"
+  nextRuns: [String!]!
+  "why it is not available"
+  message: String
+}
+
 type Configuration {
   _id: ID
   currency: String
   currencySymbol: String
   deliveryRate: Float
+  freeDeliveryFrom: Float
   costType: String
   twilioEnabled: Boolean
   skipMobileVerification: Boolean
@@ -255,6 +289,16 @@ type Configuration {
   customerDemoZoneId: String
   "Office phone for the courier app (empty: none)"
   officePhone: String
+  "payment by transfer to the company wallet (otherwise cash only)"
+  transferEnabled: Boolean
+  transferQr: String
+  transferAccount: String
+  transferRecipient: String
+  transferNote: String
+  "buy-and-deliver and parcel orders are accepted"
+  errandEnabled: Boolean
+  "the most a courier pays for one purchase"
+  errandMaxPurchase: Float
 }
 
 type Versions {
@@ -370,6 +414,10 @@ type HomeSection {
 
 type Restaurant {
   _id: ID
+  "the merchant delivers with its own couriers"
+  ownDelivery: Boolean
+  "OWNER | STAFF: the signed-in store account's role (store app profile only)"
+  role: String
   "true when the merchant has no staff account (run by the office)"
   officeRun: Boolean
   createdByName: String
@@ -377,6 +425,8 @@ type Restaurant {
   orderPrefix: String
   name: String
   slug: String
+  "public menu page to share, null when PUBLIC_BASE_URL is not set"
+  shareUrl: String
   image: String
   logo: String
   address: String
@@ -573,6 +623,8 @@ type AuthData {
 type StoreAuthData {
   token: String
   restaurantId: ID
+  "OWNER | STAFF"
+  role: String
   tokenExpiration: Float
   refreshToken: String
   refreshTokenExpiration: Float
@@ -644,10 +696,17 @@ type Order {
   review: Review
   zone: Zone
   paymentMethod: String
+  "null | PENDING | CONFIRMED | REJECTED: the check of a payment by transfer"
+  transferStatus: String
   paymentStatus: String
   paidAmount: Float
   orderAmount: Float
   deliveryCharges: Float
+  "delivery the platform paid for the customer (free delivery)"
+  deliverySubsidy: Float
+  "the merchant's own courier delivers it"
+  ownDelivery: Boolean
+  deliveryAreaTitle: String
   tipping: Float
   taxationAmount: Float
   discountAmount: Float
@@ -659,6 +718,11 @@ type Order {
   isPickedUp: Boolean
   deliveryType: String
   instructions: String
+  "the person who receives the order when it is not the customer; shown to the customer, staff, the courier and the merchant"
+  recipientName: String
+  recipientPhone: String
+  "APP | OFFICE (taken by phone)"
+  source: String
   orderDate: String
   expectedTime: String
   preparationTime: String
@@ -668,12 +732,39 @@ type Order {
   acceptedAt: String
   assignedAt: String
   pickedAt: String
+  readyAt: String
+  arrivedAt: String
+  noAnswerAt: String
   deliveredAt: String
   cancelledAt: String
   scheduledAt: String
+  scheduledFor: String
+  releasedAt: String
   isRinged: Boolean
   isRiderRinged: Boolean
   eta: OrderEta
+  "grades the viewer gave on this order"
+  myRatings: [OrderRatingMine!]
+  "targets the viewer may still grade: RIDER | CUSTOMER | RESTAURANT (not for the customer: reviewOrder)"
+  canRate: [String!]
+  "the courier's total; for the customer, the courier, the merchant and staff"
+  riderRating: RatingSummary
+  "the customer's total; for the order's courier, its merchant and staff only"
+  customerRating: RatingSummary
+  "FOOD | SHOPPING | PARCEL"
+  kind: String
+  "the shopping list or the parcel description"
+  errandDetails: String
+  pickupAddress: String
+  pickupLocation: Location
+  "the customer's estimate of a purchase"
+  errandBudget: Float
+  "what the courier paid for a purchase"
+  purchaseAmount: Float
+  "SENDER | RECIPIENT: who pays for a parcel's delivery"
+  payer: String
+  "what the courier takes from the customer: orderAmount + purchaseAmount"
+  amountToCollect: Float
 }
 
 type OrderAddress {
@@ -978,6 +1069,8 @@ type StaffMember {
   username: String
   name: String
   isMe: Boolean
+  "OWNER | STAFF"
+  role: String
 }
 
 # ---------- office: dispatch, office-run merchants, courier chat, admin app (docs/office.md) ----------
@@ -1030,6 +1123,42 @@ type OfficeRider {
   activeOrders: Int!
   unread: Int!
   lastMessage: OfficeMessage
+  rating: RatingSummary
+  "cash the courier holds and has not handed in"
+  cashHeld: Float
+}
+
+type TransferPayment {
+  _id: ID!
+  order: Order!
+  amount: Float!
+  "PENDING | CONFIRMED | REJECTED"
+  status: String!
+  riderName: String
+  note: String
+  createdAt: String!
+}
+
+type CashHandIn {
+  _id: ID!
+  amount: Float!
+  note: String
+  createdAt: String!
+  receivedByName: String
+}
+
+type RiderCash {
+  "cash to hand in at the office"
+  cashHeld: Float!
+  cashCollectedToday: Float!
+  "transfers marked by the courier and not yet checked"
+  pendingTransfers: Float!
+  "null: no limit"
+  cashLimit: Float
+  "last 20"
+  handIns: [CashHandIn!]!
+  "last 20 delivered"
+  recentOrders: [Order!]!
 }
 
 type RiderSuggestion {
@@ -1048,6 +1177,8 @@ type OfficeOrderEvent {
 type OfficeMerchant {
   _id: ID!
   name: String!
+  "public menu page to share, null when PUBLIC_BASE_URL is not set"
+  shareUrl: String
   shopType: ShopType
   address: String!
   location: LatLng!
@@ -1059,11 +1190,16 @@ type OfficeMerchant {
   minimumOrder: Float!
   isActive: Boolean!
   isAvailable: Boolean!
+  ownDelivery: Boolean!
+  "empty: the platform's delivery price"
+  ownDeliveryFee: Float
   openingTimes: [OpeningTimes]
   "true when the merchant has no staff account"
   officeRun: Boolean!
   createdByName: String
   staffCount: Int!
+  "couriers' grades of the merchant"
+  courierRating: RatingSummary
   createdAt: String!
 }
 
@@ -1084,6 +1220,9 @@ input OfficeMerchantInput {
   minimumOrder: Float
   isActive: Boolean
   isAvailable: Boolean
+  ownDelivery: Boolean
+  "null clears it"
+  ownDeliveryFee: Float
   openingTimes: [OfficeOpeningTimesInput!]
 }
 
@@ -1139,8 +1278,105 @@ input OfficeOptionInput {
   price: Float!
 }
 
+input RecipientInput {
+  name: String
+  phone: String!
+}
+
+input OfficeOrderInput {
+  "the customer's phone; an account is created if there is none"
+  phone: String!
+  name: String
+  restaurantId: ID!
+  orderInput: [OrderInput!]!
+  address: AddressInput!
+  isPickedUp: Boolean
+  instructions: String
+  recipient: RecipientInput
+  idempotencyKey: String
+  scheduledFor: String
+}
+
+input ErrandPickupInput {
+  address: String
+  latitude: Float
+  longitude: Float
+}
+
+input ErrandInput {
+  "SHOPPING | PARCEL"
+  kind: String!
+  details: String!
+  address: AddressInput!
+  pickup: ErrandPickupInput
+  "the customer's estimate of the purchase"
+  budget: Float
+  recipient: RecipientInput
+  "SENDER | RECIPIENT (a parcel)"
+  payer: String
+  instructions: String
+  tipping: Float
+  scheduledFor: String
+  idempotencyKey: String
+}
+
+input OfficeErrandInput {
+  "the customer's phone; an account is created if there is none"
+  phone: String!
+  name: String
+  kind: String!
+  details: String!
+  address: AddressInput!
+  pickup: ErrandPickupInput
+  budget: Float
+  recipient: RecipientInput
+  payer: String
+  instructions: String
+  tipping: Float
+  scheduledFor: String
+  idempotencyKey: String
+}
+
+type OfficeCustomerUser {
+  _id: ID!
+  name: String
+  phone: String
+}
+
+type OfficeCustomerAddress {
+  _id: ID!
+  label: String
+  deliveryAddress: String
+  details: String
+  latitude: Float
+  longitude: Float
+}
+
+type OfficeCustomerOrder {
+  _id: ID!
+  orderId: String
+  restaurantName: String
+  orderAmount: Float
+  createdAt: String
+  deliveryAddress: String
+  details: String
+  latitude: Float
+  longitude: Float
+}
+
+type OfficeCustomer {
+  "null when nobody has this phone yet"
+  user: OfficeCustomerUser
+  addresses: [OfficeCustomerAddress!]!
+  ordersCount: Int!
+  "up to 5, newest first"
+  lastOrders: [OfficeCustomerOrder!]!
+}
+
 extend type Query {
   officeMe: OfficeMe
+  "needs orders.add_order"
+  officeCustomerLookup(phone: String!): OfficeCustomer!
   "queue: officeQueue (PENDING of office-run merchants) | pending (all PENDING) | unassigned (ACCEPTED, delivery, no courier) | active | done (closed in the last 24 h)"
   officeOrders(queue: String!, limit: Int, offset: Int): [Order!]!
   officeOrder(id: ID!): Order
@@ -1160,6 +1396,12 @@ extend type Query {
 
   "courier app"
   riderOfficeChat: [OfficeMessage!]!
+  "courier app: cash on hand, hand-ins, recent deliveries"
+  riderCash: RiderCash!
+  "needs delivery.view_rider"
+  officeRiderCash(riderId: ID!): RiderCash!
+  "newest first; status defaults to PENDING. Needs orders.change_order"
+  officeTransfers(status: String, limit: Int, offset: Int): [TransferPayment!]!
 }
 
 extend type Mutation {
@@ -1168,8 +1410,13 @@ extend type Mutation {
   setDispatchSettings(mode: String, officePhone: String, maxRiderLoad: Int): DispatchSettings!
   officeAssignRider(orderId: ID!, riderId: ID!): Order!
   officeAcceptOrder(orderId: ID!, minutes: Int): Order!
+  officeOrderReady(orderId: ID!): Order!
+  "take an order by phone for a customer (found or created by phone); needs orders.add_order"
+  officeCreateOrder(input: OfficeOrderInput!): Order!
+  officeCreateErrand(input: OfficeErrandInput!): Order!
   officeRejectOrder(orderId: ID!, reason: String!): Order!
   officeHandedOver(orderId: ID!): Order!
+  officeOrderDelivered(orderId: ID!): Order!
   officeCancelOrder(orderId: ID!, reason: String!): Order!
   officeSendMessage(riderId: ID!, message: String!): OfficeMessage!
   officeMarkChatRead(riderId: ID!): Boolean!
@@ -1184,6 +1431,16 @@ extend type Mutation {
   "courier app"
   riderSendOfficeMessage(message: String!): OfficeMessage!
   riderMarkOfficeChatRead: Boolean!
+  "courier app: the customer paid this picked-up order by transfer (needs transferEnabled)"
+  riderMarkTransfer(id: String!): Order!
+  riderUnmarkTransfer(id: String!): Order!
+  "paid in advance by transfer: confirmed at once; needs orders.change_order"
+  officeMarkTransfer(orderId: ID!, note: String): Order!
+  officeUnmarkTransfer(orderId: ID!): Order!
+  "reject: before delivery back to cash, after it the courier holds the cash; needs orders.change_order"
+  officeReviewTransfer(id: ID!, confirm: Boolean!, note: String): TransferPayment!
+  "needs delivery.add_cashhandin; amount up to the courier's cash on hand"
+  officeAcceptCash(riderId: ID!, amount: Float!, note: String): CashHandIn!
 }
 
 extend type Subscription {
@@ -1193,4 +1450,110 @@ extend type Subscription {
   subscriptionOfficeChat(riderId: ID!): OfficeMessage
   "staff: every new courier message, for unread badges"
   subscriptionOfficeInbox: OfficeMessage
+}
+
+# ---------- grades and complaints ----------
+
+type RatingSummary {
+  "one decimal; null when nobody graded yet"
+  average: Float
+  count: Int!
+}
+
+type OrderRatingMine {
+  "RESTAURANT | RIDER | CUSTOMER"
+  target: String!
+  stars: Int!
+  comment: String
+}
+
+type OrderRatings {
+  orderId: String
+  myRatings: [OrderRatingMine!]
+  canRate: [String!]
+  riderRating: RatingSummary
+  customerRating: RatingSummary
+}
+
+"a grade without its author's name or phone"
+type RatingReview {
+  stars: Int!
+  comment: String
+  "CUSTOMER | RIDER | MERCHANT"
+  authorRole: String!
+  createdAt: String
+}
+
+type MyRating {
+  average: Float
+  count: Int!
+  "latest 30"
+  reviews: [RatingReview!]!
+}
+
+type PartyInfo {
+  role: String
+  id: ID
+  name: String
+  phone: String
+}
+
+type OfficeRating {
+  _id: ID!
+  orderPk: ID!
+  orderId: String!
+  target: String!
+  authorRole: String!
+  author: PartyInfo!
+  subject: PartyInfo!
+  stars: Int!
+  comment: String
+  isActive: Boolean!
+  createdAt: String
+}
+
+type Complaint {
+  _id: ID!
+  id: ID!
+  orderId: String
+  "CUSTOMER | RIDER | MERCHANT"
+  authorRole: String!
+  "RESTAURANT | RIDER | CUSTOMER | PLATFORM"
+  about: String!
+  "RUDE | LATE | ITEMS | MONEY | NO_SHOW | UNSAFE | OTHER"
+  category: String!
+  text: String!
+  "open | inProgress | closed"
+  status: String!
+  resolution: String
+  createdAt: String
+  closedAt: String
+  "office only"
+  orderPk: ID
+  author: PartyInfo
+  target: PartyInfo
+  handledBy: String
+}
+
+extend type Query {
+  "complaints the signed-in user filed"
+  myComplaints(limit: Int, offset: Int): [Complaint!]!
+  "courier app"
+  riderMyRating: MyRating!
+  "merchant app: couriers' grades of the merchant"
+  storeCourierReviews: MyRating!
+  "needs orders.view_order"
+  officeRatings(target: String, riderId: ID, restaurantId: ID, customerId: ID, maxStars: Int, limit: Int, offset: Int): [OfficeRating!]!
+  "needs orders.view_order"
+  officeComplaints(status: String, limit: Int, offset: Int): [Complaint!]!
+}
+
+extend type Mutation {
+  "grade the courier (customer, merchant), the customer (courier, merchant) or the merchant (courier); the author's role comes from the order"
+  rateOrder(orderId: ID!, target: String!, stars: Int!, comment: String): OrderRatings!
+  fileComplaint(orderId: ID!, about: String!, category: String!, text: String!): Complaint!
+  "needs support.change_supportticket"
+  officeHideRating(id: ID!, hidden: Boolean!): OfficeRating!
+  "needs support.change_supportticket"
+  officeResolveComplaint(id: ID!, resolution: String!): Complaint!
 }

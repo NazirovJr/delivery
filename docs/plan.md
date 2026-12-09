@@ -190,3 +190,5 @@ testing, SMS sender registration, contracts with restaurants.
 3. Who reviews the Tajik and the legal texts?
 4. Which restaurants and couriers do we use for the test week?
 5. Who creates the accounts (OsonSMS, Firebase/Expo, Google Play, Sentry) and for which legal entity?
+6. Small-city features (orders by phone call, villages, "buy and bring", payment by transfer,
+   stores with their own delivery, ratings and complaints): what do we turn on for the pilot? See `docs/city-features.md`.

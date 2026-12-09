@@ -8,6 +8,7 @@ import { LocationContext } from '../../context/Location'
 import { theme } from '../../utils/themeColors'
 import ThemeContext from '../../ui/ThemeContext/ThemeContext'
 import UserContext from '../../context/User'
+import ConfigurationContext from '../../context/Configuration'
 import styles from './styles'
 import { useRestaurant } from '../../ui/hooks'
 import EmptyCart from '../../assets/SVG/imageComponents/EmptyCart'
@@ -34,6 +35,7 @@ function Cart(props) {
   const navigation = useNavigation()
   const { isLoggedIn, profile, restaurant: cartRestaurant, cart, addQuantity, removeQuantity, clearCart, instructions, setInstructions } = useContext(UserContext)
   const { location } = useContext(LocationContext)
+  const { freeDeliveryFrom } = useContext(ConfigurationContext)
   const { c, shadow } = useDastras()
   const insets = useSafeAreaInsets()
   const themeContext = useContext(ThemeContext)
@@ -54,7 +56,7 @@ function Cart(props) {
   const cartTotal = useMemo(() => populatedCart.reduce((total, item) => total + Number(item.price) * item.quantity, 0), [populatedCart])
 
   const { data: dataTip } = useQuery(TIPPING, {
-    fetchPolicy: 'cache-first'
+    fetchPolicy: 'cache-and-network'
   })
   const tip = props?.route.params && props?.route.params.tipAmount ? props?.route.params.tipAmount : null
 
@@ -289,6 +291,7 @@ function Cart(props) {
                 <DText color='inkMuted'>{t('dsDelivery')}</DText>
                 <DText variant='caption' color='inkMuted'>{t('dsAtCheckout')}</DText>
               </View>
+              {freeDeliveryFrom > 0 && <DText variant='caption' color='inkMuted'>{t('dsFreeDeliveryFrom', { amount: formatPrice(freeDeliveryFrom) })}</DText>}
               <View style={[ds.divider, { backgroundColor: c.line }]} />
               <View style={ds.totalRow}>
                 <DText variant='h3'>{t('dsTotal')}</DText>

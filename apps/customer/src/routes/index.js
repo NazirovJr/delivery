@@ -17,6 +17,8 @@ import MyOrders from '../screens/MyOrders/MyOrders'
 import Cart from '../screens/Cart/Cart'
 import SaveAddress from '../screens/SaveAddress/SaveAddress'
 import RateAndReview from '../screens/RateAndReview/RateAndReview'
+import Complaint from '../screens/Complaint/Complaint'
+import MyComplaints from '../screens/MyComplaints/MyComplaints'
 import Help from '../screens/Help/Help'
 import CustomerSupport from '../screens/CustomerSupport/CustomerSupport'
 import Profile from '../screens/Profile/Profile'
@@ -45,6 +47,8 @@ import ForgotPasswordOtp from '../screens/Otp/ForgotPassword/ForgetPasswordOtp'
 import PhoneNumber from '../screens/PhoneNumber/PhoneNumber'
 import { getModeItem, setModeItem } from '../mode/storage'
 import Checkout from '../screens/Checkout/Checkout'
+import Errand from '../screens/Errand/Errand'
+import PickPoint from '../screens/PickPoint/PickPoint'
 import Menu from '../screens/Menu/Menu'
 import Reviews from '../screens/Reviews'
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs'
@@ -201,6 +205,9 @@ function MainNavigator() {
           cardStyle: { backgroundColor: currentTheme.themeBackground }
         }}
       />
+      <NavigationStack.Screen name='ErrandShopping' component={Errand} initialParams={{ kind: 'SHOPPING' }} options={SLIDE_RIGHT_WITH_CURVE_ANIM} />
+      <NavigationStack.Screen name='ErrandParcel' component={Errand} initialParams={{ kind: 'PARCEL' }} options={SLIDE_RIGHT_WITH_CURVE_ANIM} />
+      <NavigationStack.Screen name='PickPoint' component={PickPoint} options={SLIDE_RIGHT_WITH_CURVE_ANIM} />
       <NavigationStack.Screen name='Help' component={Help} options={SLIDE_RIGHT_WITH_CURVE_ANIM} />
       <NavigationStack.Screen name='Collection' component={Collection} options={SLIDE_RIGHT_WITH_CURVE_ANIM} />
       <NavigationStack.Screen
@@ -212,6 +219,8 @@ function MainNavigator() {
       <NavigationStack.Screen name='About' component={About} options={{ header: () => null, ...SLIDE_RIGHT_WITH_CURVE_ANIM }} />
       <NavigationStack.Screen name='Reviews' component={Reviews} options={SLIDE_RIGHT_WITH_CURVE_ANIM} />
       <NavigationStack.Screen name='RateAndReview' component={RateAndReview} />
+      <NavigationStack.Screen name='Complaint' component={Complaint} options={SLIDE_RIGHT_WITH_CURVE_ANIM} />
+      <NavigationStack.Screen name='MyComplaints' component={MyComplaints} options={SLIDE_RIGHT_WITH_CURVE_ANIM} />
 
 
       {/* Authentication Login */}

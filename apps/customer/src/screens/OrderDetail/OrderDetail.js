@@ -29,8 +29,13 @@ import { fmtTime, mapsAvailable } from '@dastras/core'
 import ErrorView from '../../components/ErrorView/ErrorView'
 import { useMultivendorTheme } from '../../ui/designSystem'
 import CourierContact from '../../components/CourierContact/CourierContact'
-import { AppBar, Button, Card, DText, IconButton, OptionRow, OrderTracker, SectionHead, SheetRibbon, StatusPill, formatPrice, radius, space, useDastras } from '../../ui/dastras'
+import TransferPayment from '../../components/TransferPayment/TransferPayment'
+import ConfigurationContext from '../../context/Configuration'
+import { callNumber } from '../../utils/callNumber'
+import { AppBar, Button, Card, DText, Icon, IconButton, OptionRow, OrderTracker, SectionHead, SheetRibbon, StatusPill, formatPrice, radius, space, useDastras } from '../../ui/dastras'
+import { formatScheduledAt, isWaitingScheduled } from '../../utils/schedule'
 import { decodePolyline, trimPolylineToRider } from '../../utils/polyline'
+import { errandAmountText, errandStatusText, errandTitle, isErrand } from '../../utils/errand'
 
 const CANCEL_ORDER = gql`
   ${cancelOrderMutation}
@@ -82,17 +87,37 @@ function mergeOrderState(current, incoming) {
 
 const formatClockTime = fmtTime
 
+function Notice({ icon, tone, text, children }) {
+  const { c } = useDastras()
+  const bg = { blue: c.blueSoft, saffron: c.saffronSoft, danger: c.dangerSoft }[tone]
+  return (
+    <View style={[ds.notice, { backgroundColor: bg }]} accessibilityRole='alert'>
+      <View style={ds.noticeRow}>
+        <Icon name={icon} size={22} color={tone === 'danger' ? c.danger : c.ink} />
+        <DText variant='bodyStrong' style={{ flex: 1 }}>{text}</DText>
+      </View>
+      {children}
+    </View>
+  )
+}
+
 const getStatusMessage = (t, order, eta, riderLocation, now) => {
   const late = eta?.readyAt && now > new Date(eta.readyAt).getTime()
+  if (isErrand(order) && !isWaitingScheduled(order)) {
+    const text = errandStatusText(order, t)
+    if (text) return text
+  }
   switch (order?.orderStatus) {
     case ORDER_STATUS_ENUM.PENDING:
       return t('dsTrkPending')
     case ORDER_STATUS_ENUM.ACCEPTED:
+      if (isWaitingScheduled(order)) return t('dsTrkScheduled')
       if (late) return t('dsTrkSlow')
       return eta?.readyAt ? t('dsTrkPreparingBy', { time: formatClockTime(eta.readyAt) }) : t('dsTrkPreparing')
     case ORDER_STATUS_ENUM.ASSIGNED:
       return late ? t('dsTrkRiderCollecting') : t('dsTrkRiderAssigned')
     case ORDER_STATUS_ENUM.PICKED: {
+      if (order?.ownDelivery) return t('dsTrkOwnOnWay')
       const locationAge = riderLocation?.recordedAt ? now - new Date(riderLocation.recordedAt).getTime() : Infinity
       if (locationAge <= 90 * 1000) return t('dsTrkOnWay')
       return riderLocation?.recordedAt ? t('dsTrkLocStaleAt', { time: formatClockTime(riderLocation.recordedAt) }) : t('dsTrkLocStale')
@@ -113,6 +138,7 @@ function OrderDetail(props) {
   const orderData = props?.route.params ? props?.route.params?.order : null
   const { loadingOrders, errorOrders, orders, reFetchOrders } = useContext(OrdersContext)
   const themeContext = useContext(ThemeContext)
+  const configuration = useContext(ConfigurationContext)
   const { tokens } = useMultivendorTheme()
   const currentTheme = {
     isRTL: i18n.dir() === 'rtl',
@@ -320,9 +346,11 @@ function OrderDetail(props) {
   const { restaurant, deliveryAddress, items, tipping: tip, taxationAmount: tax, orderAmount: total, deliveryCharges, discountAmount } = order
 
   const subTotal = total - tip - tax - deliveryCharges + (discountAmount || 0)
+  const errand = isErrand(order)
+  const pickupCoordinates = errand ? order?.pickupLocation?.coordinates : restaurant?.location?.coordinates
 
   const isOrderPending = order?.orderStatus === ORDER_STATUS_ENUM.PENDING
-  const isOrderCancelable = isOrderPending
+  const isOrderCancelable = isOrderPending || (order?.orderStatus === ORDER_STATUS_ENUM.ACCEPTED && isWaitingScheduled(order))
 
   if (!connect) return <ErrorView refetchFunctions={[]} />
 
@@ -332,21 +360,25 @@ function OrderDetail(props) {
   const showMap = mapsAvailable() && !!order?.rider && [ORDER_STATUS_ENUM.ASSIGNED, ORDER_STATUS_ENUM.PICKED].includes(status)
   const trackerCurrent = isDone ? 4 : status === ORDER_STATUS_ENUM.PICKED ? 2 : status === ORDER_STATUS_ENUM.PENDING ? 0 : 1
   const steps = [
-    { label: t('dsRPlaced'), icon: 'check' },
-    { label: t('dsRPreparing'), icon: 'bowl' },
+    { label: errand ? t('errandStPending') : t('dsRPlaced'), icon: 'check' },
+    errand ? { label: t('errandStepCourier'), icon: order.kind === 'PARCEL' ? 'parcel' : 'basket' } : { label: t('dsRPreparing'), icon: 'bowl' },
     { label: t('dsROnWay'), icon: 'scooter' },
     { label: t('dsRDelivered'), icon: 'pin' }
   ]
+  const inTransit = [ORDER_STATUS_ENUM.ASSIGNED, ORDER_STATUS_ENUM.PICKED].includes(status)
+  const pickupReady = order?.isPickedUp && order?.readyAt && !isDone && !isCancelled
+  const courierArrived = order?.arrivedAt && inTransit
+  const noAnswer = order?.noAnswerAt && !isDone && !isCancelled
   const itemsCount = items?.reduce((sum, item) => sum + item.quantity, 0) ?? 0
   const itemPrice = (item) => item.variation.price + (item.addons || []).reduce((sum, addon) => sum + addon.options.reduce((acc, option) => acc + (option.price || 0), 0), 0)
-  const hasEta = !isCancelled && !isDone && status !== ORDER_STATUS_ENUM.PENDING
+  const hasEta = !isCancelled && !isDone && status !== ORDER_STATUS_ENUM.PENDING && !isWaitingScheduled(order)
   const etaText = eta?.windowStartAt && eta?.windowEndAt ? `${formatClockTime(eta.windowStartAt)}–${formatClockTime(eta.windowEndAt)}` : t('calculating', { defaultValue: 'Calculating…' })
 
   return (
     <View style={{ flex: 1, backgroundColor: c.surface, paddingTop: insets.top }}>
       <AppBar
         title={`${t('dsROrderNo')} ${order?.orderId ?? ''}`}
-        subtitle={`${restaurant?.name ?? ''} · ${itemsCount}`}
+        subtitle={errand ? errandTitle(order, t) : `${restaurant?.name ?? ''} · ${itemsCount}`}
         onBack={() => navigation.goBack()}
         backLabel={t('dsBack')}
         actions={<IconButton icon='chat' label={t('help')} onPress={() => navigation.navigate('Help')} />}
@@ -374,8 +406,8 @@ function OrderDetail(props) {
               <Marker coordinate={{ latitude: +deliveryAddress?.location?.coordinates[1], longitude: +deliveryAddress?.location?.coordinates[0] }}>
                 <CustomerMarker />
               </Marker>
-              {!!restaurant?.location?.coordinates?.length && (
-                <Marker coordinate={{ latitude: +restaurant.location.coordinates[1], longitude: +restaurant.location.coordinates[0] }}>
+              {!!pickupCoordinates?.length && (
+                <Marker coordinate={{ latitude: +pickupCoordinates[1], longitude: +pickupCoordinates[0] }}>
                   <RestaurantMarker />
                 </Marker>
               )}
@@ -392,11 +424,20 @@ function OrderDetail(props) {
           <SheetRibbon />
           <View style={ds.forecast}>
             <View style={{ flex: 1 }}>
+              {!!order?.scheduledFor && !isCancelled && !isDone && <DText variant='h2'>{t('dsDeliverWhen', { when: formatScheduledAt(order.scheduledFor, t) })}</DText>}
               <DText variant='caption' color='inkMuted'>{isCancelled ? t('dsRCancelled') : getStatusMessage(t, order, eta, riderLocation, now)}</DText>
               {hasEta ? <DText variant='h1' numberOfLines={1} adjustsFontSizeToFit>{etaText}</DText> : null}
             </View>
             {isCancelled ? <StatusPill tone='danger' label={t('dsRCancelled')} /> : hasEta ? <StatusPill tone='saffron' icon='scooter' label={t('estimatedDeliveryTime')} /> : null}
           </View>
+
+          {!!pickupReady && <Notice icon='bag' tone='blue' text={t('dsPickupReadyNotice')} />}
+          {!!courierArrived && <Notice icon='scooter' tone='saffron' text={t('dsCourierArrived')} />}
+          {!!noAnswer && (
+            <Notice icon='phone' tone='danger' text={t('dsCourierNoAnswer')}>
+              {!!order?.rider?.phone && <Button variant='primary' size='sm' icon='phone' label={t('dsRCallCourier')} onPress={() => callNumber(order.rider.phone)} />}
+            </Notice>
+          )}
 
           {!isDone && !isCancelled && (
             <CourierContact order={order} total={total} unread={hasUnreadMessage} onOpenChat={() => setHasUnreadMessage(false)} style={{ marginTop: space[4] }} />
@@ -407,6 +448,18 @@ function OrderDetail(props) {
 
         <View style={ds.section}>
           <SectionHead title={t('dsRYourOrder')} />
+          {errand
+            ? (
+              <Card style={{ gap: space[2] }}>
+                <DText variant='bodyStrong'>{order.errandDetails}</DText>
+                {!!order.pickupAddress && <DText color='inkMuted'>{t('errandPickup', { address: order.pickupAddress })}</DText>}
+                <View style={[ds.divider, { backgroundColor: c.line }]} />
+                <DText variant='bodyStrong'>{errandAmountText(order, t)}</DText>
+                {order.kind === 'PARCEL' && order.payer === 'RECIPIENT' && <DText color='inkMuted'>{t('errandRecipientPays')}</DText>}
+                {order.kind === 'SHOPPING' && <DText variant='caption' color='inkMuted'>{t('errandCashNote')}</DText>}
+              </Card>
+              )
+            : (
           <Card style={{ gap: space[3] }}>
             {items?.map((item) => (
               <View key={item._id} style={ds.line}>
@@ -421,19 +474,31 @@ function OrderDetail(props) {
             </View>
             <View style={ds.line}>
               <DText color='inkMuted'>{t('dsDelivery')}</DText>
-              <DText>{formatPrice(deliveryCharges)}</DText>
+              <DText>{order?.deliverySubsidy > 0 ? t('dsFree') : formatPrice(deliveryCharges)}</DText>
             </View>
+            {!!order?.deliveryAreaTitle && <DText variant='caption' color='inkMuted'>{t('dsDeliveryArea', { area: order.deliveryAreaTitle })}</DText>}
             {discountAmount ? <View style={ds.line}><DText color='inkMuted'>{t('discount', { defaultValue: 'Discount' })}</DText><DText>{`−${formatPrice(discountAmount)}`}</DText></View> : null}
             <View style={ds.line}>
               <DText variant='h3'>{t('dsTotal')}</DText>
               <DText variant='price'>{formatPrice(total)}</DText>
             </View>
           </Card>
+              )}
         </View>
+
+        {!!order?.recipientPhone && (
+          <View style={ds.section}>
+            <OptionRow icon='user' title={`${t('dsRecipient')}: ${[order.recipientName, order.recipientPhone].filter(Boolean).join(', ')}`} checked hideControl />
+          </View>
+        )}
 
         <View style={ds.section}>
           <SectionHead title={t('dsRPayment')} />
           <OptionRow icon='cash' title={t('dsCashCourier')} checked hideControl />
+          {order?.transferStatus === 'PENDING' && <Notice icon='clock' tone='blue' text={t('dsTransferPending')} />}
+          {order?.transferStatus === 'CONFIRMED' && <Notice icon='check' tone='blue' text={t('dsTransferConfirmed')} />}
+          {order?.transferStatus === 'REJECTED' && <Notice icon='cash' tone='danger' text={t('dsTransferRejected')} />}
+          {!order?.ownDelivery && !isDone && !isCancelled && <TransferPayment configuration={configuration} amount={errand ? Number(order.amountToCollect) : total} style={{ marginTop: space[3] }} />}
           {order?.instructions ? <Card style={{ marginTop: space[3] }}><DText variant='caption' color='inkMuted'>{order.instructions}</DText></Card> : null}
         </View>
 
@@ -442,6 +507,9 @@ function OrderDetail(props) {
             <Button variant='danger' block label={t('cancelOrder')} onPress={cancelModalToggle} />
           </View>
         )}
+        <View style={ds.section}>
+          <Button variant='quiet' block label={t('cmpButton')} onPress={() => navigation.navigate('Complaint', { orderId: order?._id, hasRider: !!order?.rider })} />
+        </View>
       </ScrollView>
       <CancelModal theme={currentTheme} modalVisible={cancelModalVisible} setModalVisible={cancelModalToggle} cancelOrder={cancelOrder} loading={loadingCancel} orderStatus={order?.orderStatus} />
     </View>
@@ -451,6 +519,8 @@ function OrderDetail(props) {
 const ds = StyleSheet.create({
   map: { height: 270, marginHorizontal: space[4], borderRadius: radius.lg, overflow: 'hidden' },
   sheet: { borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl, borderRadius: radius.lg, padding: space[5], paddingTop: space[6], overflow: 'hidden' },
+  notice: { marginTop: space[4], padding: space[3], borderRadius: radius.md, gap: space[3] },
+  noticeRow: { flexDirection: 'row', alignItems: 'center', gap: space[2] },
   forecast: { flexDirection: 'row', alignItems: 'center', gap: space[3] },
   section: { paddingHorizontal: space[4], marginTop: space[5] },
   line: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space[3] },

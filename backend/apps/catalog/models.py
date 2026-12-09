@@ -2,6 +2,8 @@ from django.conf import settings
 from django.contrib.gis.db import models
 from django.core.exceptions import ValidationError
 from django.db.models import Avg, Count
+from django.db.models.signals import m2m_changed
+from django.dispatch import receiver
 from django.utils.translation import gettext_lazy as _
 
 from apps.core.validators import (
@@ -52,6 +54,15 @@ class Restaurant(models.Model):
     staff = models.ManyToManyField(
         settings.AUTH_USER_MODEL, blank=True, related_name="restaurants", verbose_name=_("staff accounts")
     )
+    owners = models.ManyToManyField(
+        settings.AUTH_USER_MODEL, blank=True, related_name="owned_restaurants", verbose_name=_("owners"),
+        help_text=_("Staff accounts that see money and change prices, menu and staff."),
+    )
+    own_delivery = models.BooleanField(_("delivers with its own couriers"), default=False)
+    own_delivery_fee = models.DecimalField(
+        _("own delivery fee, TJS"), max_digits=10, decimal_places=2, null=True, blank=True,
+        validators=non_negative, help_text=_("Empty = the platform's delivery price."),
+    )
     created_by = models.ForeignKey(
         settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+",
         verbose_name=_("created by"),
@@ -78,6 +89,9 @@ class Restaurant(models.Model):
                 errors[field] = e
         if errors:
             raise ValidationError(errors)
+
+    def is_owner(self, user):
+        return self.owners.filter(pk=user.pk).exists()
 
     @property
     def office_run(self):
@@ -236,3 +250,36 @@ class Review(models.Model):
         verbose_name = _("review")
         verbose_name_plural = _("reviews")
         ordering = ["-created_at"]
+
+
+@receiver(m2m_changed, sender=Restaurant.staff.through)
+def _staff_left(sender, instance, action, pk_set, reverse, **kwargs):
+    """Someone taken off the staff stops being an owner."""
+    if action not in ("post_remove", "post_clear"):
+        return
+    rows = Restaurant.owners.through.objects
+    if reverse:  # user.restaurants.remove(...)
+        rows = rows.filter(user_id=instance.pk, **({"restaurant_id__in": pk_set} if pk_set else {}))
+    else:
+        rows = rows.filter(restaurant_id=instance.pk, **({"user_id__in": pk_set} if pk_set else {}))
+    rows.delete()
+
+
+@receiver(m2m_changed, sender=Restaurant.staff.through)
+def _first_staff_owns(sender, instance, action, pk_set, reverse, **kwargs):
+    """A merchant without an owner makes whoever joins its staff first the owner."""
+    if action != "post_add":
+        return
+    pairs = [(pk, instance.pk) for pk in pk_set] if reverse else [(instance.pk, u) for u in sorted(pk_set)]
+    for restaurant_id, user_id in pairs:
+        through = Restaurant.owners.through.objects
+        if not through.filter(restaurant_id=restaurant_id).exists():
+            through.create(restaurant_id=restaurant_id, user_id=user_id)
+
+
+@receiver(m2m_changed, sender=Restaurant.owners.through)
+def _owner_must_be_staff(sender, instance, action, pk_set, reverse, **kwargs):
+    if action != "pre_add" or reverse:
+        return
+    if instance.staff.filter(pk__in=pk_set).count() != len(pk_set):
+        raise ValidationError(_("An owner must be on the staff."))

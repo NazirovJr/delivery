@@ -11,6 +11,7 @@ fragment NewOrder on Order {
       address
       location{coordinates}
     }
+    deliveryAreaTitle
     deliveryAddress{
       location{coordinates}
       deliveryAddress
@@ -55,6 +56,9 @@ fragment NewOrder on Order {
       _id
     }
     paymentMethod
+    recipientName
+    recipientPhone
+    source
     paidAmount
     orderAmount
     orderStatus
@@ -68,6 +72,10 @@ fragment NewOrder on Order {
     preparationTime
     deliveryCharges
     acceptedAt
+    readyAt
+    scheduledFor
+    arrivedAt
+    noAnswerAt
     pickedAt
     deliveredAt
     cancelledAt

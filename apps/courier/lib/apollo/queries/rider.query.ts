@@ -106,6 +106,10 @@ export const RIDER_ORDERS = gql`
       orderId
       createdAt
       acceptedAt
+      readyAt
+      scheduledFor
+      arrivedAt
+      noAnswerAt
       pickedAt
       assignedAt
       isPickedUp
@@ -121,6 +125,7 @@ export const RIDER_ORDERS = gql`
           coordinates
         }
       }
+      deliveryAreaTitle
       deliveryAddress {
         location {
           coordinates
@@ -162,8 +167,21 @@ export const RIDER_ORDERS = gql`
         phone
       }
       paymentMethod
+      recipientName
+      recipientPhone
+      source
       paidAmount
       orderAmount
+      amountToCollect
+      kind
+      errandDetails
+      pickupAddress
+      pickupLocation {
+        coordinates
+      }
+      errandBudget
+      purchaseAmount
+      payer
       paymentStatus
       orderStatus
       tipping
@@ -192,6 +210,16 @@ export const RIDER_ORDERS = gql`
         name
         username
       }
+      canRate
+      myRatings {
+        target
+        stars
+        comment
+      }
+      customerRating {
+        average
+        count
+      }
     }
   }
 `;
@@ -206,6 +234,10 @@ export const SINGLE_VENDOR_RIDER_ORDERS: TypedDocumentNode<G.SingleVendorRiderOr
       orderId
       createdAt
       acceptedAt
+      readyAt
+      scheduledFor
+      arrivedAt
+      noAnswerAt
       pickedAt
       assignedAt
       isPickedUp
@@ -221,6 +253,7 @@ export const SINGLE_VENDOR_RIDER_ORDERS: TypedDocumentNode<G.SingleVendorRiderOr
           coordinates
         }
       }
+      deliveryAreaTitle
       deliveryAddress {
         location {
           coordinates
@@ -262,8 +295,22 @@ export const SINGLE_VENDOR_RIDER_ORDERS: TypedDocumentNode<G.SingleVendorRiderOr
         phone
       }
       paymentMethod
+      transferStatus
+      recipientName
+      recipientPhone
+      source
       paidAmount
       orderAmount
+      amountToCollect
+      kind
+      errandDetails
+      pickupAddress
+      pickupLocation {
+        coordinates
+      }
+      errandBudget
+      purchaseAmount
+      payer
       paymentStatus
       orderStatus
       orderState
@@ -293,6 +340,46 @@ export const SINGLE_VENDOR_RIDER_ORDERS: TypedDocumentNode<G.SingleVendorRiderOr
         name
         username
       }
+      canRate
+      myRatings {
+        target
+        stars
+        comment
+      }
+      customerRating {
+        average
+        count
+      }
+    }
+  }
+`;
+
+export const RIDER_MY_RATING: TypedDocumentNode<G.RiderMyRatingQuery, G.RiderMyRatingQueryVariables> = gql`
+  query RiderMyRating {
+    riderMyRating {
+      average
+      count
+      reviews {
+        stars
+        comment
+        authorRole
+        createdAt
+      }
+    }
+  }
+`;
+
+export const MY_COMPLAINTS: TypedDocumentNode<G.MyComplaintsQuery, G.MyComplaintsQueryVariables> = gql`
+  query MyComplaints($limit: Int, $offset: Int) {
+    myComplaints(limit: $limit, offset: $offset) {
+      _id
+      orderId
+      about
+      category
+      text
+      status
+      resolution
+      createdAt
     }
   }
 `;

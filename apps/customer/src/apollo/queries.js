@@ -232,6 +232,8 @@ export const restaurantFragment = gql`
             userType
           }
           paymentMethod
+          ownDelivery
+          transferStatus
           paidAmount
           orderAmount
           status
@@ -271,8 +273,17 @@ export const restaurantFragment = gql`
           completionTime
           orderDate
           expectedTime
+          scheduledFor
+          deliverySubsidy
+          deliveryAreaTitle
+          releasedAt
           preparationTime
           isPickedUp
+          recipientName
+          recipientPhone
+          readyAt
+          arrivedAt
+          noAnswerAt
           acceptedAt
           pickedAt
           deliveredAt
@@ -290,6 +301,7 @@ export const restaurantFragment = gql`
           address
           username
           deliveryTime
+          ownDelivery
           minimumOrder
           sections
           rating
@@ -323,6 +335,7 @@ export const restaurantFragment = gql`
     }
     username
     deliveryTime
+    ownDelivery
     minimumOrder
     sections
     rating
@@ -437,6 +450,8 @@ export const order = `query Order($id:String!){
       name
       image
       address
+      phone
+      ownDelivery
       location{coordinates}
     }
     items{
@@ -459,16 +474,40 @@ export const order = `query Order($id:String!){
         }
       }
     }
+    rider{
+      _id
+      name
+      phone
+    }
+    review{
+      _id
+      rating
+    }
+    canRate
+    myRatings{ target stars comment }
+    riderRating{ average count }
     user{
       _id
       name
       email
     }
     paymentMethod
+    ownDelivery
+    transferStatus
     orderAmount
+    kind errandDetails pickupAddress pickupLocation{coordinates} errandBudget purchaseAmount payer amountToCollect
     orderDate
     expectedTime
+    scheduledFor
+    deliverySubsidy
+    deliveryAreaTitle
+    releasedAt
     isPickedUp
+    recipientName
+    recipientPhone
+    readyAt
+    arrivedAt
+    noAnswerAt
     deliveryCharges
     acceptedAt
     pickedAt
@@ -486,6 +525,12 @@ const orderEtaFields = `
     encodedPolyline calculatedAt lastLocationAt version
   }
 `
+
+export const myComplaints = `query MyComplaints($limit:Int,$offset:Int){
+  myComplaints(limit:$limit,offset:$offset){
+    _id orderId about category text status resolution createdAt closedAt
+  }
+}`
 
 export const orderTracking = `query OrderTracking($id:ID!){
   orderTracking(id:$id){
@@ -508,6 +553,8 @@ export const myOrders = `query Orders($offset:Int){
       name
       image
       address
+      phone
+      ownDelivery
       location{coordinates}
     }
     deliveryAddress{
@@ -556,13 +603,19 @@ export const myOrders = `query Orders($offset:Int){
       name
       phone
     }
+    canRate
+    myRatings{ target stars comment }
+    riderRating{ average count }
     review{
       _id
       rating
     }
     paymentMethod
+    ownDelivery
+    transferStatus
     paidAmount
     orderAmount
+    kind errandDetails pickupAddress pickupLocation{coordinates} errandBudget purchaseAmount payer amountToCollect
     orderStatus
     paymentStatus
     tipping
@@ -572,7 +625,16 @@ export const myOrders = `query Orders($offset:Int){
     preparationTime
     orderDate
     expectedTime
+    scheduledFor
+    deliverySubsidy
+    deliveryAreaTitle
+    releasedAt
     isPickedUp
+    recipientName
+    recipientPhone
+    readyAt
+    arrivedAt
+    noAnswerAt
     deliveryCharges
     acceptedAt
     pickedAt
@@ -600,6 +662,8 @@ const ordersFieldsBody = `
       name
       image
       address
+      phone
+      ownDelivery
       location{coordinates}
     }
     deliveryAddress{
@@ -648,13 +712,19 @@ const ordersFieldsBody = `
       name
       phone
     }
+    canRate
+    myRatings{ target stars comment }
+    riderRating{ average count }
     review{
       _id
       rating
     }
     paymentMethod
+    ownDelivery
+    transferStatus
     paidAmount
     orderAmount
+    kind errandDetails pickupAddress pickupLocation{coordinates} errandBudget purchaseAmount payer amountToCollect
     orderStatus
     paymentStatus
     tipping
@@ -664,7 +734,16 @@ const ordersFieldsBody = `
     preparationTime
     orderDate
     expectedTime
+    scheduledFor
+    deliverySubsidy
+    deliveryAreaTitle
+    releasedAt
     isPickedUp
+    recipientName
+    recipientPhone
+    readyAt
+    arrivedAt
+    noAnswerAt
     deliveryCharges
     acceptedAt
     pickedAt
@@ -702,6 +781,14 @@ export const getConfiguration = `query Configuration{
     publishableKey
     enableCustomerDemoMode
     customerDemoZoneId
+    freeDeliveryFrom
+    transferEnabled
+    transferQr
+    transferAccount
+    transferRecipient
+    transferNote
+    errandEnabled
+    errandMaxPurchase
   }
 }`
 
@@ -727,6 +814,7 @@ export const restaurantList = `query Restaurants($latitude:Float,$longitude:Floa
       address
       location{coordinates}
       deliveryTime
+      ownDelivery
       minimumOrder
       tax
       shopType
@@ -815,6 +903,7 @@ export const restaurantListPreview = `query Restaurants($latitude:Float,$longitu
       image
       logo
       deliveryTime
+      ownDelivery
       minimumOrder
       isAvailable
       tax
@@ -852,6 +941,7 @@ export const topRatedVendorsInfoPreview = `query TopRatedVendors($latitude: Floa
     name
     image
     deliveryTime
+    ownDelivery
     tax
     shopType
     reviewData{
@@ -880,6 +970,7 @@ export const restaurant = `query Restaurant($id:String){
     address
     location{coordinates}
     deliveryTime
+    ownDelivery
     minimumOrder
     tax
     reviewCount
@@ -988,6 +1079,7 @@ export const FavouriteRestaurant = `query UserFavourite ($latitude:Float,$longit
       address
       location{coordinates}
       deliveryTime
+      ownDelivery
       minimumOrder
       shopType
       tax
@@ -1045,6 +1137,8 @@ export const orderFragment = `fragment NewOrder on Order {
     name
     image
     address
+    phone
+    ownDelivery
     location{coordinates}
   }
   deliveryAddress{
@@ -1091,12 +1185,24 @@ export const orderFragment = `fragment NewOrder on Order {
     _id
   }
   paymentMethod
+  ownDelivery
+  transferStatus
   paidAmount
   orderAmount
+  kind errandDetails pickupAddress pickupLocation{coordinates} errandBudget purchaseAmount payer amountToCollect
   orderStatus
   orderDate
   expectedTime
+  scheduledFor
+  deliverySubsidy
+  deliveryAreaTitle
+  releasedAt
   isPickedUp
+  recipientName
+  recipientPhone
+  readyAt
+  arrivedAt
+  noAnswerAt
   tipping
   taxationAmount
   createdAt
@@ -1171,6 +1277,7 @@ export const recentOrderRestaurantsPreviewQuery = gql`
       name
       image
       deliveryTime
+      ownDelivery
       tax
       shopType
       reviewData {
@@ -1205,6 +1312,7 @@ export const mostOrderedRestaurantsPreviewQuery = gql`
       name
       image
       deliveryTime
+      ownDelivery
       tax
       shopType
       reviewData {
@@ -1358,4 +1466,33 @@ query NearByRestaurantsCuisines(
     shopType
   }
 }
+`
+
+export const DELIVERY_QUOTE = gql`
+  query DeliveryQuote($restaurant: String!, $latitude: Float!, $longitude: Float!, $itemsTotal: Float) {
+    deliveryQuote(restaurant: $restaurant, latitude: $latitude, longitude: $longitude, itemsTotal: $itemsTotal) {
+      available
+      fee
+      baseFee
+      freeFrom
+      areaTitle
+      runTimes
+      nextRuns
+      message
+    }
+  }
+`
+
+export const ERRAND_QUOTE = gql`
+  query ErrandQuote($kind: String!, $latitude: Float!, $longitude: Float!, $pickupLatitude: Float, $pickupLongitude: Float) {
+    errandQuote(kind: $kind, latitude: $latitude, longitude: $longitude, pickupLatitude: $pickupLatitude, pickupLongitude: $pickupLongitude) {
+      available
+      fee
+      baseFee
+      areaTitle
+      runTimes
+      nextRuns
+      message
+    }
+  }
 `

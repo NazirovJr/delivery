@@ -10,6 +10,12 @@ export const GET_CONFIGURATION: TypedDocumentNode<G.ConfigurationQuery, G.Config
       currencySymbol
       riderAppSentryUrl
       officePhone
+      transferEnabled
+      transferQr
+      transferAccount
+      transferRecipient
+      transferNote
+      errandMaxPurchase
     }
   }
 `;

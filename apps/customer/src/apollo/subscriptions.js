@@ -2,11 +2,19 @@ export const subscriptionOrder = `subscription SubscriptionOrder($id:String!){
     subscriptionOrder(id:$id){
         _id
         orderStatus
+        kind errandDetails pickupAddress pickupLocation{coordinates} errandBudget purchaseAmount payer amountToCollect
+        recipientName
+        recipientPhone
+        readyAt
+        arrivedAt
+        noAnswerAt
         rider{
             _id
         }
         completionTime
         preparationTime
+        scheduledFor
+        releasedAt
         eta {
           phase source readyAt baseArrivalAt estimatedArrivalAt
           windowStartAt windowEndAt durationSeconds distanceMeters
@@ -105,6 +113,7 @@ export const orderStatusChanged = `subscription OrderStatusChanged($userId:Strin
       paymentMethod
       paidAmount
       orderAmount
+      kind errandDetails pickupAddress pickupLocation{coordinates} errandBudget purchaseAmount payer amountToCollect
       orderStatus
       paymentStatus
       tipping
@@ -114,7 +123,14 @@ export const orderStatusChanged = `subscription OrderStatusChanged($userId:Strin
       preparationTime
       orderDate
       expectedTime
+      scheduledFor
+      releasedAt
       isPickedUp
+      recipientName
+      recipientPhone
+      readyAt
+      arrivedAt
+      noAnswerAt
       deliveryCharges
       acceptedAt
       pickedAt

@@ -1,3 +1,4 @@
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { ApolloClient, InMemoryCache, NormalizedCacheObject } from "@apollo/client";
 import { offsetLimitPagination } from "@apollo/client/utilities";
 import { ApolloRuntime as CoreRuntime, createApolloClient } from "@dastras/core";
@@ -108,6 +109,7 @@ export default function setupApollo({
     lockKey: tokenKey,
     getLanguage: () => getAppLocale("ru"),
     cache: createCache(),
+    persist: { storage: AsyncStorage, key: `apollo-cache:courier:${tokenKey}` },
     isSessionError: (error, operation) => isInvalidRiderSessionError(error, operation.operationName),
     extraHeaders: async ({ operation }) => {
       const headers: Record<string, string> = { "user-agent": RIDER_PUBLIC_ACCESS_USER_AGENT };

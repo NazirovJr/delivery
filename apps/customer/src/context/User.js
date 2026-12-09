@@ -215,6 +215,7 @@ export const UserProvider = (props) => {
         await getAuthSession(client).logout()
       }
       await clearCart()
+      await removeModeItem('lastRecipient')
       await clearPublicToken()
       setToken(null)
       setCoupon(null)

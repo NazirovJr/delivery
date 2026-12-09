@@ -39,6 +39,29 @@ export type Scalars = {
   VehicleDetailsInput: { input: { number?: string | number | null; image?: string | number | null }; output: { number?: string | number | null; image?: string | number | null }; }
 };
 
+export type ErrandInput = {
+  address: Scalars['AddressInput']['input'];
+  /** the customer's estimate of the purchase */
+  budget?: InputMaybe<Scalars['Float']['input']>;
+  details: Scalars['String']['input'];
+  idempotencyKey?: InputMaybe<Scalars['String']['input']>;
+  instructions?: InputMaybe<Scalars['String']['input']>;
+  /** SHOPPING | PARCEL */
+  kind: Scalars['String']['input'];
+  /** SENDER | RECIPIENT (a parcel) */
+  payer?: InputMaybe<Scalars['String']['input']>;
+  pickup?: InputMaybe<ErrandPickupInput>;
+  recipient?: InputMaybe<RecipientInput>;
+  scheduledFor?: InputMaybe<Scalars['String']['input']>;
+  tipping?: InputMaybe<Scalars['Float']['input']>;
+};
+
+export type ErrandPickupInput = {
+  address?: InputMaybe<Scalars['String']['input']>;
+  latitude?: InputMaybe<Scalars['Float']['input']>;
+  longitude?: InputMaybe<Scalars['Float']['input']>;
+};
+
 export type OfficeAddonInput = {
   description?: InputMaybe<Scalars['String']['input']>;
   id?: InputMaybe<Scalars['ID']['input']>;
@@ -48,6 +71,23 @@ export type OfficeAddonInput = {
   quantityMinimum: Scalars['Int']['input'];
   restaurantId: Scalars['ID']['input'];
   title: Scalars['String']['input'];
+};
+
+export type OfficeErrandInput = {
+  address: Scalars['AddressInput']['input'];
+  budget?: InputMaybe<Scalars['Float']['input']>;
+  details: Scalars['String']['input'];
+  idempotencyKey?: InputMaybe<Scalars['String']['input']>;
+  instructions?: InputMaybe<Scalars['String']['input']>;
+  kind: Scalars['String']['input'];
+  name?: InputMaybe<Scalars['String']['input']>;
+  payer?: InputMaybe<Scalars['String']['input']>;
+  /** the customer's phone; an account is created if there is none */
+  phone: Scalars['String']['input'];
+  pickup?: InputMaybe<ErrandPickupInput>;
+  recipient?: InputMaybe<RecipientInput>;
+  scheduledFor?: InputMaybe<Scalars['String']['input']>;
+  tipping?: InputMaybe<Scalars['Float']['input']>;
 };
 
 export type OfficeFoodInput = {
@@ -77,6 +117,9 @@ export type OfficeMerchantInput = {
   minimumOrder?: InputMaybe<Scalars['Float']['input']>;
   name: Scalars['String']['input'];
   openingTimes?: InputMaybe<Array<OfficeOpeningTimesInput>>;
+  ownDelivery?: InputMaybe<Scalars['Boolean']['input']>;
+  /** null clears it */
+  ownDeliveryFee?: InputMaybe<Scalars['Float']['input']>;
   phone?: InputMaybe<Scalars['String']['input']>;
   shopTypeId?: InputMaybe<Scalars['ID']['input']>;
   /** omit: the zone that contains the point */
@@ -97,6 +140,20 @@ export type OfficeOptionInput = {
   title: Scalars['String']['input'];
 };
 
+export type OfficeOrderInput = {
+  address: Scalars['AddressInput']['input'];
+  idempotencyKey?: InputMaybe<Scalars['String']['input']>;
+  instructions?: InputMaybe<Scalars['String']['input']>;
+  isPickedUp?: InputMaybe<Scalars['Boolean']['input']>;
+  name?: InputMaybe<Scalars['String']['input']>;
+  orderInput: Array<Scalars['OrderInput']['input']>;
+  /** the customer's phone; an account is created if there is none */
+  phone: Scalars['String']['input'];
+  recipient?: InputMaybe<RecipientInput>;
+  restaurantId: Scalars['ID']['input'];
+  scheduledFor?: InputMaybe<Scalars['String']['input']>;
+};
+
 export type OfficeTimingInput = {
   endTime: Array<Scalars['String']['input']>;
   startTime: Array<Scalars['String']['input']>;
@@ -111,6 +168,11 @@ export type OfficeVariationInput = {
   title: Scalars['String']['input'];
 };
 
+export type RecipientInput = {
+  name?: InputMaybe<Scalars['String']['input']>;
+  phone: Scalars['String']['input'];
+};
+
 export type RestaurantLoginMutationVariables = Exact<{
   username: Scalars['String']['input'];
   password: Scalars['String']['input'];
@@ -118,7 +180,7 @@ export type RestaurantLoginMutationVariables = Exact<{
 }>;
 
 
-export type RestaurantLoginMutation = { __typename?: 'Mutation', restaurantLogin?: { __typename?: 'StoreAuthData', token?: string | null, tokenExpiration?: number | null, refreshToken?: string | null, refreshTokenExpiration?: number | null, restaurantId?: string | null } | null };
+export type RestaurantLoginMutation = { __typename?: 'Mutation', restaurantLogin?: { __typename?: 'StoreAuthData', token?: string | null, tokenExpiration?: number | null, refreshToken?: string | null, refreshTokenExpiration?: number | null, restaurantId?: string | null, role?: string | null } | null };
 
 export type SaveRestaurantTokenMutationVariables = Exact<{
   token?: InputMaybe<Scalars['String']['input']>;
@@ -157,6 +219,40 @@ export type OrderPickedUpMutationVariables = Exact<{
 
 
 export type OrderPickedUpMutation = { __typename?: 'Mutation', orderPickedUp?: { __typename?: 'Order', _id?: string | null, orderStatus?: string | null, eta?: { __typename?: 'OrderEta', phase?: string | null, source?: string | null, readyAt?: string | null, estimatedArrivalAt?: string | null, windowStartAt?: string | null, windowEndAt?: string | null, calculatedAt?: string | null, lastLocationAt?: string | null } | null } | null };
+
+export type StoreOrderReadyMutationVariables = Exact<{
+  orderId: Scalars['ID']['input'];
+}>;
+
+
+export type StoreOrderReadyMutation = { __typename?: 'Mutation', storeOrderReady: { __typename?: 'Order', _id?: string | null, orderStatus?: string | null, readyAt?: string | null } };
+
+export type StoreOrderDeliveredMutationVariables = Exact<{
+  orderId: Scalars['ID']['input'];
+}>;
+
+
+export type StoreOrderDeliveredMutation = { __typename?: 'Mutation', storeOrderDelivered: { __typename?: 'Order', _id?: string | null, orderStatus?: string | null } };
+
+export type RateOrderMutationVariables = Exact<{
+  orderId: Scalars['ID']['input'];
+  target: Scalars['String']['input'];
+  stars: Scalars['Int']['input'];
+  comment?: InputMaybe<Scalars['String']['input']>;
+}>;
+
+
+export type RateOrderMutation = { __typename?: 'Mutation', rateOrder: { __typename?: 'OrderRatings', orderId?: string | null, canRate?: Array<string> | null, myRatings?: Array<{ __typename?: 'OrderRatingMine', target: string, stars: number, comment?: string | null }> | null } };
+
+export type FileComplaintMutationVariables = Exact<{
+  orderId: Scalars['ID']['input'];
+  about: Scalars['String']['input'];
+  category: Scalars['String']['input'];
+  text: Scalars['String']['input'];
+}>;
+
+
+export type FileComplaintMutation = { __typename?: 'Mutation', fileComplaint: { __typename?: 'Complaint', _id: string, orderId?: string | null, about: string, category: string, text: string, status: string, resolution?: string | null, createdAt?: string | null } };
 
 export type StoreSetFoodStockMutationVariables = Exact<{
   foodId: Scalars['ID']['input'];
@@ -203,10 +299,11 @@ export type StoreAddStaffMutationVariables = Exact<{
   username: Scalars['String']['input'];
   password: Scalars['String']['input'];
   name?: InputMaybe<Scalars['String']['input']>;
+  role?: InputMaybe<Scalars['String']['input']>;
 }>;
 
 
-export type StoreAddStaffMutation = { __typename?: 'Mutation', storeAddStaff?: { __typename?: 'StaffMember', _id?: string | null, username?: string | null } | null };
+export type StoreAddStaffMutation = { __typename?: 'Mutation', storeAddStaff?: { __typename?: 'StaffMember', _id?: string | null, username?: string | null, role?: string | null } | null };
 
 export type StoreRemoveStaffMutationVariables = Exact<{
   id: Scalars['ID']['input'];
@@ -277,7 +374,7 @@ export type EarningsQuery = { __typename?: 'Query', earnings?: { __typename?: 'E
 export type OrdersQueryVariables = Exact<{ [key: string]: never; }>;
 
 
-export type OrdersQuery = { __typename?: 'Query', restaurantOrders?: Array<{ __typename?: 'Order', _id?: string | null, orderId?: string | null, id?: string | null, paymentMethod?: string | null, paidAmount?: number | null, orderAmount?: number | null, orderStatus?: string | null, tipping?: number | null, taxationAmount?: number | null, status?: boolean | null, paymentStatus?: string | null, reason?: string | null, isActive?: boolean | null, createdAt?: string | null, orderDate?: string | null, pickedAt?: string | null, deliveryCharges?: number | null, isPickedUp?: boolean | null, preparationTime?: string | null, acceptedAt?: string | null, isRinged?: boolean | null, instructions?: string | null, discountAmount?: number | null, restaurant?: { __typename?: 'Restaurant', _id?: string | null, name?: string | null, image?: string | null, address?: string | null, location?: { __typename?: 'Location', coordinates?: unknown | null } | null } | null, deliveryAddress?: { __typename?: 'OrderAddress', deliveryAddress?: string | null, details?: string | null, label?: string | null, location?: { __typename?: 'Location', coordinates?: unknown | null } | null } | null, items?: Array<{ __typename?: 'Item', _id?: string | null, id?: string | null, title?: string | null, description?: string | null, image?: string | null, quantity?: number | null, specialInstructions?: string | null, isActive?: boolean | null, createdAt?: string | null, updatedAt?: string | null, variation?: { __typename?: 'ItemVariation', _id?: string | null, id?: string | null, title?: string | null, price?: number | null, discounted?: number | null } | null, addons?: Array<{ __typename?: 'ItemAddon', _id?: string | null, id?: string | null, description?: string | null, title?: string | null, quantityMinimum?: number | null, quantityMaximum?: number | null, options?: Array<{ __typename?: 'ItemOption', _id?: string | null, id?: string | null, title?: string | null, description?: string | null, price?: number | null } | null> | null } | null> | null } | null> | null, user?: { __typename?: 'User', _id?: string | null, name?: string | null, phone?: string | null, email?: string | null } | null, eta?: { __typename?: 'OrderEta', phase?: string | null, source?: string | null, readyAt?: string | null, estimatedArrivalAt?: string | null, windowStartAt?: string | null, windowEndAt?: string | null, calculatedAt?: string | null, lastLocationAt?: string | null } | null, rider?: { __typename?: 'Rider', _id?: string | null, name?: string | null, username?: string | null, available?: boolean | null } | null } | null> | null };
+export type OrdersQuery = { __typename?: 'Query', restaurantOrders?: Array<{ __typename?: 'Order', _id?: string | null, orderId?: string | null, id?: string | null, paymentMethod?: string | null, recipientName?: string | null, source?: string | null, paidAmount?: number | null, orderAmount?: number | null, orderStatus?: string | null, tipping?: number | null, taxationAmount?: number | null, status?: boolean | null, paymentStatus?: string | null, reason?: string | null, isActive?: boolean | null, createdAt?: string | null, orderDate?: string | null, pickedAt?: string | null, deliveryCharges?: number | null, isPickedUp?: boolean | null, ownDelivery?: boolean | null, preparationTime?: string | null, acceptedAt?: string | null, readyAt?: string | null, scheduledFor?: string | null, releasedAt?: string | null, isRinged?: boolean | null, instructions?: string | null, discountAmount?: number | null, canRate?: Array<string> | null, restaurant?: { __typename?: 'Restaurant', _id?: string | null, name?: string | null, image?: string | null, address?: string | null, location?: { __typename?: 'Location', coordinates?: unknown | null } | null } | null, deliveryAddress?: { __typename?: 'OrderAddress', deliveryAddress?: string | null, details?: string | null, label?: string | null, location?: { __typename?: 'Location', coordinates?: unknown | null } | null } | null, items?: Array<{ __typename?: 'Item', _id?: string | null, id?: string | null, title?: string | null, description?: string | null, image?: string | null, quantity?: number | null, specialInstructions?: string | null, isActive?: boolean | null, createdAt?: string | null, updatedAt?: string | null, variation?: { __typename?: 'ItemVariation', _id?: string | null, id?: string | null, title?: string | null, price?: number | null, discounted?: number | null } | null, addons?: Array<{ __typename?: 'ItemAddon', _id?: string | null, id?: string | null, description?: string | null, title?: string | null, quantityMinimum?: number | null, quantityMaximum?: number | null, options?: Array<{ __typename?: 'ItemOption', _id?: string | null, id?: string | null, title?: string | null, description?: string | null, price?: number | null } | null> | null } | null> | null } | null> | null, user?: { __typename?: 'User', _id?: string | null, name?: string | null, phone?: string | null, email?: string | null } | null, eta?: { __typename?: 'OrderEta', phase?: string | null, source?: string | null, readyAt?: string | null, estimatedArrivalAt?: string | null, windowStartAt?: string | null, windowEndAt?: string | null, calculatedAt?: string | null, lastLocationAt?: string | null } | null, rider?: { __typename?: 'Rider', _id?: string | null, name?: string | null, username?: string | null, available?: boolean | null } | null, myRatings?: Array<{ __typename?: 'OrderRatingMine', target: string, stars: number, comment?: string | null }> | null, riderRating?: { __typename?: 'RatingSummary', average?: number | null, count: number } | null, customerRating?: { __typename?: 'RatingSummary', average?: number | null, count: number } | null } | null> | null };
 
 export type SingleVendorStoreOrdersQueryVariables = Exact<{
   offset?: InputMaybe<Scalars['Int']['input']>;
@@ -285,7 +382,20 @@ export type SingleVendorStoreOrdersQueryVariables = Exact<{
 }>;
 
 
-export type SingleVendorStoreOrdersQuery = { __typename?: 'Query', restaurantOrders?: Array<{ __typename?: 'Order', _id?: string | null, orderId?: string | null, id?: string | null, paymentMethod?: string | null, paidAmount?: number | null, orderAmount?: number | null, orderStatus?: string | null, tipping?: number | null, taxationAmount?: number | null, status?: boolean | null, paymentStatus?: string | null, reason?: string | null, isActive?: boolean | null, createdAt?: string | null, orderDate?: string | null, pickedAt?: string | null, deliveryCharges?: number | null, isPickedUp?: boolean | null, preparationTime?: string | null, acceptedAt?: string | null, isRinged?: boolean | null, instructions?: string | null, restaurant?: { __typename?: 'Restaurant', _id?: string | null, name?: string | null, image?: string | null, address?: string | null, location?: { __typename?: 'Location', coordinates?: unknown | null } | null } | null, deliveryAddress?: { __typename?: 'OrderAddress', deliveryAddress?: string | null, details?: string | null, label?: string | null, location?: { __typename?: 'Location', coordinates?: unknown | null } | null } | null, items?: Array<{ __typename?: 'Item', _id?: string | null, id?: string | null, title?: string | null, description?: string | null, image?: string | null, quantity?: number | null, specialInstructions?: string | null, isActive?: boolean | null, createdAt?: string | null, updatedAt?: string | null, variation?: { __typename?: 'ItemVariation', _id?: string | null, id?: string | null, title?: string | null, price?: number | null, discounted?: number | null } | null, addons?: Array<{ __typename?: 'ItemAddon', _id?: string | null, id?: string | null, description?: string | null, title?: string | null, quantityMinimum?: number | null, quantityMaximum?: number | null, options?: Array<{ __typename?: 'ItemOption', _id?: string | null, id?: string | null, title?: string | null, description?: string | null, price?: number | null } | null> | null } | null> | null } | null> | null, user?: { __typename?: 'User', _id?: string | null, name?: string | null, phone?: string | null, email?: string | null } | null, eta?: { __typename?: 'OrderEta', phase?: string | null, source?: string | null, readyAt?: string | null, baseArrivalAt?: string | null, estimatedArrivalAt?: string | null, windowStartAt?: string | null, windowEndAt?: string | null, durationSeconds?: number | null, distanceMeters?: number | null, encodedPolyline?: string | null, calculatedAt?: string | null, lastLocationAt?: string | null, version?: number | null } | null, rider?: { __typename?: 'Rider', _id?: string | null, name?: string | null, username?: string | null, available?: boolean | null } | null } | null> | null };
+export type SingleVendorStoreOrdersQuery = { __typename?: 'Query', restaurantOrders?: Array<{ __typename?: 'Order', _id?: string | null, orderId?: string | null, id?: string | null, paymentMethod?: string | null, recipientName?: string | null, source?: string | null, paidAmount?: number | null, orderAmount?: number | null, orderStatus?: string | null, tipping?: number | null, taxationAmount?: number | null, status?: boolean | null, paymentStatus?: string | null, reason?: string | null, isActive?: boolean | null, createdAt?: string | null, orderDate?: string | null, pickedAt?: string | null, deliveryCharges?: number | null, isPickedUp?: boolean | null, ownDelivery?: boolean | null, preparationTime?: string | null, acceptedAt?: string | null, readyAt?: string | null, scheduledFor?: string | null, releasedAt?: string | null, isRinged?: boolean | null, instructions?: string | null, canRate?: Array<string> | null, restaurant?: { __typename?: 'Restaurant', _id?: string | null, name?: string | null, image?: string | null, address?: string | null, location?: { __typename?: 'Location', coordinates?: unknown | null } | null } | null, deliveryAddress?: { __typename?: 'OrderAddress', deliveryAddress?: string | null, details?: string | null, label?: string | null, location?: { __typename?: 'Location', coordinates?: unknown | null } | null } | null, items?: Array<{ __typename?: 'Item', _id?: string | null, id?: string | null, title?: string | null, description?: string | null, image?: string | null, quantity?: number | null, specialInstructions?: string | null, isActive?: boolean | null, createdAt?: string | null, updatedAt?: string | null, variation?: { __typename?: 'ItemVariation', _id?: string | null, id?: string | null, title?: string | null, price?: number | null, discounted?: number | null } | null, addons?: Array<{ __typename?: 'ItemAddon', _id?: string | null, id?: string | null, description?: string | null, title?: string | null, quantityMinimum?: number | null, quantityMaximum?: number | null, options?: Array<{ __typename?: 'ItemOption', _id?: string | null, id?: string | null, title?: string | null, description?: string | null, price?: number | null } | null> | null } | null> | null } | null> | null, user?: { __typename?: 'User', _id?: string | null, name?: string | null, phone?: string | null, email?: string | null } | null, eta?: { __typename?: 'OrderEta', phase?: string | null, source?: string | null, readyAt?: string | null, baseArrivalAt?: string | null, estimatedArrivalAt?: string | null, windowStartAt?: string | null, windowEndAt?: string | null, durationSeconds?: number | null, distanceMeters?: number | null, encodedPolyline?: string | null, calculatedAt?: string | null, lastLocationAt?: string | null, version?: number | null } | null, rider?: { __typename?: 'Rider', _id?: string | null, name?: string | null, username?: string | null, available?: boolean | null } | null, myRatings?: Array<{ __typename?: 'OrderRatingMine', target: string, stars: number, comment?: string | null }> | null, riderRating?: { __typename?: 'RatingSummary', average?: number | null, count: number } | null, customerRating?: { __typename?: 'RatingSummary', average?: number | null, count: number } | null } | null> | null };
+
+export type StoreCourierReviewsQueryVariables = Exact<{ [key: string]: never; }>;
+
+
+export type StoreCourierReviewsQuery = { __typename?: 'Query', storeCourierReviews: { __typename?: 'MyRating', average?: number | null, count: number, reviews: Array<{ __typename?: 'RatingReview', stars: number, comment?: string | null, authorRole: string, createdAt?: string | null }> } };
+
+export type MyComplaintsQueryVariables = Exact<{
+  limit?: InputMaybe<Scalars['Int']['input']>;
+  offset?: InputMaybe<Scalars['Int']['input']>;
+}>;
+
+
+export type MyComplaintsQuery = { __typename?: 'Query', myComplaints: Array<{ __typename?: 'Complaint', _id: string, orderId?: string | null, about: string, category: string, text: string, status: string, resolution?: string | null, createdAt?: string | null }> };
 
 export type StoreMenuQueryVariables = Exact<{ [key: string]: never; }>;
 
@@ -295,7 +405,7 @@ export type StoreMenuQuery = { __typename?: 'Query', storeMenu?: Array<{ __typen
 export type StoreStaffQueryVariables = Exact<{ [key: string]: never; }>;
 
 
-export type StoreStaffQuery = { __typename?: 'Query', storeStaff?: Array<{ __typename?: 'StaffMember', _id?: string | null, username?: string | null, name?: string | null, isMe?: boolean | null } | null> | null };
+export type StoreStaffQuery = { __typename?: 'Query', storeStaff?: Array<{ __typename?: 'StaffMember', _id?: string | null, username?: string | null, name?: string | null, isMe?: boolean | null, role?: string | null } | null> | null };
 
 export type StoreByIdQueryVariables = Exact<{
   restaurantId?: InputMaybe<Scalars['String']['input']>;
@@ -326,14 +436,14 @@ export type StoreProfileQueryVariables = Exact<{
 }>;
 
 
-export type StoreProfileQuery = { __typename?: 'Query', restaurant?: { __typename?: 'Restaurant', _id?: string | null, unique_restaurant_id?: string | null, orderId?: number | null, orderPrefix?: string | null, name?: string | null, image?: string | null, logo?: string | null, address?: string | null, username?: string | null, minimumOrder?: number | null, isActive?: boolean | null, isAvailable?: boolean | null, slug?: string | null, commissionRate?: number | null, tax?: number | null, notificationToken?: string | null, enableNotification?: boolean | null, shopType?: string | null, phone?: string | null, hasBusinessDetails?: boolean | null, openingTimes?: Array<{ __typename?: 'OpeningTimes', day?: string | null, times?: Array<{ __typename?: 'Timings', startTime?: unknown | null, endTime?: unknown | null } | null> | null } | null> | null } | null };
+export type StoreProfileQuery = { __typename?: 'Query', restaurant?: { __typename?: 'Restaurant', _id?: string | null, unique_restaurant_id?: string | null, orderId?: number | null, orderPrefix?: string | null, name?: string | null, image?: string | null, logo?: string | null, address?: string | null, username?: string | null, minimumOrder?: number | null, isActive?: boolean | null, isAvailable?: boolean | null, slug?: string | null, shareUrl?: string | null, commissionRate?: number | null, tax?: number | null, notificationToken?: string | null, enableNotification?: boolean | null, shopType?: string | null, phone?: string | null, ownDelivery?: boolean | null, role?: string | null, hasBusinessDetails?: boolean | null, openingTimes?: Array<{ __typename?: 'OpeningTimes', day?: string | null, times?: Array<{ __typename?: 'Timings', startTime?: unknown | null, endTime?: unknown | null } | null> | null } | null> | null } | null };
 
 export type SingleVendorStoreProfileQueryVariables = Exact<{
   restaurantId: Scalars['String']['input'];
 }>;
 
 
-export type SingleVendorStoreProfileQuery = { __typename?: 'Query', restaurant?: { __typename?: 'Restaurant', _id?: string | null, unique_restaurant_id?: string | null, orderId?: number | null, orderPrefix?: string | null, name?: string | null, image?: string | null, logo?: string | null, address?: string | null, username?: string | null, minimumOrder?: number | null, isActive?: boolean | null, isAvailable?: boolean | null, slug?: string | null, commissionRate?: number | null, tax?: number | null, notificationToken?: string | null, enableNotification?: boolean | null, shopType?: string | null, phone?: string | null, bussinessDetails?: { __typename?: 'BussinessDetails', bankName?: string | null, accountNumber?: string | null, accountName?: string | null, accountCode?: string | null } | null, openingTimes?: Array<{ __typename?: 'OpeningTimes', day?: string | null, times?: Array<{ __typename?: 'Timings', startTime?: unknown | null, endTime?: unknown | null } | null> | null } | null> | null } | null };
+export type SingleVendorStoreProfileQuery = { __typename?: 'Query', restaurant?: { __typename?: 'Restaurant', _id?: string | null, unique_restaurant_id?: string | null, orderId?: number | null, orderPrefix?: string | null, name?: string | null, image?: string | null, logo?: string | null, address?: string | null, username?: string | null, minimumOrder?: number | null, isActive?: boolean | null, isAvailable?: boolean | null, slug?: string | null, shareUrl?: string | null, commissionRate?: number | null, tax?: number | null, notificationToken?: string | null, enableNotification?: boolean | null, shopType?: string | null, phone?: string | null, ownDelivery?: boolean | null, role?: string | null, bussinessDetails?: { __typename?: 'BussinessDetails', bankName?: string | null, accountNumber?: string | null, accountName?: string | null, accountCode?: string | null } | null, openingTimes?: Array<{ __typename?: 'OpeningTimes', day?: string | null, times?: Array<{ __typename?: 'Timings', startTime?: unknown | null, endTime?: unknown | null } | null> | null } | null> | null } | null };
 
 export type RestaurantByIdQueryVariables = Exact<{
   id?: InputMaybe<Scalars['String']['input']>;
@@ -347,11 +457,4 @@ export type SubscribePlaceOrderSubscriptionVariables = Exact<{
 }>;
 
 
-export type SubscribePlaceOrderSubscription = { __typename?: 'Subscription', subscribePlaceOrder?: { __typename?: 'PlaceOrderEvent', userId?: string | null, origin?: string | null, order?: { __typename?: 'Order', _id?: string | null, id?: string | null, orderId?: string | null, paymentMethod?: string | null, paidAmount?: number | null, orderAmount?: number | null, orderStatus?: string | null, tipping?: number | null, taxationAmount?: number | null, status?: boolean | null, paymentStatus?: string | null, reason?: string | null, isActive?: boolean | null, createdAt?: string | null, orderDate?: string | null, pickedAt?: string | null, deliveryCharges?: number | null, isPickedUp?: boolean | null, preparationTime?: string | null, acceptedAt?: string | null, isRinged?: boolean | null, instructions?: string | null, discountAmount?: number | null, restaurant?: { __typename?: 'Restaurant', _id?: string | null, name?: string | null, image?: string | null, address?: string | null, location?: { __typename?: 'Location', coordinates?: unknown | null } | null } | null, deliveryAddress?: { __typename?: 'OrderAddress', deliveryAddress?: string | null, details?: string | null, label?: string | null, location?: { __typename?: 'Location', coordinates?: unknown | null } | null } | null, items?: Array<{ __typename?: 'Item', _id?: string | null, id?: string | null, title?: string | null, description?: string | null, image?: string | null, quantity?: number | null, specialInstructions?: string | null, isActive?: boolean | null, createdAt?: string | null, updatedAt?: string | null, variation?: { __typename?: 'ItemVariation', _id?: string | null, id?: string | null, title?: string | null, price?: number | null, discounted?: number | null } | null, addons?: Array<{ __typename?: 'ItemAddon', _id?: string | null, id?: string | null, description?: string | null, title?: string | null, quantityMinimum?: number | null, quantityMaximum?: number | null, options?: Array<{ __typename?: 'ItemOption', _id?: string | null, id?: string | null, title?: string | null, description?: string | null, price?: number | null } | null> | null } | null> | null } | null> | null, user?: { __typename?: 'User', _id?: string | null, name?: string | null, phone?: string | null, email?: string | null } | null, eta?: { __typename?: 'OrderEta', phase?: string | null, source?: string | null, readyAt?: string | null, estimatedArrivalAt?: string | null, windowStartAt?: string | null, windowEndAt?: string | null, calculatedAt?: string | null, lastLocationAt?: string | null } | null, rider?: { __typename?: 'Rider', _id?: string | null, name?: string | null, username?: string | null, available?: boolean | null } | null } | null } | null };
-
-export type SubscriptionOrderSubscriptionVariables = Exact<{
-  id: Scalars['String']['input'];
-}>;
-
-
-export type SubscriptionOrderSubscription = { __typename?: 'Subscription', subscriptionOrder?: { __typename?: 'Order', _id?: string | null, orderStatus?: string | null, isPickedUp?: boolean | null, completionTime?: string | null, preparationTime?: string | null, rider?: { __typename?: 'Rider', _id?: string | null } | null, eta?: { __typename?: 'OrderEta', phase?: string | null, source?: string | null, readyAt?: string | null, estimatedArrivalAt?: string | null, windowStartAt?: string | null, windowEndAt?: string | null, calculatedAt?: string | null, lastLocationAt?: string | null } | null } | null };
+export type SubscribePlaceOrderSubscription = { __typename?: 'Subscription', subscribePlaceOrder?: { __typename?: 'PlaceOrderEvent', userId?: string | null, origin?: string | null, order?: { __typename?: 'Order', _id?: string | null, id?: string | null, orderId?: string | null, paymentMethod?: string | null, recipientName?: string | null, source?: string | null, paidAmount?: number | null, orderAmount?: number | null, orderStatus?: string | null, tipping?: number | null, taxationAmount?: number | null, status?: boolean | null, paymentStatus?: string | null, reason?: string | null, isActive?: boolean | null, createdAt?: string | null, orderDate?: string | null, pickedAt?: string | null, deliveryCharges?: number | null, isPickedUp?: boolean | null, ownDelivery?: boolean | null, preparationTime?: string | null, completionTime?: string | null, acceptedAt?: string | null, readyAt?: string | null, scheduledFor?: string | null, releasedAt?: string | null, isRinged?: boolean | null, instructions?: string | null, discountAmount?: number | null, restaurant?: { __typename?: 'Restaurant', _id?: string | null, name?: string | null, image?: string | null, address?: string | null, location?: { __typename?: 'Location', coordinates?: unknown | null } | null } | null, deliveryAddress?: { __typename?: 'OrderAddress', deliveryAddress?: string | null, details?: string | null, label?: string | null, location?: { __typename?: 'Location', coordinates?: unknown | null } | null } | null, items?: Array<{ __typename?: 'Item', _id?: string | null, id?: string | null, title?: string | null, description?: string | null, image?: string | null, quantity?: number | null, specialInstructions?: string | null, isActive?: boolean | null, createdAt?: string | null, updatedAt?: string | null, variation?: { __typename?: 'ItemVariation', _id?: string | null, id?: string | null, title?: string | null, price?: number | null, discounted?: number | null } | null, addons?: Array<{ __typename?: 'ItemAddon', _id?: string | null, id?: string | null, description?: string | null, title?: string | null, quantityMinimum?: number | null, quantityMaximum?: number | null, options?: Array<{ __typename?: 'ItemOption', _id?: string | null, id?: string | null, title?: string | null, description?: string | null, price?: number | null } | null> | null } | null> | null } | null> | null, user?: { __typename?: 'User', _id?: string | null, name?: string | null, phone?: string | null, email?: string | null } | null, eta?: { __typename?: 'OrderEta', phase?: string | null, source?: string | null, readyAt?: string | null, estimatedArrivalAt?: string | null, windowStartAt?: string | null, windowEndAt?: string | null, calculatedAt?: string | null, lastLocationAt?: string | null } | null, rider?: { __typename?: 'Rider', _id?: string | null, name?: string | null, username?: string | null, available?: boolean | null } | null } | null } | null };

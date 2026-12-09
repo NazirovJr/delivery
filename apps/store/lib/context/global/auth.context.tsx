@@ -7,6 +7,7 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 
 // Constants
 import { getStoreId, removeItem } from "@/lib/services";
+import { roleStorageKey } from "@/lib/utils/methods/role-access";
 import { useStoreMode } from "@/lib/context/global/store-mode.context";
 
 // Interfaces
@@ -58,6 +59,7 @@ export const AuthProvider: React.FC<IAuthProviderProps> = ({
         client.clearStore(),
         getAuthSession(client).logout(),
         removeItem(storeIdKey),
+        removeItem(roleStorageKey(storeIdKey)),
       ]);
 
       setToken("");

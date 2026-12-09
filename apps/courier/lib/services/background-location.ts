@@ -161,11 +161,11 @@ export const startBackgroundLocation = async (config: BackgroundConfig) => {
   }
   await Location.startLocationUpdatesAsync(RIDER_LOCATION_TASK, {
     accuracy: Location.Accuracy.High,
-    distanceInterval: 25,
+    distanceInterval: 0,
     timeInterval: 10000,
     pausesUpdatesAutomatically: false,
     activityType: Location.ActivityType.AutomotiveNavigation,
-    deferredUpdatesDistance: 25,
+    deferredUpdatesDistance: 0,
     deferredUpdatesInterval: 10000,
     showsBackgroundLocationIndicator: true,
     foregroundService: {

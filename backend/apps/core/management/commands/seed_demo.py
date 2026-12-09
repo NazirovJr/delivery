@@ -122,6 +122,7 @@ class Command(BaseCommand):
             zone=zone, shop_type=ShopType.objects.get(slug="pharmacy"), is_active=True, delivery_time=25,
             minimum_order=10, phone=phone, opening_times=_hours("00-24"), created_by=User.objects.get(username="admin"),
         ))
+        self.errands_merchant(zone)
         if not created:
             return
         for n, (c_ru, c_tg, items) in enumerate(cats):
@@ -131,6 +132,19 @@ class Command(BaseCommand):
                                         description_tg=d_tg, is_popular=popular, sort_order=i)
                 for v_ru, v_tg, price in variations:
                     Variation.objects.create(food=f, title=v_ru, title_tg=v_tg, price=price)
+
+    def errands_merchant(self, zone):
+        """The service merchant without a store account that carries buy-and-deliver and parcel orders."""
+        m, _created = Restaurant.objects.get_or_create(slug="dastras-errands", defaults=dict(
+            name="Dastras: поручения", name_tg="Dastras: супоришҳо", address="Офис", address_tg="Офис",
+            location=zone.area.centroid, zone=zone, is_active=True, delivery_time=30, minimum_order=0,
+            phone="+992900000001", opening_times=_hours("00-24"), created_by=User.objects.get(username="admin"),
+        ))
+        cfg = Configuration.get()
+        if cfg.errand_restaurant_id is None:
+            cfg.errand_restaurant = m
+            cfg.errand_fee = 5
+            cfg.save(update_fields=["errand_restaurant", "errand_fee"])
 
     # --- --full -------------------------------------------------------------
 

@@ -17,8 +17,14 @@ import { parseTimestamp } from "@dastras/core";
 import { GET_CONFIGURATION } from "../api/graphql/query/configuration";
 import {
   ASSIGN_ORDER,
+  RIDER_MARK_ORDER,
+  RIDER_MARK_TRANSFER,
+  RIDER_RELEASE_ORDER,
+  RIDER_SET_PURCHASE,
+  RIDER_UNMARK_TRANSFER,
   UPDATE_ORDER_STATUS_RIDER,
 } from "../apollo/mutations/order.mutation";
+import { RIDER_CASH } from "../apollo/queries/cash.query";
 import { RIDER_EARNINGS_GRAPH } from "../apollo/queries/earnings.query";
 import {
   RIDER_ORDERS,
@@ -30,10 +36,18 @@ import { useRiderMode } from "../context/global/rider-mode.context";
 import { RIDER_SERVER_MODES } from "../mode/rider-mode";
 import { FlashMessageComponent } from "../ui/useable-components";
 import { IOrder } from "../utils/interfaces/order.interface";
-import type { AssignOrderMutation, UpdateOrderStatusRiderMutation } from "@/lib/gql/graphql";
+import type {
+  AssignOrderMutation,
+  RiderMarkOrderMutation,
+  RiderReleaseOrderMutation,
+  UpdateOrderStatusRiderMutation,
+} from "@/lib/gql/graphql";
 
-// Both order mutations share one onCompleted/update handler.
-type DetailMutationData = AssignOrderMutation & UpdateOrderStatusRiderMutation;
+// All order mutations share one onCompleted/update handler.
+type DetailMutationData = AssignOrderMutation &
+  UpdateOrderStatusRiderMutation &
+  RiderMarkOrderMutation &
+  RiderReleaseOrderMutation;
 
 interface RiderOrdersCacheData {
   riderOrders: IOrder[];
@@ -128,11 +142,41 @@ const useDetails = (orderData: IOrder) => {
     },
   );
 
+  const [mutateMarkOrder, { loading: loadingMarkOrder }] = useMutation(
+    RIDER_MARK_ORDER,
+    { onCompleted, onError, update },
+  );
+
+  const [mutateReleaseOrder, { loading: loadingReleaseOrder }] = useMutation(
+    RIDER_RELEASE_ORDER,
+    { onCompleted, onError, update },
+  );
+
+  // The order is normalized by _id, so the sheet updates itself; only the cash screen needs a refetch.
+  const [mutateMarkTransfer, { loading: loadingMarkTransfer }] = useMutation(
+    RIDER_MARK_TRANSFER,
+    { onError, refetchQueries: [{ query: RIDER_CASH }] },
+  );
+
+  const [mutateUnmarkTransfer, { loading: loadingUnmarkTransfer }] = useMutation(
+    RIDER_UNMARK_TRANSFER,
+    { onError, refetchQueries: [{ query: RIDER_CASH }] },
+  );
+
+  const [mutateSetPurchase, { loading: loadingSetPurchase }] = useMutation(
+    RIDER_SET_PURCHASE,
+    { onError },
+  );
+
   async function onCompleted(result: DetailMutationData) {
     if (result.updateOrderStatusRider) {
       FlashMessageComponent({
         message: `${t("Order marked as")} ${result.updateOrderStatusRider.orderStatus}`,
       });
+    }
+    if (result.riderReleaseOrder) {
+      FlashMessageComponent({ message: t("Order returned to the office") });
+      router.replace("/(tabs)/home/orders/processing");
     }
     if (result.assignOrder) {
       FlashMessageComponent({
@@ -190,6 +234,39 @@ const useDetails = (orderData: IOrder) => {
         }
       }
     }
+    const released = data?.riderReleaseOrder;
+    if (released) {
+      const existingData = cache.readQuery<RiderOrdersCacheData>({
+        query: riderOrdersQuery,
+      });
+      if (existingData) {
+        cache.writeQuery({
+          query: riderOrdersQuery,
+          data: {
+            riderOrders: existingData.riderOrders.filter(
+              (o: IOrder) => o._id !== released._id,
+            ),
+          },
+        });
+      }
+    }
+    const marked = data?.riderMarkOrder;
+    if (marked) {
+      const existingData = cache.readQuery<RiderOrdersCacheData>({
+        query: riderOrdersQuery,
+      });
+      const index =
+        existingData?.riderOrders.findIndex((o: IOrder) => o._id === marked._id) ?? -1;
+      if (existingData && index > -1) {
+        const next = [...existingData.riderOrders];
+        next[index] = {
+          ...next[index],
+          arrivedAt: marked.arrivedAt,
+          noAnswerAt: marked.noAnswerAt,
+        };
+        cache.writeQuery({ query: riderOrdersQuery, data: { riderOrders: next } });
+      }
+    }
     const updated = data?.updateOrderStatusRider;
     if (updated) {
       const existingData = cache.readQuery<RiderOrdersCacheData>({
@@ -219,6 +296,16 @@ const useDetails = (orderData: IOrder) => {
     errorConfig,
     mutateAssignOrder,
     mutateOrderStatus,
+    mutateMarkOrder,
+    mutateReleaseOrder,
+    mutateMarkTransfer,
+    mutateUnmarkTransfer,
+    mutateSetPurchase,
+    loadingSetPurchase,
+    loadingMarkTransfer,
+    loadingUnmarkTransfer,
+    loadingMarkOrder,
+    loadingReleaseOrder,
     loadingAssignOrder,
     loadingOrderStatus,
   };

@@ -70,6 +70,12 @@ function ModeAwareApp({ fontsLoaded }: { fontsLoaded: boolean }) {
     [environment, riderIdKey, tokenKey, refreshTokenKey],
   );
   const { client } = runtime;
+  const [cacheReady, setCacheReady] = useState(false);
+
+  useEffect(() => {
+    setCacheReady(false);
+    runtime.restored.then(() => setCacheReady(true));
+  }, [runtime]);
 
   useEffect(() => {
     setIsPublicTokenReady(false);
@@ -97,7 +103,7 @@ function ModeAwareApp({ fontsLoaded }: { fontsLoaded: boolean }) {
     return () => runtime.dispose();
   }, [runtime]);
 
-  const appReady = fontsLoaded && modeReady && isPublicTokenReady;
+  const appReady = fontsLoaded && modeReady && isPublicTokenReady && cacheReady;
 
   return (
     <AnimatedSplashScreen ready={appReady}>

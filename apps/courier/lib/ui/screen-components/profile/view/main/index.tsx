@@ -1,6 +1,7 @@
 import { space, useDastras } from "@/lib/ui/dastras";
 import { IRiderProfileMainProps } from "@/lib/utils/interfaces/rider-profile.interface";
 import { View } from "react-native";
+import { MyRatingSection } from "@/lib/ui/ratings/MyRatingSection";
 import DocumentsSection from "../docs/documents";
 import OtherDetailsSection from "../docs/other";
 
@@ -15,6 +16,7 @@ export default function ProfileMain({
     >
       <DocumentsSection setIsFormOpened={setIsFormOpened} />
       <OtherDetailsSection />
+      <MyRatingSection />
     </View>
   );
 }

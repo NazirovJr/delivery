@@ -31,7 +31,7 @@ from apps.orders.models import PaymentMethod
 
 def rider_earning(order, config=None):
     config = config or Configuration.get()
-    share = (order.delivery_charges * config.rider_share_of_delivery_fee / 100).quantize(TWO)
+    share = ((order.delivery_charges + order.delivery_subsidy) * config.rider_share_of_delivery_fee / 100).quantize(TWO)
     return share + order.tipping
 
 
@@ -40,6 +40,9 @@ def store_commission(order):
 
 
 def store_earning(order):
+    """Own-delivery orders: the merchant took the cash, so it owes the platform the commission (negative)."""
+    if order.own_delivery:
+        return -store_commission(order)
     return order.items_total - order.discount_amount + order.taxation_amount - store_commission(order)
 
 
@@ -55,15 +58,24 @@ def record_delivery(order, config=None):
     from .models import WalletEntry as E
 
     at = order.delivered_at or timezone.now()
-    if order.rider_id:
+    if order.rider_id and not order.own_delivery:
         config = config or Configuration.get()
         _entry({"kind": E.Kind.EARNING, "order": order, "rider_id": order.rider_id},
                amount=rider_earning(order, config), created_at=at)
         if order.payment_method == PaymentMethod.COD:
             _entry({"kind": E.Kind.CASH_COLLECTED, "order": order},
                    rider_id=order.rider_id, amount=order.order_amount, created_at=at)
-    _entry({"kind": E.Kind.EARNING, "order": order, "restaurant_id": order.restaurant_id},
-           amount=store_earning(order), created_at=at)
+    if not order.is_errand:  # the service merchant earns nothing; a purchase never passes through the till
+        _entry({"kind": E.Kind.EARNING, "order": order, "restaurant_id": order.restaurant_id},
+               amount=store_earning(order), created_at=at)
+
+
+def record_cash_collected(order, at=None):
+    """The courier took the order's amount in cash (a transfer that the office rejected after delivery)."""
+    from .models import WalletEntry as E
+
+    _entry({"kind": E.Kind.CASH_COLLECTED, "order": order},
+           rider_id=order.rider_id, amount=order.order_amount, created_at=at or timezone.now())
 
 
 def record_refund(refund):
@@ -124,13 +136,50 @@ def restaurant_wallet(restaurant):
     return _money(*_sums(restaurant))
 
 
-def cash_held_by_rider():
-    """{rider id: cash held} for every courier with cash movements, in one query."""
+def cash_held_by_rider(rider_id=None):
+    """{rider id: cash held} for every courier with cash movements (or one), in one query."""
     from .models import WalletEntry as E
 
-    rows = (E.objects.filter(rider__isnull=False, kind__in=[E.Kind.CASH_COLLECTED, E.Kind.CASH_HANDIN])
-            .order_by().values("rider").annotate(held=Sum("amount")))
+    rows = E.objects.filter(rider__isnull=False, kind__in=[E.Kind.CASH_COLLECTED, E.Kind.CASH_HANDIN])
+    if rider_id is not None:
+        rows = rows.filter(rider_id=rider_id)
+    rows = rows.order_by().values("rider").annotate(held=Sum("amount"))
     return {r["rider"]: r["held"] for r in rows}
+
+
+def rider_cash_held(rider):
+    return cash_held_by_rider(rider.pk).get(rider.pk, Decimal(0))
+
+
+def riders_over_cash_limit(config=None):
+    """Ids of couriers whose cash on hand has reached Configuration.rider_cash_limit (empty when it is off)."""
+    limit = (config or Configuration.get()).rider_cash_limit
+    if not limit:
+        return set()
+    return {rid for rid, held in cash_held_by_rider().items() if held >= limit}
+
+
+def rider_cash(rider):
+    """What a courier's cash screen shows: cash on hand, today's takings, transfers waiting for the office, recent rows."""
+    from apps.orders.models import Order, OrderStatus, TransferPayment
+
+    from .models import CashHandIn
+    from .models import WalletEntry as E
+
+    today = timezone.localdate()
+    collected_today = E.objects.filter(rider=rider, kind=E.Kind.CASH_COLLECTED, created_at__date=today).aggregate(
+        s=Sum("amount"))["s"]
+    pending = TransferPayment.objects.filter(rider=rider, status=TransferPayment.Status.PENDING).aggregate(
+        s=Sum("amount"))["s"]
+    return {
+        "cash_held": rider_cash_held(rider),
+        "cash_collected_today": collected_today or Decimal(0),
+        "pending_transfers": pending or Decimal(0),
+        "cash_limit": Configuration.get().rider_cash_limit,
+        "hand_ins": list(CashHandIn.objects.filter(rider=rider).select_related("received_by")[:20]),
+        "recent_orders": list(Order.objects.filter(rider=rider, order_status=OrderStatus.DELIVERED)
+                              .select_related("transfer").order_by("-delivered_at", "-pk")[:20]),
+    }
 
 
 def total_earned(**owner):

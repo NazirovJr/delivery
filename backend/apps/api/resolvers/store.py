@@ -29,11 +29,12 @@ def resolve_store_login(obj, info, username, password, notificationToken=None):
     if notificationToken:
         user.notification_token = notificationToken
         user.save(update_fields=["notification_token"])
-    return {**session_payload(*issue_session(user, rid=restaurant.pk)), "restaurantId": str(restaurant.pk)}
+    return {**session_payload(*issue_session(user, rid=restaurant.pk)), "restaurantId": str(restaurant.pk),
+            "role": S.staff_role(restaurant, user)}
 
 
-def _mine(info, restaurant_id=None, perms=("catalog.change_restaurant",)):
-    return ctx(info).require_restaurant(restaurant_id if is_id(restaurant_id) else None, perms)
+def _mine(info, restaurant_id=None, perms=("catalog.change_restaurant",), owner=False):
+    return ctx(info).require_restaurant(restaurant_id if is_id(restaurant_id) else None, perms, owner)
 
 
 @mutation.field("saveRestaurantToken")
@@ -77,6 +78,13 @@ def resolve_accept(obj, info, _id, time=None):
     return S.order(services.merchant_accept(_id, r, ctx(info).user, time))
 
 
+@mutation.field("storeOrderReady")
+@guarded
+def resolve_store_ready(obj, info, orderId):
+    r = _mine(info)
+    return S.order(services.merchant_ready(orderId, r, ctx(info).user))
+
+
 @mutation.field("cancelOrder")
 @guarded
 def resolve_cancel(obj, info, _id, reason):
@@ -89,6 +97,13 @@ def resolve_cancel(obj, info, _id, reason):
 def resolve_picked(obj, info, _id):
     r = _mine(info)
     return S.order(services.merchant_handed_to_customer(_id, r, ctx(info).user))
+
+
+@mutation.field("storeOrderDelivered")
+@guarded
+def resolve_store_delivered(obj, info, orderId):
+    r = _mine(info)
+    return S.order(services.merchant_delivered(orderId, r, ctx(info).user))
 
 
 @mutation.field("muteRing")
@@ -106,7 +121,7 @@ def clean_opening_times(opening_times):
 @mutation.field("updateTimings")
 @guarded
 def resolve_timings(obj, info, id, openingTimes=None):
-    r = _mine(info, id)
+    r = _mine(info, id, owner=True)
     r.opening_times = clean_opening_times(openingTimes)
     r.save(update_fields=["opening_times"])
     return S.restaurant(r)
@@ -115,7 +130,7 @@ def resolve_timings(obj, info, id, openingTimes=None):
 @mutation.field("updateRestaurantBussinessDetails")
 @guarded
 def resolve_store_bank(obj, info, id, bussinessDetails=None):
-    r = _mine(info, id, MONEY_PERMS)
+    r = _mine(info, id, MONEY_PERMS, owner=True)
     data = as_dict(bussinessDetails)
     keys = ["bankName", "accountName", "accountCode", "accountNumber"]
     r.business_details = {**(r.business_details or {}), **{k: str(data[k])[:255] for k in keys if k in data}}
@@ -126,7 +141,7 @@ def resolve_store_bank(obj, info, id, bussinessDetails=None):
 @query.field("storeEarningsGraph")
 @guarded
 def resolve_store_earnings(obj, info, storeId, page=None, limit=None, startDate=None, endDate=None):
-    r = _mine(info, storeId)
+    r = _mine(info, storeId, owner=True)
 
     def entry(e):
         o = e.order
@@ -151,14 +166,14 @@ def resolve_store_earnings(obj, info, storeId, page=None, limit=None, startDate=
 @query.field("storeCurrentWithdrawRequest")
 @guarded
 def resolve_store_withdraw(obj, info, storeId=None):
-    r = _mine(info, storeId)
+    r = _mine(info, storeId, owner=True)
     return S.withdraw_request(r.withdrawals.filter(status=WithdrawRequest.Status.REQUESTED).first())
 
 
 @query.field("earnings")
 @guarded
 def resolve_earnings(obj, info, userId=None, **_filters):
-    r = _mine(info, userId)
+    r = _mine(info, userId, owner=True)
     total = total_earned(restaurant=r)
     return {
         "message": "",
