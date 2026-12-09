@@ -57,6 +57,13 @@ def delivery_fee(restaurant: Restaurant, dest: Point, config: Configuration | No
     return rate
 
 
+def own_delivery_price(restaurant: Restaurant, dest: Point, config: Configuration, area=None) -> Decimal:
+    """What the customer pays a merchant that delivers itself: its own fee, else the platform price with no free-delivery rule."""
+    if restaurant.own_delivery_fee is not None:
+        return restaurant.own_delivery_fee
+    return delivery_fee(restaurant, dest, config, area)
+
+
 def delivery_price(restaurant: Restaurant, dest: Point, goods: Decimal | None, config: Configuration, area=None):
     """(what the customer pays, the full price, the free-delivery threshold). goods: items after discount."""
     base = delivery_fee(restaurant, dest, config, area)
@@ -74,6 +81,10 @@ def delivery_quote(restaurant: Restaurant, dest: Point, items_total: Decimal | N
                 "fee": None, "base_fee": None, "free_from": None, "area": None, "run_times": [], "next_runs": []}
     config = Configuration.get()
     area = area_for(dest)
+    if restaurant.own_delivery:
+        fee = own_delivery_price(restaurant, dest, config, area)
+        return {"available": True, "message": None, "fee": fee, "base_fee": fee, "free_from": None,
+                "area": area, "run_times": [], "next_runs": []}
     fee, base, threshold = delivery_price(restaurant, dest, items_total, config, area)
     return {"available": True, "message": None, "fee": fee, "base_fee": base, "free_from": threshold, "area": area,
             "run_times": list(area.run_times) if area else [], "next_runs": next_runs(area, restaurant) if area and area.run_times else []}
@@ -262,7 +273,8 @@ def place_order(user, *, restaurant_id, order_input, payment_method, address, is
         if zone is None:
             raise OrderError(_("We do not deliver to this address yet"))
         area = area_for(dest)
-    run = area is not None and bool(area.run_times)
+    own = restaurant.own_delivery and not is_picked_up  # the merchant's own couriers: no runs, no platform subsidy
+    run = not own and area is not None and bool(area.run_times)
     if run:
         scheduled_for = _pick_run(area, restaurant, scheduled_for, now)
     if scheduled_for is not None and not now + MIN_LEAD <= scheduled_for <= now + MAX_LEAD:
@@ -280,7 +292,9 @@ def place_order(user, *, restaurant_id, order_input, payment_method, address, is
     coupon = find_coupon(coupon_code, restaurant)
     discount = q(items_total * coupon.discount / 100) if coupon else Decimal(0)
     fee, subsidy = Decimal(0), Decimal(0)
-    if not is_picked_up:
+    if own:
+        fee = own_delivery_price(restaurant, dest, config, area)
+    elif not is_picked_up:
         fee, base, _threshold = delivery_price(restaurant, dest, items_total - discount, config, area)
         subsidy = base - fee
     tax = q((items_total - discount + fee) * restaurant.tax / 100)
@@ -300,6 +314,7 @@ def place_order(user, *, restaurant_id, order_input, payment_method, address, is
         discount_amount=discount,
         delivery_charges=fee,
         delivery_subsidy=subsidy,
+        own_delivery=own,
         delivery_area=area,
         tipping=tip,
         taxation_amount=tax,
@@ -366,6 +381,11 @@ def _deliver(order):
     record_delivery(order)
 
 
+def _not_own_delivery(order):
+    if order.own_delivery:
+        raise OrderError(_("The merchant delivers this order"))
+
+
 def _check_restaurant(order, restaurant, actor):
     """The merchant's own order, or any order for staff acting for the merchant (restaurant=None)."""
     if restaurant is None and actor is not None and actor.is_staff:
@@ -428,12 +448,27 @@ def merchant_handed_to_customer(order_id, restaurant, actor) -> Order:
     _check_restaurant(order, restaurant, actor)
     if order.is_picked_up:
         _deliver(order)
+    elif order.own_delivery:
+        _guard(order.pick)
     elif order.rider_id is None:
         raise OrderError(_("A delivery order needs a courier before it can be picked up"))
     else:
         _guard(order.pick)
     order.save()
     events.order_changed(order, "update", actor=actor, note="handed over at the counter")
+    return order
+
+
+@transaction.atomic
+def merchant_delivered(order_id, restaurant, actor) -> Order:
+    """The merchant's own courier handed the order over."""
+    order = _locked(order_id)
+    _check_restaurant(order, restaurant, actor)
+    if not order.own_delivery or order.order_status != OrderStatus.PICKED:
+        raise OrderError(_("This order can no longer be changed this way"))
+    _deliver(order)
+    order.save()
+    events.order_changed(order, "remove", actor=actor, note="delivered by the merchant")
     return order
 
 
@@ -505,6 +540,7 @@ def deactivate_account(user):
 def rider_take(order_id, rider, actor) -> Order:
     """A courier accepts an order offered to their zone. First to accept wins."""
     order = _locked(order_id)
+    _not_own_delivery(order)
     if not rider.is_active:
         raise OrderError(_("Your account is not active"))
     if Configuration.get().dispatch_mode == Configuration.DispatchMode.RECOMMEND:
@@ -533,6 +569,7 @@ def staff_assign(order_id, rider, actor, note="", reassign=False) -> Order:
     """Office or auto-assign gives the order to a courier. Offline or busy ones are the caller's call.
     An already assigned order is taken over only on an explicit office `reassign`."""
     order = _locked(order_id)
+    _not_own_delivery(order)
     if not rider.is_active:
         raise OrderError(_("This courier is not active"))
     previous = order.rider

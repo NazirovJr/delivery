@@ -28,6 +28,12 @@ CUSTOMER_MESSAGES = {
 }
 
 
+# the merchant's own couriers carry these orders: nobody is "assigned"
+OWN_DELIVERY_MESSAGES = {
+    OrderStatus.PICKED: ("Заказ в пути", "{restaurant} везёт ваш заказ {order}. Подготовьте {amount} сомони наличными."),
+}
+
+
 def order_changed(order, origin, actor=None, note="", skip=()):
     """`skip` leaves out parts of the fan-out: "customer" (status push) and "dispatch" (courier search)."""
     OrderEvent.objects.create(order=order, status=order.order_status, actor=actor, note=note[:255])
@@ -215,7 +221,7 @@ def courier_released(order):
 def _push_customer(order):
     from apps.accounts.push import notify_user
 
-    texts = CUSTOMER_MESSAGES.get(order.order_status)
+    texts = (order.own_delivery and OWN_DELIVERY_MESSAGES.get(order.order_status)) or CUSTOMER_MESSAGES.get(order.order_status)
     if not texts:
         return
     title, body = texts

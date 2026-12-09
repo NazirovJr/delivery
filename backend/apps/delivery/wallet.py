@@ -40,6 +40,9 @@ def store_commission(order):
 
 
 def store_earning(order):
+    """Own-delivery orders: the merchant took the cash, so it owes the platform the commission (negative)."""
+    if order.own_delivery:
+        return -store_commission(order)
     return order.items_total - order.discount_amount + order.taxation_amount - store_commission(order)
 
 
@@ -55,7 +58,7 @@ def record_delivery(order, config=None):
     from .models import WalletEntry as E
 
     at = order.delivered_at or timezone.now()
-    if order.rider_id:
+    if order.rider_id and not order.own_delivery:
         config = config or Configuration.get()
         _entry({"kind": E.Kind.EARNING, "order": order, "rider_id": order.rider_id},
                amount=rider_earning(order, config), created_at=at)

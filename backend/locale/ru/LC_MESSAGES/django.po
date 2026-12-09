@@ -2045,3 +2045,38 @@ msgstr "Подтвердить: деньги пришли"
 
 msgid "Reject: the courier took cash"
 msgstr "Отклонить: курьер взял наличные"
+msgid "An owner must be on the staff."
+msgstr "Владелец должен быть в составе сотрудников."
+
+msgid "The merchant delivers this order"
+msgstr "Этот заказ доставляет заведение"
+
+msgid "There is nothing to withdraw: your balance is not positive"
+msgstr "Выводить нечего: баланс не положительный"
+
+msgid "Unknown role"
+msgstr "Неизвестная роль"
+
+msgid "You cannot remove the last owner"
+msgstr "Нельзя удалить последнего владельца"
+
+msgid "Enter a delivery fee from 0 to 1,000,000"
+msgstr "Укажите стоимость доставки от 0 до 1 000 000"
+
+msgid "owners"
+msgstr "владельцы"
+
+msgid "Staff accounts that see money and change prices, menu and staff."
+msgstr "Аккаунты сотрудников, которые видят деньги и меняют цены, меню и сотрудников."
+
+msgid "delivers with its own couriers"
+msgstr "доставляет своими курьерами"
+
+msgid "own delivery fee, TJS"
+msgstr "своя цена доставки, сомони"
+
+msgid "Empty = the platform's delivery price."
+msgstr "Пусто = цена доставки платформы."
+
+msgid "delivered by the merchant"
+msgstr "доставляет заведение"

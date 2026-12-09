@@ -120,7 +120,8 @@ def resolve_restaurant(obj, info, id=None, slug=None):
     user = ctx(info).user
     if id is None and slug is None and user is not None:
         # store app: its own restaurant
-        return S.restaurant(ctx(info).require_restaurant())
+        r = ctx(info).require_restaurant()
+        return {**S.restaurant(r), "role": S.staff_role(r, user)}
     r = qs.filter(pk=id).first() if is_id(id) else qs.filter(slug=slug or id).first()
     if r is None:
         return None

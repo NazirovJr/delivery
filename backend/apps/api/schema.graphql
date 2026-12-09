@@ -213,6 +213,8 @@ type Mutation {
   acceptOrder(_id: String!, time: String): Order
   cancelOrder(_id: String!, reason: String!): Order
   orderPickedUp(_id: String!): Order
+  "the merchant's own courier handed the order over (only for ownDelivery orders)"
+  storeOrderDelivered(orderId: ID!): Order!
   muteRing(orderId: String): Boolean
   updateTimings(id: String!, openingTimes: [TimingsInput]): Restaurant
   updateRestaurantBussinessDetails(id: String!, bussinessDetails: BussinessDetailsInput): RestaurantResult
@@ -227,7 +229,7 @@ type Mutation {
   storeAddCategory(title: String!): Category
   storeOrderReady(orderId: ID!): Order!
   storeAddFood(categoryId: ID!, title: String!, price: Float!, description: String): Food
-  storeAddStaff(username: String!, password: String!, name: String): StaffMember
+  storeAddStaff(username: String!, password: String!, name: String, role: String): StaffMember
   storeRemoveStaff(id: ID!): Boolean
 }
 
@@ -402,6 +404,10 @@ type HomeSection {
 
 type Restaurant {
   _id: ID
+  "the merchant delivers with its own couriers"
+  ownDelivery: Boolean
+  "OWNER | STAFF: the signed-in store account's role (store app profile only)"
+  role: String
   "true when the merchant has no staff account (run by the office)"
   officeRun: Boolean
   createdByName: String
@@ -607,6 +613,8 @@ type AuthData {
 type StoreAuthData {
   token: String
   restaurantId: ID
+  "OWNER | STAFF"
+  role: String
   tokenExpiration: Float
   refreshToken: String
   refreshTokenExpiration: Float
@@ -686,6 +694,8 @@ type Order {
   deliveryCharges: Float
   "delivery the platform paid for the customer (free delivery)"
   deliverySubsidy: Float
+  "the merchant's own courier delivers it"
+  ownDelivery: Boolean
   deliveryAreaTitle: String
   tipping: Float
   taxationAmount: Float
@@ -1035,6 +1045,8 @@ type StaffMember {
   username: String
   name: String
   isMe: Boolean
+  "OWNER | STAFF"
+  role: String
 }
 
 # ---------- office: dispatch, office-run merchants, courier chat, admin app (docs/office.md) ----------
@@ -1154,6 +1166,9 @@ type OfficeMerchant {
   minimumOrder: Float!
   isActive: Boolean!
   isAvailable: Boolean!
+  ownDelivery: Boolean!
+  "empty: the platform's delivery price"
+  ownDeliveryFee: Float
   openingTimes: [OpeningTimes]
   "true when the merchant has no staff account"
   officeRun: Boolean!
@@ -1181,6 +1196,9 @@ input OfficeMerchantInput {
   minimumOrder: Float
   isActive: Boolean
   isAvailable: Boolean
+  ownDelivery: Boolean
+  "null clears it"
+  ownDeliveryFee: Float
   openingTimes: [OfficeOpeningTimesInput!]
 }
 
@@ -1333,6 +1351,7 @@ extend type Mutation {
   officeCreateOrder(input: OfficeOrderInput!): Order!
   officeRejectOrder(orderId: ID!, reason: String!): Order!
   officeHandedOver(orderId: ID!): Order!
+  officeOrderDelivered(orderId: ID!): Order!
   officeCancelOrder(orderId: ID!, reason: String!): Order!
   officeSendMessage(riderId: ID!, message: String!): OfficeMessage!
   officeMarkChatRead(riderId: ID!): Boolean!

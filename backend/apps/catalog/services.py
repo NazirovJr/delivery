@@ -273,7 +273,12 @@ def save_merchant(user, data, opening_times=UNSET, image=UNSET, logo=UNSET):
         if not 0 <= data["minimumOrder"] <= 10**7:
             raise CatalogError(_("Enter a minimum order from 0 to 10,000,000"))
         r.minimum_order = decimal(data["minimumOrder"])
-    for key, attr in (("isActive", "is_active"), ("isAvailable", "is_available")):
+    if "ownDeliveryFee" in data:
+        fee = data["ownDeliveryFee"]
+        if fee is not None and not 0 <= fee <= 10**6:
+            raise CatalogError(_("Enter a delivery fee from 0 to 1,000,000"))
+        r.own_delivery_fee = None if fee is None else decimal(fee)
+    for key, attr in (("isActive", "is_active"), ("isAvailable", "is_available"), ("ownDelivery", "own_delivery")):
         if data.get(key) is not None:
             setattr(r, attr, bool(data[key]))
     if opening_times is not UNSET:

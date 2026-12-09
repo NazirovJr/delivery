@@ -85,7 +85,7 @@ class ActiveFilter(admin.SimpleListFilter):
         if self.value() == "active":
             return qs.filter(order_status__in=ACTIVE_STATUSES)
         if self.value() == "unassigned":
-            return qs.filter(order_status="ACCEPTED", rider__isnull=True, is_picked_up=False)
+            return qs.filter(order_status="ACCEPTED", rider__isnull=True, is_picked_up=False, own_delivery=False)
         if self.value() == "office_queue":
             return qs.filter(order_status="PENDING", restaurant__staff__isnull=True)
         return qs

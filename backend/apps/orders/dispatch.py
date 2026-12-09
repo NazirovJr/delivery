@@ -69,4 +69,4 @@ def auto_assign(order):
 
 def needs_courier(order):
     return (order.order_status == OrderStatus.ACCEPTED and not order.is_picked_up and not order.rider_id
-            and not order.is_held)
+            and not order.is_held and not order.own_delivery)

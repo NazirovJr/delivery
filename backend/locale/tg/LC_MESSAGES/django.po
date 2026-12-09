@@ -2047,3 +2047,38 @@ msgstr "Тасдиқ: пул омад"
 
 msgid "Reject: the courier took cash"
 msgstr "Рад: курер пули нақд гирифт"
+msgid "An owner must be on the staff."
+msgstr "Соҳиб бояд аз ҷумлаи кормандон бошад."
+
+msgid "The merchant delivers this order"
+msgstr "Ин фармоишро худи муассиса мерасонад"
+
+msgid "There is nothing to withdraw: your balance is not positive"
+msgstr "Баровардан чизе нест: тавозун мусбат нест"
+
+msgid "Unknown role"
+msgstr "Нақши номаълум"
+
+msgid "You cannot remove the last owner"
+msgstr "Соҳиби охиринро хориҷ кардан мумкин нест"
+
+msgid "Enter a delivery fee from 0 to 1,000,000"
+msgstr "Нархи расониданро аз 0 то 1 000 000 ворид кунед"
+
+msgid "owners"
+msgstr "соҳибон"
+
+msgid "Staff accounts that see money and change prices, menu and staff."
+msgstr "Ҳисобҳои кормандоне, ки пулро мебинанд ва нарх, меню ва кормандонро иваз мекунанд."
+
+msgid "delivers with its own couriers"
+msgstr "бо курерҳои худ мерасонад"
+
+msgid "own delivery fee, TJS"
+msgstr "нархи расонидани худӣ, сомонӣ"
+
+msgid "Empty = the platform's delivery price."
+msgstr "Холӣ = нархи расонидани платформа."
+
+msgid "delivered by the merchant"
+msgstr "муассиса мерасонад"

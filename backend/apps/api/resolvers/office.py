@@ -109,7 +109,7 @@ def _queue(name):
     if name == "pending":
         return Q(order_status=OrderStatus.PENDING)
     if name == "unassigned":
-        return Q(order_status=OrderStatus.ACCEPTED, is_picked_up=False, rider__isnull=True)
+        return Q(order_status=OrderStatus.ACCEPTED, is_picked_up=False, rider__isnull=True, own_delivery=False)
     if name == "active":
         return Q(order_status__in=ACTIVE_STATUSES)
     if name == "done":
@@ -246,6 +246,13 @@ def resolve_office_reject(obj, info, orderId, reason):
 def resolve_office_handed(obj, info, orderId):
     user = _need(info, "dispatch")
     return S.order(services.merchant_handed_to_customer(_order_id(orderId), None, user))
+
+
+@mutation.field("officeOrderDelivered")
+@guarded
+def resolve_office_delivered(obj, info, orderId):
+    user = _need(info, "dispatch")
+    return S.order(services.merchant_delivered(_order_id(orderId), None, user))
 
 
 @mutation.field("officeCancelOrder")

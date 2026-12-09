@@ -72,6 +72,7 @@ class Order(FSMModelMixin, models.Model):
     delivery_charges = models.DecimalField(max_digits=12, decimal_places=2, default=0)
     # Delivery the platform paid for the customer (free delivery); the courier still earns on charges + subsidy
     delivery_subsidy = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    own_delivery = models.BooleanField(_("delivered by the merchant"), default=False)
     delivery_area = models.ForeignKey("core.DeliveryArea", null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
     tipping = models.DecimalField(max_digits=12, decimal_places=2, default=0)
     taxation_amount = models.DecimalField(max_digits=12, decimal_places=2, default=0)
@@ -185,7 +186,7 @@ class Order(FSMModelMixin, models.Model):
         order_status,
         source=[OrderStatus.ACCEPTED, OrderStatus.ASSIGNED],
         target=OrderStatus.PICKED,
-        conditions=[lambda o: o.is_picked_up or o.rider_id is not None],  # delivery needs a courier
+        conditions=[lambda o: o.is_picked_up or o.own_delivery or o.rider_id is not None],  # delivery needs a courier
     )
     def pick(self):
         self.picked_at = timezone.now()

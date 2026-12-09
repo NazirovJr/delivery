@@ -28,6 +28,8 @@ def request_withdraw(owner, amount):
             if WithdrawRequest.objects.filter(status=WithdrawRequest.Status.REQUESTED, **{field: owner}).exists():
                 raise in_progress
             money = wallet(owner)
+            if money["current"] <= 0:
+                raise OrderError(_("There is nothing to withdraw: your balance is not positive"))
             if amount > money["current"]:
                 raise OrderError(_("The amount is more than your balance"))
             held = cash_lock(money["current"], money.get("cash_held", 0), amount)

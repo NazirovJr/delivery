@@ -194,6 +194,21 @@ def _sees_restaurant(r):
     return allowed
 
 
+def _owns_restaurant(r):
+    """Owners of the merchant (money, bank details), or office staff who manage merchants."""
+    def allowed(info):
+        u = _viewer(info)
+        if u is None:
+            return False
+        return (u.is_staff and u.has_perm("catalog.change_restaurant")) or any(o.pk == u.pk for o in r.owners.all())
+
+    return allowed
+
+
+def staff_role(r, user):
+    return "OWNER" if user.is_staff or r.is_owner(user) else "STAFF"
+
+
 def _sees_rider(rd):
     """The courier themself, or office staff who manage couriers."""
     def allowed(info):
@@ -216,6 +231,7 @@ def restaurant(r, here=None):
         return get
 
     own = _sees_restaurant(r)
+    owns = _owns_restaurant(r)
 
     memo = {}
 
@@ -225,7 +241,7 @@ def restaurant(r, here=None):
                 memo.update(restaurant_wallet(r))
             return float(memo[key])
 
-        return _gated(own, get)
+        return _gated(owns, get)
 
     distance = None
     if here is not None:
@@ -257,6 +273,7 @@ def restaurant(r, here=None):
         "tags": r.tags or [],
         "isAvailable": r.is_available,
         "isActive": r.is_active,
+        "ownDelivery": r.own_delivery,
         "rating": stats("avg"),
         "reviewAverage": stats("avg"),
         "reviewCount": stats("n"),
@@ -269,13 +286,13 @@ def restaurant(r, here=None):
         "distanceWithCurrentLocation": distance,
         "enableNotification": r.enable_notification,
         "notificationToken": _gated(own, lambda: r.notification_token),
-        "bussinessDetails": _gated(own, lambda: {
+        "bussinessDetails": _gated(owns, lambda: {
             "bankName": bd.get("bankName", ""),
             "accountName": bd.get("accountName", ""),
             "accountCode": bd.get("accountCode", ""),
             "accountNumber": bd.get("accountNumber", ""),
         }),
-        "hasBusinessDetails": _gated(own, lambda: bool(bd.get("accountNumber"))),
+        "hasBusinessDetails": _gated(owns, lambda: bool(bd.get("accountNumber"))),
         "totalWalletAmount": wallet("total"),
         "withdrawnWalletAmount": wallet("withdrawn"),
         "currentWalletAmount": wallet("current"),
@@ -290,7 +307,7 @@ def restaurant_qs(qs=None, menu=False):
 
     reviews = Review.objects.filter(restaurant=OuterRef("pk"), is_active=True).order_by().values("restaurant")
     qs = (Restaurant.objects.all() if qs is None else qs).select_related("shop_type", "zone", "created_by")
-    qs = qs.prefetch_related("staff", "cuisines").annotate(
+    qs = qs.prefetch_related("staff", "owners", "cuisines").annotate(
         review_avg=Subquery(reviews.annotate(a=Avg("rating")).values("a")),
         review_n=Coalesce(Subquery(reviews.annotate(c=Count("pk")).values("c")), 0),
         default_commission=Subquery(Configuration.objects.filter(pk=1).values("default_commission_rate")),
@@ -552,6 +569,7 @@ def order(o):
         "orderAmount": money(o.order_amount),
         "deliveryCharges": money(o.delivery_charges),
         "deliverySubsidy": money(o.delivery_subsidy),
+        "ownDelivery": o.own_delivery,
         "deliveryAreaTitle": o.delivery_area.title if o.delivery_area_id else None,
         "tipping": money(o.tipping),
         "taxationAmount": money(o.taxation_amount),
@@ -780,6 +798,8 @@ def office_merchant(r):
         "minimumOrder": money(r.minimum_order),
         "isActive": r.is_active,
         "isAvailable": r.is_available,
+        "ownDelivery": r.own_delivery,
+        "ownDeliveryFee": money(r.own_delivery_fee),
         "openingTimes": opening_times(r),
         "officeRun": staff_n == 0,
         "createdByName": (r.created_by.name or r.created_by.username) if r.created_by_id else None,

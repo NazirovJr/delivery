@@ -32,7 +32,7 @@ class Command(BaseCommand):
 
         stuck = Order.objects.filter(
             Q(order_status=OrderStatus.PENDING, created_at__lt=older(o["pending_minutes"]))
-            | (Q(order_status=OrderStatus.ACCEPTED, rider__isnull=True, is_picked_up=False,
+            | (Q(order_status=OrderStatus.ACCEPTED, rider__isnull=True, is_picked_up=False, own_delivery=False,
                  accepted_at__lt=older(o["accepted_minutes"])) & ~HELD)
             | Q(order_status__in=[OrderStatus.ASSIGNED, OrderStatus.PICKED], updated_at__lt=older(o["transit_minutes"]))
         ).order_by("created_at")

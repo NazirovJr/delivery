@@ -187,7 +187,7 @@ def sweep_reminders_task():
     if config.unassigned_alert_minutes:
         due = now - timedelta(minutes=config.unassigned_alert_minutes) + CLAIM_SLACK
         waiting = Order.objects.filter(
-            order_status=OrderStatus.ACCEPTED, rider__isnull=True, is_picked_up=False,
+            order_status=OrderStatus.ACCEPTED, rider__isnull=True, is_picked_up=False, own_delivery=False,
             unassigned_alerts__lt=settings.UNASSIGNED_ALERT_MAX,
         ).exclude(HELD).filter(
             Q(unassigned_alert_at__lte=due)
