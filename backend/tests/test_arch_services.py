@@ -6,7 +6,7 @@ import pytest
 from django.utils.translation import gettext as _
 
 from apps.delivery import services as ds
-from apps.delivery.models import WithdrawRequest
+from apps.delivery.models import CashHandIn, WithdrawRequest
 from apps.delivery.wallet import earning_days, store_commission, store_earning, total_earned
 from apps.orders.services import OrderError
 
@@ -14,8 +14,11 @@ from .test_perf_wallet import deliver
 
 
 @pytest.mark.django_db
-def test_withdraw_checks_balance_and_single_open_request(customer, restaurant, menu, rider):
+def test_withdraw_checks_balance_and_single_open_request(customer, restaurant, menu, rider, django_user_model):
     deliver(customer, restaurant, menu, rider)
+    # the cash collected is handed in first, or it blocks the payout
+    staff = django_user_model.objects.create_user(username="cashier", is_staff=True)
+    CashHandIn.objects.create(rider=rider, amount=ds.rider_wallet(rider)["cash_held"], received_by=staff)
     current = Decimal(str(ds.rider_wallet(rider)["current"]))
     assert current > 0
     with pytest.raises(OrderError, match=re.escape(_("The amount is more than your balance"))):

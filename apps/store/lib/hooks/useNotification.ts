@@ -2,7 +2,9 @@ import { useLazyQuery, useMutation } from "@apollo/client";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as Device from "expo-device";
 import * as Notifications from "expo-notifications";
+import { setupNewOrderChannel } from "@dastras/core";
 import { useCallback, useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Alert, Platform } from "react-native";
 
 // API
@@ -12,6 +14,7 @@ import { getStoreId } from "@/lib/services";
 import { useStoreMode } from "@/lib/context/global/store-mode.context";
 
 export default function useNotification() {
+  const { t } = useTranslation();
   const [storeLookupComplete, setStoreLookupComplete] = useState(false);
   const { mode, storeIdKey } = useStoreMode();
   const [getStore, { data }] = useLazyQuery(GET_RESTAURANT_BY_ID, {
@@ -46,6 +49,7 @@ export default function useNotification() {
         sound: "default",
         lightColor: "#FF231F7C",
       });
+      void setupNewOrderChannel(t("New orders"));
     }
   }
 

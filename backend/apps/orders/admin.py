@@ -170,7 +170,7 @@ class OrderAdmin(ModelAdmin):
         # Never save the stale form instance: status and money may have changed since it was opened.
         if change and "rider" in form.changed_data and obj.rider_id:
             try:
-                services.staff_assign(obj.pk, obj.rider, request.user)
+                services.staff_assign(obj.pk, obj.rider, request.user, reassign=True)
             except services.OrderError as e:
                 messages.error(request, str(e))
 
@@ -196,7 +196,7 @@ class OrderAdmin(ModelAdmin):
                 messages.warning(request, f"{o.order_id}: {e}")
         messages.success(request, _("%(n)s orders rejected") % {"n": done})
 
-    @admin.action(description=_("Cancel selected orders"))
+    @admin.action(description=_("Cancel selected orders"), permissions=["change"])
     def cancel_orders(self, request, queryset):
         done = 0
         for o in queryset:

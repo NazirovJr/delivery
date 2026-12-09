@@ -13,6 +13,24 @@ export const setupNotificationHandler = () =>
     }),
   });
 
+// Loud Android channel for new orders. The id is new on purpose: Android freezes a channel's sound at creation.
+// The sound is a file bundled by the expo-notifications plugin (app.config.js); the backend sends the same name.
+export const NEW_ORDER_CHANNEL = "new-order";
+export const NEW_ORDER_SOUND = "beep3.mp3";
+
+export const setupNewOrderChannel = async (name: string) => {
+  if (Platform.OS !== "android") return;
+  await Notifications.setNotificationChannelAsync(NEW_ORDER_CHANNEL, {
+    name,
+    importance: Notifications.AndroidImportance.MAX,
+    sound: NEW_ORDER_SOUND,
+    vibrationPattern: [0, 500, 250, 500, 250, 500],
+    lockscreenVisibility: Notifications.AndroidNotificationVisibility.PUBLIC,
+    enableVibrate: true,
+    bypassDnd: false,
+  });
+};
+
 export interface PushOptions {
   // Ask for permission when it is not decided yet (sign-in screens). Without it, only an existing grant counts.
   askPermission?: boolean;

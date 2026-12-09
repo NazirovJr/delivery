@@ -302,6 +302,7 @@ export const en = {
   "You are currently unavailable": "You are currently unavailable",
   "Your wallet is currently empty": "Your wallet is currently empty",
   Orders: "Orders",
+  "New orders": "New orders",
   "Set Preparation Time": "Set Preparation Time",
   "Order accepted. Opening Processing.": "Order accepted. Opening Processing.",
   "Show Details": "Show Details",

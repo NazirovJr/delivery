@@ -13,6 +13,7 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
+import { setupNewOrderChannel } from "@dastras/core";
 import { useTranslation } from "react-i18next";
 import { AppState, AppStateStatus, Platform } from "react-native";
 
@@ -333,6 +334,7 @@ export const ChatNotificationProvider = ({
         importance: Notifications.AndroidImportance.HIGH,
         sound: "default",
       });
+      void setupNewOrderChannel(t("New orders"));
     }
     void Notifications.getPermissionsAsync()
       .then((permissions) => {

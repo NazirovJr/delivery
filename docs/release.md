@@ -24,6 +24,10 @@ eas env:create --name EXPO_PUBLIC_API_URL --value https://api.example.tj --envir
 
 Релизная сборка падает, если адрес не задан или не `https://`. Для разработки значение берётся из `.env` (`.env.example`). Не копируйте адрес в код или `app.config.js`.
 
+## Ключ Google Maps
+
+Customer, courier и admin берут Android-ключ из `EXPO_PUBLIC_GOOGLE_MAPS_API_KEY_ANDROID` (courier и admin также из `GOOGLE_MAPS_API_KEY`). Задать его в EAS: `eas env:create --name EXPO_PUBLIC_GOOGLE_MAPS_API_KEY_ANDROID --value <ключ> --environment preview --environment production`. Без ключа сборка `staging`/`production` падает; локально `app.config.js` пишет предупреждение, а экраны показывают текстовый запасной вид вместо пустой карты.
+
 ## Теги и CI
 
 Релиз приложения помечается тегом `<app>-v<версия>`, например `courier-v1.0.0`. Тег ставится на коммит `main`, который прошёл CI (бандлы всех приложений собираются в CI, патчи `patch-package` применяются). Тег `v*` без имени приложения запускает сборку образа бэкенда (см. `.github/workflows/ci.yml`), поэтому для приложений используется префикс.

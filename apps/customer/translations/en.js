@@ -742,6 +742,7 @@ export const en = {
   dsMin: 'min',
   dsCart: 'Cart',
   dsBack: 'Back',
+  mapUnavailable: 'Map unavailable. Enter the address and a landmark as text.',
   clearAll: 'Clear all',
   selectedFilters: 'Selected filters',
   dsVerified: 'Verified',

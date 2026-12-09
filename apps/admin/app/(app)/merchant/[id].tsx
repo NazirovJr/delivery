@@ -2,6 +2,7 @@ import { useMutation, useQuery } from "@apollo/client";
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { mapsAvailable } from "@dastras/core";
 import { Alert, ScrollView, View } from "react-native";
 import MapView, { MapPressEvent, Marker, MarkerDragStartEndEvent } from "react-native-maps";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -155,7 +156,7 @@ function MerchantForm({ merchant }: { merchant: Merchant | null }) {
         <Field label={t("mform.address")}>
           <TextField value={address} onChangeText={setAddress} multiline style={{ minHeight: 64, textAlignVertical: "top" }} />
         </Field>
-        <Field label={t("mform.pin")} hint={t("mform.pinHint")}>
+        {mapsAvailable() && <Field label={t("mform.pin")} hint={t("mform.pinHint")}>
           <View style={{ height: 240, borderRadius: radius.md, overflow: "hidden", borderWidth: 1, borderColor: c.line }}>
             <MapView
               style={{ flex: 1 }}
@@ -166,7 +167,7 @@ function MerchantForm({ merchant }: { merchant: Merchant | null }) {
               <Marker draggable coordinate={pin} onDragEnd={movePin} />
             </MapView>
           </View>
-        </Field>
+        </Field>}
         <Field label={t("mform.zone")}>
           <ChipRow style={{ paddingHorizontal: 0 }}>
             <Chip label={t("mform.zoneByAddress")} selected={zoneId == null} onPress={() => setZoneId(null)} />
