@@ -86,6 +86,7 @@ export const GET_ORDERS: TypedDocumentNode<G.OrdersQuery, G.OrdersQueryVariables
         pickedAt
         deliveryCharges
         isPickedUp
+        ownDelivery
         preparationTime
         eta {
           phase
@@ -208,6 +209,7 @@ export const GET_ORDERS_SINGLE_VENDOR = gql`
       pickedAt
       deliveryCharges
       isPickedUp
+      ownDelivery
       preparationTime
       acceptedAt
       readyAt

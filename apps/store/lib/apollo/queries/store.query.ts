@@ -89,6 +89,8 @@ export const STORE_PROFILE: TypedDocumentNode<Strict<G.StoreProfileQuery>, G.Sto
         enableNotification
         shopType
         phone
+        ownDelivery
+        role
         hasBusinessDetails
         openingTimes {
           day
@@ -124,6 +126,8 @@ export const STORE_PROFILE_SINGLE_VENDOR: TypedDocumentNode<Strict<G.SingleVendo
       enableNotification
       shopType
       phone
+      ownDelivery
+      role
       bussinessDetails {
         bankName
         accountNumber

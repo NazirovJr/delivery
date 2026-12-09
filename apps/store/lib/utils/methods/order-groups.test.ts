@@ -1,4 +1,4 @@
-import { isWaitingForTime, sortProcessingOrders } from "./order-groups";
+import { cashToCollect, isWaitingForTime, ownDeliveryStep, sortProcessingOrders } from "./order-groups";
 
 const order = (id: string, extra: Record<string, unknown> = {}) => ({
   id,
@@ -34,5 +34,20 @@ describe("sortProcessingOrders", () => {
     const input = [order("a", { scheduledFor: "2026-12-10T15:00:00Z" }), order("b")];
     sortProcessingOrders(input);
     expect(input.map((o) => o.id)).toEqual(["a", "b"]);
+  });
+});
+
+describe("own delivery", () => {
+  it("hands over once the order is ready, then delivers", () => {
+    expect(ownDeliveryStep({ ownDelivery: true, orderStatus: "ACCEPTED", readyAt: null })).toBeNull();
+    expect(ownDeliveryStep({ ownDelivery: true, orderStatus: "ACCEPTED", readyAt: "2026-01-01T10:00:00Z" })).toBe("handover");
+    expect(ownDeliveryStep({ ownDelivery: true, orderStatus: "PICKED", readyAt: "2026-01-01T10:00:00Z" })).toBe("deliver");
+    expect(ownDeliveryStep({ ownDelivery: false, orderStatus: "PICKED", readyAt: null })).toBeNull();
+  });
+
+  it("collects the unpaid part of the total", () => {
+    expect(cashToCollect({ orderAmount: 50, paidAmount: 0 })).toBe(50);
+    expect(cashToCollect({ orderAmount: 50, paidAmount: 60 })).toBe(0);
+    expect(cashToCollect({})).toBe(0);
   });
 });

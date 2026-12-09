@@ -269,6 +269,17 @@ Check key parity with `node scripts/check-i18n.mjs`.
 | `Office decision` | Решение офиса | Қарори дафтар |
 | `Reviews` | Отзывы | Шарҳҳо |
 | `From couriers` | От курьеров | Аз курерҳо |
+| `Our delivery` | Наша доставка | Расонидани мо |
+| `Collect from customer: {{sum}}` | Получить с клиента: {{sum}} | Аз муштарӣ гирифтан: {{sum}} |
+| `Landmark` | Ориентир | Нишона |
+| `Call` | Позвонить | Занг задан |
+| `Route` | Маршрут | Масир |
+| `Handed to courier` | Передан курьеру | Ба курер дода шуд |
+| `Order delivered to the customer?` | Заказ доставлен клиенту? | Фармоиш ба муштарӣ расонида шуд? |
+| `Failed to mark order delivered` | Не удалось отметить заказ доставленным | Расонида шудани фармоиш қайд нашуд |
+| `Delivery` | Доставка | Расонидан |
+| `Own couriers` | Своими курьерами | Бо курерҳои худӣ |
+| `Dastras couriers` | Курьерами Dastras | Бо курерҳои Dastras |
 
 ## admin (`apps/admin/languages/tg.ts`)
 

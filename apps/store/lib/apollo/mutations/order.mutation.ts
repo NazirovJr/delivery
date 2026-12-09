@@ -54,6 +54,15 @@ export const STORE_ORDER_READY: TypedDocumentNode<G.StoreOrderReadyMutation, G.S
   }
 `;
 
+export const STORE_ORDER_DELIVERED: TypedDocumentNode<G.StoreOrderDeliveredMutation, G.StoreOrderDeliveredMutationVariables> = gql`
+  mutation StoreOrderDelivered($orderId: ID!) {
+    storeOrderDelivered(orderId: $orderId) {
+      _id
+      orderStatus
+    }
+  }
+`;
+
 export const RATE_ORDER: TypedDocumentNode<G.RateOrderMutation, G.RateOrderMutationVariables> = gql`
   mutation RateOrder($orderId: ID!, $target: String!, $stars: Int!, $comment: String) {
     rateOrder(orderId: $orderId, target: $target, stars: $stars, comment: $comment) {

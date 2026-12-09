@@ -3060,6 +3060,7 @@ mutation RestaurantLogin($username: String!, $password: String!, $notificationTo
     refreshToken
     refreshTokenExpiration
     restaurantId
+    role
   }
 }
 
@@ -3141,6 +3142,14 @@ mutation StoreOrderReady($orderId: ID!) {
   }
 }
 
+# store: store/lib/apollo/mutations/order.mutation.ts
+mutation StoreOrderDelivered($orderId: ID!) {
+  storeOrderDelivered(orderId: $orderId) {
+    _id
+    orderStatus
+  }
+}
+
 # store: store/lib/apollo/mutations/store-menu.mutation.ts
 mutation StoreSetFoodStock($foodId: ID!, $outOfStock: Boolean!) {
   storeSetFoodStock(foodId: $foodId, outOfStock: $outOfStock) {
@@ -3185,10 +3194,16 @@ mutation StoreAddFood($categoryId: ID!, $title: String!, $price: Float!, $descri
 }
 
 # store: store/lib/apollo/mutations/store-menu.mutation.ts
-mutation StoreAddStaff($username: String!, $password: String!, $name: String) {
-  storeAddStaff(username: $username, password: $password, name: $name) {
+mutation StoreAddStaff($username: String!, $password: String!, $name: String, $role: String) {
+  storeAddStaff(
+    username: $username
+    password: $password
+    name: $name
+    role: $role
+  ) {
     _id
     username
+    role
   }
 }
 
@@ -3370,6 +3385,7 @@ query Orders {
     pickedAt
     deliveryCharges
     isPickedUp
+    ownDelivery
     preparationTime
     eta {
       phase
@@ -3491,6 +3507,7 @@ query SingleVendorStoreOrders($offset: Int, $limit: Int) {
     pickedAt
     deliveryCharges
     isPickedUp
+    ownDelivery
     preparationTime
     acceptedAt
     readyAt
@@ -3576,6 +3593,7 @@ query StoreStaff {
     username
     name
     isMe
+    role
   }
 }
 
@@ -3649,6 +3667,8 @@ query StoreProfile($restaurantId: String!) {
     enableNotification
     shopType
     phone
+    ownDelivery
+    role
     hasBusinessDetails
     openingTimes {
       day
@@ -3683,6 +3703,8 @@ query SingleVendorStoreProfile($restaurantId: String!) {
     enableNotification
     shopType
     phone
+    ownDelivery
+    role
     bussinessDetails {
       bankName
       accountNumber
@@ -3809,6 +3831,7 @@ subscription SubscribePlaceOrder($restaurant: String!) {
       pickedAt
       deliveryCharges
       isPickedUp
+      ownDelivery
       preparationTime
       completionTime
       acceptedAt

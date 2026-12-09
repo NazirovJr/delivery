@@ -137,6 +137,7 @@ export interface IOrder {
   expectedTime?: string;
   preparationTime?: string;
   isPickedUp: boolean;
+  ownDelivery?: boolean | null;
   acceptedAt?: string;
   readyAt?: string | null;
   scheduledFor?: string | null;

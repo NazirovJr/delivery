@@ -62,6 +62,8 @@ export default function DocumentsSection() {
         <View style={{ height: 1, backgroundColor: c.line }} />
         <Line label={t("Phone")} value={dataProfile?.phone} />
         <View style={{ height: 1, backgroundColor: c.line }} />
+        <Line label={t("Delivery")} value={dataProfile?.ownDelivery ? t("Own couriers") : t("Dastras couriers")} />
+        <View style={{ height: 1, backgroundColor: c.line }} />
         <Line label={t("Username")} value={dataProfile?.username} />
       </Card>
 

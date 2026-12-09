@@ -83,6 +83,7 @@ export const SUBSCRIBE_PLACE_ORDER = gql`
         pickedAt
         deliveryCharges
         isPickedUp
+        ownDelivery
         preparationTime
         completionTime
         acceptedAt

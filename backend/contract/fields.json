@@ -2317,7 +2317,8 @@
    "tokenExpiration": {},
    "refreshToken": {},
    "refreshTokenExpiration": {},
-   "restaurantId": {}
+   "restaurantId": {},
+   "role": {}
   },
   "ops": [
    "RestaurantLogin",
@@ -2762,17 +2763,41 @@
    ],
    "name": [
     "\"String\""
+   ],
+   "role": [
+    "\"String\""
    ]
   },
   "selection": {
    "_id": {},
-   "username": {}
+   "username": {},
+   "role": {}
   },
   "ops": [
    "StoreAddStaff"
   ],
   "files": [
    "store/lib/apollo/mutations/store-menu.mutation.ts"
+  ]
+ },
+ "mutation.storeOrderDelivered": {
+  "apps": [
+   "store"
+  ],
+  "args": {
+   "orderId": [
+    "\"ID!\""
+   ]
+  },
+  "selection": {
+   "_id": {},
+   "orderStatus": {}
+  },
+  "ops": [
+   "StoreOrderDelivered"
+  ],
+  "files": [
+   "store/lib/apollo/mutations/order.mutation.ts"
   ]
  },
  "mutation.storeOrderReady": {
@@ -5339,6 +5364,8 @@
    "commissionRate": {},
    "notificationToken": {},
    "enableNotification": {},
+   "ownDelivery": {},
+   "role": {},
    "hasBusinessDetails": {}
   },
   "ops": [
@@ -5445,6 +5472,7 @@
    "pickedAt": {},
    "deliveryCharges": {},
    "isPickedUp": {},
+   "ownDelivery": {},
    "preparationTime": {},
    "eta": {
     "phase": {},
@@ -6011,7 +6039,8 @@
    "_id": {},
    "username": {},
    "name": {},
-   "isMe": {}
+   "isMe": {},
+   "role": {}
   },
   "ops": [
    "StoreStaff"
@@ -6518,6 +6547,7 @@
     "pickedAt": {},
     "deliveryCharges": {},
     "isPickedUp": {},
+    "ownDelivery": {},
     "preparationTime": {},
     "completionTime": {},
     "acceptedAt": {},

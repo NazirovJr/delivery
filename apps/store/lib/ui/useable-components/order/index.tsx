@@ -5,15 +5,16 @@ import { IOrder } from "@/lib/utils/interfaces/order.interface";
 import { orderSubTotal } from "@/lib/utils/methods";
 import { fmtTime, parseTimestamp } from "@dastras/core";
 import { getIsAcceptButtonVisible } from "@/lib/utils/methods/gloabl";
-import { isWaitingForTime } from "@/lib/utils/methods/order-groups";
+import { isWaitingForTime, ownDeliveryStep } from "@/lib/utils/methods/order-groups";
 import { fmtScheduledAt } from "@/lib/utils/methods/scheduled-time";
 import { ORDER_TYPE } from "@/lib/utils/types";
 import { OrderFeedback } from "@/lib/ui/ratings/OrderFeedback";
 import { memo, useContext, useEffect, useRef, useState } from "react";
-import { View } from "react-native";
+import { Alert, View } from "react-native";
 import CountdownTimer from "../custom-timer";
 import DeclineOrderDialog from "./decline-order-dialog";
 import NewOrderOverview from "./new-order-overview";
+import OwnDeliveryPanel from "./own-delivery-panel";
 import OrderItem from "./order-item";
 import {
   AmountRow,
@@ -25,6 +26,7 @@ import {
 import { useSoundContext } from "@/lib/context/global/sound.context";
 import useCancelOrder from "@/lib/hooks/useCancelOrder";
 import useOrderPickedUp from "@/lib/hooks/useOrderPickedUp";
+import useOrderDelivered from "@/lib/hooks/useOrderDelivered";
 import useOrderReady from "@/lib/hooks/useOrderReady";
 import { useTranslation } from "react-i18next";
 
@@ -59,6 +61,7 @@ const Order = ({
   const { cancelOrder, loading: loadingCancelOrder } = useCancelOrder();
   const { pickedUp, loading: loadingPicked } = useOrderPickedUp();
   const { markReady, loading: loadingReady } = useOrderReady();
+  const { markDelivered, loading: loadingDelivered } = useOrderDelivered();
   const [declineOpen, setDeclineOpen] = useState(false);
 
   // Ref
@@ -121,6 +124,12 @@ const Order = ({
   const onPickupOrder = () => {
     pickedUp(order._id);
   };
+  const ownStep = ownDeliveryStep(order);
+  const onOwnDelivered = () =>
+    Alert.alert(t("Order delivered to the customer?"), `${t("Order ID")}${order.orderId}`, [
+      { text: t("Cancel"), style: "cancel" },
+      { text: t("Confirm"), onPress: () => markDelivered(order._id) },
+    ]);
 
   // Use Effects
   useEffect(() => {
@@ -179,6 +188,11 @@ const Order = ({
             {order.source === "OFFICE" && (
               <View style={{ marginTop: 6 }}>
                 <StatusPill label={t("By phone")} tone="saffron" />
+              </View>
+            )}
+            {!!order.ownDelivery && (
+              <View style={{ marginTop: 6 }}>
+                <StatusPill label={t("Our delivery")} tone="blue" />
               </View>
             )}
             {order.readyAt && (
@@ -241,8 +255,13 @@ const Order = ({
             ))}
         </View>
 
+        {!!order.ownDelivery && ["ACCEPTED", "PICKED"].includes(order.orderStatus ?? "") && (
+          <OwnDeliveryPanel order={order} />
+        )}
+
         {order.orderStatus === "ACCEPTED" &&
           !order.isPickedUp &&
+          !order.ownDelivery &&
           !waitingForTime &&
           !order.rider?._id && (
             <View
@@ -379,6 +398,19 @@ const Order = ({
               </View>
             )}
 
+            {ownStep && (
+              <View style={styles.actionRow}>
+                <Button
+                  label={ownStep === "handover" ? t("Handed to courier") : t("Mark as Delivered")}
+                  variant="primary"
+                  size="lg"
+                  loading={ownStep === "handover" ? loadingPicked : loadingDelivered}
+                  onPress={ownStep === "handover" ? onPickupOrder : onOwnDelivered}
+                  style={styles.actionButton}
+                />
+              </View>
+            )}
+
             {order.orderStatus === "ACCEPTED" && order.isPickedUp && (
               <View style={styles.actionRow}>
                 <Button
@@ -416,6 +448,7 @@ export default memo(Order, (prevProps, nextProps) => {
   if (prevProps.order.updatedAt !== nextProps.order.updatedAt) return false;
   if (prevProps.order.orderStatus !== nextProps.order.orderStatus) return false;
   if (prevProps.order.isPickedUp !== nextProps.order.isPickedUp) return false;
+  if (prevProps.order.ownDelivery !== nextProps.order.ownDelivery) return false;
   if (prevProps.order.readyAt !== nextProps.order.readyAt) return false;
   if (prevProps.order.releasedAt !== nextProps.order.releasedAt) return false;
   if (prevProps.order.scheduledFor !== nextProps.order.scheduledFor) return false;
