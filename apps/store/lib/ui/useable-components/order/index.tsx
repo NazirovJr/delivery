@@ -1,11 +1,5 @@
-import { useSubscription } from "@apollo/client";
 import { Button, Card, DText, Icon, StatusPill, formatPrice, useDastras } from "@/lib/ui/dastras";
 import { ConfigurationContext } from "@/lib/context/global/configuration.context";
-import {
-  SUBSCRIPTION_ORDER,
-  SUBSCRIPTION_ORDER_MULTI_VENDOR,
-} from "@/lib/apollo/subscriptions";
-import { useStoreMode } from "@/lib/context/global/store-mode.context";
 import { MAX_TIME } from "@/lib/utils/constants";
 import { IOrder } from "@/lib/utils/interfaces/order.interface";
 import { orderSubTotal } from "@/lib/utils/methods";
@@ -15,6 +9,7 @@ import { ORDER_TYPE } from "@/lib/utils/types";
 import { memo, useContext, useEffect, useRef, useState } from "react";
 import { View } from "react-native";
 import CountdownTimer from "../custom-timer";
+import DeclineOrderDialog from "./decline-order-dialog";
 import NewOrderOverview from "./new-order-overview";
 import OrderItem from "./order-item";
 import {
@@ -59,18 +54,7 @@ const Order = ({
   const { t } = useTranslation();
   const { cancelOrder, loading: loadingCancelOrder } = useCancelOrder();
   const { pickedUp, loading: loadingPicked } = useOrderPickedUp();
-  const { isSingleVendor } = useStoreMode();
-
-  // Keep this order's status live in real time. The subscription result is
-  // written into the normalized cache (keyed by _id), so orderStatus/isPickedUp
-  // update here without waiting for a refetch or the 60s poll.
-  useSubscription(
-    isSingleVendor ? SUBSCRIPTION_ORDER : SUBSCRIPTION_ORDER_MULTI_VENDOR,
-    {
-      variables: { id: order?._id },
-      skip: !order?._id,
-    },
-  );
+  const [declineOpen, setDeclineOpen] = useState(false);
 
   // Ref
   const timer = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -113,9 +97,10 @@ const Order = ({
   }
 
   // Handlers
-  const onCancelOrderHandler = async () => {
+  const onCancelOrderHandler = async (reason: string) => {
     await silenceRing();
-    await cancelOrder(order._id, "not available");
+    await cancelOrder(order._id, reason);
+    setDeclineOpen(false);
   };
 
   const onPickupOrder = () => {
@@ -270,8 +255,7 @@ const Order = ({
                 label={t("Decline")}
                 variant="danger"
                 size="lg"
-                loading={loadingCancelOrder}
-                onPress={() => onCancelOrderHandler()}
+                onPress={() => setDeclineOpen(true)}
                 style={styles.actionButton}
               />
               {handlePresentModalPress && (
@@ -334,6 +318,12 @@ const Order = ({
           </>
         )}
       </Card>
+      <DeclineOrderDialog
+        isVisible={declineOpen}
+        loading={loadingCancelOrder}
+        onClose={() => setDeclineOpen(false)}
+        onConfirm={onCancelOrderHandler}
+      />
     </View>
   );
 };

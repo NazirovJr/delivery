@@ -70,7 +70,7 @@ export const SoundProvider = ({ children }: ISoundContextProviderProps) => {
       shouldPlayInBackground: true,
       interruptionMode: "duckOthers",
       playsInSilentMode: true,
-      shouldRouteThroughEarpiece: true,
+      shouldRouteThroughEarpiece: false,
     }).catch(() => {});
 
     return () => {
