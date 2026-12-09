@@ -2,6 +2,7 @@ import functools
 import hashlib
 import logging
 
+from django.conf import settings
 from django.contrib.auth import authenticate
 from django.core.cache import cache
 from django.core.exceptions import ValidationError
@@ -9,6 +10,7 @@ from django.utils.translation import gettext as _
 from graphql import GraphQLError
 
 from apps.accounts.otp import OtpError
+from apps.catalog.services import CatalogError
 from apps.orders.services import OrderError
 
 log = logging.getLogger(__name__)
@@ -29,10 +31,10 @@ def guarded(fn):
     def wrapper(obj, info, *args, **kwargs):
         try:
             return fn(obj, info, *args, **kwargs)
-        except (OrderError, OtpError, UserError) as e:
-            raise GraphQLError(str(e), extensions={"code": "BAD_USER_INPUT"})
+        except (CatalogError, OrderError, OtpError, UserError) as e:
+            raise GraphQLError(str(e), extensions={"code": "BAD_USER_INPUT"}) from e
         except ValidationError as e:
-            raise GraphQLError("; ".join(e.messages), extensions={"code": "BAD_USER_INPUT"})
+            raise GraphQLError("; ".join(e.messages), extensions={"code": "BAD_USER_INPUT"}) from e
 
     return wrapper
 
@@ -41,10 +43,10 @@ LOGIN_FAIL_LIMITS = {"pair": 5, "ip": 20}  # per (login, address) and per addres
 LOGIN_FAIL_WINDOW = 15 * 60  # seconds, counted from the first failure
 
 
-def _bump(key):
+def _bump(key, window=LOGIN_FAIL_WINDOW):
     """Atomically add 1 to a counter that expires on its own, and return the new value."""
     for _attempt in range(2):
-        if cache.add(key, 1, LOGIN_FAIL_WINDOW):
+        if cache.add(key, 1, window):
             return 1
         try:
             return cache.incr(key)
@@ -58,6 +60,16 @@ def _drop(key):
         cache.decr(key)
     except ValueError:
         pass
+
+
+def rate_limit(scope, ident, limit, window=LOGIN_FAIL_WINDOW):
+    """Count one call per (scope, ident) in `window` seconds; refuse past `limit`."""
+    if ident and _bump(f"rl:{scope}:{ident}", window) > limit:
+        raise UserError(_("Too many attempts. Try again in 15 minutes."))
+
+
+OTP_VERIFY_LIMITS = {"phone": 10, "ip": 30}
+EXIST_LIMIT_PER_IP = 30
 
 
 def authenticate_throttled(info, username, password):
@@ -92,7 +104,26 @@ def as_dict(value, name="input"):
     return value
 
 
-def page(qs, offset=None, limit=None, default=50, maximum=100):
-    offset = max(int(offset or 0), 0)
-    limit = min(max(int(limit or default), 1), maximum)
-    return qs[offset: offset + limit]
+MAX_OFFSET = 2**31 - 1  # past this the DB would reject the OFFSET
+
+
+def _int(value, default):
+    try:
+        return int(value)
+    except (TypeError, ValueError, OverflowError):
+        return default
+
+
+def window(page=None, limit=None, offset=None, default=50, maximum=None):
+    """(offset, limit) from client page/limit/offset: page >= 1, limit in [1, cap], offset >= 0."""
+    maximum = maximum or settings.MAX_PAGE_SIZE
+    limit = min(max(_int(limit, default) or default, 1), maximum)
+    if offset is None:
+        offset = (max(_int(page, 1), 1) - 1) * limit
+    return min(max(_int(offset, 0), 0), MAX_OFFSET), limit
+
+
+def paginate(items, page=None, limit=None, offset=None, default=50, maximum=None):
+    """A queryset or list sliced by the client's page/limit or offset/limit (see window)."""
+    start, size = window(page, limit, offset, default, maximum)
+    return items[start: start + size]

@@ -43,3 +43,6 @@ class TicketMessage(models.Model):
 
     class Meta:
         ordering = ["created_at"]
+
+    def __str__(self):
+        return f"{self.ticket_id}/{self.sender_type}"

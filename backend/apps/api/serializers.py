@@ -4,9 +4,14 @@ Field names match apps/api/schema.graphql. Expensive nested parts are given as
 callables; graphql-core only calls them when the query selects that field.
 """
 from django.conf import settings
+from django.db.models import Avg, Count, OuterRef, Prefetch, Subquery
+from django.db.models.functions import Coalesce
 from django.utils import timezone
 
+from apps.core.utils import haversine_km
 from apps.orders.models import ACTIVE_STATUSES
+
+from . import compat
 
 
 def money(v):
@@ -94,12 +99,23 @@ def food(f):
     }
 
 
+def _active_foods(c):
+    """Active foods: from restaurant_qs(menu=True) when prefetched, else one query."""
+    foods = getattr(c, "active_foods", None)
+    return foods if foods is not None else c.foods.filter(is_active=True)
+
+
 def category(c):
     return {
         "_id": str(c.pk),
         "title": c.title,
-        "foods": lambda *_a, **_k: [food(f) for f in c.foods.filter(is_active=True)],
+        "foods": lambda *_a, **_k: [food(f) for f in _active_foods(c)],
     }
+
+
+def menu_category(c):
+    """A category with all its foods, hidden ones included (for merchant apps)."""
+    return {**category(c), "foods": [food(f) for f in c.foods.all()]}
 
 
 def review(r, with_order=True):
@@ -123,37 +139,98 @@ def review(r, with_order=True):
 def review_data(restaurant):
     def build(*_a, **_k):
         reviews = list(restaurant.reviews.filter(is_active=True).select_related("order__user")[:50])
-        avg, n = restaurant.review_stats()
+        avg, n = _stats(restaurant)
         return {"total": n, "ratings": round(avg, 1), "reviews": [review(r) for r in reviews]}
 
     return build
+
+
+def _stats(r):
+    """(average, count) of active reviews: annotations from restaurant_qs, else a query."""
+    if hasattr(r, "review_n"):
+        return float(r.review_avg or 0), r.review_n
+    return r.review_stats()
+
+
+def _commission(r):
+    """Own rate, else the default (annotated by restaurant_qs; a query otherwise)."""
+    if r.commission_rate is not None:
+        return r.commission_rate
+    default = getattr(r, "default_commission", None)
+    return default if default is not None else r.effective_commission
+
+
+def _prefetched(obj, name):
+    return name in getattr(obj, "_prefetched_objects_cache", {})
 
 
 def opening_times(r):
     return r.opening_times or []
 
 
+def _gated(allowed, get):
+    """Lazy field that resolves to `get()` only when `allowed(info)`, else null: private data is never computed for others."""
+    return lambda info, **_k: get() if allowed(info) else None
+
+
+def _viewer(info):
+    return getattr(getattr(info, "context", None), "user", None)
+
+
+def _sees_restaurant(r):
+    """The merchant's own staff, or office staff who manage merchants."""
+    def allowed(info):
+        u = _viewer(info)
+        if u is None:
+            return False
+        return (u.is_staff and u.has_perm("catalog.change_restaurant")) or any(s.pk == u.pk for s in r.staff.all())
+
+    return allowed
+
+
+def _sees_rider(rd):
+    """The courier themself, or office staff who manage couriers."""
+    def allowed(info):
+        u = _viewer(info)
+        return u is not None and (rd.user_id == u.pk or (u.is_staff and u.has_perm("delivery.view_rider")))
+
+    return allowed
+
+
 def restaurant(r, here=None):
-    """Full merchant shape. `here` is a Point for distanceWithCurrentLocation (km)."""
+    """Full merchant shape. `here` is a Point for distanceWithCurrentLocation (km).
+    Token, bank details and wallet are private: see _sees_restaurant."""
     from apps.delivery.wallet import restaurant_wallet
 
     def stats(key):
         def get(*_a, **_k):
-            avg, n = r.review_stats()
+            avg, n = _stats(r)
             return {"avg": round(avg, 1), "n": n}[key]
 
         return get
 
+    own = _sees_restaurant(r)
+
+    memo = {}
+
     def wallet(key):
-        return lambda *_a, **_k: restaurant_wallet(r)[key]
+        def get():
+            if not memo:
+                memo.update(restaurant_wallet(r))
+            return float(memo[key])
+
+        return _gated(own, get)
 
     distance = None
     if here is not None:
-        distance = round(_haversine_km(here, r.location), 2)
+        distance = round(haversine_km(here, r.location), 2)
     bd = r.business_details or {}
     return {
         "_id": str(r.pk),
-        "orderId": 0,
+        # lazy: queried only when selected; prefetched staff / created_by make it free
+        "officeRun": lambda *_a, **_k: len(r.staff.all()) == 0,
+        "createdByName": lambda *_a, **_k: (r.created_by.name or r.created_by.username) if r.created_by_id else None,
+        **compat.RESTAURANT,
         "orderPrefix": r.order_prefix,
         "name": r.name,
         "slug": r.slug,
@@ -162,13 +239,12 @@ def restaurant(r, here=None):
         "address": r.address,
         "location": point(r.location),
         "phone": r.phone,
-        "restaurantUrl": "",
         "username": r.slug,
         "unique_restaurant_id": str(r.pk),
         "deliveryTime": r.delivery_time,
         "minimumOrder": money(r.minimum_order),
         "tax": money(r.tax),
-        "commissionRate": money(r.effective_commission),
+        "commissionRate": money(_commission(r)),
         "shopType": r.shop_type.slug if r.shop_type_id else None,
         "cuisines": [c.name for c in r.cuisines.all()],
         "tags": r.tags or [],
@@ -180,34 +256,51 @@ def restaurant(r, here=None):
         "reviewData": review_data(r),
         "categories": lambda *_a, **_k: [category(c) for c in r.categories.all()],
         "options": lambda *_a, **_k: [option(o) for o in r.options.all()],
-        "addons": lambda *_a, **_k: [addon(a) for a in r.addons.prefetch_related("options")],
+        "addons": lambda *_a, **_k: [addon(a) for a in (r.addons.all() if _prefetched(r, "addons") else r.addons.prefetch_related("options"))],
         "zone": lambda *_a, **_k: zone(r.zone),
         "openingTimes": opening_times(r),
         "distanceWithCurrentLocation": distance,
-        "freeDelivery": False,
-        "acceptVouchers": True,
-        "stripeDetailsSubmitted": False,
         "enableNotification": r.enable_notification,
-        "notificationToken": r.notification_token,
-        "bussinessDetails": {
+        "notificationToken": _gated(own, lambda: r.notification_token),
+        "bussinessDetails": _gated(own, lambda: {
             "bankName": bd.get("bankName", ""),
             "accountName": bd.get("accountName", ""),
             "accountCode": bd.get("accountCode", ""),
             "accountNumber": bd.get("accountNumber", ""),
-        },
-        "hasBusinessDetails": bool(bd.get("accountNumber")),
+        }),
+        "hasBusinessDetails": _gated(own, lambda: bool(bd.get("accountNumber"))),
         "totalWalletAmount": wallet("total"),
         "withdrawnWalletAmount": wallet("withdrawn"),
         "currentWalletAmount": wallet("current"),
     }
 
 
-def _haversine_km(a, b):
-    from math import asin, cos, radians, sin, sqrt
+def restaurant_qs(qs=None, menu=False):
+    """Restaurants with everything restaurant() reads: related rows, staff, cuisines, review stats.
+    menu=True also prefetches categories with active foods, options and addons (one restaurant)."""
+    from apps.catalog.models import Category, Food, Restaurant, Review
+    from apps.core.models import Configuration
 
-    lon1, lat1, lon2, lat2 = map(radians, [a.x, a.y, b.x, b.y])
-    h = sin((lat2 - lat1) / 2) ** 2 + cos(lat1) * cos(lat2) * sin((lon2 - lon1) / 2) ** 2
-    return 2 * 6371 * asin(sqrt(h))
+    reviews = Review.objects.filter(restaurant=OuterRef("pk"), is_active=True).order_by().values("restaurant")
+    qs = (Restaurant.objects.all() if qs is None else qs).select_related("shop_type", "zone", "created_by")
+    qs = qs.prefetch_related("staff", "cuisines").annotate(
+        review_avg=Subquery(reviews.annotate(a=Avg("rating")).values("a")),
+        review_n=Coalesce(Subquery(reviews.annotate(c=Count("pk")).values("c")), 0),
+        default_commission=Subquery(Configuration.objects.filter(pk=1).values("default_commission_rate")),
+    )
+    if menu:
+        foods = Food.objects.filter(is_active=True).prefetch_related("variations__addons")
+        qs = qs.prefetch_related(
+            "options", "addons__options",
+            Prefetch("categories", queryset=Category.objects.prefetch_related(Prefetch("foods", foods, to_attr="active_foods"))),
+        )
+    return qs
+
+
+def orders_qs(qs):
+    """Orders with everything order() reads, so a list costs a constant number of queries."""
+    return qs.select_related("user", "zone", "rider__user", "rider__zone", "review__restaurant").prefetch_related(
+        "items", Prefetch("restaurant", queryset=restaurant_qs()))
 
 
 # ---------- users ----------
@@ -240,8 +333,29 @@ def user(u):
         "addresses": lambda *_a, **_k: [address(a) for a in u.addresses.all()],
         "favourite": lambda *_a, **_k: [str(pk) for pk in u.favourites.values_list("pk", flat=True)],
         "userType": u.role,
-        "stripe_plan_id": None,
+        **compat.USER,
     }
+
+
+_USER_PRIVATE = ("phoneIsVerified", "email", "emailIsVerified", "notificationToken", "isActive",
+                 "isOrderNotification", "isOfferNotification", "addresses", "favourite")
+
+
+def _order_customer(o):
+    """The order's customer for everyone but themself: _id and name; phone only for those who must call."""
+    d = user(o.user)
+    viewer = lambda info: (v := _viewer(info)) is not None and v.pk == o.user_id  # noqa: E731
+
+    def callers(info):
+        v = _viewer(info)
+        return viewer(info) or (v is not None and (
+            v.is_staff or (o.rider_id is not None and o.rider.user_id == v.pk)
+            or any(s.pk == v.pk for s in o.restaurant.staff.all())))
+
+    for k in (*_USER_PRIVATE, "phone"):
+        v = d[k]
+        d[k] = _gated(callers if k == "phone" else viewer, lambda v=v: v() if callable(v) else v)
+    return d
 
 
 # ---------- couriers ----------
@@ -252,12 +366,23 @@ def rider(rd):
     from apps.delivery.wallet import rider_wallet
 
     u = rd.user
+    own = _sees_rider(rd)
     bd, ld, vd = rd.business_details or {}, rd.license_details or {}, rd.vehicle_details or {}
+    memo = {}
+
+    def wallet(key):
+        def get():
+            if not memo:
+                memo.update(rider_wallet(rd))
+            return float(memo[key])
+
+        return _gated(own, get)
+
     return {
         "_id": str(rd.pk),
         "name": u.name,
-        "username": u.username,
-        "email": u.email,
+        "username": _gated(own, lambda: u.username),
+        "email": _gated(own, lambda: u.email),
         "phone": u.phone_str,
         "image": media(rd.image),
         "location": point(rd.location),
@@ -266,15 +391,15 @@ def rider(rd):
         "assigned": lambda *_a, **_k: rd.orders.filter(order_status__in=ACTIVE_STATUSES).exists(),
         "isActive": rd.is_active,
         "vehicleType": rd.vehicle_type,
-        "accountNumber": bd.get("accountNumber", ""),
-        "currentWalletAmount": lambda *_a, **_k: rider_wallet(rd)["current"],
-        "totalWalletAmount": lambda *_a, **_k: rider_wallet(rd)["total"],
-        "withdrawnWalletAmount": lambda *_a, **_k: rider_wallet(rd)["withdrawn"],
-        "bussinessDetails": {k: bd.get(k, "") for k in ("bankName", "accountName", "accountCode", "accountNumber")},
-        "licenseDetails": {k: ld.get(k, "") for k in ("number", "expiryDate", "image")},
-        "vehicleDetails": {k: vd.get(k, "") for k in ("number", "image")},
-        "timeZone": rd.time_zone,
-        "workSchedule": rd.work_schedule or [],
+        "accountNumber": _gated(own, lambda: bd.get("accountNumber", "")),
+        "currentWalletAmount": wallet("current"),
+        "totalWalletAmount": wallet("total"),
+        "withdrawnWalletAmount": wallet("withdrawn"),
+        "bussinessDetails": _gated(own, lambda: {k: bd.get(k, "") for k in ("bankName", "accountName", "accountCode", "accountNumber")}),
+        "licenseDetails": _gated(own, lambda: {k: ld.get(k, "") for k in ("number", "expiryDate", "image")}),
+        "vehicleDetails": _gated(own, lambda: {k: vd.get(k, "") for k in ("number", "image")}),
+        "timeZone": _gated(own, lambda: rd.time_zone),
+        "workSchedule": _gated(own, lambda: rd.work_schedule or []),
         "createdAt": iso(rd.created_at),
         "updatedAt": iso(rd.updated_at),
     }
@@ -282,14 +407,19 @@ def rider(rd):
 
 # ---------- orders ----------
 
+def _snap_money(d, *keys):
+    """Snapshot prices are Decimal strings (older rows: floats); the API returns Float."""
+    return {**d, **{k: float(d[k]) for k in keys if d.get(k) is not None}}
+
+
 def order_item(i):
-    v = dict(i.variation or {})
+    v = _snap_money(dict(i.variation or {}), "price", "discounted")
     v.setdefault("id", v.get("_id"))
     addons = []
     for a in i.addons or []:
         a = dict(a)
         a.setdefault("id", a.get("_id"))
-        a["options"] = [{**o, "id": o.get("_id")} for o in a.get("options", [])]
+        a["options"] = [{**_snap_money(o, "price"), "id": o.get("_id")} for o in a.get("options", [])]
         addons.append(a)
     return {
         "_id": str(i.pk),
@@ -334,7 +464,7 @@ def eta(o):
         "windowStartAt": iso(arrival - timezone.timedelta(minutes=5)) if arrival else None,
         "windowEndAt": iso(arrival + timezone.timedelta(minutes=10)) if arrival else None,
         "durationSeconds": max(int((arrival - now).total_seconds()), 0) if arrival else None,
-        "distanceMeters": round(_haversine_km(o.restaurant.location, o.delivery_location) * 1000),
+        "distanceMeters": round(haversine_km(o.restaurant.location, o.delivery_location) * 1000),
         "encodedPolyline": None,
         "origin": origin,
         "destination": dest,
@@ -368,7 +498,7 @@ def order(o):
             "label": o.delivery_label,
         },
         "items": lambda *_a, **_k: [order_item(i) for i in o.items.all()],
-        "user": lambda *_a, **_k: user(o.user),
+        "user": lambda *_a, **_k: _order_customer(o),
         "rider": lambda *_a, **_k: rider(o.rider) if o.rider_id else None,
         "review": get_review,
         "zone": lambda *_a, **_k: zone(o.zone),
@@ -419,11 +549,13 @@ def tracking(o):
 
 
 def chat_message(m):
+    # The courier app knows itself by its Rider id, everyone else by the user id.
+    rider = getattr(m.sender, "rider", None)
     return {
         "id": str(m.pk),
         "message": m.message,
         "image": m.image,
-        "user": {"id": str(m.sender_id), "name": m.sender.name or m.sender.username},
+        "user": {"id": str(rider.pk if rider else m.sender_id), "name": m.sender.name or m.sender.username},
         "createdAt": iso(m.created_at),
     }
 
@@ -465,3 +597,73 @@ def ticket_message(m):
         "updatedAt": iso(m.updated_at),
     }
 
+
+# ---------- office (admin app) ----------
+
+def office_message(m):
+    return {
+        "_id": str(m.pk),
+        "riderId": str(m.rider_id),
+        "message": m.message,
+        "fromOffice": m.from_office,
+        "senderName": m.sender.name or m.sender.username,
+        "isRead": m.read_at is not None,
+        "createdAt": iso(m.created_at),
+    }
+
+
+def office_rider(rd, active_orders=None, unread=None, last=None):
+    """A courier as the office sees them. Counts come from annotations when the caller has them."""
+    u = rd.user
+    if active_orders is None:
+        active_orders = rd.orders.filter(order_status__in=["ASSIGNED", "PICKED"]).count()
+    if unread is None:
+        unread = rd.office_messages.filter(from_office=False, read_at__isnull=True).count()
+    if last is None:
+        last = rd.office_messages.select_related("sender").order_by("-created_at", "-id").first()
+    return {
+        "_id": str(rd.pk),
+        "name": u.name or u.username,
+        "phone": u.phone_str,
+        "vehicleType": rd.vehicle_type,
+        "zone": lambda *_a, **_k: zone(rd.zone),
+        "available": rd.available,
+        "isActive": rd.is_active,
+        "location": latlng(rd.location),
+        "locationUpdatedAt": iso(rd.location_updated_at),
+        "activeOrders": active_orders,
+        "unread": unread,
+        "lastMessage": office_message(last) if last else None,
+    }
+
+
+def office_merchant(r):
+    staff_n = getattr(r, "staff_n", None)
+    if staff_n is None:
+        staff_n = r.staff.count()
+    return {
+        "_id": str(r.pk),
+        "name": r.name,
+        "shopType": {"_id": str(r.shop_type_id), "name": r.shop_type.name, "slug": r.shop_type.slug,
+                     "image": media(r.shop_type.image)} if r.shop_type_id else None,
+        "address": r.address,
+        "location": latlng(r.location),
+        "phone": r.phone,
+        "zone": lambda *_a, **_k: zone(r.zone),
+        "image": media(r.image),
+        "logo": media(r.logo),
+        "deliveryTime": r.delivery_time,
+        "minimumOrder": money(r.minimum_order),
+        "isActive": r.is_active,
+        "isAvailable": r.is_available,
+        "openingTimes": opening_times(r),
+        "officeRun": staff_n == 0,
+        "createdByName": (r.created_by.name or r.created_by.username) if r.created_by_id else None,
+        "staffCount": staff_n,
+        "createdAt": iso(r.created_at),
+    }
+
+
+def dispatch_settings(c):
+    return {"mode": c.dispatch_mode, "officePhone": c.office_phone or None, "maxRiderLoad": c.max_rider_load,
+            "unassignedAlertMinutes": c.unassigned_alert_minutes}

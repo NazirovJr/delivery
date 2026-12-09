@@ -11,6 +11,7 @@
 <div class="flex flex-col gap-6 mb-8">
     <div class="flex flex-wrap justify-end gap-6">
     {% if perms.delivery.view_rider %}<a class="text-primary-600 font-semibold" href="{% url 'courier_map' %}">{% trans "Live courier map" %} &rarr;</a>{% endif %}
+    {% if perms.delivery.view_officemessage %}<a class="text-primary-600 font-semibold" href="{% url 'office_chats' %}">{% trans "Courier chats" %} &rarr;</a>{% endif %}
     {% if perms.delivery.view_cashhandin %}
         <a class="text-primary-600 font-semibold" href="{% url 'money_report' %}">{% trans "Money report: merchants and couriers" %} &rarr;</a>{% endif %}
     </div>

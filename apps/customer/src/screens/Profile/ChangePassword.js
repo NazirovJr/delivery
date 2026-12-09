@@ -1,7 +1,7 @@
-import React, { useState, useContext } from 'react'
+import React, { useState, useContext, useEffect } from 'react'
 import { View, TouchableOpacity, Alert, TextInput } from 'react-native'
 import styles from './styles'
-import Modal from 'react-native-modal'
+import Modal from '../../components/DialogModal/DialogModal'
 import { changePassword } from '../../apollo/mutations'
 import gql from 'graphql-tag'
 import { useMutation } from '@apollo/client'
@@ -63,13 +63,14 @@ function ChangePassword(props) {
     }
   }
 
+  useEffect(() => {
+    if (!props?.modalVisible) clearFields()
+  }, [props?.modalVisible])
+
   return (
     <Modal
-      onBackButtonPress={props?.hideModal}
-      onBackdropPress={props?.hideModal}
+      onClose={props?.hideModal}
       isVisible={props?.modalVisible}
-      animationType='slide'
-      onModalHide={clearFields}
     >
       <View style={styles(currentTheme).modalContainer}>
         <View style={styles().modalHeader}>

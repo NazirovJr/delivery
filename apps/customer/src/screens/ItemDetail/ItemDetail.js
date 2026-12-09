@@ -9,7 +9,7 @@ import ErrorView from '../../components/ErrorView/ErrorView'
 import { useFavorite } from '../../components/FavButton/useFavorite'
 import { useRestaurant } from '../../ui/hooks'
 import { isOpen } from '../../utils/customFunctions'
-import { Button, Chip, ChipRow, DText, IconButton, OptionRow, PhotoSlot, QuantityStepper, StatusPill, formatPrice, formatRating, radius, space, useDastras } from '../../ui/dastras'
+import { Button, Chip, ChipRow, DText, IconButton, OptionRow, PhotoSlot, QuantityStepper, StatusPill, formatPrice, formatRating, radius, space, useDastras, stepperLabels } from '../../ui/dastras'
 
 // Hooks
 import React, { useState, useContext, useLayoutEffect, useEffect, useRef, useCallback } from 'react'
@@ -19,6 +19,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import Animated, { useAnimatedRef } from 'react-native-reanimated'
 import { scale } from '../../utils/scaling'
 import useMultivendorTheme from '../../ui/designSystem/useMultivendorTheme'
+import { logger } from '@dastras/core'
 
 const ERROR_SCROLL_OFFSET = scale(132)
 const PHOTO_HEIGHT = 330
@@ -92,7 +93,7 @@ function ItemDetail(props) {
           foodRestaurantName: food?.restaurantName
         })
       } catch (error) {
-        console.error('Analytics tracking failed:', error)
+        logger.error('Analytics tracking failed', error)
       }
     }
     Track()
@@ -131,7 +132,7 @@ function ItemDetail(props) {
           [
             {
               text: t('Cancel'),
-              onPress: () => console.log('Cancel Pressed'),
+              onPress: () => logger.debug('Cancel Pressed'),
               style: 'cancel'
             },
             {
@@ -377,7 +378,7 @@ function ItemDetail(props) {
       </Animated.ScrollView>
 
       <View style={[ds.bottomBar, { backgroundColor: c.surfaceRaised, paddingBottom: Math.max(inset.bottom, space[3]) }, shadow.float]}>
-        <QuantityStepper size='lg' tone='quiet' value={quantity} min={1} onChange={setQuantity} />
+        <QuantityStepper {...stepperLabels(t)} size='lg' tone='quiet' value={quantity} min={1} onChange={setQuantity} />
         <Button
           variant='primary'
           size='lg'

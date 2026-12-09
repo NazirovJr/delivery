@@ -1,7 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage'
 
-import { APP_MODES } from './constants'
-
 const SHARED_KEYS = new Set([
   'enatega-language',
   'enatega-language-name',
@@ -10,25 +8,23 @@ const SHARED_KEYS = new Set([
   'pendingOrderNavigation'
 ])
 
-export const getModeStorageKey = (key, mode) => {
-  if (SHARED_KEYS.has(key)) return key
-  return `@enatega/${mode.toLowerCase()}/${key}`
-}
+// Key layout kept from the two-mode app so existing installs keep their data.
+export const getModeStorageKey = key =>
+  SHARED_KEYS.has(key) ? key : `@enatega/multi/${key}`
 
-export const getModeItem = (key, mode) =>
-  AsyncStorage.getItem(getModeStorageKey(key, mode))
+export const getModeItem = key => AsyncStorage.getItem(getModeStorageKey(key))
 
-export const setModeItem = (key, value, mode) =>
-  AsyncStorage.setItem(getModeStorageKey(key, mode), value)
+export const setModeItem = (key, value) =>
+  AsyncStorage.setItem(getModeStorageKey(key), value)
 
-export const removeModeItem = (key, mode) =>
-  AsyncStorage.removeItem(getModeStorageKey(key, mode))
+export const removeModeItem = key =>
+  AsyncStorage.removeItem(getModeStorageKey(key))
 
 export const migrateMultivendorStorage = async() => {
   const keys = ['restaurant', 'cartItems', 'coupon', '@lastNotificationHandledId']
 
   await Promise.all(keys.map(async(key) => {
-    const scopedKey = getModeStorageKey(key, APP_MODES.MULTI)
+    const scopedKey = getModeStorageKey(key)
     const [legacyValue, scopedValue] = await Promise.all([
       AsyncStorage.getItem(key),
       AsyncStorage.getItem(scopedKey)

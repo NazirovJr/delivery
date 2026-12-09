@@ -5,7 +5,7 @@ import { food, relatedItems as relatedItemsQuery, restaurant as restaurantQuery 
 import { gql, useApolloClient, useQuery } from '@apollo/client'
 import { useNavigation } from '@react-navigation/native'
 import { useTranslation } from 'react-i18next'
-import { DText, ProductCard, space } from '../../ui/dastras'
+import { DText, ProductCard, space, stepperLabels } from '../../ui/dastras'
 import { IMAGE_LINK } from '../../utils/constants'
 
 const RELATED_ITEMS = gql`${relatedItemsQuery}`
@@ -47,6 +47,7 @@ const Section = ({ itemId, restaurantId, title }) => {
         price={Number(food.variations[0].price)}
         image={imageUrl === IMAGE_LINK ? null : imageUrl}
         addLabel={t('dsAdd')}
+        stepperLabels={stepperLabels(t)}
         onPress={onAdd}
         onAdd={onAdd}
       />

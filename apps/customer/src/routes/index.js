@@ -1,5 +1,7 @@
 import React, { useCallback, useContext, useEffect } from 'react'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
+import { useTranslation } from 'react-i18next'
+import { OfflineBanner } from '@dastras/core'
 import { NavigationContainer, DefaultTheme } from '@react-navigation/native'
 import * as Linking from 'expo-linking'
 import { CardStyleInterpolators, createStackNavigator } from '@react-navigation/stack'
@@ -15,11 +17,8 @@ import MyOrders from '../screens/MyOrders/MyOrders'
 import Cart from '../screens/Cart/Cart'
 import SaveAddress from '../screens/SaveAddress/SaveAddress'
 import RateAndReview from '../screens/RateAndReview/RateAndReview'
-import Payment from '../screens/Payment/Payment'
 import Help from '../screens/Help/Help'
 import CustomerSupport from '../screens/CustomerSupport/CustomerSupport'
-import Paypal from '../screens/Paypal/Paypal'
-import StripeCheckout from '../screens/Stripe/StripeCheckout'
 import Profile from '../screens/Profile/Profile'
 import Addresses from '../screens/Addresses/Addresses'
 import NewAddress from '../screens/NewAddress/NewAddress'
@@ -44,11 +43,6 @@ import EmailOtp from '../screens/Otp/Email/EmailOtp'
 import PhoneOtp from '../screens/Otp/Phone/PhoneOtp'
 import ForgotPasswordOtp from '../screens/Otp/ForgotPassword/ForgetPasswordOtp'
 import PhoneNumber from '../screens/PhoneNumber/PhoneNumber'
-import { APP_MODES } from '../mode/constants'
-import {
-  consumePendingOrderNavigation,
-  inferNotificationMode
-} from '../mode/orderOrigin'
 import { getModeItem, setModeItem } from '../mode/storage'
 import Checkout from '../screens/Checkout/Checkout'
 import Menu from '../screens/Menu/Menu'
@@ -62,13 +56,13 @@ import UserContext from '../context/User'
 import ConfigurationContext from '../context/Configuration'
 import { ActivityIndicator, View } from 'react-native'
 import { SLIDE_RIGHT_WITH_CURVE_ANIM, SLIDE_UP_RIGHT_ANIMATION, AIMATE_FROM_CENTER, SLIDE_UP_RIGHT_ANIMATION_FIXED_HEADER } from '../utils/constants'
-import ModeProfileTab from '../components/VendorModeToggle/ModeProfileTab'
+import EmbeddedTab from './EmbeddedTab'
 
 const NavigationStack = createStackNavigator()
 const Location = createStackNavigator()
 const Tab = createBottomTabNavigator()
 const MultiVendorProfileTab = props => (
-  <ModeProfileTab
+  <EmbeddedTab
     {...props}
     AuthenticatedComponent={Profile}
     GuestComponent={CreateAccount}
@@ -111,7 +105,6 @@ function MainNavigator() {
       <NavigationStack.Screen name='CartAddress' component={CartAddress} options={SLIDE_RIGHT_WITH_CURVE_ANIM} />
       <NavigationStack.Screen name='AddNewAddress' component={AddNewAddress} />
       <NavigationStack.Screen name='SaveAddress' component={SaveAddress} />
-      <NavigationStack.Screen name='Payment' component={Payment} />
       <NavigationStack.Screen
         name='OrderDetail'
         getComponent={() => require('../screens/OrderDetail/OrderDetail').default}
@@ -218,10 +211,8 @@ function MainNavigator() {
       <NavigationStack.Screen name='HelpBrowser' component={HelpBrowser} />
       <NavigationStack.Screen name='About' component={About} options={{ header: () => null, ...SLIDE_RIGHT_WITH_CURVE_ANIM }} />
       <NavigationStack.Screen name='Reviews' component={Reviews} options={SLIDE_RIGHT_WITH_CURVE_ANIM} />
-      <NavigationStack.Screen name='Paypal' component={Paypal} />
       <NavigationStack.Screen name='RateAndReview' component={RateAndReview} />
 
-      <NavigationStack.Screen name='StripeCheckout' component={StripeCheckout} />
 
       {/* Authentication Login */}
       <NavigationStack.Screen name='CreateAccount' component={CreateAccount} />
@@ -266,7 +257,7 @@ function LocationStack() {
 }
 
 const MultiVendorOrdersTab = props => (
-  <ModeProfileTab
+  <EmbeddedTab
     {...props}
     AuthenticatedComponent={MyOrders}
     GuestComponent={CreateAccount}
@@ -288,6 +279,7 @@ function BottomTabNavigator() {
 }
 
 function AppContainer() {
+  const { t } = useTranslation()
   const themeContext = useContext(ThemeContext)
   const currentTheme = theme[themeContext.ThemeValue]
   const { permissionState, setPermissionState, location, isLocationLoaded } = useContext(LocationContext)
@@ -314,21 +306,12 @@ function AppContainer() {
   const handleNotification = useCallback(
     async (response) => {
       const { _id } = response.notification.request.content.data
-      const notificationMode = await inferNotificationMode(
-        response.notification.request.content.data
-      )
-      if (notificationMode && notificationMode !== APP_MODES.MULTI) return
       const lastNotificationHandledId = await getModeItem(
-        '@lastNotificationHandledId',
-        APP_MODES.MULTI
+        '@lastNotificationHandledId'
       )
       const identifier = response.notification.request.identifier
       if (lastNotificationHandledId === identifier) return
-      await setModeItem(
-        '@lastNotificationHandledId',
-        identifier,
-        APP_MODES.MULTI
-      )
+      await setModeItem('@lastNotificationHandledId', identifier)
       navigationService.navigate('OrderDetail', {
         _id
       })
@@ -341,7 +324,6 @@ function AppContainer() {
     try {
       const Location = await import('expo-location')
       const permission_state = await Location.getForegroundPermissionsAsync()
-      console.log({permission_state})
 
       setPermissionState(permission_state)
       setIsLoadingPermission(false)
@@ -359,13 +341,6 @@ function AppContainer() {
       handleNotification(lastNotificationResponse)
     }
   }, [lastNotificationResponse])
-
-  useEffect(() => {
-    consumePendingOrderNavigation(APP_MODES.MULTI).then(pendingOrderId => {
-      if (!pendingOrderId) return
-      navigationService.navigate('OrderDetail', { _id: pendingOrderId })
-    })
-  }, [])
 
   if (isLoadingPermission || !isConfigurationLoaded || !isLocationLoaded) {
     return (
@@ -399,6 +374,7 @@ function AppContainer() {
         {/* {<LocationStack />}
         <MainNavigator /> */}
       </NavigationContainer>
+      <OfflineBanner label={t('dsNoConnection')} />
     </SafeAreaProvider>
   )
 }

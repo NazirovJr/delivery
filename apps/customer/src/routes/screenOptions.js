@@ -13,7 +13,7 @@ const screenOptions = props => {
   const { t } = useTranslation()
   return {
     headerTitleAlign: 'center',
-    headerBackTitleVisible: false,
+    headerBackButtonDisplayMode: 'minimal',
     headerStyle: {
       backgroundColor: props.backColor,
       borderBottomColor: props.lineColor,

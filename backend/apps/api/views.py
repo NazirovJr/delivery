@@ -2,8 +2,10 @@
 import json
 import logging
 
+import redis
 from ariadne import graphql_sync
 from django.conf import settings
+from django.db import connection
 from django.http import HttpResponse, JsonResponse
 from django.utils import translation
 from django.utils.decorators import method_decorator
@@ -26,13 +28,17 @@ def client_ip(request):
     return request.META.get("REMOTE_ADDR")
 
 
-def pick_language(request):
+def language_from(*values):
     """tg or ru; the customer app hard-codes 'accept-language: en-US', so anything else means ru."""
-    for value in (request.headers.get("X-App-Language"), request.headers.get("Accept-Language")):
+    for value in values:
         code = (value or "").strip().lower()[:2]
         if code in ("tg", "ru"):
             return code
     return "ru"
+
+
+def pick_language(request):
+    return language_from(request.headers.get("X-App-Language"), request.headers.get("Accept-Language"))
 
 
 def error_formatter(error, debug=False):
@@ -72,5 +78,30 @@ class GraphQLView(View):
         return JsonResponse(result, status=200 if success else 400)
 
 
+def livez(request):
+    """Cheap liveness: the process answers. The container health check uses this."""
+    return JsonResponse({"ok": True})
+
+
+def _check_db():
+    with connection.cursor() as cur:
+        cur.execute("SELECT 1")
+
+
+def _check_redis():
+    if settings.REDIS_URL:
+        redis.Redis.from_url(settings.REDIS_URL, socket_connect_timeout=2, socket_timeout=2).ping()
+
+
 def health(request):
+    """Readiness: database and (when configured) Redis answer; 503 names what failed."""
+    failed = []
+    for name, check in (("db", _check_db), ("redis", _check_redis)):
+        try:
+            check()
+        except Exception:
+            log.exception("Health check failed: %s", name)
+            failed.append(name)
+    if failed:
+        return JsonResponse({"ok": False, "failed": failed}, status=503)
     return JsonResponse({"ok": True})

@@ -2,10 +2,10 @@
 import { IWithdrawModalProps } from "@/lib/utils/interfaces/withdraw.interface";
 
 // Core
-import { View } from "react-native";
-import { ReactNativeModal } from "react-native-modal";
+import { KeyboardAvoidingView, Platform, View } from "react-native";
 
 // Components
+import { BottomSheetModal } from "@/lib/ui/dastras";
 import { CustomContinueButton, TextField } from "@/lib/ui/useable-components";
 import { DText, formatPrice, radius, useDastras } from "@/lib/ui/dastras";
 
@@ -28,7 +28,6 @@ export default function WithdrawModal({
 
   // States
   const [withdrawAmount, setWithdrawAmount] = useState("");
-  const [ModalMarginTop, setModalMargintTop] = useState(400);
 
   // Handlers
   function handleTextChange(val: string) {
@@ -36,35 +35,21 @@ export default function WithdrawModal({
     setAmountErrMsg("");
   }
   return (
-    <ReactNativeModal
+    <BottomSheetModal
       isVisible={isBottomModalOpen}
-      animationIn="slideInUp"
-      animationOut="slideOutDown"
-      onBackdropPress={() => {
-        setIsBottomModalOpen(false);
-      }}
-      useNativeDriver={true}
-      style={{
-        maxHeight: 400,
-        width: "100%",
-        height: "100%",
-        backgroundColor: c.surfaceRaised,
-        borderTopLeftRadius: radius.lg,
-        borderTopRightRadius: radius.lg,
-        padding: 5,
-        alignItems: "center",
-        shadowColor: "#000",
-        shadowOffset: {
-          width: 0,
-          height: 2,
-        },
-        marginLeft: 0,
-        marginTop: ModalMarginTop,
-        shadowOpacity: 0.25,
-        shadowRadius: 4,
-      }}
+      onClose={() => setIsBottomModalOpen(false)}
     >
-      <View style={{ flex: 1, width: "100%", padding: 16, gap: 16 }}>
+      <KeyboardAvoidingView
+        behavior={Platform.OS === "ios" ? "padding" : undefined}
+        style={{
+          width: "100%",
+          maxHeight: "70%",
+          backgroundColor: c.surfaceRaised,
+          borderTopLeftRadius: radius.lg,
+          borderTopRightRadius: radius.lg,
+        }}
+      >
+      <View style={{ width: "100%", padding: 16, gap: 16 }}>
         <View
           style={{
             flexDirection: "row",
@@ -83,8 +68,6 @@ export default function WithdrawModal({
           <TextField
             value={withdrawAmount}
             onChangeText={(val) => handleTextChange(val)}
-            onFocus={() => setModalMargintTop(100)}
-            onBlur={() => setModalMargintTop(40)}
             placeholder="0"
             keyboardType="number-pad"
             returnKeyType="done"
@@ -108,6 +91,7 @@ export default function WithdrawModal({
           }
         />
       </View>
-    </ReactNativeModal>
+      </KeyboardAvoidingView>
+    </BottomSheetModal>
   );
 }

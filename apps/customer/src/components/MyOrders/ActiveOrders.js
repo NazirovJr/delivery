@@ -8,6 +8,7 @@ import { useTranslation } from 'react-i18next'
 import OrdersContext from '../../context/Orders'
 import { calulateRemainingTime } from '../../utils/customFunctions'
 import EmptyView from '../EmptyView/EmptyView'
+import CourierContact from '../CourierContact/CourierContact'
 import { Card, DText, Spinner, StatusPill, formatPrice, space, useDastras } from '../../ui/dastras'
 
 const ActiveOrders = ({ navigation, error, activeOrders }) => {
@@ -65,6 +66,7 @@ const Item = ({ item, navigation }) => {
         </View>
         <DText variant='price'>{formatPrice(parseFloat(item.orderAmount))}</DText>
       </View>
+      {['ASSIGNED', 'PICKED'].includes(item.orderStatus) && <CourierContact order={item} />}
     </Card>
   )
 }

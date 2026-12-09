@@ -1,21 +1,22 @@
 """Merchant (store) app."""
 from datetime import timedelta
 
+from django.conf import settings
 from django.db.models import Q
 from django.utils import timezone
 from django.utils.translation import gettext as _
 
+from apps.api import inputs
 from apps.api import serializers as S
-from apps.api.auth import issue_token
-from apps.catalog.models import DAYS
+from apps.api.auth import MONEY_PERMS, issue_session, session_payload
+from apps.core.validators import is_id
 from apps.delivery.models import WithdrawRequest
-from apps.delivery.wallet import store_earning
+from apps.delivery.wallet import earning_days, total_earned
 from apps.orders import services
-from apps.orders.models import ACTIVE_STATUSES, Order, OrderStatus
+from apps.orders.models import ACTIVE_STATUSES, Order
 
-from .common import UserError, as_dict, authenticate_throttled, ctx, guarded
+from .common import UserError, as_dict, authenticate_throttled, ctx, guarded, paginate, window
 from .config import mutation, query
-from .rider import _group_by_day, _range
 
 
 @mutation.field("restaurantLogin")
@@ -28,12 +29,11 @@ def resolve_store_login(obj, info, username, password, notificationToken=None):
     if notificationToken:
         user.notification_token = notificationToken
         user.save(update_fields=["notification_token"])
-    token, _exp = issue_token(user, rid=restaurant.pk)
-    return {"token": token, "restaurantId": str(restaurant.pk)}
+    return {**session_payload(*issue_session(user, rid=restaurant.pk)), "restaurantId": str(restaurant.pk)}
 
 
-def _mine(info, restaurant_id=None):
-    return ctx(info).require_restaurant(restaurant_id if restaurant_id and str(restaurant_id).isdigit() else None)
+def _mine(info, restaurant_id=None, perms=("catalog.change_restaurant",)):
+    return ctx(info).require_restaurant(restaurant_id if is_id(restaurant_id) else None, perms)
 
 
 @mutation.field("saveRestaurantToken")
@@ -64,13 +64,10 @@ def resolve_restaurant_orders(obj, info, offset=None, limit=None):
     """Active orders plus the last two days of finished ones (the app sorts them into tabs)."""
     r = _mine(info)
     since = timezone.now() - timedelta(days=2)
-    qs = (
-        Order.objects.filter(restaurant=r)
-        .filter(Q(order_status__in=ACTIVE_STATUSES) | Q(updated_at__gte=since))
-        .select_related("restaurant", "user", "rider__user")
+    qs = S.orders_qs(
+        Order.objects.filter(restaurant=r).filter(Q(order_status__in=ACTIVE_STATUSES) | Q(updated_at__gte=since))
     )
-    off = int(offset or 0)
-    return [S.order(o) for o in qs[off: off + int(limit or 200)]]
+    return [S.order(o) for o in paginate(qs, limit=limit, offset=offset, default=200, maximum=settings.MAX_FEED_SIZE)]
 
 
 @mutation.field("acceptOrder")
@@ -98,30 +95,19 @@ def resolve_picked(obj, info, _id):
 @guarded
 def resolve_mute(obj, info, orderId=None):
     r = _mine(info)
-    Order.objects.filter(restaurant=r, pk=orderId).update(is_ringed=False)
+    Order.objects.filter(restaurant=r, pk=inputs.pk(orderId)).update(is_ringed=False)
     return True
+
+
+def clean_opening_times(opening_times):
+    return inputs.opening_times(opening_times)
 
 
 @mutation.field("updateTimings")
 @guarded
 def resolve_timings(obj, info, id, openingTimes=None):
     r = _mine(info, id)
-    clean = []
-    for entry in openingTimes or []:
-        entry = as_dict(entry, "openingTimes")
-        day = str(entry.get("day", "")).upper()[:3]
-        if day not in DAYS:
-            raise UserError(_("Unknown day"))
-        times = []
-        for t in entry.get("times") or []:
-            try:
-                st = [f"{int(t['startTime'][0]):02d}", f"{int(t['startTime'][1]):02d}"]
-                et = [f"{int(t['endTime'][0]):02d}", f"{int(t['endTime'][1]):02d}"]
-            except (KeyError, IndexError, TypeError, ValueError):
-                raise UserError(_("Invalid time"))
-            times.append({"startTime": st, "endTime": et})
-        clean.append({"day": day, "times": times})
-    r.opening_times = clean
+    r.opening_times = clean_opening_times(openingTimes)
     r.save(update_fields=["opening_times"])
     return S.restaurant(r)
 
@@ -129,7 +115,7 @@ def resolve_timings(obj, info, id, openingTimes=None):
 @mutation.field("updateRestaurantBussinessDetails")
 @guarded
 def resolve_store_bank(obj, info, id, bussinessDetails=None):
-    r = _mine(info, id)
+    r = _mine(info, id, MONEY_PERMS)
     data = as_dict(bussinessDetails)
     keys = ["bankName", "accountName", "accountCode", "accountNumber"]
     r.business_details = {**(r.business_details or {}), **{k: str(data[k])[:255] for k in keys if k in data}}
@@ -141,28 +127,25 @@ def resolve_store_bank(obj, info, id, bussinessDetails=None):
 @guarded
 def resolve_store_earnings(obj, info, storeId, page=None, limit=None, startDate=None, endDate=None):
     r = _mine(info, storeId)
-    qs = Order.objects.filter(restaurant=r, order_status=OrderStatus.DELIVERED).order_by("-delivered_at")
-    start, end = _range(startDate, endDate)
-    if start:
-        qs = qs.filter(delivered_at__date__gte=start)
-    if end:
-        qs = qs.filter(delivered_at__date__lte=end)
 
-    def entry(o):
+    def entry(e):
+        o = e.order
         return {
             "totalOrderAmount": float(o.order_amount),
-            "totalEarnings": float(store_earning(o)),
+            "totalEarnings": float(e.amount),
             "date": S.iso(o.delivered_at),
             "orderDetails": {"orderId": o.order_id, "orderType": "PICKUP" if o.is_picked_up else "DELIVERY",
                              "paymentMethod": o.payment_method},
         }
 
-    days = _group_by_day(qs, entry)
-    out = [{"_id": d, "date": d, "totalEarningsSum": round(sum(i["totalEarnings"] for i in items), 2),
-            "earningsArray": items} for d, items in days.items()]
-    limit = limit or 10
-    start_i = max((page or 1) - 1, 0) * limit
-    return {"totalCount": len(out), "earnings": out[start_i: start_i + limit]}
+    offset, size = window(page, limit, default=10)
+    total_days, days = earning_days({"restaurant": r}, startDate, endDate, offset, size)
+    out = []
+    for d, rows in days.items():
+        items = [entry(e) for e in rows]
+        out.append({"_id": d, "date": d, "totalEarningsSum": round(sum(i["totalEarnings"] for i in items), 2),
+                    "earningsArray": items})
+    return {"totalCount": total_days, "earnings": out}
 
 
 @query.field("storeCurrentWithdrawRequest")
@@ -176,7 +159,7 @@ def resolve_store_withdraw(obj, info, storeId=None):
 @guarded
 def resolve_earnings(obj, info, userId=None, **_filters):
     r = _mine(info, userId)
-    total = sum((store_earning(o) for o in Order.objects.filter(restaurant=r, order_status=OrderStatus.DELIVERED)), 0)
+    total = total_earned(restaurant=r)
     return {
         "message": "",
         "data": {"grandTotalEarnings": {"storeTotal": float(total)},

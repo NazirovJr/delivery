@@ -1,4 +1,5 @@
 from django.contrib import admin
+from django.db.models import Count
 from django.utils.translation import gettext_lazy as _
 from import_export.admin import ImportExportModelAdmin
 from leaflet.admin import LeafletGeoAdminMixin
@@ -6,7 +7,7 @@ from modeltranslation.admin import TranslationTabularInline
 from unfold.admin import ModelAdmin, TabularInline
 from unfold.contrib.import_export.forms import ExportForm, ImportForm
 
-from apps.core.admin import TranslatedAdmin
+from apps.core.admin import TranslatedAdmin, call_link
 
 from .models import Addon, Category, Coupon, Food, Option, Restaurant, Review, SubCategory, Variation
 
@@ -20,7 +21,7 @@ class CategoryInline(TranslationTabularInline, TabularInline):
 
 @admin.register(Restaurant)
 class RestaurantAdmin(LeafletGeoAdminMixin, TranslatedAdmin):
-    list_display = ["name", "zone", "shop_type", "is_active", "is_available", "phone"]
+    list_display = ["name", "zone", "shop_type", "is_active", "is_available", "call", "account"]
     list_filter = ["is_active", "is_available", "zone", "shop_type"]
     list_editable = ["is_active"]
     search_fields = ["name", "phone", "slug"]
@@ -29,15 +30,32 @@ class RestaurantAdmin(LeafletGeoAdminMixin, TranslatedAdmin):
     inlines = [CategoryInline]
     actions = ["approve"]
     settings_overrides = {"DEFAULT_CENTER": (39.4952, 67.6093), "DEFAULT_ZOOM": 15}
+    readonly_fields = ["created_by"]
     fieldsets = [
         (None, {"fields": ["name", "slug", "shop_type", "cuisines", "tags", "image", "logo", "phone"]}),
         (_("Where"), {"fields": ["address", "location", "zone"]}),
         (_("Ordering"), {"fields": ["is_active", "is_available", "opening_times", "delivery_time", "minimum_order",
                                     "tax", "commission_rate", "order_prefix"]}),
-        (_("Access and payouts"), {"fields": ["staff", "business_details", "enable_notification"]}),
+        (_("Access and payouts"), {"fields": ["staff", "created_by", "business_details", "enable_notification"]}),
     ]
 
-    @admin.action(description=_("Approve (show in the app)"))
+    def get_queryset(self, request):
+        return super().get_queryset(request).annotate(staff_n=Count("staff"))
+
+    def save_model(self, request, obj, form, change):
+        if not change and obj.created_by_id is None:
+            obj.created_by = request.user
+        super().save_model(request, obj, form, change)
+
+    @admin.display(description=_("phone"), ordering="phone")
+    def call(self, obj):
+        return call_link(obj.phone)
+
+    @admin.display(description=_("store app account"))
+    def account(self, obj):
+        return _("no account (run by the office)") if not obj.staff_n else _("yes")
+
+    @admin.action(description=_("Approve (show in the app)"), permissions=["change"])
     def approve(self, request, queryset):
         queryset.update(is_active=True)
 

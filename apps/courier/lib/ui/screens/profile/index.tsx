@@ -10,7 +10,7 @@ import ProfileMain from "../../screen-components/profile/view/main";
 // Types & Interfaces
 import { SheetRibbon, radius, space, useDastras } from "@/lib/ui/dastras";
 import { TRiderProfileBottomBarBit } from "@/lib/utils/types/rider";
-import ReactNativeModal from "react-native-modal";
+import { BottomSheetModal } from "@/lib/ui/dastras";
 import DrivingLicenseForm from "../../screen-components/profile/forms/liecense";
 import VehiclePlateForm from "../../screen-components/profile/forms/vehicle";
 
@@ -39,14 +39,9 @@ export default function ComponentName() {
         }}
       />
       {isFormOpened !== null && (
-        <ReactNativeModal
+        <BottomSheetModal
           isVisible={isFormOpened !== null}
-          animationIn={"slideInUp"}
-          animationOut={"slideOutDown"}
-          onBackdropPress={() => {
-            setIsFormOpened(null);
-          }}
-          style={{ margin: 0, justifyContent: "flex-end" }}
+          onClose={() => setIsFormOpened(null)}
         >
           <KeyboardAvoidingView
             behavior={Platform.OS === "ios" ? "padding" : undefined}
@@ -73,7 +68,7 @@ export default function ComponentName() {
               <VehiclePlateForm setIsFormOpened={setIsFormOpened} />
             )}
           </KeyboardAvoidingView>
-        </ReactNativeModal>
+        </BottomSheetModal>
       )}
     </View>
   );

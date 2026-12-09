@@ -10,10 +10,10 @@ import { AuthContext } from "../context/global/auth.context";
 import { setItem } from "../services";
 import { FlashMessageComponent } from "../ui/useable-components";
 import { ROUTES } from "../utils/constants";
-import { IStoreLoginCompleteResponse } from "../utils/interfaces/auth.interface";
+import type { RestaurantLoginMutation } from "@/lib/gql/graphql";
 import { useStoreMode } from "@/lib/context/global/store-mode.context";
 import PublicAccessTokenService from "@/lib/services/public-access-token.service";
-import * as SecureStore from "expo-secure-store";
+import { getAuthSession } from "@dastras/core";
 import { removeItem } from "../services";
 
 const useLogin = () => {
@@ -67,12 +67,12 @@ const useLogin = () => {
   }
 
   // Handlers
-  async function onCompleted({ restaurantLogin }: IStoreLoginCompleteResponse) {
+  async function onCompleted({ restaurantLogin }: RestaurantLoginMutation) {
     setIsLoading(false);
 
-    if (restaurantLogin) {
+    if (restaurantLogin?.restaurantId && restaurantLogin.token) {
       await setItem(storeIdKey, restaurantLogin.restaurantId);
-      await setTokenAsync(restaurantLogin?.token);
+      await setTokenAsync(restaurantLogin.token, restaurantLogin.refreshToken);
       router.replace(ROUTES.home);
     }
   }
@@ -97,7 +97,7 @@ const useLogin = () => {
       // backend. This also removes stale mode-scoped credentials left by an
       // interrupted logout or an older app build.
       await Promise.all([
-        SecureStore.deleteItemAsync(tokenKey),
+        getAuthSession(client).tokens.clear(),
         removeItem(storeIdKey),
       ]);
 
@@ -105,6 +105,7 @@ const useLogin = () => {
       // mint a fresh proof before login so a proof persisted by another mode,
       // app version, or server deployment can never poison future attempts.
       if (environment.PUBLIC_ACCESS_REQUIRED) {
+        // @ts-expect-error client typed ApolloClient<object>
         await PublicAccessTokenService.reset(client);
       }
 

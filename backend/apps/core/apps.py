@@ -27,3 +27,7 @@ class CoreConfig(AppConfig):
         for model in (Configuration, Zone, Restaurant, Food, Variation, Coupon, Order, Rider, CashHandIn,
                       WithdrawRequest, Refund):
             auditlog.register(model)
+
+        from apps.accounts.models import User
+
+        auditlog.register(User, exclude_fields=["password", "last_login"], m2m_fields={"groups", "user_permissions"})

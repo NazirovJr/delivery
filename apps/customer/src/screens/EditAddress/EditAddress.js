@@ -16,6 +16,7 @@ import { AppBar, Button, space, useDastras } from '../../ui/dastras'
 
 import useNetworkStatus from '../../utils/useNetworkStatus'
 import ErrorView from '../../components/ErrorView/ErrorView'
+import { logger } from '@dastras/core'
 
 const EDIT_ADDRESS = gql`
   ${editAddress}
@@ -85,7 +86,7 @@ function EditAddress(props) {
         }
       })
       .catch(error => {
-        console.log(error)
+        logger.error('EditAddress: request failed', error)
       })
     setRegion(region)
   }

@@ -1,9 +1,20 @@
 from django.contrib import admin
+from django.utils.html import format_html
+from django.utils.translation import gettext_lazy as _
 from leaflet.admin import LeafletGeoAdminMixin
 from modeltranslation.admin import TabbedTranslationAdmin
 from unfold.admin import ModelAdmin
 
 from .models import Banner, Configuration, Cuisine, LegalPage, Section, ShopType, Tipping, Zone
+
+
+def call_link(phone):
+    """A phone number with a tap-to-call link for the office."""
+    phone = str(phone or "")
+    if not phone:
+        return "–"
+    dial = "".join(ch for ch in phone if ch.isdigit() or ch == "+")
+    return format_html('{} <a href="tel:{}" class="text-primary-600 font-semibold">{}</a>', phone, dial, _("Call"))
 
 
 class TranslatedAdmin(ModelAdmin, TabbedTranslationAdmin):
@@ -17,7 +28,8 @@ class ConfigurationAdmin(ModelAdmin):
                               "rider_share_of_delivery_fee", "default_commission_rate"]}),
         ("Sign-in", {"fields": ["skip_mobile_verification", "skip_email_verification"]}),
         ("Merchants", {"fields": ["merchant_sms_fallback_minutes"]}),
-        ("Dispatch", {"fields": ["unassigned_alert_minutes", "dispatcher_phone"]}),
+        ("Dispatch", {"fields": ["dispatch_mode", "max_rider_load", "office_phone", "unassigned_alert_minutes",
+                                 "dispatcher_phone"]}),
         ("Apps", {"fields": ["customer_app_version_android", "customer_app_version_ios", "rider_app_version",
                              "restaurant_app_version", "terms_and_conditions", "privacy_policy", "support_phone"]}),
     ]

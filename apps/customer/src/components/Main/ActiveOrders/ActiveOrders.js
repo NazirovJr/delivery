@@ -6,7 +6,8 @@ import { useTranslation } from 'react-i18next'
 import ConfigurationContext from '../../../context/Configuration'
 import OrdersContext from '../../../context/Orders'
 import { calulateRemainingTime } from '../../../utils/customFunctions'
-import { LiveDot } from '../../../singlevendor/screens/Checkout/HomeCart'
+import CourierContact from '../../CourierContact/CourierContact'
+import LiveDot from '../../LiveDot/LiveDot'
 import { Card, DText, Icon, radius, space, useDastras } from '../../../ui/dastras'
 
 const ACTIVE_STATUSES = ['PENDING', 'ACCEPTED', 'ASSIGNED', 'PICKED']
@@ -134,6 +135,8 @@ const ActiveOrders = ({ onActiveOrdersChange }) => {
           />
         ))}
       </View>
+
+      {['ASSIGNED', 'PICKED'].includes(status) && <CourierContact order={order} style={{ marginTop: space[4] }} />}
 
       <View style={[styles.row, styles.footer, { borderTopColor: c.line }]}>
         <View style={styles.address}>

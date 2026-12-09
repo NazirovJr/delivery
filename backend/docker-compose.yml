@@ -1,5 +1,10 @@
-# One server: API + websockets, Celery worker, PostGIS, Redis, Caddy (HTTPS).
+# One server: API + websockets, Celery worker and beat, PostGIS, Redis, Caddy (HTTPS).
 # Tested end to end with tools/smoke_test.py (order flow over HTTPS + websocket).
+x-app: &app
+  image: ${DASTRAS_IMAGE:-dastras-backend:local}   # production pulls a tag; locally it is built from this directory
+  build: .
+  env_file: ${ENV_FILE:-.env}
+
 services:
   db:
     image: postgis/postgis:16-3.4
@@ -19,21 +24,32 @@ services:
     image: redis:7-alpine
     restart: unless-stopped
 
-  web:
-    build: .
-    env_file: ${ENV_FILE:-.env}
+  # One-shot: applies migrations before web and worker start (no race between workers or restarts).
+  migrate:
+    <<: *app
     environment:
       DATABASE_URL: postgis://dastras:${POSTGRES_PASSWORD}@db:5432/dastras
       REDIS_URL: redis://redis:6379/0
-      # Port 8000 is reachable only through Caddy, which sets X-Forwarded-For itself.
-      FORWARDED_ALLOW_IPS: "*"
-    command: sh -c "python manage.py migrate --noinput && uvicorn config.asgi:application --host 0.0.0.0 --port 8000 --workers 2 --proxy-headers"
+    command: python manage.py migrate --noinput
+    depends_on:
+      db: {condition: service_healthy}
+    restart: "no"
+
+  web:
+    <<: *app
+    environment:
+      DATABASE_URL: postgis://dastras:${POSTGRES_PASSWORD}@db:5432/dastras
+      REDIS_URL: redis://redis:6379/0
+      # Take X-Forwarded-For only from Caddy (fixed address below); a request straight to port 8000 keeps its own address.
+      FORWARDED_ALLOW_IPS: ${FORWARDED_ALLOW_IPS:-172.29.77.10}
+    command: uvicorn config.asgi:application --host 0.0.0.0 --port 8000 --workers 2 --proxy-headers
     volumes: [media:/app/media]
     depends_on:
       db: {condition: service_healthy}
       redis: {condition: service_started}
+      migrate: {condition: service_completed_successfully}
     healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/livez')"]
       interval: 10s
       timeout: 5s
       start_period: 60s
@@ -41,8 +57,7 @@ services:
     restart: unless-stopped
 
   worker:
-    build: .
-    env_file: ${ENV_FILE:-.env}
+    <<: *app
     environment:
       DATABASE_URL: postgis://dastras:${POSTGRES_PASSWORD}@db:5432/dastras
       REDIS_URL: redis://redis:6379/0
@@ -50,6 +65,20 @@ services:
     depends_on:
       db: {condition: service_healthy}
       web: {condition: service_healthy}
+      migrate: {condition: service_completed_successfully}
+    restart: unless-stopped
+
+  # Timed jobs: re-queues lost reminders every minute, daily cleanup. Exactly one instance; the schedule file is throwaway.
+  beat:
+    <<: *app
+    environment:
+      DATABASE_URL: postgis://dastras:${POSTGRES_PASSWORD}@db:5432/dastras
+      REDIS_URL: redis://redis:6379/0
+    command: celery -A config beat -l info -s /tmp/celerybeat-schedule
+    depends_on:
+      db: {condition: service_healthy}
+      web: {condition: service_healthy}
+      migrate: {condition: service_completed_successfully}
     restart: unless-stopped
 
   caddy:
@@ -59,11 +88,19 @@ services:
       - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
       - media:/srv/media:ro
       - caddy_data:/data
+    networks:
+      default:
+        ipv4_address: ${DASTRAS_PROXY_IP:-172.29.77.10}
     environment:
       API_DOMAIN: ${API_DOMAIN:-localhost}
     depends_on:
       web: {condition: service_healthy}
     restart: unless-stopped
+
+networks:
+  default:
+    ipam:
+      config: [{subnet: "${DASTRAS_SUBNET:-172.29.77.0/24}"}]
 
 volumes:
   pgdata:

@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { useMutation, useQuery } from "@apollo/client";
+import { useApolloClient, useMutation, useQuery } from "@apollo/client";
 import { useLocalSearchParams } from "expo-router";
 import { useContext, useEffect, useState } from "react";
 import { Alert } from "react-native";
@@ -10,7 +10,9 @@ import UserContext from "../context/global/user.context";
 
 // API
 import {
+  MARK_OFFICE_CHAT_READ,
   SEND_CHAT_MESSAGE,
+  SEND_OFFICE_MESSAGE,
   SINGLE_VENDOR_SEND_CHAT_MESSAGE,
 } from "@/lib/apollo/mutations/chat.mutation";
 import { UPLOAD_IMAGE_TO_S3 } from "@/lib/apollo/mutations/rider.mutation";
@@ -22,11 +24,26 @@ import {
 import { useRiderMode } from "@/lib/context/global/rider-mode.context";
 import { RIDER_SERVER_MODES } from "@/lib/mode/rider-mode";
 import { useChatNotifications } from "@/lib/context/global/chat-notification.context";
+import { addOfficeMessage, useOfficeChat } from "@/lib/hooks/useOfficeChat";
+import { OFFICE_CHAT } from "@/lib/apollo/queries/chat.query";
+import { useTranslation } from "react-i18next";
 
 // Interface
 
+// Office entry in the shape normalizeMessages expects; the courier's own ones carry the profile id.
+const officeToChatMessage = (m: any) => ({
+  ...m,
+  user: { id: m.fromOffice ? "office" : m.riderId, name: m.senderName },
+});
+
 export const useChatScreen = () => {
-  const { id: orderId } = useLocalSearchParams<{ id: string }>();
+  const { id: orderId, office } = useLocalSearchParams<{
+    id: string;
+    office?: string;
+  }>();
+  const isOffice = office === "1";
+  const { t } = useTranslation();
+  const client = useApolloClient();
 
   const { dataProfile } = useContext(UserContext);
   const { mode } = useRiderMode();
@@ -67,11 +84,15 @@ export const useChatScreen = () => {
   };
 
   // API
+  const { messages: officeMessages, unread: officeUnread } = useOfficeChat({
+    skip: !isOffice,
+  });
   const { subscribeToMore: subscribeToMessages, data: chatData } = useQuery(
     isSingleVendor ? SINGLE_VENDOR_CHAT : CHAT,
     {
       variables: { order: orderId },
       fetchPolicy: "network-only",
+      skip: isOffice,
       //, onError,
     },
   );
@@ -81,6 +102,25 @@ export const useChatScreen = () => {
       onCompleted /* , onError */,
     },
   );
+  const [sendOffice] = useMutation(SEND_OFFICE_MESSAGE, {
+    update: (cache, { data }) =>
+      cache.updateQuery({ query: OFFICE_CHAT }, (prev) =>
+        addOfficeMessage(prev, data?.riderSendOfficeMessage),
+      ),
+    onError: (error) => Alert.alert(t("Error"), error.message),
+  });
+  const [markOfficeRead] = useMutation(MARK_OFFICE_CHAT_READ, {
+    onCompleted: () =>
+      client.cache.updateQuery(
+        { query: OFFICE_CHAT },
+        (prev: any) =>
+          prev && {
+            riderOfficeChat: prev.riderOfficeChat.map((m: any) =>
+              m.fromOffice ? { ...m, isRead: true } : m,
+            ),
+          },
+      ),
+  });
   const [uploadImage] = useMutation(UPLOAD_IMAGE_TO_S3);
   const [uploading, setUploading] = useState(false);
 
@@ -101,6 +141,12 @@ export const useChatScreen = () => {
   const onSend = () => {
     const trimmed = inputMessage?.trim();
     if (!trimmed) return;
+
+    if (isOffice) {
+      sendOffice({ variables: { message: trimmed } });
+      setInputMessage("");
+      return;
+    }
 
     // Optimistically show the rider's own message immediately.
     const newMessage = {
@@ -201,7 +247,13 @@ export const useChatScreen = () => {
     if (orderId) markChatRead(String(orderId));
   }, [markChatRead, orderId]);
 
+  // The thread is open, so everything the office sent counts as read.
   useEffect(() => {
+    if (isOffice && officeUnread > 0) markOfficeRead();
+  }, [isOffice, officeUnread, markOfficeRead]);
+
+  useEffect(() => {
+    if (isOffice) return;
     const unsubscribe = subscribeToMessages({
       document: isSingleVendor
         ? SINGLE_VENDOR_SUBSCRIPTION_NEW_MESSAGE
@@ -218,20 +270,22 @@ export const useChatScreen = () => {
       },
     });
     return unsubscribe;
-  }, [isSingleVendor, orderId, subscribeToMessages]);
+  }, [isOffice, isSingleVendor, orderId, subscribeToMessages]);
 
   useEffect(() => {
-    if (chatData) {
+    if (isOffice) {
+      setMessages(normalizeMessages(officeMessages.map(officeToChatMessage)));
+    } else if (chatData) {
       setMessages(normalizeMessages(chatData?.chat ?? []));
     }
-  }, [chatData]);
+  }, [isOffice, officeMessages, chatData]);
 
   return {
     messages,
     onSend,
     pickImage,
     uploading,
-    supportsImageMessages: !isSingleVendor,
+    supportsImageMessages: !isSingleVendor && !isOffice,
     image,
     setImage,
     inputMessage,

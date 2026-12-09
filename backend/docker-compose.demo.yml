@@ -6,5 +6,16 @@ services:
     ports: ["8000:8000"]
     environment:
       FORWARDED_ALLOW_IPS: "127.0.0.1"   # no proxy in front: never take the client's address from a header
+      DASTRAS_DEMO: "1"   # allows seed_demo and the fixed OTP test number
+      CORS_ALLOW_ALL_ORIGINS: "1"
+  worker:
+    environment:
+      DASTRAS_DEMO: "1"   # same .env.demo as web, so the same OTP test number check
+  beat:
+    environment:
+      DASTRAS_DEMO: "1"   # same settings check as the worker
+  migrate:
+    environment:
+      DASTRAS_DEMO: "1"   # settings check the OTP test number on every manage.py start
   caddy:
     profiles: ["https"]   # not started in the demo

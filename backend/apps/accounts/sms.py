@@ -59,7 +59,7 @@ class OsonSmsSender:
         try:
             data = r.json()
         except ValueError:
-            raise SmsError(self.name, r.status_code, r.text[:200])
+            raise SmsError(self.name, r.status_code, r.text[:200]) from None
         if r.status_code != 201 or data.get("status") != "ok":
             raise SmsError(self.name, r.status_code, data.get("error"))
         return str(data.get("msg_id", ""))

@@ -92,11 +92,8 @@ export default function CurrentLocation() {
   }
 
   async function checkCityMatch(new_location = null) {
-    console.log('calling checkCityMatch', new_location)
     const cl_p = new_location || currentLocation
     if (!cl_p || !cities.length) return
-    // console.log("Checking city match for location:", currentLocation);
-    // console.log("Cities list:", cities);
 
     setIsCheckingZone(true)
 
@@ -104,7 +101,6 @@ export default function CurrentLocation() {
     if (matchingCity) {
       try {
         const response = await getAddress(cl_p.latitude, cl_p.longitude)
-        // console.log("Fetched Address Data:", response);
         const locationData = {
           label: 'Location',
           deliveryAddress: response.formattedAddress,
@@ -119,17 +115,14 @@ export default function CurrentLocation() {
           navigation.navigate('Main')
         }, 100)
       } catch (error) {
-        // console.error('Error getting address:', error)
         setIsCheckingZone(false)
       }
     } else {
-      // console.warn("No matching city found for this location.");
       setIsCheckingZone(false)
     }
   }
 
   async function getCurrentLocationOnStart() {
-    console.log('calling getCurrentLocationOnStart', permissionState)
     setLoading(true)
 
     // Handle permission request result
@@ -142,7 +135,6 @@ export default function CurrentLocation() {
     }
 
     if (!permissionState?.granted) {
-      console.log('Location permission not granted')
       setLoading(false)
       return
     }
@@ -156,19 +148,16 @@ export default function CurrentLocation() {
     const { error, coords } = await getCurrentLocation()
 
     if (error) {
-      // console.log("Location error:",message, error)
       setLoading(false)
       return
     }
 
-    // console.log("Fetched Location:", coords);
     const userLocation = {
       latitude: coords.latitude,
       longitude: coords.longitude
     }
 
     setCurrentLocation(userLocation)
-    // console.log("Current Location before rendering Marker:", currentLocation);
     setLoading(false)
   }
 

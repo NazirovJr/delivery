@@ -15,6 +15,7 @@ import analytics from '../../../utils/analytics'
 import { useTranslation } from 'react-i18next'
 import ConfigurationContext from '../../../context/Configuration'
 import useEnvVars from '../../../../environment'
+import { logger } from '@dastras/core'
 
 const SEND_OTP_TO_EMAIL = gql`
   ${sendOtpToEmail}
@@ -96,11 +97,8 @@ const useEmailOtp = (isPhoneExists) => {
         email: data.createUser.email,
         type: 'email'
       })
-      if (__DEV__) {
-        console.log('onCreateUserCompleted data:', data, configuration?.skipMobileVerification, data?.createUser?.token)
-      }
       if (isMobileVerificationSkipped && data?.createUser?.token) {
-        await setTokenAsync(data.createUser.token)
+        await setTokenAsync(data.createUser.token, data.createUser.refreshToken ?? null)
         navigation.reset({
           index: 0,
           routes: [
@@ -120,7 +118,7 @@ const useEmailOtp = (isPhoneExists) => {
         token: data?.createUser?.token
       })
     } catch (e) {
-      console.log(e)
+      logger.error('useEmailOtp: request failed', e)
     }
   }
 
@@ -147,10 +145,9 @@ const useEmailOtp = (isPhoneExists) => {
           notificationToken = (await Notifications.getExpoPushTokenAsync({ projectId: Constants.expoConfig.extra.eas.projectId })).data
         }
         } catch (error) {
-          console.log('Error catched in notificationToken:', error)
+          logger.error('Error catched in notificationToken', error)
         }
       }
-      if (__DEV__) console.log('mutation variables: create user', isPhoneExists)
       await mutateUser({
         variables: {
           phone: user?.phone ?? '',
@@ -164,7 +161,7 @@ const useEmailOtp = (isPhoneExists) => {
         }
       })
     } catch (error) {
-      console.log('Error catched in mutateRegister:', error)
+      logger.error('Error catched in mutateRegister', error)
       FlashMessage({ message: t('somethingWentWrong') })
     }
   }

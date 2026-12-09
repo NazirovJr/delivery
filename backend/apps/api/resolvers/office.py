@@ -1,0 +1,407 @@
+"""Office app («Dastras Офис») and the courier's side of the office chat. See docs/office.md.
+
+Everything here needs a staff user; what a person may do comes from Django permissions.
+"""
+from datetime import timedelta
+from urllib.parse import urlparse
+
+from django.conf import settings
+from django.core.files.storage import default_storage
+from django.db.models import Count, Q
+from django.utils import timezone
+from django.utils.translation import gettext as _
+
+from apps.api import serializers as S
+from apps.api.auth import issue_session
+from apps.api.upload import UPLOAD_PREFIX
+from apps.catalog import services as catalog
+from apps.catalog.models import Restaurant
+from apps.catalog.services import UNSET, get_object
+from apps.core.models import Configuration, ShopType, Zone
+from apps.core.validators import is_id
+from apps.delivery import office_chat
+from apps.delivery.models import Rider
+from apps.orders import dispatch, services
+from apps.orders.models import ACTIVE_STATUSES, CLOSED_STATUSES, Order, OrderStatus
+
+from .common import UserError, authenticate_throttled, ctx, guarded, paginate
+from .config import mutation, query
+from .store import clean_opening_times
+
+PERM = {
+    "dispatch": "orders.change_order",
+    "couriers": "delivery.view_rider",
+    "merchants": "catalog.change_restaurant",
+    "settings": "core.change_configuration",
+}
+SEND_PERM = "delivery.add_officemessage"
+ORDER_LIMIT = 300
+
+
+def _need(info, capability=None, perm=None):
+    return ctx(info).require_office(perm or (PERM[capability] if capability else None))
+
+
+def _me(user):
+    return {"_id": str(user.pk), "username": user.username, "name": user.name or None,
+            "capabilities": [c for c, perm in PERM.items() if user.has_perm(perm)]}
+
+
+def _order_id(value):
+    if not is_id(value):
+        raise UserError(_("Order not found"))
+    return value
+
+
+# ---------------- sign-in ----------------
+
+@mutation.field("officeLogin")
+@guarded
+def resolve_office_login(obj, info, username, password, notificationToken=None):
+    user = authenticate_throttled(info, username, password)
+    if user is None or not user.is_staff:
+        raise UserError(_("Wrong username or password"))
+    if notificationToken:
+        user.notification_token = notificationToken
+        user.save(update_fields=["notification_token"])
+    token, exp, refresh, refresh_exp = issue_session(user, office=True)
+    return {"token": token, "tokenExpiry": exp.isoformat(), "refreshToken": refresh,
+            "refreshTokenExpiration": refresh_exp.timestamp(), "me": _me(user)}
+
+
+@query.field("officeMe")
+def resolve_office_me(obj, info):
+    return _me(ctx(info).user) if ctx(info).is_office else None
+
+
+@mutation.field("officeSaveToken")
+@guarded
+def resolve_office_save_token(obj, info, token=None):
+    user = _need(info)
+    user.notification_token = token or ""
+    user.save(update_fields=["notification_token"])
+    return True
+
+
+# ---------------- orders ----------------
+
+def _queue(name):
+    now = timezone.now()
+    if name == "officeQueue":
+        return Q(order_status=OrderStatus.PENDING, restaurant__staff__isnull=True)
+    if name == "pending":
+        return Q(order_status=OrderStatus.PENDING)
+    if name == "unassigned":
+        return Q(order_status=OrderStatus.ACCEPTED, is_picked_up=False, rider__isnull=True)
+    if name == "active":
+        return Q(order_status__in=ACTIVE_STATUSES)
+    if name == "done":
+        return Q(order_status__in=CLOSED_STATUSES, updated_at__gte=now - timedelta(hours=24))
+    raise UserError(_("Unknown list"))
+
+
+@query.field("officeOrders")
+@guarded
+def resolve_office_orders(obj, info, queue, limit=None, offset=None):
+    _need(info, "dispatch")
+    qs = S.orders_qs(Order.objects.filter(_queue(queue))).order_by("-created_at", "-pk")
+    return [S.order(o) for o in paginate(qs, limit=limit, offset=offset, default=ORDER_LIMIT, maximum=ORDER_LIMIT)]
+
+
+@query.field("officeOrder")
+@guarded
+def resolve_office_order(obj, info, id):
+    _need(info, "dispatch")
+    o = S.orders_qs(Order.objects.filter(pk=id)).first() if is_id(id) else None
+    return S.order(o) if o else None
+
+
+@query.field("riderSuggestions")
+@guarded
+def resolve_rider_suggestions(obj, info, orderId):
+    _need(info, "dispatch")
+    order = get_object(Order.objects.select_related("restaurant"), orderId, _("Order"))
+    return [{"rider": S.office_rider(s["rider"], active_orders=s["active_orders"]),
+             "distanceKm": s["distance_km"], "activeOrders": s["active_orders"]}
+            for s in dispatch.rider_suggestions(order)]
+
+
+@mutation.field("officeAssignRider")
+@guarded
+def resolve_office_assign(obj, info, orderId, riderId):
+    user = _need(info, "dispatch")
+    rider = get_object(Rider, riderId, _("Courier"), is_active=True)
+    return S.order(services.staff_assign(_order_id(orderId), rider, user, reassign=True))
+
+
+@mutation.field("officeAcceptOrder")
+@guarded
+def resolve_office_accept(obj, info, orderId, minutes=None):
+    user = _need(info, "dispatch")
+    return S.order(services.merchant_accept(_order_id(orderId), None, user, minutes))
+
+
+@mutation.field("officeRejectOrder")
+@guarded
+def resolve_office_reject(obj, info, orderId, reason):
+    user = _need(info, "dispatch")
+    return S.order(services.merchant_reject(_order_id(orderId), None, user, catalog.text(reason, _("a reason"), 255)))
+
+
+@mutation.field("officeHandedOver")
+@guarded
+def resolve_office_handed(obj, info, orderId):
+    user = _need(info, "dispatch")
+    return S.order(services.merchant_handed_to_customer(_order_id(orderId), None, user))
+
+
+@mutation.field("officeCancelOrder")
+@guarded
+def resolve_office_cancel(obj, info, orderId, reason):
+    user = _need(info, "dispatch")
+    return S.order(services.staff_cancel(_order_id(orderId), user, catalog.text(reason, _("a reason"), 255)))
+
+
+# ---------------- couriers and chat ----------------
+
+def _riders():
+    return Rider.objects.select_related("user", "zone").annotate(
+        load=Count("orders", filter=Q(orders__order_status__in=dispatch.LOAD_STATUSES), distinct=True),
+        unread_n=Count("office_messages", filter=Q(office_messages__from_office=False,
+                                                   office_messages__read_at__isnull=True), distinct=True))
+
+
+def _office_rider(rd):
+    return S.office_rider(rd, active_orders=rd.load, unread=rd.unread_n)
+
+
+@query.field("officeRiders")
+@guarded
+def resolve_office_riders(obj, info, search=None, onlineOnly=None, limit=None, offset=None):
+    _need(info, "couriers")
+    qs = _riders()
+    if onlineOnly:
+        qs = qs.filter(available=True)
+    if search and search.strip():
+        s = search.strip()
+        qs = qs.filter(Q(user__name__icontains=s) | Q(user__username__icontains=s) | Q(user__phone__icontains=s))
+    rows = paginate(qs.order_by("-available", "user__name", "pk"), limit=limit, offset=offset,
+                    default=settings.OFFICE_LIST_CAP, maximum=settings.OFFICE_LIST_CAP)
+    return [_office_rider(rd) for rd in rows]
+
+
+@query.field("officeRider")
+@guarded
+def resolve_office_rider(obj, info, id):
+    _need(info, "couriers")
+    rd = _riders().filter(pk=id).first() if is_id(id) else None
+    return _office_rider(rd) if rd else None
+
+
+@query.field("officeChat")
+@guarded
+def resolve_office_chat(obj, info, riderId):
+    _need(info, "couriers")
+    rider = get_object(Rider, riderId, _("Courier"))
+    return [S.office_message(m) for m in office_chat.thread(rider)]
+
+
+def _send(rider, user, text, from_office):
+    try:
+        return S.office_message(office_chat.send(rider, user, text, from_office))
+    except office_chat.ChatError as e:
+        raise UserError(str(e)) from None
+
+
+@mutation.field("officeSendMessage")
+@guarded
+def resolve_office_send(obj, info, riderId, message):
+    user = _need(info, perm=SEND_PERM)
+    return _send(get_object(Rider, riderId, _("Courier")), user, message, True)
+
+
+@mutation.field("officeMarkChatRead")
+@guarded
+def resolve_office_mark_read(obj, info, riderId):
+    _need(info, "couriers")
+    office_chat.mark_read(get_object(Rider, riderId, _("Courier")), by_office=True)
+    return True
+
+
+@query.field("riderOfficeChat")
+def resolve_rider_office_chat(obj, info):
+    return [S.office_message(m) for m in office_chat.thread(ctx(info).require_rider())]
+
+
+@mutation.field("riderSendOfficeMessage")
+@guarded
+def resolve_rider_send(obj, info, message):
+    rider = ctx(info).require_rider()
+    return _send(rider, ctx(info).user, message, False)
+
+
+@mutation.field("riderMarkOfficeChatRead")
+def resolve_rider_mark_read(obj, info):
+    office_chat.mark_read(ctx(info).require_rider(), by_office=False)
+    return True
+
+
+# ---------------- settings ----------------
+
+@query.field("dispatchSettings")
+def resolve_dispatch_settings(obj, info):
+    _need(info)
+    return S.dispatch_settings(Configuration.get())
+
+
+@mutation.field("setDispatchSettings")
+@guarded
+def resolve_set_dispatch(obj, info, mode=None, officePhone=None, maxRiderLoad=None):
+    _need(info, "settings")
+    c = Configuration.get()
+    if mode is not None:
+        if mode not in Configuration.DispatchMode.values:
+            raise UserError(_("Unknown dispatch mode"))
+        c.dispatch_mode = mode
+    if officePhone is not None:
+        c.office_phone = officePhone.strip()[:32]
+    if maxRiderLoad is not None:
+        if not 1 <= maxRiderLoad <= 20:
+            raise UserError(_("A courier can carry from 1 to 20 orders"))
+        c.max_rider_load = maxRiderLoad
+    c.save()
+    return S.dispatch_settings(c)
+
+
+# ---------------- merchants ----------------
+
+def _image(data, key):
+    """Storage name of a file already in media (uploaded through /office/upload).
+
+    Key omitted: UNSET (keep the picture). Explicit null or "": "" (remove it).
+    """
+    if key not in data:
+        return UNSET
+    url = data[key]
+    if not url:
+        return ""
+    path = urlparse(url).path
+    prefix = settings.MEDIA_URL
+    name = path[len(prefix):] if path.startswith(prefix) else ""
+    if not name.startswith(UPLOAD_PREFIX) or ".." in name or not default_storage.exists(name):
+        raise UserError(_("Upload the image first"))
+    return name
+
+
+@query.field("officeMerchants")
+@guarded
+def resolve_office_merchants(obj, info, search=None, limit=None, offset=None):
+    _need(info, "merchants")
+    qs = catalog.merchants()
+    if search and search.strip():
+        s = search.strip()
+        qs = qs.filter(Q(name__icontains=s) | Q(phone__icontains=s) | Q(address__icontains=s))
+    rows = paginate(qs.order_by("name", "pk"), limit=limit, offset=offset,
+                    default=settings.OFFICE_LIST_CAP, maximum=settings.OFFICE_LIST_CAP)
+    return [S.office_merchant(r) for r in rows]
+
+
+@query.field("officeMerchant")
+@guarded
+def resolve_office_merchant(obj, info, id):
+    _need(info, "merchants")
+    r = catalog.merchants().filter(pk=id).first() if is_id(id) else None
+    return S.office_merchant(r) if r else None
+
+
+@query.field("officeZones")
+def resolve_office_zones(obj, info):
+    _need(info)
+    return [S.zone(z) for z in Zone.objects.filter(is_active=True)]
+
+
+@query.field("officeShopTypes")
+def resolve_office_shop_types(obj, info):
+    _need(info)
+    return [{"_id": str(s.pk), "name": s.name, "slug": s.slug, "image": S.media(s.image)}
+            for s in ShopType.objects.filter(is_active=True)]
+
+
+@mutation.field("officeSaveMerchant")
+@guarded
+def resolve_office_save_merchant(obj, info, input):
+    user = _need(info, "merchants")
+    times = input.get("openingTimes")
+    opening = clean_opening_times(times) if times is not None else UNSET
+    pk = catalog.save_merchant(user, input, opening_times=opening,
+                               image=_image(input, "image"), logo=_image(input, "logo"))
+    return S.office_merchant(catalog.merchants().get(pk=pk))
+
+
+# ---------------- menus ----------------
+
+def _restaurant(info, restaurant_id):
+    _need(info, "merchants")
+    return get_object(Restaurant, restaurant_id, _("Merchant"))
+
+
+@query.field("officeMenu")
+@guarded
+def resolve_office_menu(obj, info, restaurantId):
+    return [S.menu_category(c) for c in catalog.menu(_restaurant(info, restaurantId))]
+
+
+@query.field("officeAddons")
+@guarded
+def resolve_office_addons(obj, info, restaurantId):
+    r = _restaurant(info, restaurantId)
+    return [S.addon(a) for a in r.addons.prefetch_related("options")]
+
+
+@query.field("officeOptions")
+@guarded
+def resolve_office_options(obj, info, restaurantId):
+    return [S.option(o) for o in _restaurant(info, restaurantId).options.all()]
+
+
+@mutation.field("officeSaveCategory")
+@guarded
+def resolve_office_save_category(obj, info, restaurantId, title, id=None):
+    return S.menu_category(catalog.save_category(_restaurant(info, restaurantId), title, id))
+
+
+@mutation.field("officeDeleteCategory")
+@guarded
+def resolve_office_delete_category(obj, info, id):
+    _need(info, "merchants")
+    catalog.delete_category(id)
+    return True
+
+
+@mutation.field("officeSaveFood")
+@guarded
+def resolve_office_save_food(obj, info, input):
+    r = _restaurant(info, input["restaurantId"])
+    return S.food(catalog.save_food(r, input, image=_image(input, "image")))
+
+
+@mutation.field("officeDeleteFood")
+@guarded
+def resolve_office_delete_food(obj, info, id):
+    _need(info, "merchants")
+    catalog.delete_food(id)
+    return True
+
+
+@mutation.field("officeSaveAddon")
+@guarded
+def resolve_office_save_addon(obj, info, input):
+    return S.addon(catalog.save_addon(_restaurant(info, input["restaurantId"]), input))
+
+
+@mutation.field("officeDeleteAddon")
+@guarded
+def resolve_office_delete_addon(obj, info, id):
+    _need(info, "merchants")
+    catalog.delete_addon(id)
+    return True

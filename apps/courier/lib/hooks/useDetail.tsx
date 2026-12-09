@@ -13,7 +13,7 @@ import { GraphQLFormattedError } from "graphql";
 import { Alert } from "react-native";
 import { useTranslation } from "react-i18next";
 import { useRouter } from "expo-router";
-import { parseTimestamp } from "@/lib/utils/methods/date-time";
+import { parseTimestamp } from "@dastras/core";
 import { GET_CONFIGURATION } from "../api/graphql/query/configuration";
 import {
   ASSIGN_ORDER,
@@ -30,6 +30,10 @@ import { useRiderMode } from "../context/global/rider-mode.context";
 import { RIDER_SERVER_MODES } from "../mode/rider-mode";
 import { FlashMessageComponent } from "../ui/useable-components";
 import { IOrder } from "../utils/interfaces/order.interface";
+import type { AssignOrderMutation, UpdateOrderStatusRiderMutation } from "@/lib/gql/graphql";
+
+// Both order mutations share one onCompleted/update handler.
+type DetailMutationData = AssignOrderMutation & UpdateOrderStatusRiderMutation;
 
 interface RiderOrdersCacheData {
   riderOrders: IOrder[];
@@ -118,13 +122,13 @@ const useDetails = (orderData: IOrder) => {
         mutationResult.data?.updateOrderStatusRider?.orderStatus === "DELIVERED"
           ? [
               { query: RIDER_PROFILE, variables: { id: userId } },
-              { query: RIDER_EARNINGS_GRAPH, variables: { rideId: userId } },
+              { query: RIDER_EARNINGS_GRAPH, variables: { riderId: userId } },
             ]
           : [],
     },
   );
 
-  async function onCompleted(result: any) {
+  async function onCompleted(result: DetailMutationData) {
     if (result.updateOrderStatusRider) {
       FlashMessageComponent({
         message: `${t("Order marked as")} ${result.updateOrderStatusRider.orderStatus}`,
@@ -162,25 +166,23 @@ const useDetails = (orderData: IOrder) => {
     } else {
       FlashMessageComponent({ message });
     }
-
-    if (__DEV__) {
-      console.log({ message });
-    }
   }
 
-  async function update(cache: ApolloCache<any>, { data }: FetchResult<any>) {
-    if (data?.assignOrder) {
+  async function update(cache: ApolloCache<any>, { data }: FetchResult<DetailMutationData>) {
+    const assigned = data?.assignOrder;
+    if (assigned) {
       const existingData = cache.readQuery<RiderOrdersCacheData>({
         query: riderOrdersQuery,
       });
       if (existingData) {
         const index = existingData.riderOrders.findIndex(
-          (o: IOrder) => o._id === data.assignOrder._id,
+          (o: IOrder) => o._id === assigned._id,
         );
         if (index > -1) {
-          existingData.riderOrders[index].rider = data.assignOrder.rider;
+          // The mutation returns only id, name and username of the rider.
+          existingData.riderOrders[index].rider = assigned.rider as IOrder["rider"];
           existingData.riderOrders[index].orderStatus =
-            data.assignOrder.orderStatus;
+            assigned.orderStatus ?? existingData.riderOrders[index].orderStatus;
           cache.writeQuery({
             query: riderOrdersQuery,
             data: { riderOrders: [...existingData.riderOrders] },
@@ -188,17 +190,18 @@ const useDetails = (orderData: IOrder) => {
         }
       }
     }
-    if (data?.updateOrderStatusRider) {
+    const updated = data?.updateOrderStatusRider;
+    if (updated) {
       const existingData = cache.readQuery<RiderOrdersCacheData>({
         query: riderOrdersQuery,
       });
       if (existingData) {
         const index = existingData.riderOrders.findIndex(
-          (o: IOrder) => o._id === data.updateOrderStatusRider._id,
+          (o: IOrder) => o._id === updated._id,
         );
         if (index > -1) {
           existingData.riderOrders[index].orderStatus =
-            data.updateOrderStatusRider.orderStatus;
+            updated.orderStatus ?? existingData.riderOrders[index].orderStatus;
           cache.writeQuery({
             query: riderOrdersQuery,
             data: { riderOrders: [...existingData.riderOrders] },

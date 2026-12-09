@@ -31,7 +31,7 @@ module.exports = () => {
   return {
     name: 'Dastras',
     scheme: 'dastras',
-    version: '1.1.42',
+    version: '1.0.0',
     description: 'Dastras: food and goods delivery in Panjakent.',
     slug: 'dastras',
     ...(process.env.EAS_OWNER ? { owner: process.env.EAS_OWNER } : {}),
@@ -64,7 +64,7 @@ module.exports = () => {
       supportsTablet: true,
       userInterfaceStyle: 'automatic',
       bundleIdentifier: 'tj.dastras.customer',
-      buildNumber: '144',
+      buildNumber: '1',
       icon: './assets/icon.png',
       ...(fs.existsSync(iosFirebaseFile) ? { googleServicesFile: './GoogleService-Info.plist' } : {}),
       infoPlist: {
@@ -78,7 +78,7 @@ module.exports = () => {
         ITSAppUsesNonExemptEncryption: false
       },
       privacyManifests: {
-        // Enatega uses first-party product analytics and diagnostics only. It
+        // Dastras uses first-party product analytics and diagnostics only. It
         // does not link app data with third-party data for advertising, share
         // data with brokers, or access IDFA.
         NSPrivacyTracking: false,
@@ -99,7 +99,7 @@ module.exports = () => {
       androidCollapsedTitle: 'Dastras'
     },
     android: {
-      versionCode: 145,
+      versionCode: 1,
       package: 'tj.dastras.customer',
       userInterfaceStyle: 'automatic',
       // Disable ADB/cloud backups so the AsyncStorage DB (JWT) can't be pulled
@@ -209,12 +209,7 @@ module.exports = () => {
       './plugins/withFmtConstevalFix'
     ],
     extra: {
-      singleVendorCustomerDemoEmail:
-        process.env.EXPO_PUBLIC_SINGLE_VENDOR_CUSTOMER_DEMO_EMAIL ??
-        (process.env.NODE_ENV !== 'production' ? 'customer@fresh.com' : ''),
-      singleVendorCustomerDemoPassword:
-        process.env.EXPO_PUBLIC_SINGLE_VENDOR_CUSTOMER_DEMO_PASSWORD ??
-        (process.env.NODE_ENV !== 'production' ? 'Customer@12345' : ''),
+      ...require('../../packages/core/maps-config')(androidGoogleMapsApiKey),
       liveActivity: {
         appGroupId: 'group.tj.dastras.customer.shared',
         appScheme: 'dastras',

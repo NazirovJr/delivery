@@ -8,6 +8,7 @@ import { useTranslation } from "react-i18next";
 
 // Core
 import { ScrollView, View } from "react-native";
+import { logger } from "@dastras/core";
 
 export default function LanguageMain() {
   // States
@@ -26,11 +27,11 @@ export default function LanguageMain() {
   const handleSetCurrentLanguage = async () => {
     try {
       const lng = await AsyncStorage.getItem("enatega-language");
-      if (lng) {
+      if (lng && LANGUAGES.some((l) => l.code === lng)) {
         setIsSelected(lng);
       }
     } catch (error) {
-      console.log({ error });
+      logger.error("Language change failed", error);
     }
   };
   const handleSubmission = async () => {
@@ -40,7 +41,7 @@ export default function LanguageMain() {
       changeLanguage(isSelected);
       setIsChangingLang(false);
     } catch (e) {
-      console.log(e);
+      logger.error("Language change failed", e);
     }
   };
 

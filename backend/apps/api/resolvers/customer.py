@@ -1,8 +1,9 @@
 """Customer app: sign-in, profile, addresses, ordering, chat, support."""
+import re
 from datetime import timedelta
 
+from django.conf import settings
 from django.contrib.auth import get_user_model
-from django.contrib.gis.geos import Point
 from django.db import IntegrityError, transaction
 from django.db.models import Q
 from django.utils import timezone
@@ -12,27 +13,36 @@ from graphql import GraphQLError
 
 from apps.accounts import otp
 from apps.accounts.models import Address, OtpCode
-from apps.api import pubsub
+from apps.api import inputs, pubsub
 from apps.api import serializers as S
-from apps.api.auth import issue_token
+from apps.api.auth import issue_session, revoke_refresh, rotate_refresh, session_payload
 from apps.catalog.models import Restaurant, Review
 from apps.core.models import Configuration
+from apps.core.validators import is_id, parse_point
 from apps.orders import services
 from apps.orders.models import ACTIVE_STATUSES, ChatMessage, Order, OrderStatus
 from apps.support.models import SupportTicket, TicketMessage
 
-from .common import UserError, as_dict, ctx, guarded, page
+from .common import (
+    EXIST_LIMIT_PER_IP,
+    OTP_VERIFY_LIMITS,
+    UserError,
+    as_dict,
+    ctx,
+    guarded,
+    paginate,
+    rate_limit,
+    window,
+)
 from .config import mutation, query
 
 User = get_user_model()
 
 
 def auth_data(user, is_new=False):
-    token, exp = issue_token(user)
     return {
         "userId": str(user.pk),
-        "token": token,
-        "tokenExpiration": exp.timestamp(),
+        **session_payload(*issue_session(user)),
         "isActive": user.is_active,
         "name": user.name,
         "email": user.email,
@@ -65,6 +75,8 @@ def resolve_verify_otp(obj, info, otp: str, phone=None, email=None):
 
     if not phone:
         raise UserError(_("Email codes are not used. Sign in with your phone number."))
+    rate_limit("otp-ip", ctx(info).ip, OTP_VERIFY_LIMITS["ip"])
+    rate_limit("otp-phone", otp_service.normalize_phone(phone), OTP_VERIFY_LIMITS["phone"])
     current = ctx(info).user
     e164 = otp_service.verify_code(phone, otp, user=current)
     with transaction.atomic():
@@ -104,14 +116,35 @@ def resolve_verify_otp(obj, info, otp: str, phone=None, email=None):
     return {"result": True, **{k: v for k, v in auth_data(user, is_new).items() if k != "isActive" and k != "email"}}
 
 
+@mutation.field("refreshToken")
+@guarded
+def resolve_refresh_token(obj, info, token):
+    """Trade a refresh token for a new access + refresh pair (every role; the old refresh token dies)."""
+    rate_limit("refresh-ip", ctx(info).ip, settings.THROTTLE_REFRESH_PER_IP)
+    user, *session = rotate_refresh(token)
+    return {"userId": str(user.pk), **session_payload(*session)}
+
+
+@mutation.field("revokeRefreshToken")
+@guarded
+def resolve_revoke_refresh_token(obj, info, token):
+    """Logout: end the session the refresh token belongs to."""
+    rate_limit("refresh-ip", ctx(info).ip, settings.THROTTLE_REFRESH_PER_IP)
+    revoke_refresh(token)
+    return True
+
+
 @mutation.field("phoneExist")
 @guarded
 def resolve_phone_exist(obj, info, phone):
+    rate_limit("exist-ip", ctx(info).ip, EXIST_LIMIT_PER_IP)
     return User.objects.filter(phone=otp.normalize_phone(phone)).exists()
 
 
 @mutation.field("emailExist")
+@guarded
 def resolve_email_exist(obj, info, email):
+    rate_limit("exist-ip", ctx(info).ip, EXIST_LIMIT_PER_IP)
     return bool(email) and User.objects.filter(email__iexact=email).exists()
 
 
@@ -173,18 +206,17 @@ def resolve_change_password(obj, info, oldPassword, newPassword):
 
 
 @mutation.field("Deactivate")
+@guarded
 def resolve_deactivate(obj, info, isActive, email):
-    """Account deletion from the app: block sign-in and drop personal data."""
+    """Account deletion from the app: cancel open orders, anonymise the account, free the phone and email."""
     user = ctx(info).require_user()
     if not isActive:
-        user.is_active = False
-        user.notification_token = ""
-        user.save(update_fields=["is_active", "notification_token"])
-        user.addresses.all().delete()
+        services.deactivate_account(user)
     return S.user(user)
 
 
 @mutation.field("pushToken")
+@guarded
 def resolve_push_token(obj, info, token=None):
     user = ctx(info).require_user()
     user.notification_token = token or ""
@@ -193,6 +225,7 @@ def resolve_push_token(obj, info, token=None):
 
 
 @mutation.field("updateNotificationStatus")
+@guarded
 def resolve_notification_status(obj, info, offerNotification, orderNotification):
     user = ctx(info).require_user()
     user.is_offer_notification = offerNotification
@@ -215,10 +248,7 @@ def resolve_users(obj, info):
 
 
 def _point_from(data):
-    try:
-        return Point(float(data.get("longitude")), float(data.get("latitude")), srid=4326)
-    except (TypeError, ValueError):
-        raise UserError(_("Choose the address on the map"))
+    return parse_point(data.get("latitude"), data.get("longitude"), _("Choose the address on the map"), UserError)
 
 
 def _select(user, address):
@@ -253,23 +283,25 @@ def resolve_edit_address(obj, info, addressInput):
     a.label = (data.get("label") or a.label)[:60]
     a.delivery_address = (data.get("deliveryAddress") or a.delivery_address)[:255]
     a.details = (data.get("details") if data.get("details") is not None else a.details)[:255]
-    if data.get("latitude") and data.get("longitude"):
+    if "latitude" in data:
         a.location = _point_from(data)
     a.save()
     return S.user(user)
 
 
 @mutation.field("deleteAddress")
+@guarded
 def resolve_delete_address(obj, info, id):
     user = ctx(info).require_user()
-    user.addresses.filter(pk=id).delete()
+    user.addresses.filter(pk=inputs.pk(id)).delete()
     return S.user(user)
 
 
 @mutation.field("deleteBulkAddresses")
+@guarded
 def resolve_delete_addresses(obj, info, ids):
     user = ctx(info).require_user()
-    user.addresses.filter(pk__in=[i for i in ids if str(i).isdigit()]).delete()
+    user.addresses.filter(pk__in=[inputs.pk(i) for i in inputs.items(ids, "ids", 100)]).delete()
     return S.user(user)
 
 
@@ -277,7 +309,7 @@ def resolve_delete_addresses(obj, info, ids):
 @guarded
 def resolve_select_address(obj, info, id):
     user = ctx(info).require_user()
-    a = user.addresses.filter(pk=id).first()
+    a = user.addresses.filter(pk=inputs.pk(id)).first()
     if a is None:
         raise UserError(_("Address not found"))
     _select(user, a)
@@ -285,10 +317,11 @@ def resolve_select_address(obj, info, id):
 
 
 @mutation.field("addFavourite")
+@guarded
 def resolve_add_favourite(obj, info, id):
     """Toggles, like Enatega."""
     user = ctx(info).require_user()
-    r = Restaurant.objects.filter(pk=id).first()
+    r = Restaurant.objects.filter(pk=inputs.pk(id)).first()
     if r is not None:
         if user.favourites.filter(pk=r.pk).exists():
             user.favourites.remove(r)
@@ -300,8 +333,9 @@ def resolve_add_favourite(obj, info, id):
 # ---------------- ordering ----------------
 
 @mutation.field("coupon")
+@guarded
 def resolve_coupon(obj, info, coupon, restaurantId=None):
-    r = Restaurant.objects.filter(pk=restaurantId).first() if restaurantId else None
+    r = Restaurant.objects.filter(pk=inputs.pk(restaurantId)).first() if restaurantId else None
     c = services.find_coupon(coupon, r) if r else None
     if c is None:
         return {"success": False, "message": _("This coupon is not valid"), "coupon": None}
@@ -311,15 +345,28 @@ def resolve_coupon(obj, info, coupon, restaurantId=None):
     }
 
 
+IDEMPOTENCY_KEY_RE = re.compile(r"[A-Za-z0-9_-]{1,64}")
+PLACE_ORDER_LIMIT = 10  # per user per rate-limit window
+
+
 @mutation.field("placeOrder")
 @guarded
 def resolve_place_order(obj, info, restaurant, orderInput, paymentMethod, address, isPickedUp,
-                        tipping=0, couponCode=None, instructions=None, orderDate=None, **_ignored):
-    """Client-sent deliveryCharges, taxationAmount and checkout totals are ignored."""
+                        tipping=0, couponCode=None, instructions=None, orderDate=None, idempotencyKey=None, **_ignored):
+    """Client-sent deliveryCharges, taxationAmount and checkout totals are ignored.
+
+    A repeated idempotencyKey from the same user returns the order it created the first time.
+    """
     user = ctx(info).require_user()
+    if idempotencyKey is not None and not IDEMPOTENCY_KEY_RE.fullmatch(idempotencyKey):
+        raise UserError(_("Invalid request key"))
+    rate_limit("place-order", user.pk, PLACE_ORDER_LIMIT)
     if not user.phone_is_verified and not Configuration.get().skip_mobile_verification:
         raise UserError(_("Confirm your phone number before ordering"))
-    when = parse_datetime(orderDate) if orderDate else None
+    try:
+        when = parse_datetime(orderDate) if orderDate else None
+    except ValueError:
+        raise UserError(_("Invalid order date")) from None
     if when is not None and timezone.is_naive(when):
         when = timezone.make_aware(when)
     order = services.place_order(
@@ -333,23 +380,25 @@ def resolve_place_order(obj, info, restaurant, orderInput, paymentMethod, addres
         coupon_code=couponCode,
         instructions=instructions or "",
         order_date=when if when and when > timezone.now() else None,
+        idempotency_key=idempotencyKey,
     )
     return S.order(order)
 
 
 def _my_order(info, order_id):
     user = ctx(info).require_user()
-    o = Order.objects.select_related("restaurant", "rider__user", "user").filter(pk=order_id, user=user).first()
+    o = S.orders_qs(Order.objects.filter(pk=inputs.pk(order_id, "order"), user=user)).first()
     if o is None:
         raise UserError(_("Order not found"))
     return o
 
 
 @query.field("orders")
+@guarded
 def resolve_orders(obj, info, offset=0):
     user = ctx(info).require_user()
-    qs = Order.objects.filter(user=user).select_related("restaurant", "rider__user", "user")
-    return [S.order(o) for o in page(qs, offset, 50)]
+    qs = S.orders_qs(Order.objects.filter(user=user))
+    return [S.order(o) for o in paginate(qs, offset=offset, limit=50)]
 
 
 @query.field("order")
@@ -359,26 +408,19 @@ def resolve_order(obj, info, id):
 
 
 @query.field("getUsersActiveOrders")
+@guarded
 def resolve_active_orders(obj, info, page=None, limit=None, offset=None):
     user = ctx(info).require_user()
-    qs = Order.objects.filter(user=user, order_status__in=ACTIVE_STATUSES).select_related("restaurant")
-    return [S.order(o) for o in _page(qs, page, limit, offset)]
+    qs = S.orders_qs(Order.objects.filter(user=user, order_status__in=ACTIVE_STATUSES))
+    return [S.order(o) for o in paginate(qs, page, limit, offset, default=10)]
 
 
 @query.field("getUsersPastOrders")
+@guarded
 def resolve_past_orders(obj, info, page=None, limit=None, offset=None):
     user = ctx(info).require_user()
-    qs = Order.objects.filter(user=user).exclude(order_status__in=ACTIVE_STATUSES).select_related("restaurant")
-    return [S.order(o) for o in _page(qs, page, limit, offset)]
-
-
-def _page(qs, page_no, limit, offset):
-    from .common import page as paginate
-
-    limit = limit or 10
-    if offset is None:
-        offset = max((page_no or 1) - 1, 0) * limit
-    return paginate(qs, offset, limit)
+    qs = S.orders_qs(Order.objects.filter(user=user).exclude(order_status__in=ACTIVE_STATUSES))
+    return [S.order(o) for o in paginate(qs, page, limit, offset, default=10)]
 
 
 @query.field("orderTracking")
@@ -400,12 +442,7 @@ def resolve_review(obj, info, reviewInput):
     o = _my_order(info, data.get("order"))
     if o.order_status != OrderStatus.DELIVERED:
         raise UserError(_("You can rate an order after it is delivered"))
-    try:
-        rating = int(data.get("rating"))
-    except (TypeError, ValueError):
-        rating = 0
-    if not 1 <= rating <= 5:
-        raise UserError(_("Rating must be from 1 to 5"))
+    rating = data["rating"]  # checked by ReviewInput
     Review.objects.update_or_create(
         order=o, defaults={"restaurant": o.restaurant, "rating": rating,
                            "description": (data.get("description") or "")[:2000]},
@@ -417,8 +454,8 @@ def resolve_review(obj, info, reviewInput):
 
 def _chat_order(info, order_id):
     user = ctx(info).require_user()
-    o = Order.objects.select_related("rider__user").filter(pk=order_id).first()
-    if o is None or not (o.user_id == user.pk or (o.rider_id and o.rider.user_id == user.pk) or user.is_staff):
+    o = Order.objects.select_related("rider__user").filter(pk=inputs.pk(order_id, "order")).first()
+    if o is None or not (o.user_id == user.pk or (o.rider_id and o.rider.user_id == user.pk) or ctx(info).is_office):
         raise UserError(_("Order not found"))
     return o, user
 
@@ -427,7 +464,7 @@ def _chat_order(info, order_id):
 @guarded
 def resolve_chat(obj, info, order):
     o, _user = _chat_order(info, order)
-    return [S.chat_message(m) for m in o.chat.select_related("sender")]
+    return [S.chat_message(m) for m in o.chat.select_related("sender__rider")]
 
 
 @mutation.field("sendChatMessage")
@@ -463,7 +500,7 @@ def resolve_create_ticket(obj, info, ticketInput):
     order = None
     if data.get("orderId"):
         order = Order.objects.filter(user=user).filter(
-            Q(order_id=data["orderId"]) | Q(pk=data["orderId"] if str(data["orderId"]).isdigit() else None)
+            Q(order_id=data["orderId"]) | Q(pk=data["orderId"] if is_id(data["orderId"]) else None)
         ).first()
     t = SupportTicket.objects.create(
         user=user, title=(data.get("title") or _("Support request"))[:200],
@@ -474,14 +511,15 @@ def resolve_create_ticket(obj, info, ticketInput):
 
 
 @query.field("getSingleUserSupportTickets")
+@guarded
 def resolve_my_tickets(obj, info, input=None):
     user = ctx(info).require_user()
     data = (input or {}).get("filters") or {}
-    limit = int(data.get("limit") or 10)
-    page_no = int(data.get("page") or 1)
+    start, limit = window(data.get("page"), data.get("limit"), default=10)
+    page_no = start // limit + 1
     qs = SupportTicket.objects.filter(user=user)
     total = qs.count()
-    tickets = qs[(page_no - 1) * limit: page_no * limit]
+    tickets = qs[start: start + limit]
     return {
         "tickets": [S.ticket(t) for t in tickets],
         "docsCount": total,
@@ -509,13 +547,13 @@ def resolve_ticket(obj, info, ticketId):
 def resolve_ticket_messages(obj, info, input):
     data = as_dict(input, "input")
     t = _my_ticket(info, data.get("ticket"))
-    limit = int(data.get("limit") or 50)
-    page_no = int(data.get("page") or 1)
+    start, limit = window(data.get("page"), data.get("limit"))
+    page_no = start // limit + 1
     qs = t.messages.all()
     total = qs.count()
     t.messages.filter(sender_type=TicketMessage.SenderType.ADMIN, is_read=False).update(is_read=True)
     return {
-        "messages": [S.ticket_message(m) for m in qs[(page_no - 1) * limit: page_no * limit]],
+        "messages": [S.ticket_message(m) for m in qs[start: start + limit]],
         "ticket": S.ticket(t),
         "page": page_no,
         "totalPages": max((total + limit - 1) // limit, 1),

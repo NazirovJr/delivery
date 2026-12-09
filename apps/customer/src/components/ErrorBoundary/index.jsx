@@ -2,6 +2,7 @@
 import React, { Component } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { captureException } from '../../utils/crashReporter';
+import { logger } from '@dastras/core'
 
 export class ErrorBoundary extends Component {
   constructor(props) {
@@ -13,12 +14,11 @@ export class ErrorBoundary extends Component {
   }
 
   static getDerivedStateFromError(error) {
-    if (__DEV__) console.log(error)
     return { hasError: true, error };
   }
 
   componentDidCatch(error, info) {
-    if (__DEV__) console.log('ErrorBoundary caught an error', error, info);
+    logger.debug('ErrorBoundary caught an error', error);
     // Report the crash so production failures are visible to the team (QUAL-011).
     captureException(error, { componentStack: info?.componentStack });
   }

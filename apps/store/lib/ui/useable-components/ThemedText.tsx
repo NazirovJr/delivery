@@ -15,6 +15,7 @@ export function ThemedText({
   type = "default",
   ...rest
 }: ThemedTextProps) {
+  // @ts-expect-error 'text' is not a key of Colors (template leftover)
   const color = useThemeColor({ light: lightColor, dark: darkColor }, "text");
 
   return (

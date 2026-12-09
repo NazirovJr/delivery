@@ -40,23 +40,24 @@ import { useApolloClient } from "@apollo/client";
 import { ILoginInitialValues } from "@/lib/utils/interfaces";
 import { useRiderMode } from "@/lib/context/global/rider-mode.context";
 import { RIDER_SERVER_MODES, RiderServerMode } from "@/lib/mode/rider-mode";
+import { logger } from "@dastras/core";
 
 const multiVendorDemoCredentials: ILoginInitialValues = {
   username:
     process.env.EXPO_PUBLIC_MULTI_VENDOR_RIDER_DEMO_USERNAME ??
-    (__DEV__ ? "ryanabotreef" : ""),
+    "",
   password:
     process.env.EXPO_PUBLIC_MULTI_VENDOR_RIDER_DEMO_PASSWORD ??
-    (__DEV__ ? "Rider@123" : ""),
+    "",
 };
 
 const singleVendorDemoCredentials: ILoginInitialValues = {
   username:
     process.env.EXPO_PUBLIC_SINGLE_VENDOR_RIDER_DEMO_USERNAME ??
-    (__DEV__ ? "enategaRider@gmail.com" : ""),
+    "",
   password:
     process.env.EXPO_PUBLIC_SINGLE_VENDOR_RIDER_DEMO_PASSWORD ??
-    (__DEV__ ? "Enatega@123" : ""),
+    "",
 };
 
 const LoginScreen = () => {
@@ -83,7 +84,7 @@ const LoginScreen = () => {
       await onLogin(creds.username.toLowerCase(), creds.password);
     } catch (err: unknown) {
       if (__DEV__) {
-        console.log(err);
+        logger.debug("Login failed", err);
       }
     }
   };
@@ -93,7 +94,7 @@ const LoginScreen = () => {
   useEffect(() => {
     client
       ?.clearStore()
-      .catch((err) => __DEV__ && console.log("Apollo clearStore error:", err));
+      .catch((err) => logger.error("Apollo clearStore error:", err));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 

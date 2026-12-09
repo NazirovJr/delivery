@@ -6,14 +6,12 @@
 import { useContext } from 'react'
 import { Platform } from 'react-native'
 import ConfigurationContext from './src/context/Configuration'
-import { useAppMode } from './src/mode/AppModeContext'
 import * as Updates from 'expo-updates'
 const { getEnvironmentConfig } = require('./environment.config')
 
 const useEnvVars = (env = Updates.channel) => {
   const configuration = useContext(ConfigurationContext)
-  const { mode } = useAppMode()
-  const sharedConfig = getEnvironmentConfig(env, mode)
+  const sharedConfig = getEnvironmentConfig(env)
   const googleMapsKey =
     Platform.OS === 'ios'
       ? process.env.EXPO_PUBLIC_GOOGLE_MAPS_API_KEY_IOS
@@ -23,7 +21,6 @@ const useEnvVars = (env = Updates.channel) => {
     ...sharedConfig,
     IOS_CLIENT_ID_GOOGLE: process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID,
     ANDROID_CLIENT_ID_GOOGLE: process.env.EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID,
-    AMPLITUDE_API_KEY: configuration?.appAmplitudeApiKey,
     GOOGLE_MAPS_KEY: googleMapsKey,
     EXPO_CLIENT_ID: process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID,
     // Sentry DSN must come from server configuration; no hardcoded fallback so a

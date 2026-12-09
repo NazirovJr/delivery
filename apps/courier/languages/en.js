@@ -1,4 +1,5 @@
 export const en = {
+  "No connection": "No connection",
   // Navigation
   continue: "Continue",
   Wallet: "Wallet",
@@ -224,6 +225,8 @@ export const en = {
   "This is rider's location": "This is rider's location",
   Restaurant: "Restaurant",
   "Delivery Address": "Delivery Address",
+  "Landmark": "Landmark",
+  "Order comment": "Order comment",
   "Order marked as": "Order marked as",
   "Enable Location For Better Experience":
     "Enable Location For Better Experience",
@@ -317,6 +320,11 @@ export const en = {
 
   // Chat Screen
   "Contact Customer": "Contact Customer",
+  "Office": "Office",
+  "Write to the office": "Write to the office",
+  "Call the office": "Call the office",
+  "Office phone is not set": "Office phone is not set",
+  "Error": "Error",
   "Type a message": "Type a message",
   "Send": "Send",
   "Menu": "Menu",
@@ -327,6 +335,7 @@ export const en = {
   "New message": "New message",
   "New message from customer": "New message from customer",
   "Messages and orders": "Messages and orders",
+  "New orders": "New orders",
 
   // Earnings Screen
   "Please select a date range": "Please select a date range",
@@ -363,6 +372,7 @@ export const en = {
   "Restaurant location is unavailable.": "Restaurant location is unavailable.",
   "Delivery location is unavailable.": "Delivery location is unavailable.",
   "Open in Maps": "Open in Maps",
+  "Open in navigator": "Open in navigator",
   "Could not open maps application": "Could not open maps application",
   "An error occurred when trying to open maps": "An error occurred when trying to open maps",
   "Map not loaded.": "Map not loaded.",
@@ -386,4 +396,11 @@ export const en = {
   "Delivered it": "Delivered",
   "Back": "Back",
   "Close": "Close",
+  "Dastras delivery tracking": "Dastras delivery tracking",
+  "Sharing your location for active deliveries": "Sharing your location for active deliveries",
+  "Unit m": "m",
+  "Unit km": "km",
+  Today: "Today",
+  "No phone number": "No phone number",
+  "Could not start the call": "Could not start the call",
 };

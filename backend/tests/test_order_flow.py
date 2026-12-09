@@ -47,6 +47,8 @@ def test_full_order_flow(api, restaurant, menu, rider, store_user, settings):
     # 2 x (25 + 5) + delivery 10 + tip 5
     assert placed["orderAmount"] == 75 and placed["deliveryCharges"] == 10 and placed["orderStatus"] == "PENDING"
     order_id = placed["_id"]
+    snap = Order.objects.get(pk=order_id)
+    assert snap.delivery_details == "blue gate" and snap.instructions == "call me"
 
     # --- merchant logs in and accepts ---
     login = api(op("restaurantLogin", "store"), {"username": "osh-markazi", "password": "secret-pass-1"})
@@ -62,6 +64,7 @@ def test_full_order_flow(api, restaurant, menu, rider, store_user, settings):
     courier = r_login["riderLogin"]["token"]
     offered = api(op("riderOrders", "courier"), token=courier)["riderOrders"]
     assert [o["_id"] for o in offered] == [order_id]
+    assert offered[0]["deliveryAddress"]["details"] == "blue gate" and offered[0]["instructions"] == "call me"
     taken = api(op("assignOrder", "courier"), {"id": order_id}, token=courier)["assignOrder"]
     assert taken["orderStatus"] == "ASSIGNED" and taken["rider"]["name"] == "Farrukh"
     api(op("updateRiderLocation", "courier"), {"latitude": str(lat), "longitude": str(lng)}, token=courier)
@@ -146,3 +149,30 @@ def test_customer_app_phone_sign_in(api, zone, config):
     api(op("sendOtpToPhoneNumber", "customer"), {"phone": "+992900000032"})
     again = api(op("verifyOtp", "customer"), {"otp": sms_code(), "phone": "+992900000032"})["verifyOtp"]
     assert again["userId"] == first["userId"] and not again["isNewUser"] and again["name"] == "Firuz"
+
+
+def test_chat_marks_each_side_by_its_own_profile_id(api, restaurant, menu, rider, customer):
+    """Each app puts its own messages on the right by comparing user.id with its profile _id."""
+    from apps.orders import services
+
+    from .conftest import token_for
+
+    order = services.place_order(
+        customer, restaurant_id=restaurant.pk, payment_method="COD", is_picked_up=False,
+        order_input=[{"food": menu["food"].pk, "variation": menu["variation"].pk, "quantity": 1}],
+        address={"latitude": PANJAKENT[1], "longitude": PANJAKENT[0], "deliveryAddress": "x"},
+    )
+    services.merchant_accept(order.pk, restaurant, None, 10)
+    courier, buyer = token_for(rider.user), token_for(customer)
+    api(op("assignOrder", "courier"), {"id": str(order.pk)}, token=courier)
+
+    def send(app, token, text):
+        res = api(op("sendChatMessage", app), {"orderId": str(order.pk), "messageInput": {"message": text}},
+                  token=token)["sendChatMessage"]
+        assert res["success"]
+        return res["data"]["user"]["id"]
+
+    assert send("customer", buyer, "Salom") == api(op("profile", "customer"), token=buyer)["profile"]["_id"]
+    assert send("courier", courier, "Edu") == str(rider.pk)
+    history = api(op("chat", "courier"), {"order": str(order.pk)}, token=courier)["chat"]
+    assert [(m["message"], m["user"]["id"]) for m in history] == [("Salom", str(customer.pk)), ("Edu", str(rider.pk))]
