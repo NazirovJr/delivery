@@ -272,3 +272,15 @@ Check key parity with `node scripts/check-i18n.mjs`.
 | `neworder.issue.address` | адрес | суроға |
 | `neworder.issue.pin` | точка на карте | нуқта дар харита |
 | `neworder.issue.recipientPhone` | телефон получателя | телефони гиранда |
+| `sched.title` | Когда доставить | Кай расонидан |
+| `sched.asap` | Как можно скорее | Ҳарчи зудтар |
+| `sched.atTime` | Ко времени | Ба вақти муайян |
+| `sched.tag` | Ко времени | Ба вақти муайян |
+| `sched.waiting` | Ждёт времени | Интизори вақт |
+| `sched.today` | к {{time}} | то соати {{time}} |
+| `sched.tomorrow` | завтра к {{time}} | пагоҳ то соати {{time}} |
+| `sched.date` | {{date}} к {{time}} | {{date}} то соати {{time}} |
+| `sched.dayToday` | Сегодня | Имрӯз |
+| `sched.dayTomorrow` | Завтра | Пагоҳ |
+| `sched.noSlots` | В ближайшие 7 дней заведение не работает | Дар 7 рӯзи наздик муассиса кор намекунад |
+| `neworder.issue.time` | время доставки | вақти расонидан |

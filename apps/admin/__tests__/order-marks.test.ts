@@ -1,4 +1,4 @@
-import { noAnswerFirst, orderMarks } from "@/lib/utils/order-marks";
+import { noAnswerFirst, orderMarks, scheduleWhen } from "@/lib/utils/order-marks";
 
 const T0 = "2026-12-09T10:00:00Z";
 const at = (min: number) => Date.parse(T0) + min * 60000;
@@ -29,6 +29,30 @@ describe("orderMarks", () => {
     expect(orderMarks({ ...o, readyAt: T0 }).canMarkReady).toBe(false);
     expect(orderMarks({ ...o, orderStatus: "PENDING" }).canMarkReady).toBe(false);
     expect(orderMarks({ ...o, restaurant: { officeRun: false } }).canMarkReady).toBe(false);
+  });
+});
+
+describe("scheduled orders", () => {
+  const base = { orderStatus: "ACCEPTED", createdAt: T0, scheduledFor: "2026-12-09T14:30:00Z" };
+  it("waits for its time while accepted and not released", () => {
+    expect(orderMarks(base).waiting).toBe(true);
+    expect(orderMarks({ ...base, releasedAt: T0 }).waiting).toBe(false);
+    expect(orderMarks({ ...base, orderStatus: "DELIVERED" }).scheduled).toBe(false);
+  });
+
+  it("keeps a pending scheduled order visible and calls the silent merchant", () => {
+    const m = orderMarks({ ...base, orderStatus: "PENDING" }, at(6));
+    expect(m.scheduled).toBe(true);
+    expect(m.waiting).toBe(false);
+    expect(m.merchantSilent).toBe(true);
+  });
+
+  it("labels the time", () => {
+    const t = (k: string, o?: Record<string, string>) => `${k}:${o?.date ?? ""}${o?.time ?? ""}`;
+    const now = Date.parse(T0);
+    expect(scheduleWhen("2026-12-09T14:30:00Z", t, now)).toBe("sched.today:19:30");
+    expect(scheduleWhen("2026-12-10T14:30:00Z", t, now)).toBe("sched.tomorrow:19:30");
+    expect(scheduleWhen("2026-12-12T14:30:00Z", t, now)).toMatch(/^sched\.date:12 .*19:30$/);
   });
 });
 

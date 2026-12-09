@@ -176,6 +176,19 @@ export const tg: Translation = {
     edit: "Тағйири муассиса",
     menu: "Менюи муассиса",
   },
+  sched: {
+    title: "Кай расонидан",
+    asap: "Ҳарчи зудтар",
+    atTime: "Ба вақти муайян",
+    tag: "Ба вақти муайян",
+    waiting: "Интизори вақт",
+    today: "то соати {{time}}",
+    tomorrow: "пагоҳ то соати {{time}}",
+    date: "{{date}} то соати {{time}}",
+    dayToday: "Имрӯз",
+    dayTomorrow: "Пагоҳ",
+    noSlots: "Дар 7 рӯзи наздик муассиса кор намекунад",
+  },
   neworder: {
     button: "Фармоиши нав",
     title: "Фармоиши нав",
@@ -241,6 +254,7 @@ export const tg: Translation = {
       address: "суроға",
       pin: "нуқта дар харита",
       recipientPhone: "телефони гиранда",
+      time: "вақти расонидан",
     },
   },
   mform: {

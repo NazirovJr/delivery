@@ -1,5 +1,7 @@
 // Pure helpers of the «new order by phone» screen.
 
+import { isOpenAt } from "@dastras/core";
+
 export type PickedOption = { _id: string; title: string; price: number };
 export type PickedAddon = { _id: string; title: string; options: PickedOption[] };
 export type AddonGroup = { _id: string; title: string; min: number; max: number };
@@ -30,9 +32,11 @@ export type OrderForm = {
   otherRecipient: boolean;
   recipientName: string;
   recipientPhone: string;
+  scheduled?: boolean;
+  slot?: number | null;
 };
 
-export type Issue = "phone" | "name" | "restaurant" | "cart" | "address" | "pin" | "recipientPhone";
+export type Issue = "phone" | "name" | "restaurant" | "cart" | "address" | "pin" | "recipientPhone" | "time";
 
 const PREFIX = "992";
 
@@ -102,6 +106,7 @@ export const formIssues = (f: OrderForm): Issue[] => {
     if (!f.pin) issues.push("pin");
   }
   if (f.otherRecipient && !normalizePhone(f.recipientPhone)) issues.push("recipientPhone");
+  if (f.scheduled && f.slot == null) issues.push("time");
   return issues;
 };
 
@@ -117,4 +122,31 @@ export const buildAddress = (f: Pick<OrderForm, "pickup" | "address" | "pin">, d
     latitude: p.latitude,
     longitude: p.longitude,
   };
+};
+
+const SLOT_STEP_MS = 15 * 60_000;
+const DAY_MS = 86_400_000;
+const BUSINESS_OFFSET_MS = 5 * 3600_000;
+export const SCHEDULE_MIN_LEAD_MS = 45 * 60_000;
+export const SCHEDULE_MAX_LEAD_MS = 7 * DAY_MS;
+
+export type SlotDay = { start: number; slots: number[] };
+// Times are a JSON scalar ["HH", "MM"] in the schema, hence unknown.
+export type Hours = { day?: string | null; times?: { startTime?: unknown; endTime?: unknown }[] | null }[] | null;
+
+// Delivery times (epoch ms) by business-day: every 15 minutes, from 45 minutes ahead up to 7 days, while the merchant
+// is open. A merchant without hours in the data is not filtered: the server has the last word.
+export const scheduleDays = (now: number, openingTimes?: Hours): SlotDay[] => {
+  const hasHours = !!openingTimes?.some((o) => o?.times?.length);
+  const first = Math.ceil((now + SCHEDULE_MIN_LEAD_MS) / SLOT_STEP_MS) * SLOT_STEP_MS;
+  const today = Math.floor((now + BUSINESS_OFFSET_MS) / DAY_MS) * DAY_MS - BUSINESS_OFFSET_MS;
+  return Array.from({ length: 7 }, (_, i) => today + i * DAY_MS)
+    .map((start) => {
+      const slots: number[] = [];
+      for (let t = Math.max(start, first); t < start + DAY_MS && t <= now + SCHEDULE_MAX_LEAD_MS; t += SLOT_STEP_MS) {
+        if (!hasHours || isOpenAt(openingTimes as Parameters<typeof isOpenAt>[0], t)) slots.push(t);
+      }
+      return { start, slots };
+    })
+    .filter((d) => d.slots.length);
 };

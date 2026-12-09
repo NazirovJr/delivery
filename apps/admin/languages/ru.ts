@@ -174,6 +174,19 @@ export const ru = {
     edit: "Изменить заведение",
     menu: "Меню заведения",
   },
+  sched: {
+    title: "Когда доставить",
+    asap: "Как можно скорее",
+    atTime: "Ко времени",
+    tag: "Ко времени",
+    waiting: "Ждёт времени",
+    today: "к {{time}}",
+    tomorrow: "завтра к {{time}}",
+    date: "{{date}} к {{time}}",
+    dayToday: "Сегодня",
+    dayTomorrow: "Завтра",
+    noSlots: "В ближайшие 7 дней заведение не работает",
+  },
   neworder: {
     button: "Новый заказ",
     title: "Новый заказ",
@@ -239,6 +252,7 @@ export const ru = {
       address: "адрес",
       pin: "точка на карте",
       recipientPhone: "телефон получателя",
+      time: "время доставки",
     },
   },
   mform: {

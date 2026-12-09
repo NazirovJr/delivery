@@ -28,6 +28,8 @@ export const ORDER_FIELDS = gql`
     readyAt
     arrivedAt
     noAnswerAt
+    scheduledFor
+    releasedAt
     restaurant {
       _id
       name

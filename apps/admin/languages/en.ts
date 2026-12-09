@@ -176,6 +176,19 @@ export const en: Translation = {
     edit: "Edit merchant",
     menu: "Merchant menu",
   },
+  sched: {
+    title: "Delivery time",
+    asap: "As soon as possible",
+    atTime: "Scheduled",
+    tag: "Scheduled",
+    waiting: "Waiting for its time",
+    today: "by {{time}}",
+    tomorrow: "tomorrow by {{time}}",
+    date: "{{date}} by {{time}}",
+    dayToday: "Today",
+    dayTomorrow: "Tomorrow",
+    noSlots: "The merchant is closed for the next 7 days",
+  },
   neworder: {
     button: "New order",
     title: "New order",
@@ -241,6 +254,7 @@ export const en: Translation = {
       address: "address",
       pin: "map point",
       recipientPhone: "recipient phone",
+      time: "delivery time",
     },
   },
   mform: {

@@ -19,7 +19,7 @@ import { useAuth } from "@/lib/context/auth";
 import { useOrderEvents } from "@/lib/hooks/useOffice";
 import { Empty, ErrorState, LiveOffNotice, Loading, Screen, Sheet, TextField } from "@/lib/ui/common";
 import {
-  AppBar, Button, Card, Chip, ChipRow, DText, formatDistance, formatPrice, Icon, IconButton, OptionRow, radius, space, useDastras,
+  AppBar, Button, Card, Chip, ChipRow, DText, formatDistance, formatPrice, Icon, IconButton, OptionRow, radius, space, StatusPill, useDastras,
 } from "@/lib/ui/dastras";
 import { isClosed, OfficeOrder, OfficeRunPill, OrderStatusPill } from "@/lib/ui/order-parts";
 import { callNumber } from "@/lib/utils/call-number";
@@ -27,7 +27,7 @@ import { fmtDateTime, fmtTime } from "@dastras/core";
 import type { RiderSuggestionsQuery } from "@/lib/gql/graphql";
 import type { Strict } from "@/lib/gql/strict";
 import { itemTotal } from "@/lib/utils/format";
-import { orderMarks } from "@/lib/utils/order-marks";
+import { orderMarks, scheduleWhen } from "@/lib/utils/order-marks";
 import { withCapability } from "@/lib/ui/RequireCapability";
 
 type Suggestion = Strict<RiderSuggestionsQuery>["riderSuggestions"][number];
@@ -91,7 +91,7 @@ function OrderScreen() {
   const canAssign = canDispatch && (status === "ACCEPTED" || status === "ASSIGNED") && !order.isPickedUp;
   const canHandOver = canDispatch && !!order.isPickedUp && status === "ACCEPTED";
   const canCancel = canDispatch && !isClosed(status) && status !== "PENDING";
-  const { marks, noAnswer, merchantSilent, canMarkReady } = orderMarks(order);
+  const { marks, noAnswer, merchantSilent, canMarkReady, scheduled, waiting } = orderMarks(order);
   const reasonOk = reason.trim().length > 0;
   const orderId = order._id;
   const presets = [t("order.reasonOutOfStock"), t("order.reasonClosed"), t("order.reasonCustomer")];
@@ -131,6 +131,8 @@ function OrderScreen() {
         <View style={{ flexDirection: "row", gap: space[2], flexWrap: "wrap" }}>
           <OrderStatusPill status={status} />
           <OfficeRunPill restaurant={order.restaurant} />
+          {scheduled ? <StatusPill label={`${t("sched.tag")} · ${scheduleWhen(order.scheduledFor, t)}`} tone="blue" /> : null}
+          {waiting ? <StatusPill label={t("sched.waiting")} tone="neutral" /> : null}
         </View>
         {order.reason ? <DText variant="caption" color="danger">{order.reason}</DText> : null}
         {marks.length ? (

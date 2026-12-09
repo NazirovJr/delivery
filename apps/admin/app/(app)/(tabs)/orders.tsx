@@ -11,7 +11,7 @@ import { Empty, ErrorState, LiveOffNotice, Loading, Screen } from "@/lib/ui/comm
 import { AppBar, Button, Card, Chip, ChipRow, DText, formatPrice, Icon, space, StatusPill, useDastras } from "@/lib/ui/dastras";
 import { OfficeOrder, OfficeRunPill, OrderStatusPill } from "@/lib/ui/order-parts";
 import { fmtWhen } from "@dastras/core";
-import { noAnswerFirst, orderMarks } from "@/lib/utils/order-marks";
+import { noAnswerFirst, orderMarks, scheduleWhen } from "@/lib/utils/order-marks";
 import { withCapability } from "@/lib/ui/RequireCapability";
 
 const SEGMENTS = ["officeQueue", "unassigned", "active"] as const;
@@ -77,7 +77,7 @@ function Orders() {
 function OrderCard({ order }: { order: OfficeOrder }) {
   const { t } = useTranslation();
   const { c } = useDastras();
-  const { marks } = orderMarks(order);
+  const { marks, scheduled, waiting } = orderMarks(order);
   return (
     <Card onPress={() => router.push({ pathname: "/order/[id]", params: { id: order._id } })}>
       <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space[2] }}>
@@ -87,9 +87,11 @@ function OrderCard({ order }: { order: OfficeOrder }) {
       <DText variant="caption" color="inkMuted" style={{ marginTop: 2 }}>
         {`${t("orders.numberPrefix")} ${order.orderId ?? ""} · ${fmtWhen(order.createdAt)}`}
       </DText>
-      {order.restaurant?.officeRun || marks.length ? (
+      {order.restaurant?.officeRun || marks.length || scheduled ? (
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space[2], marginTop: space[2] }}>
           <OfficeRunPill restaurant={order.restaurant} />
+          {scheduled ? <StatusPill label={`${t("sched.tag")} · ${scheduleWhen(order.scheduledFor, t)}`} tone="blue" /> : null}
+          {waiting ? <StatusPill label={t("sched.waiting")} tone="neutral" /> : null}
           {marks.map((m) => <StatusPill key={m.key} label={t(`orders.tag${m.key[0].toUpperCase()}${m.key.slice(1)}`)} tone={m.key === "noAnswer" ? "danger" : "blue"} />)}
         </View>
       ) : null}

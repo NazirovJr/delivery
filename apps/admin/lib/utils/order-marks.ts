@@ -1,4 +1,4 @@
-import { parseTimestamp } from "@dastras/core";
+import { fmtDateTimeLong, fmtTime, isToday, parseTimestamp } from "@dastras/core";
 
 export const MERCHANT_SILENT_MS = 5 * 60 * 1000;
 
@@ -8,6 +8,8 @@ type MarkedOrder = {
   readyAt?: unknown;
   arrivedAt?: unknown;
   noAnswerAt?: unknown;
+  scheduledFor?: unknown;
+  releasedAt?: unknown;
   restaurant?: { officeRun?: boolean | null } | null;
 };
 
@@ -22,16 +24,33 @@ export function orderMarks(order: MarkedOrder, now: number = Date.now()) {
   const officeRun = !!order.restaurant?.officeRun;
   const merchantSilent = order.orderStatus === "PENDING" && !officeRun && created != null && now - created > MERCHANT_SILENT_MS;
   const canMarkReady = officeRun && !order.readyAt && (order.orderStatus === "ACCEPTED" || order.orderStatus === "ASSIGNED");
+  const scheduled = !closed && !!order.scheduledFor;
+  // Accepted but not yet handed to couriers: it is not late, it waits for its time.
+  const waiting = scheduled && order.orderStatus !== "PENDING" && !order.releasedAt;
   const marks = ([
     { key: "ready", at: order.readyAt },
     { key: "arrived", at: order.arrivedAt },
     { key: "noAnswer", at: order.noAnswerAt },
   ] as { key: MarkKey; at: unknown }[]).filter((m) => !!m.at);
-  return { noAnswer, merchantSilent, canMarkReady, marks };
+  return { noAnswer, merchantSilent, canMarkReady, marks, scheduled, waiting };
 }
 
 // Orders with a "customer does not answer" mark go first; the rest keep their order.
 export const noAnswerFirst = <T extends MarkedOrder>(orders: T[]): T[] => {
   const hot = orders.filter((o) => orderMarks(o).noAnswer);
   return hot.length ? [...hot, ...orders.filter((o) => !hot.includes(o))] : orders;
+};
+
+type Translate = (key: string, opts?: Record<string, string>) => string;
+
+// «Сегодня», «Завтра», «12 дек.» for the day chips
+export const scheduleDay = (at: unknown, t: Translate, now: number = Date.now()): string =>
+  isToday(at, now) ? t("sched.dayToday") : isToday(at, now + 86_400_000) ? t("sched.dayTomorrow") : fmtDateTimeLong(at, { withYear: false }).split(",")[0];
+
+// «к 19:30», «завтра к 19:30», «12 дек. к 19:30»
+export const scheduleWhen = (at: unknown, t: Translate, now: number = Date.now()): string => {
+  const time = fmtTime(at);
+  if (isToday(at, now)) return t("sched.today", { time });
+  if (isToday(at, now + 86_400_000)) return t("sched.tomorrow", { time });
+  return t("sched.date", { date: fmtDateTimeLong(at, { withYear: false }).split(",")[0], time });
 };

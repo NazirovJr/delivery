@@ -9,6 +9,7 @@ import {
   newIdempotencyKey,
   normalizePhone,
   OrderForm,
+  scheduleDays,
   setQuantity,
   unitPrice,
 } from "@/lib/utils/new-order";
@@ -163,5 +164,37 @@ describe("newIdempotencyKey", () => {
     const a = newIdempotencyKey();
     expect(a).toMatch(/^[A-Za-z0-9_-]{1,64}$/);
     expect(newIdempotencyKey()).not.toBe(a);
+  });
+});
+
+describe("scheduleDays", () => {
+  const now = Date.parse("2026-12-09T10:00:00Z"); // 15:00 in Dushanbe
+  const hours = [{ day: "WED", times: [{ startTime: ["09", "00"], endTime: ["18", "00"] }] }];
+
+  it("starts 45 minutes ahead on a 15-minute grid and covers seven days", () => {
+    const days = scheduleDays(now, null);
+    expect(days).toHaveLength(7);
+    expect(days[0].slots[0]).toBe(Date.parse("2026-12-09T10:45:00Z"));
+    expect(days[0].slots.every((s) => s % 900_000 === 0)).toBe(true);
+    expect(days[1].slots[0]).toBe(Date.parse("2026-12-09T19:00:00Z"));
+    expect(days[6].slots.at(-1)).toBeLessThanOrEqual(now + 7 * 86_400_000);
+  });
+
+  it("keeps the slots inside opening hours and drops closed days", () => {
+    const days = scheduleDays(now, hours);
+    expect(days).toHaveLength(1);
+    expect(days[0].slots[0]).toBe(Date.parse("2026-12-09T10:45:00Z"));
+    expect(days[0].slots.at(-1)).toBe(Date.parse("2026-12-09T13:00:00Z")); // 18:00 local
+  });
+
+  it("does not filter a merchant without hours", () => {
+    expect(scheduleDays(now, [{ day: "WED", times: [] }])).toHaveLength(7);
+  });
+});
+
+describe("formIssues scheduled", () => {
+  it("asks for a time when scheduled without a slot", () => {
+    expect(formIssues(form({ scheduled: true, slot: null }))).toEqual(["time"]);
+    expect(formIssues(form({ scheduled: true, slot: 1 }))).toEqual([]);
   });
 });

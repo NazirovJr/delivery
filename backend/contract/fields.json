@@ -654,6 +654,8 @@
    "readyAt": {},
    "arrivedAt": {},
    "noAnswerAt": {},
+   "scheduledFor": {},
+   "releasedAt": {},
    "restaurant": {
     "_id": {},
     "name": {},
@@ -740,6 +742,8 @@
    "readyAt": {},
    "arrivedAt": {},
    "noAnswerAt": {},
+   "scheduledFor": {},
+   "releasedAt": {},
    "restaurant": {
     "_id": {},
     "name": {},
@@ -826,6 +830,8 @@
    "readyAt": {},
    "arrivedAt": {},
    "noAnswerAt": {},
+   "scheduledFor": {},
+   "releasedAt": {},
    "restaurant": {
     "_id": {},
     "name": {},
@@ -909,6 +915,8 @@
    "readyAt": {},
    "arrivedAt": {},
    "noAnswerAt": {},
+   "scheduledFor": {},
+   "releasedAt": {},
    "restaurant": {
     "_id": {},
     "name": {},
@@ -1043,6 +1051,8 @@
    "readyAt": {},
    "arrivedAt": {},
    "noAnswerAt": {},
+   "scheduledFor": {},
+   "releasedAt": {},
    "restaurant": {
     "_id": {},
     "name": {},
@@ -1177,6 +1187,8 @@
    "readyAt": {},
    "arrivedAt": {},
    "noAnswerAt": {},
+   "scheduledFor": {},
+   "releasedAt": {},
    "restaurant": {
     "_id": {},
     "name": {},
@@ -1263,6 +1275,8 @@
    "readyAt": {},
    "arrivedAt": {},
    "noAnswerAt": {},
+   "scheduledFor": {},
+   "releasedAt": {},
    "restaurant": {
     "_id": {},
     "name": {},
@@ -3741,6 +3755,8 @@
    "readyAt": {},
    "arrivedAt": {},
    "noAnswerAt": {},
+   "scheduledFor": {},
+   "releasedAt": {},
    "restaurant": {
     "_id": {},
     "name": {},
@@ -3830,6 +3846,8 @@
    "readyAt": {},
    "arrivedAt": {},
    "noAnswerAt": {},
+   "scheduledFor": {},
+   "releasedAt": {},
    "restaurant": {
     "_id": {},
     "name": {},
@@ -5838,6 +5856,8 @@
     "readyAt": {},
     "arrivedAt": {},
     "noAnswerAt": {},
+    "scheduledFor": {},
+    "releasedAt": {},
     "restaurant": {
      "_id": {},
      "name": {},

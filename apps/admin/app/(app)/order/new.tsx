@@ -1,7 +1,7 @@
 import { ApolloError, useLazyQuery, useMutation, useQuery } from "@apollo/client";
-import { fmtWhen } from "@dastras/core";
+import { fmtTime, fmtWhen } from "@dastras/core";
 import { router } from "expo-router";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Alert, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -9,7 +9,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { OFFICE_CREATE_ORDER, OFFICE_CUSTOMER_LOOKUP, OFFICE_MERCHANTS } from "@/lib/apollo/documents";
 import { Food, useAddons, useMenu } from "@/lib/hooks/useMerchants";
 import { Empty, ErrorState, Loading, Screen, TextField } from "@/lib/ui/common";
-import { AppBar, Button, Card, DText, formatPrice, OptionRow, QuantityStepper, SearchField, SectionHead, space, StatusPill, useDastras } from "@/lib/ui/dastras";
+import { AppBar, Button, Card, Chip, ChipRow, DText, formatPrice, OptionRow, QuantityStepper, SearchField, SectionHead, space, StatusPill, useDastras } from "@/lib/ui/dastras";
 import { Field, Toggle } from "@/lib/ui/form";
 import { ItemSheet } from "@/lib/ui/order-item-sheet";
 import { PinMap } from "@/lib/ui/PinMap";
@@ -25,9 +25,12 @@ import {
   newIdempotencyKey,
   normalizePhone,
   PHONE_PREFIX,
+  Hours,
   Point,
+  scheduleDays,
   setQuantity,
 } from "@/lib/utils/new-order";
+import { scheduleDay, scheduleWhen } from "@/lib/utils/order-marks";
 
 const PENJIKENT: Point = { latitude: 39.496, longitude: 67.61 };
 const MERCHANTS_LIMIT = 30;
@@ -52,6 +55,10 @@ function NewOrder() {
   const [restaurantId, setRestaurantId] = useState<string | null>(null);
   const [merchantPin, setMerchantPin] = useState<Point>(PENJIKENT);
   const [merchantName, setMerchantName] = useState("");
+  const [hours, setHours] = useState<Hours>(null);
+  const [scheduled, setScheduled] = useState(false);
+  const [slot, setSlot] = useState<number | null>(null);
+  const [dayStart, setDayStart] = useState<number | null>(null);
   const [cart, setCart] = useState<CartLine[]>([]);
 
   const [pickup, setPickup] = useState(false);
@@ -68,7 +75,7 @@ function NewOrder() {
   const attempt = useRef({ fingerprint: "", key: newIdempotencyKey() });
   const [create, creating] = useMutation(OFFICE_CREATE_ORDER, { refetchQueries: ["OfficeOrders"] });
 
-  const issues = formIssues({ phone, name, customerFound: !!found, restaurantId, cart, pickup, address, pin, otherRecipient, recipientName, recipientPhone });
+  const issues = formIssues({ phone, name, customerFound: !!found, restaurantId, cart, pickup, address, pin, otherRecipient, recipientName, recipientPhone, scheduled, slot });
 
   const find = async () => {
     const normalized = normalizePhone(phone);
@@ -91,11 +98,13 @@ function NewOrder() {
     }
   };
 
-  const pickMerchant = (id: string, label: string, point: Point) => {
+  const pickMerchant = (id: string, label: string, point: Point, openingTimes: Hours) => {
     const apply = () => {
       setRestaurantId(id);
       setMerchantName(label);
       setMerchantPin(point);
+      setHours(openingTimes);
+      setSlot(null);
       setCart([]);
     };
     if (id === restaurantId) return;
@@ -116,6 +125,7 @@ function NewOrder() {
       address: buildAddress({ pickup, address, pin }, details, merchantPin),
       isPickedUp: pickup,
       instructions: comment.trim() || undefined,
+      scheduledFor: scheduled && slot != null ? new Date(slot).toISOString() : undefined,
       recipient: otherRecipient ? { name: recipientName.trim() || undefined, phone: normalizePhone(recipientPhone)! } : undefined,
     };
     // A retry of the same order keeps its key; an edited order gets a new one.
@@ -242,6 +252,11 @@ function NewOrder() {
           </>
         ) : null}
 
+        <SectionHead title={t("sched.title")} />
+        <OptionRow title={t("sched.asap")} checked={!scheduled} onPress={() => setScheduled(false)} />
+        <OptionRow title={t("sched.atTime")} sub={scheduled && slot != null ? scheduleWhen(slot, t) : undefined} checked={scheduled} onPress={() => setScheduled(true)} />
+        {scheduled ? <SlotPicker hours={hours} day={dayStart} slot={slot} onDay={setDayStart} onSlot={setSlot} /> : null}
+
         <Toggle label={t("neworder.otherRecipient")} value={otherRecipient} onChange={setOtherRecipient} />
         {otherRecipient ? (
           <>
@@ -277,7 +292,7 @@ function NewOrder() {
 }
 
 // Search and choice of the merchant; closed or paused ones are marked and cannot be chosen.
-function MerchantPicker({ selected, selectedName, onPick }: { selected: string | null; selectedName: string; onPick: (id: string, name: string, point: Point) => void }) {
+function MerchantPicker({ selected, selectedName, onPick }: { selected: string | null; selectedName: string; onPick: (id: string, name: string, point: Point, hours: Hours) => void }) {
   const { t } = useTranslation();
   const [search, setSearch] = useState("");
   const [query, setQuery] = useState("");
@@ -304,12 +319,34 @@ function MerchantPicker({ selected, selectedName, onPick }: { selected: string |
               title={m.name}
               sub={off ? t("neworder.merchantClosed") : m.address}
               checked={m._id === selected}
-              onPress={off ? undefined : () => onPick(m._id, m.name, { latitude: m.location.latitude ?? PENJIKENT.latitude, longitude: m.location.longitude ?? PENJIKENT.longitude })}
+              onPress={off ? undefined : () => onPick(m._id, m.name, { latitude: m.location.latitude ?? PENJIKENT.latitude, longitude: m.location.longitude ?? PENJIKENT.longitude }, m.openingTimes ?? null)}
             />
           );
         })
       )}
       {!loading && !error && !list.length ? <Empty text={t("merchants.empty")} /> : null}
+    </View>
+  );
+}
+
+// Day and 15-minute time of a scheduled order; the slots follow the merchant's opening hours.
+function SlotPicker({ hours, day, slot, onDay, onSlot }: { hours: Hours; day: number | null; slot: number | null; onDay: (d: number) => void; onSlot: (s: number) => void }) {
+  const { t } = useTranslation();
+  const days = useMemo(() => scheduleDays(Date.now(), hours), [hours]);
+  const current = days.find((d) => d.start === day) ?? days[0];
+  if (!current) return <DText color="inkMuted">{t("sched.noSlots")}</DText>;
+  return (
+    <View style={{ gap: space[2] }}>
+      <ChipRow style={{ paddingHorizontal: 0 }}>
+        {days.map((d) => (
+          <Chip key={d.start} label={scheduleDay(d.slots[0], t)} selected={d === current} onPress={() => onDay(d.start)} />
+        ))}
+      </ChipRow>
+      <ChipRow style={{ paddingHorizontal: 0 }}>
+        {current.slots.map((s) => (
+          <Chip key={s} label={fmtTime(s)} selected={s === slot} onPress={() => onSlot(s)} />
+        ))}
+      </ChipRow>
     </View>
   );
 }
