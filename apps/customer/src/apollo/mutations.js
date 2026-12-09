@@ -83,6 +83,94 @@ export const placeOrder = `
       paymentMethod
       paidAmount
       orderAmount
+      kind errandDetails pickupAddress pickupLocation{coordinates} errandBudget purchaseAmount payer amountToCollect
+      orderStatus
+      orderDate
+      expectedTime
+      scheduledFor
+      releasedAt
+      isPickedUp
+      recipientName
+      recipientPhone
+      readyAt
+      arrivedAt
+      noAnswerAt
+      tipping
+      taxationAmount
+      createdAt
+      completionTime
+      preparationTime
+      deliveryCharges
+      acceptedAt
+      pickedAt
+      deliveredAt
+      cancelledAt
+      assignedAt
+      instructions
+      discountAmount
+    }
+  }`
+
+export const placeErrand = `
+  mutation PlaceErrand($input: ErrandInput!){
+    placeErrand(input: $input) {
+      _id
+      orderId
+      restaurant{
+        _id
+        name
+        image
+        address
+        location{coordinates}
+      }
+      deliveryAddress{
+        location{coordinates}
+        deliveryAddress
+        id
+      }
+      items{
+        _id
+        title
+        food
+        description
+        image
+        quantity
+        variation{
+          _id
+          title
+          price
+          discounted
+        }
+        addons{
+          _id
+          options{
+            _id
+            title
+            description
+            price
+          }
+          title
+          description
+          quantityMinimum
+          quantityMaximum
+        }
+      }
+      user{
+        _id
+        name
+        phone
+      }
+      rider{
+        _id
+        name
+      }
+      review{
+        _id
+      }
+      paymentMethod
+      paidAmount
+      orderAmount
+      kind errandDetails pickupAddress pickupLocation{coordinates} errandBudget purchaseAmount payer amountToCollect
       orderStatus
       orderDate
       expectedTime
@@ -280,6 +368,7 @@ export const reviewOrder = `mutation ReviewOrder(
       paymentMethod
       paidAmount
       orderAmount
+      kind errandDetails pickupAddress pickupLocation{coordinates} errandBudget purchaseAmount payer amountToCollect
       orderStatus
       tipping
       taxationAmount

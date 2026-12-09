@@ -30,6 +30,7 @@ import RestaurantMarker from '../../assets/SVG/restaurant-marker'
 import CustomerMarker from '../../assets/SVG/customer-marker'
 import { FulfillmentMode } from '../../components/Checkout/FulfillmentMode'
 import { Instructions } from '../../components/Checkout/Instructions'
+import { RecipientFields } from '../../components/Checkout/RecipientFields'
 import PickUp from '../../components/Pickup'
 import { RunSheet, ScheduleSheet } from '../../components/Checkout/ScheduleSheet'
 import { isOpen } from '../../utils/customFunctions'
@@ -786,37 +787,7 @@ function Checkout(props) {
 
                   <Instructions theme={currentTheme} title={t('orderComment')} message={instructions} />
 
-                  <View style={ds.block}>
-                    <OptionRow icon='user' title={t('dsOrderForOther')} multiple checked={forOther} hideControl={false} onPress={toggleForOther} />
-                    {forOther && (
-                      <>
-                        {!!lastRecipient && !recipientName && (
-                          <Button variant='ghost' size='sm' label={`${t('dsUseLastRecipient')}: ${lastRecipient.name}`} onPress={applyLastRecipient} />
-                        )}
-                        <DText variant='label' color='inkMuted'>{t('dsRecipientName')}</DText>
-                        <TextInput
-                          value={recipientName}
-                          onChangeText={setRecipientName}
-                          placeholder={t('dsRecipientName')}
-                          placeholderTextColor={c.inkMuted}
-                          autoComplete='name'
-                          style={[ds.input, { color: c.ink, borderColor: recipientErrors.name ? c.danger : c.line, backgroundColor: c.surface }]}
-                        />
-                        {!!recipientErrors.name && <DText variant='caption' style={{ color: c.danger }}>{recipientErrors.name}</DText>}
-                        <DText variant='label' color='inkMuted'>{t('dsRecipientPhone')}</DText>
-                        <TextInput
-                          value={recipientPhone}
-                          onChangeText={setRecipientPhone}
-                          keyboardType='phone-pad'
-                          placeholder='+992 ...'
-                          placeholderTextColor={c.inkMuted}
-                          style={[ds.input, { color: c.ink, borderColor: recipientErrors.phone ? c.danger : c.line, backgroundColor: c.surface }]}
-                        />
-                        {!!recipientErrors.phone && <DText variant='caption' style={{ color: c.danger }}>{recipientErrors.phone}</DText>}
-                        <DText variant='caption' color='inkMuted'>{t('dsRecipientHint')}</DText>
-                      </>
-                    )}
-                  </View>
+                  <RecipientFields forOther={forOther} onToggle={toggleForOther} name={recipientName} setName={setRecipientName} phone={recipientPhone} setPhone={setRecipientPhone} errors={recipientErrors} last={lastRecipient} onUseLast={applyLastRecipient} t={t} />
 
                   {isLoggedIn && profile && (
                     <View style={ds.block}>

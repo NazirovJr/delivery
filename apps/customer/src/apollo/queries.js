@@ -495,6 +495,7 @@ export const order = `query Order($id:String!){
     ownDelivery
     transferStatus
     orderAmount
+    kind errandDetails pickupAddress pickupLocation{coordinates} errandBudget purchaseAmount payer amountToCollect
     orderDate
     expectedTime
     scheduledFor
@@ -614,6 +615,7 @@ export const myOrders = `query Orders($offset:Int){
     transferStatus
     paidAmount
     orderAmount
+    kind errandDetails pickupAddress pickupLocation{coordinates} errandBudget purchaseAmount payer amountToCollect
     orderStatus
     paymentStatus
     tipping
@@ -722,6 +724,7 @@ const ordersFieldsBody = `
     transferStatus
     paidAmount
     orderAmount
+    kind errandDetails pickupAddress pickupLocation{coordinates} errandBudget purchaseAmount payer amountToCollect
     orderStatus
     paymentStatus
     tipping
@@ -784,6 +787,8 @@ export const getConfiguration = `query Configuration{
     transferAccount
     transferRecipient
     transferNote
+    errandEnabled
+    errandMaxPurchase
   }
 }`
 
@@ -1184,6 +1189,7 @@ export const orderFragment = `fragment NewOrder on Order {
   transferStatus
   paidAmount
   orderAmount
+  kind errandDetails pickupAddress pickupLocation{coordinates} errandBudget purchaseAmount payer amountToCollect
   orderStatus
   orderDate
   expectedTime
@@ -1469,6 +1475,20 @@ export const DELIVERY_QUOTE = gql`
       fee
       baseFee
       freeFrom
+      areaTitle
+      runTimes
+      nextRuns
+      message
+    }
+  }
+`
+
+export const ERRAND_QUOTE = gql`
+  query ErrandQuote($kind: String!, $latitude: Float!, $longitude: Float!, $pickupLatitude: Float, $pickupLongitude: Float) {
+    errandQuote(kind: $kind, latitude: $latitude, longitude: $longitude, pickupLatitude: $pickupLatitude, pickupLongitude: $pickupLongitude) {
+      available
+      fee
+      baseFee
       areaTitle
       runTimes
       nextRuns

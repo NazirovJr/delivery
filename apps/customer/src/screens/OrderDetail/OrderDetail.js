@@ -35,6 +35,7 @@ import { callNumber } from '../../utils/callNumber'
 import { AppBar, Button, Card, DText, Icon, IconButton, OptionRow, OrderTracker, SectionHead, SheetRibbon, StatusPill, formatPrice, radius, space, useDastras } from '../../ui/dastras'
 import { formatScheduledAt, isWaitingScheduled } from '../../utils/schedule'
 import { decodePolyline, trimPolylineToRider } from '../../utils/polyline'
+import { errandAmountText, errandStatusText, errandTitle, isErrand } from '../../utils/errand'
 
 const CANCEL_ORDER = gql`
   ${cancelOrderMutation}
@@ -102,6 +103,10 @@ function Notice({ icon, tone, text, children }) {
 
 const getStatusMessage = (t, order, eta, riderLocation, now) => {
   const late = eta?.readyAt && now > new Date(eta.readyAt).getTime()
+  if (isErrand(order) && !isWaitingScheduled(order)) {
+    const text = errandStatusText(order, t)
+    if (text) return text
+  }
   switch (order?.orderStatus) {
     case ORDER_STATUS_ENUM.PENDING:
       return t('dsTrkPending')
@@ -341,6 +346,8 @@ function OrderDetail(props) {
   const { restaurant, deliveryAddress, items, tipping: tip, taxationAmount: tax, orderAmount: total, deliveryCharges, discountAmount } = order
 
   const subTotal = total - tip - tax - deliveryCharges + (discountAmount || 0)
+  const errand = isErrand(order)
+  const pickupCoordinates = errand ? order?.pickupLocation?.coordinates : restaurant?.location?.coordinates
 
   const isOrderPending = order?.orderStatus === ORDER_STATUS_ENUM.PENDING
   const isOrderCancelable = isOrderPending || (order?.orderStatus === ORDER_STATUS_ENUM.ACCEPTED && isWaitingScheduled(order))
@@ -353,8 +360,8 @@ function OrderDetail(props) {
   const showMap = mapsAvailable() && !!order?.rider && [ORDER_STATUS_ENUM.ASSIGNED, ORDER_STATUS_ENUM.PICKED].includes(status)
   const trackerCurrent = isDone ? 4 : status === ORDER_STATUS_ENUM.PICKED ? 2 : status === ORDER_STATUS_ENUM.PENDING ? 0 : 1
   const steps = [
-    { label: t('dsRPlaced'), icon: 'check' },
-    { label: t('dsRPreparing'), icon: 'bowl' },
+    { label: errand ? t('errandStPending') : t('dsRPlaced'), icon: 'check' },
+    errand ? { label: t('errandStepCourier'), icon: order.kind === 'PARCEL' ? 'parcel' : 'basket' } : { label: t('dsRPreparing'), icon: 'bowl' },
     { label: t('dsROnWay'), icon: 'scooter' },
     { label: t('dsRDelivered'), icon: 'pin' }
   ]
@@ -371,7 +378,7 @@ function OrderDetail(props) {
     <View style={{ flex: 1, backgroundColor: c.surface, paddingTop: insets.top }}>
       <AppBar
         title={`${t('dsROrderNo')} ${order?.orderId ?? ''}`}
-        subtitle={`${restaurant?.name ?? ''} · ${itemsCount}`}
+        subtitle={errand ? errandTitle(order, t) : `${restaurant?.name ?? ''} · ${itemsCount}`}
         onBack={() => navigation.goBack()}
         backLabel={t('dsBack')}
         actions={<IconButton icon='chat' label={t('help')} onPress={() => navigation.navigate('Help')} />}
@@ -399,8 +406,8 @@ function OrderDetail(props) {
               <Marker coordinate={{ latitude: +deliveryAddress?.location?.coordinates[1], longitude: +deliveryAddress?.location?.coordinates[0] }}>
                 <CustomerMarker />
               </Marker>
-              {!!restaurant?.location?.coordinates?.length && (
-                <Marker coordinate={{ latitude: +restaurant.location.coordinates[1], longitude: +restaurant.location.coordinates[0] }}>
+              {!!pickupCoordinates?.length && (
+                <Marker coordinate={{ latitude: +pickupCoordinates[1], longitude: +pickupCoordinates[0] }}>
                   <RestaurantMarker />
                 </Marker>
               )}
@@ -441,6 +448,18 @@ function OrderDetail(props) {
 
         <View style={ds.section}>
           <SectionHead title={t('dsRYourOrder')} />
+          {errand
+            ? (
+              <Card style={{ gap: space[2] }}>
+                <DText variant='bodyStrong'>{order.errandDetails}</DText>
+                {!!order.pickupAddress && <DText color='inkMuted'>{t('errandPickup', { address: order.pickupAddress })}</DText>}
+                <View style={[ds.divider, { backgroundColor: c.line }]} />
+                <DText variant='bodyStrong'>{errandAmountText(order, t)}</DText>
+                {order.kind === 'PARCEL' && order.payer === 'RECIPIENT' && <DText color='inkMuted'>{t('errandRecipientPays')}</DText>}
+                {order.kind === 'SHOPPING' && <DText variant='caption' color='inkMuted'>{t('errandCashNote')}</DText>}
+              </Card>
+              )
+            : (
           <Card style={{ gap: space[3] }}>
             {items?.map((item) => (
               <View key={item._id} style={ds.line}>
@@ -464,6 +483,7 @@ function OrderDetail(props) {
               <DText variant='price'>{formatPrice(total)}</DText>
             </View>
           </Card>
+              )}
         </View>
 
         {!!order?.recipientPhone && (
@@ -478,7 +498,7 @@ function OrderDetail(props) {
           {order?.transferStatus === 'PENDING' && <Notice icon='clock' tone='blue' text={t('dsTransferPending')} />}
           {order?.transferStatus === 'CONFIRMED' && <Notice icon='check' tone='blue' text={t('dsTransferConfirmed')} />}
           {order?.transferStatus === 'REJECTED' && <Notice icon='cash' tone='danger' text={t('dsTransferRejected')} />}
-          {!order?.ownDelivery && !isDone && !isCancelled && <TransferPayment configuration={configuration} amount={total} style={{ marginTop: space[3] }} />}
+          {!order?.ownDelivery && !isDone && !isCancelled && <TransferPayment configuration={configuration} amount={errand ? Number(order.amountToCollect) : total} style={{ marginTop: space[3] }} />}
           {order?.instructions ? <Card style={{ marginTop: space[3] }}><DText variant='caption' color='inkMuted'>{order.instructions}</DText></Card> : null}
         </View>
 

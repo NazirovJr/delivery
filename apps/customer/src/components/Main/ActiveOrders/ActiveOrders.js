@@ -7,6 +7,7 @@ import ConfigurationContext from '../../../context/Configuration'
 import OrdersContext from '../../../context/Orders'
 import { calulateRemainingTime, getOrderMarkKey } from '../../../utils/customFunctions'
 import { formatScheduledAt, isWaitingScheduled } from '../../../utils/schedule'
+import { errandStatusText, errandTitle, isErrand } from '../../../utils/errand'
 import CourierContact from '../../CourierContact/CourierContact'
 import LiveDot from '../../LiveDot/LiveDot'
 import { Card, DText, Icon, radius, space, useDastras } from '../../../ui/dastras'
@@ -78,12 +79,13 @@ const ActiveOrders = ({ onActiveOrdersChange }) => {
   const remainingTime = getRemainingTime(order, currentTime)
   const waiting = isWaitingScheduled(order)
   const showEta = !waiting && remainingTime > 0
-  const title = t(getOrderMarkKey(order) ?? getTitleKey(status, isPickup))
+  const errand = isErrand(order)
+  const title = (errand && !getOrderMarkKey(order) && errandStatusText(order, t)) || t(getOrderMarkKey(order) ?? getTitleKey(status, isPickup))
   const subtitle = waiting
     ? t('dsDeliverWhen', { when: formatScheduledAt(order.scheduledFor, t) })
     : showEta
     ? t(isPickup ? 'dsLiveReadyIn' : 'dsLiveEta')
-    : order?.restaurant?.name || t('dsLiveTrack')
+    : errand ? errandTitle(order, t) : order?.restaurant?.name || t('dsLiveTrack')
   const orderNumber = order?.orderId || order?._id?.slice(-6)
   const address = isPickup
     ? order?.restaurant?.address
@@ -115,7 +117,7 @@ const ActiveOrders = ({ onActiveOrdersChange }) => {
 
       <View style={[styles.row, styles.main]}>
         <View style={[styles.iconTile, { backgroundColor: c.blueSoft }]}>
-          <Icon name={getIcon(status, isPickup)} size={24} color={c.blue} />
+          <Icon name={errand && status !== 'PICKED' ? (order.kind === 'PARCEL' ? 'parcel' : 'basket') : getIcon(status, isPickup)} size={24} color={c.blue} />
         </View>
         <View style={styles.titleWrap}>
           <DText variant='h3' numberOfLines={2}>{title}</DText>
