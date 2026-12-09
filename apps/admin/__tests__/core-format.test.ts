@@ -1,4 +1,5 @@
 import {
+  businessClock,
   createBoundedQueue,
   fmtCalendarDate,
   fmtDate,
@@ -11,6 +12,7 @@ import {
   formatAmount,
   formatCompact,
   formatMoney,
+  isOpenAt,
   isToday,
   parseTimestamp,
 } from "@dastras/core";
@@ -63,6 +65,37 @@ describe("dates in Asia/Dushanbe", () => {
     expect(fmtDayKey("2026-12-07")).toBe("07.12.2026");
     expect(fmtDayKey("07-12-2026", false)).toBe("07.12");
     expect(fmtDayKey("garbage")).toBe("garbage");
+  });
+});
+
+describe("opening hours in Asia/Dushanbe", () => {
+  const at = (iso: string) => Date.parse(iso);
+  const every = (startTime: string[], endTime: string[]) =>
+    ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"].map((day) => ({ day, times: [{ startTime, endTime }] }));
+
+  it("reads the day and minutes in Dushanbe, not on the device", () => {
+    // Monday 2026-12-07 22:30 UTC is Tuesday 03:30 in Dushanbe.
+    expect(businessClock(at(lateEvening))).toEqual({ day: "TUE", yesterday: "MON", minutes: 210 });
+  });
+
+  it("matches the server for day windows", () => {
+    const hours = every(["11", "00"], ["23", "00"]);
+    expect(isOpenAt(hours, at("2026-12-09T07:00:00Z"))).toBe(true); // 12:00
+    expect(isOpenAt(hours, at("2026-12-09T19:16:00Z"))).toBe(false); // 00:16
+    expect(isOpenAt(hours, at("2026-12-09T18:00:00Z"))).toBe(true); // 23:00, end is inclusive
+  });
+
+  it("keeps a window past midnight open into the next day", () => {
+    const night = [{ day: "MON", times: [{ startTime: ["18", "00"], endTime: ["02", "00"] }] }];
+    expect(isOpenAt(night, at("2026-12-07T15:00:00Z"))).toBe(true); // Mon 20:00
+    expect(isOpenAt(night, at("2026-12-07T20:30:00Z"))).toBe(true); // Tue 01:30, Monday's window
+    expect(isOpenAt(night, at("2026-12-07T21:30:00Z"))).toBe(false); // Tue 02:30
+  });
+
+  it("is closed without hours or with broken entries", () => {
+    expect(isOpenAt([], at(lateEvening))).toBe(false);
+    expect(isOpenAt(null, at(lateEvening))).toBe(false);
+    expect(isOpenAt([{ day: "TUE", times: [{ startTime: null, endTime: ["23"] }] }], at(lateEvening))).toBe(false);
   });
 });
 

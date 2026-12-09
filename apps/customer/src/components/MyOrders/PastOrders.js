@@ -1,4 +1,5 @@
 import React, { useCallback, useContext, useMemo } from 'react'
+import { fmtDayMonth, fmtTime } from '@dastras/core'
 import { View, FlatList, StyleSheet } from 'react-native'
 import { useSubscription } from '@apollo/client'
 import gql from 'graphql-tag'
@@ -35,13 +36,7 @@ const PastOrders = ({ navigation, error, pastOrders, onPressReview }) => {
   return <FlatList data={pastOrders} renderItem={renderItem} keyExtractor={(item) => item._id} ListEmptyComponent={emptyState} contentContainerStyle={ds.list} refreshing={networkStatusOrders === 4} onRefresh={() => networkStatusOrders === 7 && reFetchOrders()} onEndReached={fetchMoreOrdersFunc} initialNumToRender={6} maxToRenderPerBatch={6} windowSize={6} removeClippedSubviews />
 }
 
-const formatDate = (value) => {
-  if (!value) return ''
-  const date = new Date(value)
-  if (isNaN(date.getTime())) return ''
-  const p = (n) => String(n).padStart(2, '0')
-  return `${p(date.getDate())}.${p(date.getMonth() + 1)} ${p(date.getHours())}:${p(date.getMinutes())}`
-}
+const formatDate = (value) => (fmtTime(value) ? `${fmtDayMonth(value)} ${fmtTime(value)}` : '')
 
 const getItems = (items) => items.map((item) => `${item.quantity}× ${item.title}${item.variation.title ? ` (${item.variation.title})` : ''}`).join(', ')
 

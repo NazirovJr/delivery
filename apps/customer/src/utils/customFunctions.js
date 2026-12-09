@@ -1,3 +1,4 @@
+import { isOpenAt } from '@dastras/core'
 import { ORDER_STATUS_ENUM } from './enums'
 
 function calculateDistance(latS, lonS, latD, lonD) {
@@ -76,29 +77,8 @@ function calculateAmount(costType, deliveryRate, distance) {
   return costType === 'fixed' ? deliveryRate : Math.ceil(distance) * deliveryRate
 }
 
-const isOpen = (restaurant) => {
-  if (restaurant?.openingTimes?.length < 1 || !restaurant?.isAvailable) return false
-  const date = new Date()
-  const day = date.getDay()
-  const hours = date.getHours()
-  const minutes = date.getMinutes()
-  const todaysTimings = restaurant?.openingTimes?.find((o) => o.day === ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'][day])
-  if (!todaysTimings) return false
-
-  // Check all time slots for today's timings
-  return todaysTimings.times.some((t) => {
-    const startHour = Number(t.startTime[0])
-    const startMinute = Number(t.startTime[1])
-    const endHour = Number(t.endTime[0])
-    const endMinute = Number(t.endTime[1])
-
-    const startTime = startHour * 60 + startMinute // Convert to minutes
-    const endTime = endHour * 60 + endMinute // Convert to minutes
-    const currentTime = hours * 60 + minutes // Convert to minutes
-
-    return currentTime >= startTime && currentTime <= endTime
-  })
-}
+// Opening hours are checked in Dushanbe time with the server's rule, whatever the phone's zone
+const isOpen = (restaurant) => Boolean(restaurant?.isAvailable) && isOpenAt(restaurant?.openingTimes)
 
 // Function to sort restaurants based on their open status
 const sortRestaurantsByOpenStatus = (restaurants) => {

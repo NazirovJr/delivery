@@ -25,7 +25,7 @@ import { FlashMessage } from '../../ui/FlashMessage/FlashMessage'
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake'
 
 import useNetworkStatus from '../../utils/useNetworkStatus'
-import { mapsAvailable } from '@dastras/core'
+import { fmtTime, mapsAvailable } from '@dastras/core'
 import ErrorView from '../../components/ErrorView/ErrorView'
 import { useMultivendorTheme } from '../../ui/designSystem'
 import CourierContact from '../../components/CourierContact/CourierContact'
@@ -80,12 +80,7 @@ function mergeOrderState(current, incoming) {
   }
 }
 
-const formatClockTime = (value) => {
-  if (!value) return ''
-  const date = new Date(value)
-  if (Number.isNaN(date.getTime())) return ''
-  return `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`
-}
+const formatClockTime = fmtTime
 
 const getStatusMessage = (t, order, eta, riderLocation, now) => {
   const late = eta?.readyAt && now > new Date(eta.readyAt).getTime()

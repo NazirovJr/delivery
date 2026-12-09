@@ -127,6 +127,34 @@ export const fmtWhen = (input: unknown, { lang, now }: { lang?: string; now?: nu
   return isToday(input, now) ? `${TODAY[lang ? normalizeLang(lang) : currentLang()]}, ${fmtTime(input)}` : fmtDateTime(input);
 };
 
+// ---------- opening hours ----------
+
+const WEEKDAYS = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"] as const;
+export type Weekday = (typeof WEEKDAYS)[number];
+
+// Day of week and minutes since midnight in Dushanbe: opening hours are local to the merchant.
+export const businessClock = (now: number = Date.now()): { day: Weekday; yesterday: Weekday; minutes: number } => {
+  const d = new Date(now + BUSINESS_OFFSET_MS);
+  const weekday = d.getUTCDay();
+  return { day: WEEKDAYS[weekday], yesterday: WEEKDAYS[(weekday + 6) % 7], minutes: d.getUTCHours() * 60 + d.getUTCMinutes() };
+};
+
+type OpeningTimes = { day?: string | null; times?: ({ startTime?: (string | number)[] | null; endTime?: (string | number)[] | null } | null)[] | null }[];
+
+const windows = (openingTimes: OpeningTimes | null | undefined, day: Weekday): [number, number][] =>
+  (openingTimes ?? [])
+    .filter((entry) => entry?.day === day)
+    .flatMap((entry) => entry.times ?? [])
+    .map((t) => [Number(t?.startTime?.[0]) * 60 + Number(t?.startTime?.[1]), Number(t?.endTime?.[0]) * 60 + Number(t?.endTime?.[1])] as [number, number])
+    .filter(([start, end]) => Number.isFinite(start) && Number.isFinite(end));
+
+// Same rule as the server's `is_open`: an end before the start runs past midnight into the next day.
+export const isOpenAt = (openingTimes: OpeningTimes | null | undefined, now: number = Date.now()): boolean => {
+  const { day, yesterday, minutes } = businessClock(now);
+  if (windows(openingTimes, day).some(([start, end]) => (start <= end ? start <= minutes && minutes <= end : minutes >= start))) return true;
+  return windows(openingTimes, yesterday).some(([start, end]) => end < start && minutes <= end);
+};
+
 // ---------- relative time ----------
 
 type Unit = "minute" | "hour" | "day" | "month" | "year";
