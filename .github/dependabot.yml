@@ -24,8 +24,8 @@ updates:
       docker:
         patterns: ["*"]
     ignore:
-      - dependency-name: "ubuntu"  # Dockerfile pins python3.12, which 26.04 no longer ships
-        update-types: ["version-update:semver-major"]
+      - dependency-name: "ubuntu"  # LTS only, moved by hand: interim releases (24.10) go EOL fast, 26.04 drops python3.12
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
 
   - package-ecosystem: github-actions
     directory: /
