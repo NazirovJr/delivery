@@ -4110,25 +4110,6 @@ query OfficeCustomerLookup($phone: String!) {
 }
 
 # admin: admin/lib/apollo/documents.ts
-query DeliveryQuote($restaurant: String!, $latitude: Float!, $longitude: Float!, $itemsTotal: Float) {
-  deliveryQuote(
-    restaurant: $restaurant
-    latitude: $latitude
-    longitude: $longitude
-    itemsTotal: $itemsTotal
-  ) {
-    available
-    fee
-    baseFee
-    freeFrom
-    areaTitle
-    runTimes
-    nextRuns
-    message
-  }
-}
-
-# admin: admin/lib/apollo/documents.ts
 mutation OfficeCreateOrder($input: OfficeOrderInput!) {
   officeCreateOrder(input: $input) {
     ...OfficeOrderFields

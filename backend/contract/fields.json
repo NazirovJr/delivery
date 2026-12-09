@@ -677,6 +677,8 @@
    "orderStatus": {},
    "orderAmount": {},
    "deliveryCharges": {},
+   "deliverySubsidy": {},
+   "deliveryAreaTitle": {},
    "tipping": {},
    "taxationAmount": {},
    "discountAmount": {},
@@ -773,6 +775,8 @@
    "orderStatus": {},
    "orderAmount": {},
    "deliveryCharges": {},
+   "deliverySubsidy": {},
+   "deliveryAreaTitle": {},
    "tipping": {},
    "taxationAmount": {},
    "discountAmount": {},
@@ -869,6 +873,8 @@
    "orderStatus": {},
    "orderAmount": {},
    "deliveryCharges": {},
+   "deliverySubsidy": {},
+   "deliveryAreaTitle": {},
    "tipping": {},
    "taxationAmount": {},
    "discountAmount": {},
@@ -962,6 +968,8 @@
    "orderStatus": {},
    "orderAmount": {},
    "deliveryCharges": {},
+   "deliverySubsidy": {},
+   "deliveryAreaTitle": {},
    "tipping": {},
    "taxationAmount": {},
    "discountAmount": {},
@@ -1106,6 +1114,8 @@
    "orderStatus": {},
    "orderAmount": {},
    "deliveryCharges": {},
+   "deliverySubsidy": {},
+   "deliveryAreaTitle": {},
    "tipping": {},
    "taxationAmount": {},
    "discountAmount": {},
@@ -1292,6 +1302,8 @@
    "orderStatus": {},
    "orderAmount": {},
    "deliveryCharges": {},
+   "deliverySubsidy": {},
+   "deliveryAreaTitle": {},
    "tipping": {},
    "taxationAmount": {},
    "discountAmount": {},
@@ -1388,6 +1400,8 @@
    "orderStatus": {},
    "orderAmount": {},
    "deliveryCharges": {},
+   "deliverySubsidy": {},
+   "deliveryAreaTitle": {},
    "tipping": {},
    "taxationAmount": {},
    "discountAmount": {},
@@ -3070,6 +3084,7 @@
  },
  "query.deliveryQuote": {
   "apps": [
+   "admin",
    "customer"
   ],
   "args": {
@@ -3100,6 +3115,7 @@
    "DeliveryQuote"
   ],
   "files": [
+   "admin/lib/apollo/documents.ts",
    "customer/src/apollo/queries.js"
   ]
  },
@@ -4093,6 +4109,8 @@
    "orderStatus": {},
    "orderAmount": {},
    "deliveryCharges": {},
+   "deliverySubsidy": {},
+   "deliveryAreaTitle": {},
    "tipping": {},
    "taxationAmount": {},
    "discountAmount": {},
@@ -4192,6 +4210,8 @@
    "orderStatus": {},
    "orderAmount": {},
    "deliveryCharges": {},
+   "deliverySubsidy": {},
+   "deliveryAreaTitle": {},
    "tipping": {},
    "taxationAmount": {},
    "discountAmount": {},
@@ -5388,6 +5408,7 @@
      "coordinates": {}
     }
    },
+   "deliveryAreaTitle": {},
    "deliveryAddress": {
     "location": {
      "coordinates": {}
@@ -6212,6 +6233,7 @@
       "coordinates": {}
      }
     },
+    "deliveryAreaTitle": {},
     "deliveryAddress": {
      "location": {
       "coordinates": {}
@@ -6373,6 +6395,8 @@
     "orderStatus": {},
     "orderAmount": {},
     "deliveryCharges": {},
+    "deliverySubsidy": {},
+    "deliveryAreaTitle": {},
     "tipping": {},
     "taxationAmount": {},
     "discountAmount": {},
@@ -6601,6 +6625,7 @@
       "coordinates": {}
      }
     },
+    "deliveryAreaTitle": {},
     "deliveryAddress": {
      "location": {
       "coordinates": {}
