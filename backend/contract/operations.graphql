@@ -2162,6 +2162,7 @@ query RiderOrders {
     createdAt
     acceptedAt
     readyAt
+    scheduledFor
     arrivedAt
     noAnswerAt
     pickedAt
@@ -2264,6 +2265,7 @@ query SingleVendorRiderOrders($limit: Int, $offset: Int) {
     createdAt
     acceptedAt
     readyAt
+    scheduledFor
     arrivedAt
     noAnswerAt
     pickedAt
@@ -2382,6 +2384,7 @@ subscription SubscriptionZoneOrders($zoneId: String!) {
       createdAt
       acceptedAt
       readyAt
+      scheduledFor
       arrivedAt
       noAnswerAt
       expectedTime
@@ -2471,6 +2474,7 @@ subscription SingleVendorSubscriptionZoneOrders($zoneId: String!) {
       createdAt
       acceptedAt
       readyAt
+      scheduledFor
       arrivedAt
       noAnswerAt
       expectedTime
@@ -2560,6 +2564,7 @@ subscription SubscriptionAssignRider($riderId: String!) {
       createdAt
       acceptedAt
       readyAt
+      scheduledFor
       arrivedAt
       noAnswerAt
       pickedAt
@@ -2648,6 +2653,7 @@ subscription SingleVendorSubscriptionAssignRider($riderId: String!) {
       createdAt
       acceptedAt
       readyAt
+      scheduledFor
       arrivedAt
       noAnswerAt
       pickedAt
@@ -3111,6 +3117,8 @@ query Orders {
     }
     acceptedAt
     readyAt
+    scheduledFor
+    releasedAt
     isRinged
     instructions
     rider {
@@ -3206,6 +3214,8 @@ query SingleVendorStoreOrders($offset: Int, $limit: Int) {
     preparationTime
     acceptedAt
     readyAt
+    scheduledFor
+    releasedAt
     isRinged
     instructions
     eta {
@@ -3495,6 +3505,8 @@ subscription SubscribePlaceOrder($restaurant: String!) {
       completionTime
       acceptedAt
       readyAt
+      scheduledFor
+      releasedAt
       isRinged
       instructions
       eta {
