@@ -144,6 +144,7 @@ def test_self_mode_offers_the_zone(api, zone, restaurant, customer, store_user):
     rd = make_rider(zone, "r1", token="ExponentPushToken[r1]")
     order = accepted(customer, restaurant, store_user)
     assert [m["to"] for m in pushes("zone_order")] == ["ExponentPushToken[r1]"]
+    assert pushes("zone_order")[0]["channel_id"] == "new-order"
     offers = api("{ riderOrders { _id } }", token=token_for(rd.user))["riderOrders"]
     assert [o["_id"] for o in offers] == [str(order.pk)]
 
@@ -166,6 +167,7 @@ def test_recommend_mode_does_not_offer_couriers(api, zone, restaurant, customer,
                {"o": str(order.pk), "r": str(rd.pk)}, token=token_for(dispatcher))["officeAssignRider"]
     assert done["orderStatus"] == "ASSIGNED" and done["rider"]["_id"] == str(rd.pk)
     assert pushes("assigned_order")[-1]["to"] == "ExponentPushToken[r1]"
+    assert pushes("assigned_order")[-1]["channel_id"] == "new-order"
 
 
 def test_auto_mode_assigns_the_best_courier(zone, restaurant, customer, store_user):
@@ -200,6 +202,7 @@ def test_unassigned_alert_retries_auto_first(zone, restaurant, customer, store_u
     order = accepted(customer, restaurant, store_user)  # nobody online yet
     assert order.rider_id is None
     rd = make_rider(zone, "late-shift")
+    Order.objects.filter(pk=order.pk).update(accepted_at=timezone.now() - timedelta(minutes=10))
     assert tasks.unassigned_alert_task(order.pk) == "assigned"
     assert Order.objects.get(pk=order.pk).rider_id == rd.pk
 
@@ -211,6 +214,7 @@ def test_recommend_alert_reminds_office_not_couriers(zone, restaurant, customer,
     make_rider(zone, "r1", token="ExponentPushToken[r1]")
     order = accepted(customer, restaurant, store_user)
     push.console_outbox.clear()
+    Order.objects.filter(pk=order.pk).update(accepted_at=timezone.now() - timedelta(minutes=10))
     tasks.unassigned_alert_task(order.pk)
     assert not pushes("zone_order") and len(pushes("office_order")) == 1
 
@@ -231,6 +235,27 @@ def test_office_run_order_goes_to_the_office_queue(api, office_shop, restaurant,
     queue = api(q, {"q": "officeQueue"}, token=token_for(dispatcher))["officeOrders"]
     assert [o["_id"] for o in queue] == [str(mine.pk)] and queue[0]["restaurant"]["phone"] == "+992900000050"
     assert len(api(q, {"q": "pending"}, token=token_for(dispatcher))["officeOrders"]) == 2
+
+
+def test_office_lists_page_with_limit_and_offset(api, office_shop, customer, dispatcher, zone):
+    placed = [place(customer, office_shop) for _ in range(3)]
+    tok = token_for(dispatcher)
+    q = "query($l:Int,$o:Int){officeOrders(queue:\"pending\",limit:$l,offset:$o){_id}}"
+    def ids(**v):
+        return [o["_id"] for o in api(q, v, token=tok)["officeOrders"]]
+
+    full = ids()
+    assert sorted(full) == sorted(str(o.pk) for o in placed)  # no args: the old behaviour
+    assert ids(l=2, o=0) == full[:2] and ids(l=2, o=2) == full[2:]
+    assert ids(l=2, o=5) == [] and ids(l=-1, o=-3) == full[:1]  # bad values are clamped, not errors
+
+    make_rider(zone, "a", LAT, LNG)
+    make_rider(zone, "b", LAT, LNG)
+    def names(f, a):
+        return [r["name"] for r in api("{ %s(%s) { name } }" % (f, a), token=tok)[f]]
+
+    assert names("officeRiders", "limit:1") == ["a"] and names("officeRiders", "limit:1,offset:1") == ["b"]
+    assert len(names("officeMerchants", "limit:1,offset:0")) == 1 and names("officeMerchants", "offset:9") == []
 
 
 def test_staff_accepts_rejects_and_hands_over_for_a_merchant(api, office_shop, restaurant, customer, dispatcher):
@@ -382,7 +407,7 @@ def test_courier_cannot_read_another_couriers_thread(api, zone, rider, dispatche
     from apps.api.resolvers.subscriptions import _may_read_chat
 
     assert _may_read_chat.func(rider.user, rider.pk) and not _may_read_chat.func(other.user, rider.pk)
-    assert _may_read_chat.func(dispatcher, rider.pk)
+    assert _may_read_chat.func(dispatcher, rider.pk, True) and not _may_read_chat.func(dispatcher, rider.pk)
 
 
 def test_office_chat_without_send_permission(api, rider):
@@ -696,7 +721,7 @@ def test_office_subscriptions_check_who_listens(rider, staff, customer, support,
 
     def listen(source, user, *args):
         async def run():
-            return [m async for m in source(None, SimpleNamespace(context=Ctx(user=user)), *args)]
+            return [m async for m in source(None, SimpleNamespace(context=Ctx(user=user, claims={"office": True})), *args)]
         return async_to_sync(run)()
 
     assert listen(sub.office_orders_source, staff) == [{"channel": "office.orders"}]

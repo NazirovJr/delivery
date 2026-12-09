@@ -1,3 +1,5 @@
+import { fmtDateTime } from "@dastras/core";
+
 const wrapAddress = (address: string, maxLength = 48) => {
   const words = address.split(" ");
   const lines = [];
@@ -155,7 +157,7 @@ export const formatReceiptOld = (order: any) => {
     .join("\n");
 
   const text = `
-                                    Date: ${new Date().toLocaleString()}
+                                    Date: ${fmtDateTime(Date.now())}
                                   
                   Order Receipt
                   -------------
@@ -238,7 +240,7 @@ export const formatReceipt = (order: any) => {
     .join("\n");
 
   const text = `
-[R]Date: ${new Date().toLocaleString()}
+[R]Date: ${fmtDateTime(Date.now())}
   
 [C]*** ORDER RECEIPT ***
 [C]================================

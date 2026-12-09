@@ -16,7 +16,7 @@ compose() { ENV_FILE=$ENV docker compose -p dastras-demo --env-file "$ENV" -f do
 case "${1:-start}" in
   stop)  compose stop; exit 0 ;;
   reset) compose down -v; rm -f "$ENV"; exit 0 ;;
-  logs)  compose logs -f web worker; exit 0 ;;
+  logs)  compose logs -f web worker beat; exit 0 ;;
   start) ;;
   *) echo "usage: $0 [start|stop|reset|logs]"; exit 2 ;;
 esac

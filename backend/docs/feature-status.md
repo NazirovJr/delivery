@@ -15,6 +15,7 @@ phone yet**, so every app line below is still "not tried on a device".
 | Cart, add-ons, coupon, checkout | Built | Cash on delivery only (decision) |
 | Live order tracking (status) | Built | Status over websocket tested in CI |
 | Courier on the map, address picking | Needs Google Maps key | Map screens are blank without it |
+| Address search (/maps proxy) | Built | Without GOOGLE_MAPS_SERVER_API_KEY: zone-based address, no text search |
 | Ratings and reviews | Built | |
 | Support tickets, chat with courier | Built | |
 | Push notifications | Needs Expo/Firebase project | Sent through Expo push; logged only until then |

@@ -3,13 +3,14 @@ import { Keyboard, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView,
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useMutation, useQuery } from '@apollo/client'
 import { useTranslation } from 'react-i18next'
+import { fmtDateTime } from '@dastras/core'
 import { FlashMessage } from '../../ui/FlashMessage/FlashMessage'
 import { DText, Icon, IconButton, Press, SheetRibbon, Spinner, radius, space, type, useDastras } from '../../ui/dastras'
 import { GET_SINGLE_SUPPORT_TICKET, GET_TICKET_MESSAGES } from '../../apollo/queries'
 import { createTicketMessage } from '../../apollo/mutations'
 
 const SupportChatModal = ({ visible, ticket, onClose }) => {
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
   const { c, shadow } = useDastras()
   const [message, setMessage] = useState('')
   const [isSending, setIsSending] = useState(false)
@@ -105,16 +106,6 @@ const SupportChatModal = ({ visible, ticket, onClose }) => {
     .reverse()
   const isClosed = ['closed', 'Closed'].includes(ticketData?.status)
 
-  const formatTimestamp = (timestamp) => {
-    try {
-      const date = new Date(Number(timestamp))
-      const locale = i18n.language === 'jp' ? 'ja' : i18n.language
-      return `${date.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' })} ${date.toLocaleDateString(locale)}`
-    } catch (error) {
-      return ''
-    }
-  }
-
   const handleSend = () => {
     if (!message.trim() || isSending || !ticketId) return
     setIsSending(true)
@@ -163,7 +154,7 @@ const SupportChatModal = ({ visible, ticket, onClose }) => {
               <View style={[ds.ticketMeta, { backgroundColor: c.surfaceSunken }]}>
                 <DText variant='label'>{t('ticket_description_label')}</DText>
                 <DText variant='caption' color='inkMuted'>{localizeTicketDescription(ticketData.description)}</DText>
-                <DText variant='caption' color='inkMuted'>{formatTimestamp(ticketData.createdAt)}</DText>
+                <DText variant='caption' color='inkMuted'>{fmtDateTime(ticketData.createdAt)}</DText>
               </View>
                 )
               : null}
@@ -197,7 +188,7 @@ const SupportChatModal = ({ visible, ticket, onClose }) => {
                         style={[ds.bubble, isUserMessage ? { alignSelf: 'flex-end', backgroundColor: c.blue } : { alignSelf: 'flex-start', backgroundColor: c.surfaceSunken }]}
                       >
                         <DText variant='body' color={isUserMessage ? 'onBlue' : 'ink'}>{msg.content}</DText>
-                        <DText variant='caption' color={isUserMessage ? 'onBlue' : 'inkMuted'} style={ds.time}>{formatTimestamp(msg.createdAt)}</DText>
+                        <DText variant='caption' color={isUserMessage ? 'onBlue' : 'inkMuted'} style={ds.time}>{fmtDateTime(msg.createdAt)}</DText>
                       </View>
                     )
                   })}

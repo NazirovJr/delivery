@@ -76,9 +76,9 @@ def _fan_out(order_pk, origin):
             _push_office(order, "Новый заказ без аккаунта магазина", f"{order.restaurant.name}: {order.order_id}")
         else:
             _push_restaurant_new_order(order)
-            from .tasks import merchant_sms_fallback
+            from .tasks import schedule_merchant_sms_fallback
 
-            merchant_sms_fallback.schedule(order.pk)
+            schedule_merchant_sms_fallback(order.pk)
     _push_customer(order)
 
     # last, so the customer hears "accepted" before "courier assigned" when AUTO assigns at once
@@ -94,7 +94,7 @@ def _dispatch(order, msg):
     from apps.core.models import Configuration
 
     from . import dispatch
-    from .tasks import unassigned_alert
+    from .tasks import schedule_unassigned_alert
 
     mode = Configuration.get().dispatch_mode
     if mode == Configuration.DispatchMode.AUTO and dispatch.auto_assign(order):
@@ -106,16 +106,16 @@ def _dispatch(order, msg):
         _push_zone_riders(order)
         if mode == Configuration.DispatchMode.AUTO:
             _push_office(order, "Нет свободного курьера", f"{order.restaurant.name}: {order.order_id}")
-    unassigned_alert.schedule(order.pk)
+    schedule_unassigned_alert(order.pk)
 
 
 def rider_assigned(order, rider):
     """The office gave this courier an order: tell them."""
-    from apps.accounts.push import send_push
+    from apps.accounts.push import NEW_ORDER, send_push
 
     transaction.on_commit(lambda: send_push(
         rider.user.notification_token, "Вам назначен заказ", f"{order.restaurant.name}: {order.order_id}",
-        {"type": "assigned_order", "orderId": str(order.pk)}), robust=True)
+        {"type": "assigned_order", "orderId": str(order.pk)}, NEW_ORDER), robust=True)
 
 
 def _push_customer(order):
@@ -134,7 +134,7 @@ def _push_customer(order):
 
 
 def _push_restaurant_new_order(order):
-    from apps.accounts.push import send_pushes
+    from apps.accounts.push import NEW_ORDER, send_pushes
 
     r = order.restaurant
     with override("ru"):
@@ -143,7 +143,7 @@ def _push_restaurant_new_order(order):
     if r.enable_notification and r.notification_token:
         tokens.insert(0, r.notification_token)
     data = {"type": "new_order", "orderId": str(order.pk)}
-    send_pushes([(t, title, f"{order.order_id}: {order.order_amount} TJS", data) for t in tokens])
+    send_pushes([(t, title, f"{order.order_id}: {order.order_amount} TJS", data, NEW_ORDER) for t in tokens])
 
 
 def _push_office(order, title, body):
@@ -165,10 +165,10 @@ def _office_tokens(app_label, codename):
 
 
 def _push_zone_riders(order, reminder=False):
-    from apps.accounts.push import send_pushes
+    from apps.accounts.push import NEW_ORDER, send_pushes
     from apps.delivery.models import Rider
 
     title = "Заказ ждёт курьера" if reminder else "Новый заказ"
     data = {"type": "zone_order", "orderId": str(order.pk)}
     tokens = Rider.objects.filter(zone_id=order.zone_id, available=True, is_active=True).values_list("user__notification_token", flat=True)
-    send_pushes([(t, title, f"{order.restaurant.name}: {order.order_id}", data) for t in tokens])
+    send_pushes([(t, title, f"{order.restaurant.name}: {order.order_id}", data, NEW_ORDER) for t in tokens])

@@ -29,7 +29,7 @@ import { EarningScreenMainLoading } from "@/lib/ui/skeletons";
 import EarningsBarChart from "../../bar-chart";
 import EarningStack from "../earnings-stack";
 
-import { formatDayKey, parseDayKey } from "@/lib/utils/methods/date-time";
+import { fmtDayKey, parseDayKey } from "@dastras/core";
 
 // Kit
 import {
@@ -69,7 +69,7 @@ export default function EarningsMain() {
       );
     return earnings.map((earning: IRiderEarnings, i) => ({
       value: Math.abs(earning.totalEarningsSum),
-      label: formatDayKey(String(earning._id), false),
+      label: fmtDayKey(String(earning._id), false),
       frontColor: i === earnings.length - 1 ? c.saffron : c.blue,
       topLabelComponent: () => (
         <DText

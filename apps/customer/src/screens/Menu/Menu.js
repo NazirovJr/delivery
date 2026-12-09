@@ -34,6 +34,7 @@ import { FlashMessage } from '../../ui/FlashMessage/FlashMessage'
 import CollectionCard from '../../components/CollectionCard/CollectionCard'
 import { AppBar, Button, DText, IconButton, SectionHead, Spinner, StatusPill, radius, space, useDastras } from '../../ui/dastras'
 import FloatingCartBar from '../../components/Main/FloatingCartBar/FloatingCartBar'
+import { logger } from '@dastras/core'
 
 const SELECT_ADDRESS = gql`
   ${selectAddress}
@@ -100,7 +101,6 @@ function Menu({ route, props }) {
 
   useEffect(() => {
     const unsubscribe = NetInfo.addEventListener((state) => {
-      console.log(state.isConnected)
       setIsConnected(state.isConnected)
       if (state.isConnected) {
         refetch()
@@ -116,7 +116,6 @@ function Menu({ route, props }) {
   const locationData = location
   const [filterApplied, setfilterApplied] = useState(false)
 
-  console.log('selected Type ::::', selectedType)
 
   const {
     data,
@@ -163,7 +162,6 @@ function Menu({ route, props }) {
 
   const restaurantsCuisinsVariables = isShopType ? { latitude: location.latitude || null, longitude: location.longitude || null, shopType: collection } : {}
 
-  console.log('restaurantsCuisinsVariables::', restaurantsCuisinsVariables)
 
   const { data: cuisinesData, refetch: refetchCuisines, error: cuisinesError } = useQuery(isShopType ? GET_RESTAURANTS_CUISINES : GET_CUISINES, { variables: restaurantsCuisinsVariables })
 
@@ -175,8 +173,6 @@ function Menu({ route, props }) {
     }
     return cuisinesData ?? { cuisines: [] }
   }, [isShopType, cuisinesData])
-
-  console.log('allCuisines::restaurants cuisins', cuisinesData?.nearByRestaurantsCuisines, allCuisines, cuisinesError)
 
 
   const emptyViewDesc = selectedType === 'restaurant' ? t('noRestaurant') : t('noGrocery')
@@ -275,7 +271,7 @@ function Menu({ route, props }) {
   }, [navigation, routeData?.name])
 
   function onError(error) {
-    console.log(error)
+    logger.error('Menu: request failed', error)
   }
 
   const addressIcons = {
@@ -324,7 +320,6 @@ function Menu({ route, props }) {
   //     let rtc= allCuisines?.cuisines?.filter(
   //       (cuisine) => cuisine?.shopType === 'Grocery'
   //     )
-  //     console.log(rtc)
   //     return rtc
   //   } else {
   //     return filterCusinies() ?? []
@@ -332,7 +327,6 @@ function Menu({ route, props }) {
   // }, [routeData, allCuisines])
 
   const collectionData = useMemo(() => {
-    console.log('allCuisines collection', allCuisines?.cuisines, isShopType)
     if (isShopType) {
       return allCuisines?.cuisines
     }
@@ -379,7 +373,7 @@ function Menu({ route, props }) {
     const { error, coords } = await getCurrentLocation()
 
     if (!coords || !coords.latitude || !coords.longitude) {
-      console.error('Invalid coordinates:', coords)
+      logger.error('Invalid coordinates')
       setBusy(false)
       return
     }
@@ -408,7 +402,7 @@ function Menu({ route, props }) {
         setBusy(false)
       }
     } catch (fetchError) {
-      console.error('Error fetching address using Google Maps API:', fetchError.message)
+      logger.error('Error fetching address using Google Maps API', fetchError)
     }
   }
   // const setCurrentLocation = async () => {
@@ -420,7 +414,6 @@ function Menu({ route, props }) {
   //     .then((response) => response.json())
   //     .then((data) => {
   //       if (data.error) {
-  //         console.log('Reverse geocoding request failed:', data.error)
   //       } else {
   //         let address = data.display_name
   //         if (address.length > 21) {
@@ -438,11 +431,9 @@ function Menu({ route, props }) {
   //           })
   //           setBusy(false)
   //         }
-  //         console.log(address)
   //       }
   //     })
   //     .catch((error) => {
-  //       // console.error('Error fetching reverse geocoding data:', error)
   //     })
   // }
 

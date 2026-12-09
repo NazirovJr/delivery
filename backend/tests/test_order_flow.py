@@ -47,6 +47,8 @@ def test_full_order_flow(api, restaurant, menu, rider, store_user, settings):
     # 2 x (25 + 5) + delivery 10 + tip 5
     assert placed["orderAmount"] == 75 and placed["deliveryCharges"] == 10 and placed["orderStatus"] == "PENDING"
     order_id = placed["_id"]
+    snap = Order.objects.get(pk=order_id)
+    assert snap.delivery_details == "blue gate" and snap.instructions == "call me"
 
     # --- merchant logs in and accepts ---
     login = api(op("restaurantLogin", "store"), {"username": "osh-markazi", "password": "secret-pass-1"})
@@ -62,6 +64,7 @@ def test_full_order_flow(api, restaurant, menu, rider, store_user, settings):
     courier = r_login["riderLogin"]["token"]
     offered = api(op("riderOrders", "courier"), token=courier)["riderOrders"]
     assert [o["_id"] for o in offered] == [order_id]
+    assert offered[0]["deliveryAddress"]["details"] == "blue gate" and offered[0]["instructions"] == "call me"
     taken = api(op("assignOrder", "courier"), {"id": order_id}, token=courier)["assignOrder"]
     assert taken["orderStatus"] == "ASSIGNED" and taken["rider"]["name"] == "Farrukh"
     api(op("updateRiderLocation", "courier"), {"latitude": str(lat), "longitude": str(lng)}, token=courier)

@@ -20,15 +20,19 @@ export const setAppLanguage = async (lang: Language) => {
   await i18next.changeLanguage(lang);
 };
 
+// Registered synchronously: useTranslation skips its hooks while i18n is unset, so a later
+// render with i18n present breaks the hook order ("Cannot read property 'current' of null").
+const system = Localization.getLocales()[0]?.languageCode;
+i18next.use(initReactI18next).init({
+  lng: system === "tg" ? "tg" : "ru",
+  fallbackLng: "ru",
+  resources: { ru: { translation: ru }, tg: { translation: tg }, en: { translation: en } },
+  interpolation: { escapeValue: false },
+});
+
 const init = async () => {
   const stored = await AsyncStorage.getItem(LANGUAGE_KEY);
-  const system = Localization.getLocales()[0]?.languageCode;
-  await i18next.use(initReactI18next).init({
-    lng: normalize(stored ?? (system === "tg" ? "tg" : "ru")),
-    fallbackLng: "ru",
-    resources: { ru: { translation: ru }, tg: { translation: tg }, en: { translation: en } },
-    interpolation: { escapeValue: false },
-  });
+  if (stored) await i18next.changeLanguage(normalize(stored));
 };
 
 export const i18nReady = init();

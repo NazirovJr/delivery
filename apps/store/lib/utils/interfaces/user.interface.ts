@@ -1,8 +1,9 @@
+import type { StoreProfileQuery } from "@/lib/gql/graphql";
+import type { Strict } from "@/lib/gql/strict";
 /* eslint-disable @typescript-eslint/no-empty-object-type */
 import { ApolloError, NetworkStatus } from "@apollo/client";
 import { LocationPermissionResponse } from "expo-location";
 import { Dispatch, SetStateAction } from "react";
-import { TWeekDays } from "../types/restaurant";
 import { IGlobalProviderProps } from "./global.interface";
 import { IOrder } from "./order.interface";
 import {
@@ -29,87 +30,10 @@ export interface IUserContextProps {
 }
 export interface IUserProviderProps extends IGlobalProviderProps {}
 
-interface Zone {
-  __typename: string;
-  _id: string;
-}
+// Generated from the STORE_PROFILE query (store.query.ts).
+export type IStoreProfile = NonNullable<Strict<StoreProfileQuery>["restaurant"]>;
 
-export interface IStoreProfile {
-  __typename: string;
-  _id: string;
-  unique_restaurant_id: string;
-  orderId: number;
-  orderPrefix: string;
-  name: string;
-  image: string;
-  logo: string;
-  address: string;
-  location: {
-    coordinates: string;
-  };
-  zone: Zone;
-  username: string;
-  minimumOrder: number;
-  sections: string;
-  rating: number;
-  isActive: string;
-  isAvailable: boolean;
-  openingTimes: ITimingResponseGQL[];
-  slug: string;
-  stripeDetailsSubmitted: string;
-  commissionRate: string;
-  owner: {
-    email: string;
-    _id: string;
-  };
-  deliveryBounds: {
-    coordinates: string;
-  };
-  deliveryTime: string;
-  tax: number;
-  notificationToken: string;
-  enableNotification: boolean;
-  shopType: string;
-  tags: string;
-  phone: string;
-  available: boolean;
-  hasBusinessDetails: boolean;
-
-  currentWalletAmount: number;
-  totalWalletAmount: number;
-  withdrawnWalletAmount: number;
-
-  bussinessDetails: {
-    bankName: string;
-    accountNumber: string;
-    accountName: string;
-    accountCode: string;
-  };
-}
-
-export interface ITimeSlot {
-  startTime: string | null;
-  endTime: string | null;
-}
-
-export interface ITimingForm {
-  day: TWeekDays;
-  times: ITimeSlot[];
-}
-
-export interface ITimeSlotResponseGQL {
-  startTime: string[];
-  endTime: string[];
-}
-
-export interface ITimingResponseGQL {
-  day: TWeekDays;
-  times: ITimeSlotResponseGQL[];
-}
-
-export interface IStoreProfileResponse {
-  restaurant: IStoreProfile;
-}
+export type IStoreProfileResponse = Strict<StoreProfileQuery>;
 
 export interface Order {
   _id: string;

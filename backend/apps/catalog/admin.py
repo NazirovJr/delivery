@@ -55,7 +55,7 @@ class RestaurantAdmin(LeafletGeoAdminMixin, TranslatedAdmin):
     def account(self, obj):
         return _("no account (run by the office)") if not obj.staff_n else _("yes")
 
-    @admin.action(description=_("Approve (show in the app)"))
+    @admin.action(description=_("Approve (show in the app)"), permissions=["change"])
     def approve(self, request, queryset):
         queryset.update(is_active=True)
 

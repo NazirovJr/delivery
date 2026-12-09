@@ -1,14 +1,31 @@
-"""Timed jobs (Celery; run inline when no broker is configured)."""
+"""Timed jobs (Celery; run inline when no broker is configured).
+
+A countdown task lives only in Redis and is lost if Redis restarts, so `sweep_reminders_task` (celery beat, every
+minute) re-queues whatever is overdue. Each reminder claims its work on the order row first, so the countdown and the
+sweep never send twice.
+"""
 import logging
+from datetime import timedelta
 
 from celery import shared_task
 from django.conf import settings
+from django.core.exceptions import ObjectDoesNotExist
+from django.db.models import Exists, F, OuterRef, Q
 from django.utils import timezone
 
 log = logging.getLogger(__name__)
 
+# Transient failures (database, broker, provider) are retried with backoff. acks_late and the time limits are global
+# (settings.CELERY_TASK_*), so a worker killed mid-task hands the task back to the queue.
+RETRY = dict(
+    autoretry_for=(Exception,), dont_autoretry_for=(ObjectDoesNotExist,),
+    retry_backoff=10, retry_backoff_max=300, retry_jitter=True, max_retries=5,
+)
+SWEEP_BATCH = 200
+CLAIM_SLACK = timedelta(seconds=5)  # a countdown task may fire a moment before its interval is up
 
-@shared_task
+
+@shared_task(**RETRY)
 def fan_out_order_event(order_pk, origin):
     """Push, SMS, notification and dispatch after an order change; queued on commit by events.order_changed."""
     from . import events
@@ -16,7 +33,7 @@ def fan_out_order_event(order_pk, origin):
     events._fan_out(order_pk, origin)
 
 
-@shared_task
+@shared_task(**RETRY)
 def merchant_sms_fallback_task(order_pk):
     """If the merchant has not reacted to a new order, text them (the loud ring may be off)."""
     from apps.accounts.sms import get_sender
@@ -28,29 +45,28 @@ def merchant_sms_fallback_task(order_pk):
         return "skipped"
     if order.restaurant.office_run:  # the office handles it, nobody to text
         return "skipped"
+    claimed = Order.objects.filter(pk=order.pk, merchant_sms_sent_at__isnull=True).update(merchant_sms_sent_at=timezone.now())
+    if not claimed:
+        return "skipped"
     try:
         get_sender().send(order.restaurant.phone, f"Dastras: new order {order.order_id}. Open the app.", f"ord{order.pk}")
-    except Exception as e:  # never let a provider error crash the worker loop
-        log.error("merchant SMS fallback failed for %s: %s", order.order_id, e)
-        return "failed"
+    except Exception:
+        Order.objects.filter(pk=order.pk).update(merchant_sms_sent_at=None)  # let the retry (or the sweep) send it
+        raise
     return "sent"
 
 
-class _Scheduler:
-    def schedule(self, order_pk):
-        from apps.core.models import Configuration
+def schedule_merchant_sms_fallback(order_pk):
+    from apps.core.models import Configuration
 
-        if settings.CELERY_TASK_ALWAYS_EAGER:
-            return  # no broker in dev/tests: do not SMS immediately
-        minutes = Configuration.get().merchant_sms_fallback_minutes
-        if minutes:
-            merchant_sms_fallback_task.apply_async((order_pk,), countdown=minutes * 60)
-
-
-merchant_sms_fallback = _Scheduler()
+    if settings.CELERY_TASK_ALWAYS_EAGER:
+        return  # no broker in dev/tests: do not SMS immediately
+    minutes = Configuration.get().merchant_sms_fallback_minutes
+    if minutes:
+        merchant_sms_fallback_task.apply_async((order_pk,), countdown=minutes * 60)
 
 
-@shared_task
+@shared_task(**RETRY)
 def unassigned_alert_task(order_pk):
     """An accepted order still has no courier: remind the zone's couriers and text the office."""
     from apps.accounts.sms import get_sender
@@ -64,6 +80,16 @@ def unassigned_alert_task(order_pk):
     if order is None or order.order_status != OrderStatus.ACCEPTED or order.rider_id or order.is_picked_up:
         return "skipped"
     config = Configuration.get()
+    now = timezone.now()
+    last = order.unassigned_alert_at or order.accepted_at or order.created_at
+    if order.unassigned_alerts >= settings.UNASSIGNED_ALERT_MAX or now < last + timedelta(minutes=config.unassigned_alert_minutes) - CLAIM_SLACK:
+        return "skipped"
+    # compare-and-swap on the counter: the countdown and the sweep cannot both pass
+    if not Order.objects.filter(pk=order.pk, unassigned_alerts=order.unassigned_alerts).update(
+            unassigned_alerts=F("unassigned_alerts") + 1, unassigned_alert_at=now):
+        return "skipped"
+    if order.unassigned_alerts + 1 < settings.UNASSIGNED_ALERT_MAX:
+        schedule_unassigned_alert(order.pk)
     mode = config.dispatch_mode
     if mode == Configuration.DispatchMode.AUTO and dispatch.auto_assign(order):
         return "assigned"
@@ -78,21 +104,50 @@ def unassigned_alert_task(order_pk):
     text = f"Dastras: order {order.order_id} ({order.restaurant.name}) has no courier for {minutes} min."
     try:
         get_sender().send(phone, text, f"una{order.pk}")
-    except Exception as e:
+    except Exception as e:  # the next repeat tries again
         log.error("office alert failed for %s: %s", order.order_id, e)
         return "failed"
     return "sent"
 
 
-class _UnassignedAlert:
-    def schedule(self, order_pk):
-        from apps.core.models import Configuration
+def schedule_unassigned_alert(order_pk):
+    from apps.core.models import Configuration
 
-        if settings.CELERY_TASK_ALWAYS_EAGER:
-            return  # no broker in dev/tests
-        minutes = Configuration.get().unassigned_alert_minutes
-        if minutes:
-            unassigned_alert_task.apply_async((order_pk,), countdown=minutes * 60)
+    if settings.CELERY_TASK_ALWAYS_EAGER:
+        return  # no broker in dev/tests
+    minutes = Configuration.get().unassigned_alert_minutes
+    if minutes:
+        unassigned_alert_task.apply_async((order_pk,), countdown=minutes * 60)
 
 
-unassigned_alert = _UnassignedAlert()
+@shared_task(**RETRY)
+def sweep_reminders_task():
+    """Beat, every minute: queue the reminders whose countdown task is overdue (lost with Redis, or never queued)."""
+    from apps.catalog.models import Restaurant
+    from apps.core.models import Configuration
+
+    from .models import Order, OrderStatus
+
+    config = Configuration.get()
+    now = timezone.now()
+    queued = 0
+    if config.merchant_sms_fallback_minutes:
+        due = now - timedelta(minutes=config.merchant_sms_fallback_minutes)
+        has_staff = Exists(Restaurant.staff.through.objects.filter(restaurant_id=OuterRef("restaurant_id")))  # not office-run
+        pending = Order.objects.filter(
+            has_staff, order_status=OrderStatus.PENDING, merchant_sms_sent_at__isnull=True, created_at__lte=due,
+            created_at__gte=now - timedelta(days=1),
+        ).values_list("pk", flat=True)[:SWEEP_BATCH]
+        for pk in pending:
+            merchant_sms_fallback_task.delay(pk)
+            queued += 1
+    if config.unassigned_alert_minutes:
+        due = now - timedelta(minutes=config.unassigned_alert_minutes) + CLAIM_SLACK
+        waiting = Order.objects.filter(
+            order_status=OrderStatus.ACCEPTED, rider__isnull=True, is_picked_up=False,
+            unassigned_alerts__lt=settings.UNASSIGNED_ALERT_MAX,
+        ).filter(Q(unassigned_alert_at__lte=due) | Q(unassigned_alert_at__isnull=True, accepted_at__lte=due)).values_list("pk", flat=True)[:SWEEP_BATCH]
+        for pk in waiting:
+            unassigned_alert_task.delay(pk)
+            queued += 1
+    return queued

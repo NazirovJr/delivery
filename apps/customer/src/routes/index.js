@@ -1,5 +1,7 @@
 import React, { useCallback, useContext, useEffect } from 'react'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
+import { useTranslation } from 'react-i18next'
+import { OfflineBanner } from '@dastras/core'
 import { NavigationContainer, DefaultTheme } from '@react-navigation/native'
 import * as Linking from 'expo-linking'
 import { CardStyleInterpolators, createStackNavigator } from '@react-navigation/stack'
@@ -277,6 +279,7 @@ function BottomTabNavigator() {
 }
 
 function AppContainer() {
+  const { t } = useTranslation()
   const themeContext = useContext(ThemeContext)
   const currentTheme = theme[themeContext.ThemeValue]
   const { permissionState, setPermissionState, location, isLocationLoaded } = useContext(LocationContext)
@@ -321,7 +324,6 @@ function AppContainer() {
     try {
       const Location = await import('expo-location')
       const permission_state = await Location.getForegroundPermissionsAsync()
-      console.log({permission_state})
 
       setPermissionState(permission_state)
       setIsLoadingPermission(false)
@@ -372,6 +374,7 @@ function AppContainer() {
         {/* {<LocationStack />}
         <MainNavigator /> */}
       </NavigationContainer>
+      <OfflineBanner label={t('dsNoConnection')} />
     </SafeAreaProvider>
   )
 }

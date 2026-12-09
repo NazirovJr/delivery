@@ -41,6 +41,7 @@ import ErrorView from '../../components/ErrorView/ErrorView'
 import useMultivendorTheme from '../../ui/designSystem/useMultivendorTheme'
 import { SkeletonBlock } from '../../ui/designSystem'
 import { AppBar, Button, Card, Chip, ChipRow, DText, Icon, IconButton, OptionRow, SheetRibbon, formatPrice, radius, space, useDastras } from '../../ui/dastras'
+import { logger, mapsAvailable } from '@dastras/core'
 
 // Constants
 const PLACEORDER = gql`
@@ -313,11 +314,11 @@ function Checkout(props) {
   if (!connect) return <ErrorView refetchFunctions={[]} />
   const showAvailablityMessage = () => {
     Alert.alert(
-      '',
-      `${data?.restaurant.name} closed at the moment`,
+      data?.restaurant?.name || '',
+      t('restaurantClosed'),
       [
         {
-          text: 'Go back to restaurants',
+          text: t('backToRestaurants'),
           onPress: () => {
             props?.navigation.navigate({
               name: 'Main',
@@ -327,7 +328,7 @@ function Checkout(props) {
           style: 'cancel'
         },
         {
-          text: 'close',
+          text: t('close'),
           onPress: () => {},
           style: 'cancel'
         }
@@ -362,7 +363,7 @@ function Checkout(props) {
           orderId: placedOrder._id.toString(),
           displayOrderId: placedOrder.orderId.toString()
         }).catch((error) => {
-          console.warn('Live Activity could not be started', error?.message)
+          logger.warn('Live Activity could not be started', error)
         })
       }
       // Pop the Cart/CartAddress/Checkout screens off the stack (Main is
@@ -380,27 +381,13 @@ function Checkout(props) {
   }
   function onError(error) {
     setLoadingOrder(false)
-    if (error?.graphQLErrors?.length) {
-      if (error.graphQLErrors[0].message === "Sorry! we can't deliver to your address." || error.graphQLErrors[0].message === 'Delivery zone not found') {
-        setisModalVisible(true)
-      }
-    } else {
-      FlashMessage({
-        message: error.message
-      })
+    const message = error?.graphQLErrors?.[0]?.message
+    if (message === "Sorry! we can't deliver to your address." || message === 'Delivery zone not found') {
+      setisModalVisible(true)
+      return
     }
-    if (error?.networkError) {
-      if (error?.networkError.statusCode === 502) {
-        FlashMessage({
-          message: 'Server is currently unavailable. Please try again later.'
-        })
-      }
-      if (error?.networkError.statusCode === 504) {
-        FlashMessage({
-          message: 'Request timed out. Please try again.'
-        })
-      }
-    }
+    // Order errors (closed, out of stock, minimum order, zone) come from the server already translated
+    FlashMessage({ message: message || t('networkError'), duration: 4000 })
   }
 
   function calculateTip() {
@@ -533,7 +520,7 @@ function Checkout(props) {
       setLoadingOrder(false)
       setIsPickup(false)
     } catch (error) {
-      console.error('Error placing order:', error)
+      logger.error('Error placing order', error)
     }
   }
 
@@ -641,7 +628,7 @@ function Checkout(props) {
             >
               <View>
                 <View style={styles(currentTheme).mapCard}>
-                  {initialRegion ? (
+                  {initialRegion && mapsAvailable() ? (
                     <View style={styles(currentTheme).mapView}>
                       <MapView
                         ref={checkoutMapRef}
@@ -713,7 +700,7 @@ function Checkout(props) {
                     onPress={() => onModalOpen(calenderModalRef)}
                   />
 
-                  <Instructions theme={currentTheme} title={'Instruction for the restaurant'} message={instructions} />
+                  <Instructions theme={currentTheme} title={t('orderComment')} message={instructions} />
 
                   {isLoggedIn && profile && (
                     <View style={ds.block}>

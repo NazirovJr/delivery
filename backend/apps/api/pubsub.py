@@ -87,6 +87,9 @@ def bind_connection() -> ConnectionState:
 class _Hub:
     """The process-wide Redis connection, reader task and channel -> queues map."""
 
+    PING_EVERY = 30  # idle seconds before the reader probes the connection
+    PONG_WITHIN = 10
+
     def __init__(self):
         self.loop = asyncio.get_running_loop()
         self.subs: dict[str, set[asyncio.Queue]] = {}
@@ -157,20 +160,33 @@ class _Hub:
                     await self._wake.wait()
                     continue
                 self._client = aioredis.Redis.from_url(
-                    settings.REDIS_URL, socket_connect_timeout=3, health_check_interval=30)
+                    settings.REDIS_URL, socket_connect_timeout=3)
                 ps = self._client.pubsub()
                 async with self._cmd:
                     await ps.subscribe(*self.subs)
                     self._ps = ps
                 backoff = 0.5
+                # redis-py's health check PINGs and reads inside commands, colliding with this
+                # reader, so it is off; liveness is probed here, the only place that reads.
+                heard, pinged = self.loop.time(), None
                 while True:
                     if not self.subs:  # nothing to read; keep the connection for the next subscriber
                         self._wake.clear()
                         await self._wake.wait()
+                        heard, pinged = self.loop.time(), None
                         continue
-                    msg = await ps.get_message(ignore_subscribe_messages=True, timeout=1.0)
+                    now = self.loop.time()
+                    if pinged is not None and now - pinged > self.PONG_WITHIN:
+                        raise ConnectionError("no reply to PING")
+                    if pinged is None and now - heard > self.PING_EVERY:
+                        async with self._cmd:
+                            await ps.ping()
+                        pinged = now
+                    msg = await ps.get_message(ignore_subscribe_messages=False, timeout=1.0)
                     if msg:
-                        self._dispatch(msg)
+                        heard, pinged = self.loop.time(), None
+                        if msg["type"] in ("message", "pmessage"):
+                            self._dispatch(msg)
             except asyncio.CancelledError:
                 raise
             except Exception as e:

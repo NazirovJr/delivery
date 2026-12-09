@@ -1,7 +1,7 @@
 # Putting Dastras on a server
 
 One Linux server runs everything: the API and websockets, the background
-worker, PostgreSQL with PostGIS, Redis and Caddy (which gets the HTTPS
+worker, the Celery scheduler (`beat`), PostgreSQL with PostGIS, Redis and Caddy (which gets the HTTPS
 certificate by itself). This setup is tested by `tools/smoke_test.py` in CI.
 
 ## What you need
@@ -53,7 +53,7 @@ docker compose exec web python manage.py createsuperuser
 
 This builds the image on the server, which is fine for the first start. For updates use the
 tagged-image flow below. Database migrations run in the one-shot `migrate` service; `web` and `worker`
-start only after it exits with 0, so two web workers or a restart never race the migrations.
+(and `beat`) start only after it exits with 0, so two web workers or a restart never race the migrations.
 `docker compose ps -a` shows `migrate` as `Exited (0)`; if it failed, `web` does not start and
 `docker compose logs migrate` says why.
 
@@ -93,9 +93,22 @@ Cancel or ignore that order afterwards in the admin. (On a test server,
 `docker compose exec web python manage.py seed_demo` (needs `DASTRAS_DEMO=1`) creates a demo merchant
 and the default demo users.)
 
+## Logs, request ids, Sentry and health
+
+- Logs are JSON, one object per line (`ts`, `level`, `logger`, `msg`, `request_id`, `exc`) in `web`, `worker` and
+  `beat`; `LOG_FORMAT=text` gives a readable format for a terminal. Every HTTP response carries `X-Request-ID`
+  (the caller's own is kept if it is 8-64 letters, digits, `.`, `_` or `-`); tasks queued during a request log the
+  same id in the worker, so `docker compose logs | grep <id>` follows one request through both.
+- Sentry: set `SENTRY_DSN` in `.env` (optionally `SENTRY_ENVIRONMENT`, `SENTRY_RELEASE`,
+  `SENTRY_TRACES_SAMPLE_RATE`) and restart `web`, `worker` and `beat`. Empty means off. Personal data is not sent
+  (`send_default_pii` is off); events carry the `request_id` tag.
+- `GET /health` checks the database (`SELECT 1`) and, when `REDIS_URL` is set, Redis: `200 {"ok": true}` or
+  `503 {"ok": false, "failed": ["db"|"redis"]}` (point an uptime monitor here). `GET /livez` only says the process
+  answers; the container health check uses it, so a Redis outage does not mark `web` unhealthy.
+
 ## Every day
 
-- **Logs:** `docker compose logs -f web worker`
+- **Logs:** `docker compose logs -f web worker beat`
 - **Backups:** `deploy/backup.sh` dumps the database (`pg_dump -Fc`, checked with
   `pg_restore --list`) and archives the media volume into `backups/`, keeps
   `BACKUP_KEEP_DAYS` (14) days, and fails loudly: on any error nothing is left
@@ -115,6 +128,32 @@ and the default demo users.)
   into a throwaway database, counts users and orders, and drops it. Non-zero exit = the
   backup is not usable.
 - **Update to a new version:** see "Releases" below.
+
+## Background jobs and data retention
+
+`worker` runs the queued jobs (push, SMS, courier reminders). They retry with backoff, are acknowledged only after
+they ran, and are cut off after 90 s, so a crashed worker hands its task back. Run exactly **one** `beat`
+(`docker compose up -d` starts it; never scale it): it follows the static schedule in `CELERY_BEAT_SCHEDULE`
+(`config/settings.py`):
+
+- every minute: re-queues merchant-SMS and "no courier" reminders whose timer was lost (Redis restart). The "no
+  courier" reminder repeats every `unassigned_alert_minutes` until a courier is assigned or `UNASSIGNED_ALERT_MAX`
+  (default 6) reminders were sent.
+- daily 03:30: cleanup of the rows below and expired admin sessions.
+
+| Data | Kept | Why |
+|---|---|---|
+| SMS codes (`OtpCode`) | `OTP_RETENTION_DAYS`, default 7 | abuse investigation; useless after the code expires |
+| Push log (`Notification`) | `NOTIFICATION_RETENTION_DAYS`, default 90 | shown in the app's list |
+| Orders, order events, refunds, courier wallet, cash hand-ins | forever | financial records |
+
+**Account deletion** (the app's "delete account", GraphQL `Deactivate`): open orders that are not yet picked up
+are cancelled; if an order is already on its way the request is refused until it is delivered. Then the customer's
+name, phone, email, push token, addresses, favourites, support tickets, notifications and SMS codes are removed, the
+sign-in is blocked and old tokens stop working, and the phone number and email become free for a new sign-up. Orders
+stay (the courier and merchant ledgers need them) with the delivery address text, notes, chat messages and review
+text scrubbed and the delivery point rounded to about 1 km; the user row remains as `deleted-<id>` without personal data. Courier, merchant and staff accounts are
+only blocked, not anonymised.
 
 ## Releases: images, staging, production
 
@@ -196,7 +235,7 @@ once: `docker compose down && docker compose up -d --wait` (data volumes are kep
 Stop the app, restore, start again (the dump is a custom-format archive, not SQL):
 
 ```bash
-docker compose stop web worker
+docker compose stop web worker beat
 docker compose exec -T db psql -U dastras -d postgres -c "DROP DATABASE dastras" -c "CREATE DATABASE dastras"
 docker compose exec -T db pg_restore -U dastras -d dastras --no-owner --exit-on-error < backups/dastras-db-YYYYMMDD-HHMM.dump
 # media (uploaded photos and documents)

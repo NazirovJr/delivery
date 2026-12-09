@@ -389,6 +389,8 @@ mutation Login($email: String, $password: String, $type: String!, $appleId: Stri
     userId
     token
     tokenExpiration
+    refreshToken
+    refreshTokenExpiration
     isActive
     name
     email
@@ -414,6 +416,8 @@ mutation CreateUser($phone: String, $email: String, $password: String, $name: St
     userId
     token
     tokenExpiration
+    refreshToken
+    refreshTokenExpiration
     name
     email
     phone
@@ -508,6 +512,8 @@ mutation VerifyOtp($otp: String!, $email: String, $phone: String) {
   verifyOtp(otp: $otp, email: $email, phone: $phone) {
     result
     token
+    refreshToken
+    refreshTokenExpiration
     userId
     name
     isNewUser
@@ -1663,6 +1669,8 @@ mutation RiderLogin($username: String, $password: String, $notificationToken: St
   ) {
     userId
     token
+    refreshToken
+    refreshTokenExpiration
   }
 }
 
@@ -1710,6 +1718,22 @@ mutation RiderSendOfficeMessage($message: String!) {
 # courier: courier/lib/apollo/mutations/chat.mutation.ts
 mutation RiderMarkOfficeChatRead {
   riderMarkOfficeChatRead
+}
+
+# courier: courier/lib/apollo/mutations/metrics/index.ts
+mutation MetricsGeneralFull {
+  metricsGeneral {
+    excellence
+    topgun
+    experience
+    skydiver
+    rider
+    haha
+    hehe
+    huhu
+    yoyo
+    turu
+  }
 }
 
 # courier: courier/lib/apollo/mutations/order.mutation.ts
@@ -1976,7 +2000,7 @@ query Configuration {
 }
 
 # courier: courier/lib/apollo/queries/rider.query.ts
-query Rider($id: String!) {
+query RiderWallet($id: String!) {
   rider(id: $id) {
     _id
     location {
@@ -2069,16 +2093,6 @@ query rider($id: String!) {
 }
 
 # courier: courier/lib/apollo/queries/rider.query.ts
-query Rider($id: String!) {
-  rider(id: $id) {
-    _id
-    location {
-      coordinates
-    }
-  }
-}
-
-# courier: courier/lib/apollo/queries/rider.query.ts
 query RiderOrders {
   riderOrders {
     _id
@@ -2148,6 +2162,7 @@ query RiderOrders {
     tipping
     taxationAmount
     reason
+    instructions
     isRiderRinged
     preparationTime
     eta {
@@ -2244,6 +2259,7 @@ query SingleVendorRiderOrders($limit: Int, $offset: Int) {
     tipping
     taxationAmount
     reason
+    instructions
     isRiderRinged
     preparationTime
     eta {
@@ -2353,6 +2369,7 @@ subscription SubscriptionZoneOrders($zoneId: String!) {
       tipping
       taxationAmount
       reason
+      instructions
       isRiderRinged
       preparationTime
       rider {
@@ -2436,6 +2453,7 @@ subscription SingleVendorSubscriptionZoneOrders($zoneId: String!) {
       tipping
       taxationAmount
       reason
+      instructions
       isRiderRinged
       preparationTime
       rider {
@@ -2516,6 +2534,7 @@ subscription SubscriptionAssignRider($riderId: String!) {
       tipping
       taxationAmount
       reason
+      instructions
       isRiderRinged
       preparationTime
       rider {
@@ -2598,6 +2617,7 @@ subscription SingleVendorSubscriptionAssignRider($riderId: String!) {
       tipping
       taxationAmount
       reason
+      instructions
       isRiderRinged
       preparationTime
       rider {
@@ -2666,6 +2686,9 @@ mutation RestaurantLogin($username: String!, $password: String!, $notificationTo
     notificationToken: $notificationToken
   ) {
     token
+    tokenExpiration
+    refreshToken
+    refreshTokenExpiration
     restaurantId
   }
 }
@@ -3126,7 +3149,7 @@ query StoreStaff {
 }
 
 # store: store/lib/apollo/queries/store.query.ts
-query Restaurant($restaurantId: String) {
+query StoreById($restaurantId: String) {
   restaurant(id: $restaurantId) {
     zone {
       _id
@@ -3173,7 +3196,7 @@ query StoreCurrentWithdrawRequest($storeId: String) {
 }
 
 # store: store/lib/apollo/queries/store.query.ts
-query Restaurant($restaurantId: String!) {
+query StoreProfile($restaurantId: String!) {
   restaurant(id: $restaurantId) {
     _id
     unique_restaurant_id
@@ -3244,7 +3267,7 @@ query SingleVendorStoreProfile($restaurantId: String!) {
 }
 
 # store: store/lib/apollo/queries/store.query.ts
-query Restaurant($id: String) {
+query RestaurantById($id: String) {
   restaurant(id: $id) {
     _id
     orderId
@@ -3510,6 +3533,8 @@ mutation OfficeLogin($username: String!, $password: String!, $notificationToken:
   ) {
     token
     tokenExpiry
+    refreshToken
+    refreshTokenExpiration
     me {
       _id
       username
@@ -3535,8 +3560,8 @@ query OfficeMe {
 }
 
 # admin: admin/lib/apollo/documents.ts
-query OfficeOrders($queue: String!) {
-  officeOrders(queue: $queue) {
+query OfficeOrders($queue: String!, $limit: Int, $offset: Int) {
+  officeOrders(queue: $queue, limit: $limit, offset: $offset) {
     ...OfficeOrderFields
   }
 }
@@ -3591,8 +3616,13 @@ mutation OfficeCancelOrder($orderId: ID!, $reason: String!) {
 }
 
 # admin: admin/lib/apollo/documents.ts
-query OfficeRiders($search: String, $onlineOnly: Boolean) {
-  officeRiders(search: $search, onlineOnly: $onlineOnly) {
+query OfficeRiders($search: String, $onlineOnly: Boolean, $limit: Int, $offset: Int) {
+  officeRiders(
+    search: $search
+    onlineOnly: $onlineOnly
+    limit: $limit
+    offset: $offset
+  ) {
     _id
     name
     phone
@@ -3667,8 +3697,7 @@ subscription SubscriptionOfficeOrders {
   subscriptionOfficeOrders {
     origin
     order {
-      _id
-      orderStatus
+      ...OfficeOrderFields
     }
   }
 }
@@ -3695,8 +3724,8 @@ mutation OfficeHandedOver($orderId: ID!) {
 }
 
 # admin: admin/lib/apollo/documents.ts
-query OfficeMerchants($search: String) {
-  officeMerchants(search: $search) {
+query OfficeMerchants($search: String, $limit: Int, $offset: Int) {
+  officeMerchants(search: $search, limit: $limit, offset: $offset) {
     ...OfficeMerchantFields
   }
 }

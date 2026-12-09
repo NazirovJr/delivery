@@ -11,6 +11,7 @@ import {
   removeModeItem,
   setModeItem
 } from '../mode/storage'
+import { logger } from '@dastras/core'
 // import * as Network from 'expo-network';
 
 const GET_ZONES = gql`
@@ -111,7 +112,7 @@ export const LocationProvider = ({ children }) => {
           setLocation(null)
         }
       } catch (err) {
-        console.log(err)
+        logger.error('Location: request failed', err)
       } finally {
         setIsLocationLoaded(true)
       }

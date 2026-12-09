@@ -1,5 +1,4 @@
 // Core
-import { useContext } from "react";
 import { View } from "react-native";
 
 // Dastras kit
@@ -9,7 +8,7 @@ import { AppBar, IconButton, useDastras } from "@/lib/ui/dastras";
 import { callNumber } from "@/lib/utils/methods";
 
 // Hooks
-import { ConfigurationContext } from "@/lib/context/global/configuration.context";
+import { useConfiguration } from "@/lib/context/global/configuration.context";
 import { useRoute } from "@react-navigation/native";
 import { useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
@@ -20,7 +19,7 @@ export default function ChatHeader() {
   const { t } = useTranslation();
   const route = useRoute();
   const router = useRouter();
-  const configuration = useContext(ConfigurationContext);
+  const configuration = useConfiguration();
   const { orderId, phoneNumber, office } = route.params as {
     orderId: string;
     phoneNumber: string;

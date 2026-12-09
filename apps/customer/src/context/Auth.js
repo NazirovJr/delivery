@@ -1,9 +1,6 @@
 import React, { useEffect, useState } from 'react'
-import { getToken, setToken as persistToken } from '../utils/secureToken'
-import {
-  getJwtExpiryTime,
-  isJwtTokenExpired
-} from '../utils/decode-jwt'
+import { getToken, getRefreshToken, setToken as persistToken } from '../utils/secureToken'
+import { getJwtExpiryTime } from '@dastras/core'
 import {
   invalidateUserSession,
   subscribeToSessionInvalidation
@@ -14,8 +11,8 @@ const AuthContext = React.createContext()
 export const AuthProvider = ({ children }) => {
   const [token, setToken] = useState(null)
 
-  const setTokenAsync = async token => {
-    await persistToken(token)
+  const setTokenAsync = async (token, refreshToken) => {
+    await persistToken(token, refreshToken)
     setToken(token)
   }
 
@@ -30,7 +27,8 @@ export const AuthProvider = ({ children }) => {
         return
       }
 
-      if (isJwtTokenExpired(storedToken)) {
+      // An expired access token is fine while a refresh token can renew it on the first request.
+      if (!((getJwtExpiryTime(storedToken) ?? 0) > Date.now()) && !(await getRefreshToken())) {
         await invalidateUserSession({ reason: 'token_expired' })
         isSubscribed && setToken(null)
         return
@@ -61,7 +59,8 @@ export const AuthProvider = ({ children }) => {
     }
 
     const timeoutMs = Math.max(expiryTime - Date.now(), 0)
-    const timeoutId = setTimeout(() => {
+    const timeoutId = setTimeout(async() => {
+      if (await getRefreshToken()) return
       void invalidateUserSession({ reason: 'token_expired' })
     }, timeoutMs)
 

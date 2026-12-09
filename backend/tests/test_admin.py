@@ -1,7 +1,10 @@
 """Every back-office page renders for a superuser."""
+from datetime import timedelta
+
 import pytest
 from django.contrib import admin
 from django.urls import reverse
+from django.utils import timezone
 
 from apps.accounts.models import User
 
@@ -85,6 +88,7 @@ def test_unassigned_alert_texts_the_office(restaurant, menu, rider, customer, co
         order_input=[{"food": menu["food"].pk, "variation": menu["variation"].pk, "quantity": 1}],
         address={"latitude": PANJAKENT[1], "longitude": PANJAKENT[0], "deliveryAddress": "x"})
     services.merchant_accept(o.pk, restaurant, None, 10)
+    o.__class__.objects.filter(pk=o.pk).update(accepted_at=timezone.now() - timedelta(minutes=10))
     assert tasks.unassigned_alert_task(o.pk) == "sent"
     assert ConsoleSender.sent[-1][0] == "+992920000000" and o.order_id in ConsoleSender.sent[-1][1]
     services.rider_take(o.pk, rider, rider.user)

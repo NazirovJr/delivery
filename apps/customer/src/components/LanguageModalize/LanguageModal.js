@@ -1,11 +1,12 @@
 import React, { useState, useEffect } from 'react'
 import { View, Modal, Pressable, ScrollView, StyleSheet } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import * as Localization from 'expo-localization'
+import { currentLanguage } from '../../../i18next'
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import i18next from 'i18next'
 import { useTranslation } from 'react-i18next'
 import { Button, DText, IconButton, OptionRow, SheetRibbon, radius, space, useDastras } from '../../ui/dastras'
+import { logger } from '@dastras/core'
 
 export const languageTypes = [
   { value: 'Тоҷикӣ', code: 'tg', index: 0 },
@@ -29,26 +30,7 @@ const LanguageModal = ({ modalVisible, setModalVisible, showCrossButton, dontClo
 
   async function determineInitialLanguage() {
     try {
-      // First, check for stored language
-      const storedLanguageCode = await AsyncStorage.getItem('enatega-language')
-
-      // Get system language
-      const systemLanguageCode = Localization?.locale?.split('-')[0]
-
-      // Available language codes
-      const availableLanguageCodes = languageTypes.map((lang) => lang.code)
-
-      // Determine which language to use
-      let languageToUse = 'en' // Default to English
-
-      if (storedLanguageCode) {
-        // Use stored language if it's valid
-        languageToUse = storedLanguageCode
-      } else if (availableLanguageCodes.includes(systemLanguageCode)) {
-        // Use system language if it's available
-        languageToUse = systemLanguageCode
-      }
-
+      const languageToUse = currentLanguage()
       // Find the index and name of the language
       const selectedLanguage = languageTypes.find((lang) => lang.code === languageToUse)
 
@@ -57,7 +39,7 @@ const LanguageModal = ({ modalVisible, setModalVisible, showCrossButton, dontClo
         languageNameSetter(selectedLanguage.value)
       }
     } catch (error) {
-      console.error('Error determining initial language:', error)
+      logger.error('Error determining initial language', error)
     }
   }
 
@@ -76,7 +58,7 @@ const LanguageModal = ({ modalVisible, setModalVisible, showCrossButton, dontClo
       i18next.changeLanguage(languageCode)
       languageNameSetter(languageVal)
     } catch (error) {
-      console.error('Error during language selection:', error)
+      logger.error('Error during language selection', error)
     } finally {
       setLoadingLang(false)
       setModalVisible(!modalVisible)

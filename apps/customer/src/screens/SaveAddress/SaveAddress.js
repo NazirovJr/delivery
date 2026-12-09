@@ -1,5 +1,5 @@
 import React, { useContext, useLayoutEffect, useState } from 'react'
-import { View, Platform, KeyboardAvoidingView, ScrollView, StatusBar, StyleSheet, Alert } from 'react-native'
+import { View, TextInput, Platform, KeyboardAvoidingView, ScrollView, StatusBar, StyleSheet, Alert } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { LocationContext } from '../../context/Location'
 import { useTranslation } from 'react-i18next'
@@ -17,6 +17,8 @@ const EDIT_ADDRESS = gql`
   ${editAddress}
 `
 
+const LANDMARK_MAX = 200
+
 const LABELS = [
   { key: 'Apartment', icon: 'home' },
   { key: 'House', icon: 'home' },
@@ -31,6 +33,8 @@ function SaveAddress(props) {
   const { setLocation } = useContext(LocationContext)
   const { c, shadow } = useDastras()
   const [selectedLabel, setSelectedLabel] = useState('')
+  const [addressText, setAddressText] = useState(locationData.deliveryAddress || '')
+  const [landmark, setLandmark] = useState(locationData.details || '')
   const inset = useSafeAreaInsets()
 
   const [mutate, { loading }] = useMutation(locationData?.id ? EDIT_ADDRESS : CREATE_ADDRESS, {
@@ -42,15 +46,18 @@ function SaveAddress(props) {
       message: t('addressUpdated')
     })
 
-    const address = (createAddress || editAddress)?.addresses.find(a => a.selected) ||
-      setLocation({
-        _id: address._id,
-        label: selectedLabel,
-        deliveryAddress: locationData.deliveryAddress,
-        latitude: locationData.latitude,
-        longitude: locationData.longitude,
-        city: locationData.city
-      })
+    const saved = (createAddress || editAddress)?.addresses || []
+    const address = saved.find(a => locationData.id && a._id === locationData.id) || saved.find(a => a.selected)
+    // Checkout sends the selected location as the order address, so it must carry the text and landmark just saved
+    setLocation({
+      _id: address?._id,
+      label: selectedLabel,
+      deliveryAddress: addressText.trim(),
+      details: landmark.trim(),
+      latitude: locationData.latitude,
+      longitude: locationData.longitude,
+      city: locationData.city
+    })
     if (locationData.prevScreen) {
       navigation.navigate(locationData.prevScreen)
     } else {
@@ -74,11 +81,16 @@ function SaveAddress(props) {
       return
     }
 
+    if (!addressText.trim()) {
+      Alert.alert('Alert', t('addressRequired'))
+      return
+    }
+
     const addressInput = {
       longitude: `${locationData.longitude}`,
       latitude: `${locationData.latitude}`,
-      deliveryAddress: locationData.deliveryAddress,
-      details: locationData.deliveryAddress,
+      deliveryAddress: addressText.trim(),
+      details: landmark.trim(),
       label: selectedLabel
     }
     if (locationData.id) {
@@ -99,11 +111,39 @@ function SaveAddress(props) {
           <View style={[ds.pinWrap, { backgroundColor: c.blueSoft }]}>
             <Icon name='pin' size={22} color={c.blue} />
           </View>
-          <View style={{ flex: 1 }}>
-            <DText variant='bodyStrong'>{locationData.city}</DText>
-            <DText variant='body' color='inkMuted'>{locationData.deliveryAddress}</DText>
-          </View>
+          <DText variant='bodyStrong' style={{ flex: 1 }}>{locationData.city || t('location')}</DText>
         </Card>
+        <View style={{ gap: space[2] }}>
+          <DText variant='h3'>{t('address')}</DText>
+          <View style={[ds.field, { backgroundColor: c.surfaceRaised, borderColor: c.line }]}>
+            <TextInput
+              style={[ds.input, { color: c.ink }]}
+              placeholder={t('addressPlaceholder')}
+              placeholderTextColor={c.inkMuted}
+              value={addressText}
+              onChangeText={setAddressText}
+              maxLength={255}
+              multiline
+              accessibilityLabel={t('address')}
+            />
+          </View>
+        </View>
+        <View style={{ gap: space[2] }}>
+          <DText variant='h3'>{t('landmarkTitle')}</DText>
+          <View style={[ds.field, { backgroundColor: c.surfaceRaised, borderColor: c.line }]}>
+            <TextInput
+              style={[ds.input, ds.landmark, { color: c.ink }]}
+              placeholder={t('landmarkPlaceholder')}
+              placeholderTextColor={c.inkMuted}
+              value={landmark}
+              onChangeText={setLandmark}
+              maxLength={LANDMARK_MAX}
+              multiline
+              accessibilityLabel={t('landmarkTitle')}
+            />
+          </View>
+          <DText variant='caption' color='inkMuted' style={{ textAlign: 'right' }}>{landmark.length}/{LANDMARK_MAX}</DText>
+        </View>
         <View style={{ gap: space[1] }}>
           <DText variant='h3'>{t('locationType')}</DText>
           <DText variant='body' color='inkMuted'>{t('locationTypeDetails')}</DText>
@@ -125,6 +165,9 @@ const ds = StyleSheet.create({
   content: { padding: space[4], gap: space[4] },
   addressCard: { flexDirection: 'row', alignItems: 'center', gap: space[3] },
   pinWrap: { width: 44, height: 44, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
+  field: { borderWidth: 1, borderRadius: radius.md, paddingHorizontal: space[3], paddingVertical: space[2] },
+  input: { fontFamily: 'Onest-Medium', fontSize: 16, paddingVertical: 0, minHeight: 28 },
+  landmark: { minHeight: 72, textAlignVertical: 'top' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2] },
   footer: { paddingHorizontal: space[4], paddingTop: space[3] }
 })

@@ -74,7 +74,7 @@ def test_staff_assign_against_rider_take_is_consistent(zone, restaurant, custome
     taker, target = make_rider(zone, "taker", LAT, LNG), make_rider(zone, "target", LAT, LNG)
     order = accepted(customer, restaurant, store_user)
     res = race(lambda: services.rider_take(order.pk, taker, taker.user),
-               lambda: services.staff_assign(order.pk, target, None))
+               lambda: services.staff_assign(order.pk, target, None, reassign=True))
     final = Order.objects.get(pk=order.pk)
     assert final.order_status == OrderStatus.ASSIGNED
     # staff may re-assign after the take, but a take never overrides staff
@@ -87,8 +87,8 @@ def test_staff_assign_against_rider_take_is_consistent(zone, restaurant, custome
 
 @pytest.fixture
 def balance(monkeypatch):
-    monkeypatch.setattr("apps.api.resolvers.rider.rider_wallet", lambda r: {"current": 100.0})
-    monkeypatch.setattr("apps.api.resolvers.rider.restaurant_wallet", lambda r: {"current": 100.0})
+    monkeypatch.setattr("apps.delivery.services.rider_wallet", lambda r: {"current": 100.0})
+    monkeypatch.setattr("apps.delivery.services.restaurant_wallet", lambda r: {"current": 100.0})
 
 
 def withdraw_race(token):

@@ -10,6 +10,7 @@ from django.utils.translation import gettext as _
 from graphql import GraphQLError
 
 from apps.accounts.otp import OtpError
+from apps.catalog.services import CatalogError
 from apps.orders.services import OrderError
 
 log = logging.getLogger(__name__)
@@ -30,7 +31,7 @@ def guarded(fn):
     def wrapper(obj, info, *args, **kwargs):
         try:
             return fn(obj, info, *args, **kwargs)
-        except (OrderError, OtpError, UserError) as e:
+        except (CatalogError, OrderError, OtpError, UserError) as e:
             raise GraphQLError(str(e), extensions={"code": "BAD_USER_INPUT"}) from e
         except ValidationError as e:
             raise GraphQLError("; ".join(e.messages), extensions={"code": "BAD_USER_INPUT"}) from e
@@ -122,6 +123,7 @@ def window(page=None, limit=None, offset=None, default=50, maximum=None):
     return min(max(_int(offset, 0), 0), MAX_OFFSET), limit
 
 
-def page(qs, offset=None, limit=None, default=50, maximum=None, page_no=None):
-    offset, limit = window(page_no, limit, offset, default, maximum)
-    return qs[offset: offset + limit]
+def paginate(items, page=None, limit=None, offset=None, default=50, maximum=None):
+    """A queryset or list sliced by the client's page/limit or offset/limit (see window)."""
+    start, size = window(page, limit, offset, default, maximum)
+    return items[start: start + size]

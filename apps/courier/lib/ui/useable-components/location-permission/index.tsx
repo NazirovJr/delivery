@@ -6,6 +6,7 @@ import { useTranslation } from "react-i18next";
 import { Alert, AppState, Linking, View } from "react-native";
 import { BottomSheetModal } from "@/lib/ui/dastras";
 import { Button, DText, Icon, radius, space, useDastras } from "@/lib/ui/dastras";
+import { logger } from "@dastras/core";
 
 export default function LocationPermissionComponent({
   children,
@@ -89,7 +90,7 @@ export default function LocationPermissionComponent({
       await requestBackgroundLocationPermission();
     } catch (error) {
       if (__DEV__) {
-        console.log("Unable to request background location permission", error);
+        logger.error("Unable to request background location permission", error);
       }
       Alert.alert(t("Location access"), t("Please check for permissions"));
     } finally {

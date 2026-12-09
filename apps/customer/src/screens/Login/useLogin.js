@@ -15,6 +15,7 @@ import AuthContext from '../../context/Auth'
 import { useNavigation } from '@react-navigation/native'
 import { useTranslation } from 'react-i18next'
 import { getModeHomeRoute } from '../../mode/navigation'
+import { logger } from '@dastras/core'
 
 const LOGIN = gql`
   ${login}
@@ -123,7 +124,7 @@ export const useLogin = () => {
           name: data.login.name,
           email: data.login.email
         })
-        await setTokenAsync(data.login.token)
+        await setTokenAsync(data.login.token, data.login.refreshToken ?? null)
         navigation.reset({
           index: 0,
           routes: [
@@ -131,7 +132,7 @@ export const useLogin = () => {
           ]
         })
       } catch (e) {
-        if (__DEV__) console.log(e)
+        logger.debug('Login failed', e)
       }
     }
   }

@@ -6,6 +6,7 @@ from datetime import timedelta
 from pathlib import Path
 
 import environ
+from celery.schedules import crontab
 from django.core.exceptions import ImproperlyConfigured
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -28,7 +29,7 @@ def _require_secret(name, default_in_debug=None):
 
 SECRET_KEY = _require_secret("DJANGO_SECRET_KEY", "dev-insecure-change-me")
 ALLOWED_HOSTS = env.list("DJANGO_ALLOWED_HOSTS", default=["localhost", "127.0.0.1"])
-# The container health check calls http://localhost:8000/health from inside.
+# The container health check calls http://localhost:8000/livez from inside.
 ALLOWED_HOSTS += [h for h in ("localhost", "127.0.0.1") if h not in ALLOWED_HOSTS]
 CSRF_TRUSTED_ORIGINS = env.list("DJANGO_CSRF_TRUSTED_ORIGINS", default=[])
 # Behind Caddy (HTTPS). Cookies only over HTTPS unless running in debug.
@@ -43,7 +44,7 @@ SECURE_HSTS_SECONDS = env.int("SECURE_HSTS_SECONDS", default=0)
 SECURE_HSTS_INCLUDE_SUBDOMAINS = env.bool("SECURE_HSTS_INCLUDE_SUBDOMAINS", default=False)
 SECURE_HSTS_PRELOAD = env.bool("SECURE_HSTS_PRELOAD", default=False)
 SECURE_SSL_REDIRECT = env.bool("SECURE_SSL_REDIRECT", default=False)
-SECURE_REDIRECT_EXEMPT = [r"^health$"]  # the container health check speaks plain http
+SECURE_REDIRECT_EXEMPT = [r"^health$", r"^livez$"]  # the container health check speaks plain http
 
 INSTALLED_APPS = [
     # unfold must come before django.contrib.admin
@@ -72,6 +73,7 @@ INSTALLED_APPS = [
 ]
 
 MIDDLEWARE = [
+    "config.observability.RequestIdMiddleware",
     "django.middleware.security.SecurityMiddleware",
     "whitenoise.middleware.WhiteNoiseMiddleware",
     "corsheaders.middleware.CorsMiddleware",
@@ -152,17 +154,38 @@ CACHES = {
     )
 }
 
+# Server-side Google key for the /maps proxy; without it the proxy never calls Google.
+GOOGLE_MAPS_SERVER_API_KEY = env("GOOGLE_MAPS_SERVER_API_KEY", default="")
+GOOGLE_MAPS_TIMEOUT = env.float("GOOGLE_MAPS_TIMEOUT", default=5.0)
+
 CELERY_BROKER_URL = env("CELERY_BROKER_URL", default=REDIS_URL or "memory://")
 CELERY_TASK_ALWAYS_EAGER = env.bool("CELERY_TASK_ALWAYS_EAGER", default=not REDIS_URL)
 if CELERY_TASK_ALWAYS_EAGER and not (DEBUG or env.bool("ALLOW_CELERY_EAGER", default=False)):
     raise ImproperlyConfigured("Celery tasks would run inline in the web process: set REDIS_URL (or ALLOW_CELERY_EAGER=1)")
 CELERY_TIMEZONE = TIME_ZONE
+# A task is acknowledged after it ran, so a worker killed mid-task hands it back to the queue; the limits stop a hung one.
+CELERY_TASK_ACKS_LATE = True
+CELERY_TASK_REJECT_ON_WORKER_LOST = True
+CELERY_TASK_SOFT_TIME_LIMIT = 60
+CELERY_TASK_TIME_LIMIT = 90
+CELERY_BROKER_CONNECTION_RETRY_ON_STARTUP = True
+UNASSIGNED_ALERT_MAX = env.int("UNASSIGNED_ALERT_MAX", default=6)  # reminders per order, one every `unassigned_alert_minutes`
+OTP_RETENTION_DAYS = env.int("OTP_RETENTION_DAYS", default=7)
+NOTIFICATION_RETENTION_DAYS = env.int("NOTIFICATION_RETENTION_DAYS", default=90)
+# Static schedule for `celery -A config beat` (the `beat` service); a lost countdown task is recovered by the sweep.
+CELERY_BEAT_SCHEDULE = {
+    "sweep-order-reminders": {"task": "apps.orders.tasks.sweep_reminders_task", "schedule": 60.0},
+    "cleanup-old-rows": {"task": "apps.accounts.tasks.cleanup_task", "schedule": crontab(hour=3, minute=30)},
+}
 
 # --- Auth tokens (JWT, as the Enatega apps expect: they read the `exp` claim) ---
 JWT_SECRET = _require_secret("JWT_SECRET", SECRET_KEY)
 if not DEBUG and JWT_SECRET == SECRET_KEY:
     raise ImproperlyConfigured("JWT_SECRET must differ from DJANGO_SECRET_KEY")
-JWT_ACCESS_TTL = timedelta(days=env.int("JWT_ACCESS_TTL_DAYS", default=30))
+# Access tokens are short for staff (office) and a day for everyone else; a refresh token renews them.
+JWT_ACCESS_TTL_STAFF = timedelta(minutes=env.int("JWT_ACCESS_TTL_STAFF_MINUTES", default=15))
+JWT_ACCESS_TTL = timedelta(days=env.int("JWT_ACCESS_TTL_DAYS", default=1))
+JWT_REFRESH_TTL = timedelta(days=env.int("JWT_REFRESH_TTL_DAYS", default=30))  # sliding: renewed on every use
 PUBLIC_TOKEN_TTL = timedelta(hours=env.int("PUBLIC_TOKEN_TTL_HOURS", default=12))
 
 # --- SMS one-time codes ---
@@ -191,6 +214,7 @@ THROTTLE_GRAPHQL_PER_MINUTE = env.int("THROTTLE_GRAPHQL_PER_MINUTE", default=600
 # Websocket subscriptions: per connection, and queued messages per subscription
 GRAPHQL_WS_MAX_SUBSCRIPTIONS = env.int("GRAPHQL_WS_MAX_SUBSCRIPTIONS", default=20)
 GRAPHQL_WS_QUEUE_SIZE = env.int("GRAPHQL_WS_QUEUE_SIZE", default=100)
+THROTTLE_REFRESH_PER_IP = env.int("THROTTLE_REFRESH_PER_15MIN", default=120)
 THROTTLE_ADMIN_LOGIN_PER_5MIN = env.int("THROTTLE_ADMIN_LOGIN_PER_5MIN", default=10)
 
 # --- Push (the Enatega apps register Expo push tokens) ---
@@ -199,12 +223,41 @@ EXPO_ACCESS_TOKEN = env("EXPO_ACCESS_TOKEN", default="")
 
 PHONENUMBER_DEFAULT_REGION = "TJ"
 
+# LOG_FORMAT: json (one object per line, with the request id) | text (readable, for a terminal)
 LOGGING = {
     "version": 1,
     "disable_existing_loggers": False,
-    "handlers": {"console": {"class": "logging.StreamHandler"}},
+    "filters": {"request_id": {"()": "config.observability.RequestIdFilter"}},
+    "formatters": {
+        "json": {"()": "config.observability.JsonFormatter"},
+        "text": {"format": "%(asctime)s %(levelname)s [%(request_id)s] %(name)s: %(message)s"},
+    },
+    "handlers": {
+        "console": {
+            "class": "logging.StreamHandler",
+            "filters": ["request_id"],
+            "formatter": env("LOG_FORMAT", default="text" if DEBUG else "json"),
+        }
+    },
     "root": {"handlers": ["console"], "level": env("LOG_LEVEL", default="INFO")},
+    # uvicorn sets up its own plain handlers; take them over so every line is in one format
+    "loggers": {
+        name: {"handlers": ["console"], "level": "INFO", "propagate": False}
+        for name in ("uvicorn", "uvicorn.error", "uvicorn.access")
+    },
 }
+
+# Error reporting: off unless SENTRY_DSN is set; request bodies, cookies and user data are not sent
+SENTRY_DSN = env("SENTRY_DSN", default="")
+if SENTRY_DSN:
+    from config.observability import init_sentry
+
+    init_sentry(
+        SENTRY_DSN,
+        environment=env("SENTRY_ENVIRONMENT", default=""),
+        release=env("SENTRY_RELEASE", default=""),
+        traces_sample_rate=env.float("SENTRY_TRACES_SAMPLE_RATE", default=0.0),
+    )
 
 # GraphQL list caps: client page size, operational order feeds, office rider/merchant lists
 MAX_PAGE_SIZE = env.int("MAX_PAGE_SIZE", default=100)

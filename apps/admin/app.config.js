@@ -49,6 +49,7 @@ const config = {
     ios: {
       supportsTablet: true,
       bundleIdentifier: 'tj.dastras.office',
+      buildNumber: '1',
       infoPlist: {
         UIBackgroundModes: ['remote-notification'],
         ITSAppUsesNonExemptEncryption: false,
@@ -57,6 +58,13 @@ const config = {
     android: {
       versionCode: 1,
       package: 'tj.dastras.office',
+      // No feature records audio, draws over other apps or takes photos with the camera;
+      // libraries and the Expo template add these to the merged manifest.
+      blockedPermissions: [
+        'android.permission.RECORD_AUDIO',
+        'android.permission.SYSTEM_ALERT_WINDOW',
+        'android.permission.CAMERA'
+      ],
       config: { googleMaps: { ...(googleMapsApiKey ? { apiKey: googleMapsApiKey } : {}) } },
       adaptiveIcon: {
         foregroundImage: './lib/assets/images/appIcon.png',
@@ -71,6 +79,9 @@ if (fs.existsSync(googleServicesFile)) {
   config.expo.android.googleServicesFile = './google-services.json'
 }
 if (process.env.EAS_OWNER) config.expo.owner = process.env.EAS_OWNER
-config.expo.extra = { eas: easProjectId ? { projectId: easProjectId } : {} }
+config.expo.extra = {
+  eas: easProjectId ? { projectId: easProjectId } : {},
+  ...require('../../packages/core/maps-config')(googleMapsApiKey)
+}
 
 module.exports = config

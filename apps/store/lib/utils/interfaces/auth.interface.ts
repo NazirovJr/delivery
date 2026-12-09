@@ -11,7 +11,7 @@ export interface ILoginInitialValues {
 export interface IAuthContext {
   isInitialized: boolean;
   token: string;
-  setTokenAsync: (token: string) => Promise<void>;
+  setTokenAsync: (token: string, refreshToken?: string | null) => Promise<void>;
   logout: () => void;
   isSelected: string;
   setIsSelected: Dispatch<SetStateAction<string>>;
@@ -24,6 +24,7 @@ export interface IAuthProviderProps extends IGlobalProviderProps {
 interface IStoreLoginResponse {
   token: string;
   restaurantId: string;
+  refreshToken?: string | null;
 }
 
 export interface IStoreLoginCompleteResponse {

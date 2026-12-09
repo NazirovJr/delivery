@@ -76,6 +76,10 @@ class Order(FSMModelMixin, models.Model):
     cancelled_at = models.DateTimeField(null=True, blank=True)
     # Client-generated per checkout attempt, so a double tap or retry returns the same order
     idempotency_key = models.CharField(max_length=64, null=True, blank=True)
+    # Bookkeeping for the timed reminders (apps.orders.tasks), so a repeated or recovered task never double-sends
+    merchant_sms_sent_at = models.DateTimeField(null=True, blank=True, editable=False)
+    unassigned_alerts = models.PositiveSmallIntegerField(default=0, editable=False)
+    unassigned_alert_at = models.DateTimeField(null=True, blank=True, editable=False)
     is_ringed = models.BooleanField(default=True)
     is_rider_ringed = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)

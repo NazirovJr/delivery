@@ -117,6 +117,10 @@ type Mutation {
   # customer auth
   sendOtpToPhoneNumber(phone: String!): OtpResult
   verifyOtp(otp: String!, email: String, phone: String): VerifyOtpResult
+  "Trade a refresh token (any role) for a new access + refresh pair; throttled per address."
+  refreshToken(token: String!): TokenPair
+  "Logout: end the session a refresh token belongs to."
+  revokeRefreshToken(token: String!): Boolean
   phoneExist(phone: String!): Boolean
   emailExist(email: String!): Boolean
   login(
@@ -556,6 +560,9 @@ type AuthData {
   userId: ID
   token: String
   tokenExpiration: Float
+  "Exchange it with refreshToken before `tokenExpiration`; null from servers that predate refresh tokens."
+  refreshToken: String
+  refreshTokenExpiration: Float
   isActive: Boolean
   name: String
   email: String
@@ -566,6 +573,18 @@ type AuthData {
 type StoreAuthData {
   token: String
   restaurantId: ID
+  tokenExpiration: Float
+  refreshToken: String
+  refreshTokenExpiration: Float
+}
+
+"A fresh session from refreshToken: the old refresh token no longer works, store this one."
+type TokenPair {
+  userId: ID
+  token: String
+  tokenExpiration: Float
+  refreshToken: String
+  refreshTokenExpiration: Float
 }
 
 type OtpResult {
@@ -578,6 +597,8 @@ type VerifyOtpResult {
   userId: ID
   token: String
   tokenExpiration: Float
+  refreshToken: String
+  refreshTokenExpiration: Float
   name: String
   phone: String
   isNewUser: Boolean
@@ -972,6 +993,8 @@ type OfficeMe {
 type OfficeLogin {
   token: String!
   tokenExpiry: String!
+  refreshToken: String
+  refreshTokenExpiration: Float
   me: OfficeMe!
 }
 
@@ -1119,14 +1142,14 @@ input OfficeOptionInput {
 extend type Query {
   officeMe: OfficeMe
   "queue: officeQueue (PENDING of office-run merchants) | pending (all PENDING) | unassigned (ACCEPTED, delivery, no courier) | active | done (closed in the last 24 h)"
-  officeOrders(queue: String!): [Order!]!
+  officeOrders(queue: String!, limit: Int, offset: Int): [Order!]!
   officeOrder(id: ID!): Order
   riderSuggestions(orderId: ID!): [RiderSuggestion!]!
-  officeRiders(search: String, onlineOnly: Boolean): [OfficeRider!]!
+  officeRiders(search: String, onlineOnly: Boolean, limit: Int, offset: Int): [OfficeRider!]!
   officeRider(id: ID!): OfficeRider
   officeChat(riderId: ID!): [OfficeMessage!]!
   dispatchSettings: DispatchSettings!
-  officeMerchants(search: String): [OfficeMerchant!]!
+  officeMerchants(search: String, limit: Int, offset: Int): [OfficeMerchant!]!
   officeMerchant(id: ID!): OfficeMerchant
   officeZones: [Zone!]!
   officeShopTypes: [ShopType!]!

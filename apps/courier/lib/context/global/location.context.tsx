@@ -36,10 +36,21 @@ import {
   ILocationContextProps,
   ILocationProviderProps,
 } from "@/lib/utils/interfaces";
+import { logger, shouldSendFix, useOnReconnect, type LocationFix } from "@dastras/core";
+import {
+  isNetworkFailure,
+  LocationPoint,
+  locationQueue,
+} from "@/lib/services/location-queue";
 
-const LocationContext = React.createContext<ILocationContextProps>(
-  {} as ILocationContextProps,
-);
+type LocationActions = Pick<
+  ILocationContextProps,
+  "setLocationPermission" | "requestBackgroundLocationPermission" | "dismissBackgroundLocationDisclosure"
+>;
+type LocationValue = Omit<ILocationContextProps, keyof LocationActions>;
+
+const LocationContext = React.createContext<LocationValue>({} as LocationValue);
+const LocationActionsContext = React.createContext<LocationActions>({} as LocationActions);
 
 // No GPS watcher runs while the rider is idle. Active deliveries use a bounded
 // high-accuracy profile for live customer and dispatcher tracking.
@@ -49,29 +60,11 @@ const ACTIVE_TRACKING_OPTIONS: Location.LocationOptions = {
   timeInterval: 10000,
 };
 
-type LastLocationFix = ICoodinates & { recordedAt: number };
-
-const distanceMeters = (from: ICoodinates, to: ICoodinates) => {
-  const fromLatitude = Number(from.latitude);
-  const fromLongitude = Number(from.longitude);
-  const toLatitude = Number(to.latitude);
-  const toLongitude = Number(to.longitude);
-  const radians = (value: number) => (value * Math.PI) / 180;
-  const latitudeDelta = radians(toLatitude - fromLatitude);
-  const longitudeDelta = radians(toLongitude - fromLongitude);
-  const a =
-    Math.sin(latitudeDelta / 2) ** 2 +
-    Math.cos(radians(fromLatitude)) *
-      Math.cos(radians(toLatitude)) *
-      Math.sin(longitudeDelta / 2) ** 2;
-  return 6371000 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-};
-
 export const LocationProvider = ({ children }: ILocationProviderProps) => {
   const locationListener = useRef<Location.LocationSubscription | undefined>(
     undefined,
   );
-  const previousLocationRef = useRef<LastLocationFix | null>(null);
+  const previousLocationRef = useRef<LocationFix | null>(null);
   const [locationPermission, setLocationPermission] = useState(false);
   const [backgroundLocationPermission, setBackgroundLocationPermission] =
     useState(false);
@@ -85,7 +78,7 @@ export const LocationProvider = ({ children }: ILocationProviderProps) => {
   const [location, setLocation] = useState<ICoodinates>({} as ICoodinates);
   const client = useApolloClient();
   const { token } = useContext(AuthContext);
-  const { tokenKey, mode } = useRiderMode();
+  const { tokenKey, refreshTokenKey, mode } = useRiderMode();
   const isMultiVendor = mode === RIDER_SERVER_MODES.MULTI;
   const { assignedOrders, dataProfile } = useUserContext();
 
@@ -170,10 +163,26 @@ export const LocationProvider = ({ children }: ILocationProviderProps) => {
       }
     } catch (error) {
       if (__DEV__) {
-        console.log("Error getting location: ", error);
+        logger.error("Error getting location: ", error);
       }
     }
   };
+
+  const sendPoint = useCallback(
+    (point: LocationPoint) =>
+      client.mutate({
+        mutation: isMultiVendor ? UPDATE_LOCATION_MULTI_VENDOR : UPDATE_LOCATION,
+        variables: point,
+      }),
+    [client, isMultiVendor],
+  );
+
+  // Points kept while offline go out oldest first, once the connection is back.
+  const flushQueuedPoints = useCallback(
+    () => locationQueue.flush(async (point) => void (await sendPoint(point))),
+    [sendPoint],
+  );
+  useOnReconnect(() => void flushQueuedPoints());
 
   const trackRiderLocation = useCallback(
     async (options: Location.LocationOptions, isCancelled: () => boolean) => {
@@ -190,43 +199,33 @@ export const LocationProvider = ({ children }: ILocationProviderProps) => {
 
             setLocation(nextCoordinates);
 
-            if ((nextLocation.coords.accuracy ?? Infinity) > 50) {
-              return;
-            }
-
-            const previous = previousLocationRef.current;
-            if (
-              previous &&
-              (nextLocation.timestamp - previous.recordedAt < 8000 ||
-                distanceMeters(previous, nextCoordinates) < 20)
-            )
-              return;
-
-            previousLocationRef.current = {
+            const fix: LocationFix = {
               ...nextCoordinates,
               recordedAt: nextLocation.timestamp,
+              accuracy: nextLocation.coords.accuracy,
             };
+            if (!shouldSendFix(previousLocationRef.current, fix)) return;
+            previousLocationRef.current = fix;
 
+            const point: LocationPoint = {
+              ...nextCoordinates,
+              accuracy: nextLocation.coords.accuracy,
+              heading: nextLocation.coords.heading,
+              speed: nextLocation.coords.speed,
+              deviceTimestamp: new Date(nextLocation.timestamp).toISOString(),
+            };
             try {
               const token = await getSecureItem(tokenKey);
               if (!token) return;
 
-              await client.mutate({
-                mutation: isMultiVendor
-                  ? UPDATE_LOCATION_MULTI_VENDOR
-                  : UPDATE_LOCATION,
-                variables: {
-                  ...nextCoordinates,
-                  accuracy: nextLocation.coords.accuracy,
-                  heading: nextLocation.coords.heading,
-                  speed: nextLocation.coords.speed,
-                  deviceTimestamp: new Date(
-                    nextLocation.timestamp,
-                  ).toISOString(),
-                },
-              });
+              await sendPoint(point);
+              void flushQueuedPoints();
             } catch (mutationError) {
-              console.log("Error updating location: ", mutationError);
+              if (isNetworkFailure(mutationError)) {
+                locationQueue.push(point);
+              } else {
+                logger.error("Error updating location: ", mutationError);
+              }
             }
           },
         );
@@ -240,11 +239,11 @@ export const LocationProvider = ({ children }: ILocationProviderProps) => {
 
         locationListener.current = listener;
       } catch (error) {
-        console.log("Error getting location: ", error);
+        logger.error("Error getting location: ", error);
         setLocationPermission(false);
       }
     },
-    [client, isMultiVendor, locationPermission, tokenKey],
+    [client, flushQueuedPoints, isMultiVendor, locationPermission, sendPoint, tokenKey],
   );
   // Use Effect
   useEffect(() => {
@@ -310,13 +309,14 @@ export const LocationProvider = ({ children }: ILocationProviderProps) => {
           startBackgroundLocation({
             graphqlUrl: environment.GRAPHQL_URL,
             tokenKey,
+            refreshTokenKey,
             publicToken,
             nonce: PublicAccessTokenService.getNonce(),
           }),
         )
         .catch((error) => {
           if (__DEV__)
-            console.log("Unable to start background tracking", error);
+            logger.error("Unable to start background tracking", error);
         });
     } else {
       void stopBackgroundLocation();
@@ -337,6 +337,7 @@ export const LocationProvider = ({ children }: ILocationProviderProps) => {
     isMultiVendor,
     locationPermission,
     mode,
+    refreshTokenKey,
     token,
     tokenKey,
     trackRiderLocation,
@@ -345,30 +346,28 @@ export const LocationProvider = ({ children }: ILocationProviderProps) => {
   // Memoize the provider value so permission checks don't recreate the context
   // object unless a value exposed to consumers actually changes.
   const values = useMemo(
-    () => ({
-      locationPermission,
-      setLocationPermission,
-      location,
-      isBackgroundLocationDisclosureVisible,
-      requestBackgroundLocationPermission,
-      dismissBackgroundLocationDisclosure,
-    }),
-    [
-      dismissBackgroundLocationDisclosure,
-      isBackgroundLocationDisclosureVisible,
-      locationPermission,
-      location,
-      requestBackgroundLocationPermission,
-    ],
+    () => ({ locationPermission, location, isBackgroundLocationDisclosureVisible }),
+    [isBackgroundLocationDisclosureVisible, locationPermission, location],
+  );
+  const actions = useMemo(
+    () => ({ setLocationPermission, requestBackgroundLocationPermission, dismissBackgroundLocationDisclosure }),
+    [dismissBackgroundLocationDisclosure, requestBackgroundLocationPermission],
   );
 
   return (
-    <LocationContext.Provider value={values}>
-      {children}
-    </LocationContext.Provider>
+    <LocationActionsContext.Provider value={actions}>
+      <LocationContext.Provider value={values}>{children}</LocationContext.Provider>
+    </LocationActionsContext.Provider>
   );
 };
 
 export const LocationConsumer = LocationContext.Consumer;
-export const useLocationContext = () => useContext(LocationContext);
+// Only the rider's position and permission flags: re-renders on each fix.
+export const useLocationValue = () => useContext(LocationContext);
+export const useLocationActions = () => useContext(LocationActionsContext);
+export const useLocationContext = (): ILocationContextProps => {
+  const value = useContext(LocationContext);
+  const actions = useContext(LocationActionsContext);
+  return useMemo(() => ({ ...value, ...actions }), [value, actions]);
+};
 export default LocationContext;

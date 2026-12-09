@@ -57,6 +57,27 @@ class User(AbstractUser):
         return str(self.phone) if self.phone else ""
 
 
+class RefreshToken(models.Model):
+    """One refresh token of a session (`family`). Only a hash is stored; each use rotates it.
+
+    A token that was already rotated and shows up again means a copy leaked, so its whole family is revoked.
+    """
+
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="refresh_tokens")
+    family = models.UUIDField(db_index=True)
+    token_hash = models.CharField(max_length=64, unique=True)
+    token_version = models.PositiveIntegerField(help_text=_("The user's token version when issued."))
+    claims = models.JSONField(default=dict, blank=True, help_text=_("Extra access-token claims to carry over (office, rid)."))
+    created_at = models.DateTimeField(default=timezone.now)
+    expires_at = models.DateTimeField(db_index=True)
+    used_at = models.DateTimeField(null=True, blank=True)
+    revoked_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        verbose_name = _("refresh token")
+        verbose_name_plural = _("refresh tokens")
+
+
 class Address(models.Model):
     user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="addresses")
     label = models.CharField(_("label"), max_length=60, blank=True)

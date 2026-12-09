@@ -32,7 +32,7 @@ function ChatScreen() {
   const [input, setInput] = useState("");
 
   const rider = useQuery(OFFICE_RIDER, { variables: { id: riderId } }).data?.officeRider;
-  const chat = useQuery<{ officeChat: Message[] }>(OFFICE_CHAT, { variables: { riderId }, fetchPolicy: "network-only" });
+  const chat = useQuery(OFFICE_CHAT, { variables: { riderId }, fetchPolicy: "network-only" });
 
   // Merge by id, newest first (the order GiftedChat wants).
   const merge = useCallback((incoming: Message[]) => {

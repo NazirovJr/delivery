@@ -1,6 +1,7 @@
-import { gql } from "@apollo/client";
+import { gql, type TypedDocumentNode } from "@apollo/client";
+import type * as G from "@/lib/gql/graphql";
 
-export const UPDATE_AVAILABILITY = gql`
+export const UPDATE_AVAILABILITY: TypedDocumentNode<G.ToggleStoreMutation, G.ToggleStoreMutationVariables> = gql`
   mutation ToggleStore($restaurantId: String!) {
     toggleStoreAvailability(restaurantId: $restaurantId) {
       _id
@@ -8,7 +9,7 @@ export const UPDATE_AVAILABILITY = gql`
     }
   }
 `;
-export const UPDATE_BUSINESS_DETAILS = gql`
+export const UPDATE_BUSINESS_DETAILS: TypedDocumentNode<G.UpdateRestaurantBussinessDetailsMutation, G.UpdateRestaurantBussinessDetailsMutationVariables> = gql`
   mutation UpdateRestaurantBussinessDetails(
     $updateRestaurantBussinessDetailsId: String!
     $bussinessDetails: BussinessDetailsInput

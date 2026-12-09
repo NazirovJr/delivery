@@ -10,6 +10,8 @@ const config = getDefaultConfig(__dirname);
 
 const withDastrasKit = require("@dastras/kit/metro");
 
-module.exports = withNativeWind(withDastrasKit(config, __dirname), { input: "./global.css" });
+const withDastrasCore = require("@dastras/core/metro");
+
+module.exports = withNativeWind(withDastrasCore(withDastrasKit(config, __dirname), __dirname), { input: "./global.css" });
 
 

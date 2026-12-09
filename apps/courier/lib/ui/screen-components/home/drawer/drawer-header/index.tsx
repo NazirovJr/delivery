@@ -11,6 +11,7 @@ import { IRiderProfile } from "@/lib/utils/interfaces";
 import { MutationTuple, useMutation } from "@apollo/client";
 import { useContext, useEffect, useState } from "react";
 import { isBoolean } from "lodash";
+import { logger } from "@dastras/core";
 
 const CustomDrawerHeader = () => {
   // Hook
@@ -31,7 +32,7 @@ const CustomDrawerHeader = () => {
     ],
     // The refetch updates dataProfile, and the effect above syncs the switch
     awaitRefetchQueries: true,
-  }) as MutationTuple<IRiderProfile | undefined, { id: string }>;
+  });
 
   const [first, second] = (dataProfile?.name ?? "").split(" ");
   const initials = (first?.[0] ?? "").concat(second?.[0] ?? "").toUpperCase();
@@ -75,7 +76,7 @@ const CustomDrawerHeader = () => {
             {dataProfile?.name ?? t("rider name")}
           </DText>
           <DText variant="caption" color="onNavy" style={{ opacity: 0.7 }} numberOfLines={1}>
-            {dataProfile?._id.substring(0, 9).toUpperCase() ?? "rider id"}
+            {dataProfile?._id?.substring(0, 9).toUpperCase() ?? "rider id"}
           </DText>
         </View>
       </View>
@@ -101,7 +102,7 @@ const CustomDrawerHeader = () => {
                   variables: { id: dataProfile?._id?.toString() ?? "" },
                 });
               } catch (error) {
-                console.error("Toggle availability error:", error);
+                logger.error("Toggle availability error:", error);
               }
             }}
           />

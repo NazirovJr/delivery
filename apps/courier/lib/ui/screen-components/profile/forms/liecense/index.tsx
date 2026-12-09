@@ -18,7 +18,7 @@ import { showMessage } from "react-native-flash-message";
 
 // Components
 import { CustomContinueButton } from "@/lib/ui/useable-components";
-import { formatDate } from "@/lib/utils/methods/date-time";
+import { fmtCalendarDate } from "@dastras/core";
 
 // Expo
 import * as ImagePicker from "expo-image-picker";
@@ -35,6 +35,7 @@ import { RIDER_PROFILE } from "@/lib/apollo/queries";
 
 // Interfaces
 import { TRiderProfileBottomBarBit } from "@/lib/utils/types/rider";
+import { logger } from "@dastras/core";
 
 type IOSMode = "date" | "time" | "datetime" | "countdown";
 type AndroidMode = "date" | "time";
@@ -80,7 +81,7 @@ export default function DrivingLicenseForm({
         message: t("Failed to update license"),
         type: "danger",
       });
-      console.log("Failed to update license", error);
+      logger.error("Failed to update license", error);
       setError({
         field: "image",
         message: t("Failed to upload image"),
@@ -134,7 +135,7 @@ export default function DrivingLicenseForm({
         }
       }
     } catch (error) {
-      console.log(error);
+      logger.error("Licence form failed", error);
       setError({
         field: "image",
         message: t("Failed to upload image"),
@@ -220,7 +221,7 @@ export default function DrivingLicenseForm({
         setIsFormOpened(null);
       }
     } catch (error) {
-      console.log(error);
+      logger.error("Licence form failed", error);
     } finally {
       setIsLoading((prev) => ({
         ...prev,
@@ -266,7 +267,7 @@ export default function DrivingLicenseForm({
                 style={fieldBox}
               >
                 {!show && (
-                  <DText variant="body">{formatDate(formData.expiryDate)}</DText>
+                  <DText variant="body">{fmtCalendarDate(formData.expiryDate)}</DText>
                 )}
                 {show && (
                   <DateTimePicker

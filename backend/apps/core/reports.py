@@ -20,7 +20,7 @@ from django.utils.translation import gettext as _
 
 from apps.core.models import Configuration
 from apps.core.roles import REPORT_PERMISSION
-from apps.delivery.wallet import TWO, rider_earning, store_earning
+from apps.delivery.wallet import rider_earning, store_commission, store_earning
 from apps.orders.models import Order, OrderStatus, Refund
 
 ZERO = Decimal(0)
@@ -62,12 +62,11 @@ def build(start, end):
         day[0] += 1
         day[1] += o.order_amount
         base = o.items_total - o.discount_amount
-        commission = (base * o.commission_rate / 100).quantize(TWO)
         m = shops[o.restaurant.name]
         m["orders"] += 1
         m["items"] += base
         m["tax"] += o.taxation_amount
-        m["commission"] += commission
+        m["commission"] += store_commission(o)
         m_refund = refunds[(o.pk, Refund.ChargedTo.MERCHANT)]
         p_refund = refunds[(o.pk, Refund.ChargedTo.PLATFORM)]
         m["refunds"] += m_refund + p_refund

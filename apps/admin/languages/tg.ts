@@ -19,6 +19,8 @@ export const tg: Translation = {
     m: "м",
     noPhone: "Рақами телефон нест",
     callFailed: "Занг оғоз нашуд",
+    offline: "Пайвастшавӣ нест",
+    liveOff: "Навсозии зинда дастнорас аст",
     error: "Хато рух дод. Дубора кӯшиш кунед.",
     delete: "Нест кардан",
     currency: "сомонӣ",

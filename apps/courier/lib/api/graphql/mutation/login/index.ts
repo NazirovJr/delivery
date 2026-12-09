@@ -1,6 +1,7 @@
-import { gql } from "@apollo/client";
+import { gql, type TypedDocumentNode } from "@apollo/client";
+import type * as G from "@/lib/gql/graphql";
 
-export const RIDER_LOGIN = gql`
+export const RIDER_LOGIN: TypedDocumentNode<G.RiderLoginMutation, G.RiderLoginMutationVariables> = gql`
   mutation RiderLogin(
     $username: String
     $password: String
@@ -15,6 +16,8 @@ export const RIDER_LOGIN = gql`
     ) {
       userId
       token
+      refreshToken
+      refreshTokenExpiration
     }
   }
 `;

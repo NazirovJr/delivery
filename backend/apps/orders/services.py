@@ -15,11 +15,12 @@ from django.utils.translation import gettext as _
 
 from apps.catalog.models import Addon, Coupon, Food, Option, Restaurant, Variation
 from apps.core.models import Configuration, Zone
+from apps.core.utils import TWO, haversine_km  # noqa: F401  (haversine_km is re-exported to dispatch)
+from apps.core.validators import is_id, parse_point
 
 from . import events
-from .models import Order, OrderItem, OrderStatus
+from .models import ACTIVE_STATUSES, ChatMessage, Order, OrderItem, OrderStatus
 
-TWO = Decimal("0.01")
 MAX_TIP = Decimal(1000)  # TJS
 DAYS = ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"]
 
@@ -30,14 +31,6 @@ class OrderError(Exception):
 
 def q(v) -> Decimal:
     return Decimal(str(v)).quantize(TWO, rounding=ROUND_HALF_UP)
-
-
-def haversine_km(a: Point, b: Point) -> float:
-    from math import asin, cos, radians, sin, sqrt
-
-    lon1, lat1, lon2, lat2 = map(radians, [a.x, a.y, b.x, b.y])
-    h = sin((lat2 - lat1) / 2) ** 2 + cos(lat1) * cos(lat2) * sin((lon2 - lon1) / 2) ** 2
-    return 2 * 6371 * asin(sqrt(h))
 
 
 def delivery_fee(restaurant: Restaurant, dest: Point, config: Configuration | None = None) -> Decimal:
@@ -170,7 +163,8 @@ def place_order(user, *, restaurant_id, order_input, payment_method, address, is
     if tip > MAX_TIP:
         raise OrderError(_("The tip cannot be more than %(max)s") % {"max": MAX_TIP})
     config = Configuration.get()
-    restaurant = Restaurant.objects.select_for_update().filter(pk=restaurant_id, is_active=True).first()
+    restaurant = (Restaurant.objects.select_for_update().filter(pk=restaurant_id, is_active=True).first()
+                  if is_id(restaurant_id) else None)
     if restaurant is None:
         raise OrderError(_("This merchant is not available"))
     if not restaurant.is_available or not is_open(restaurant):
@@ -179,11 +173,7 @@ def place_order(user, *, restaurant_id, order_input, payment_method, address, is
         raise OrderError(_("Only cash on delivery is available"))
 
     address = address or {}
-    try:
-        lat, lng = float(address.get("latitude")), float(address.get("longitude"))
-    except (TypeError, ValueError):
-        raise OrderError(_("Choose a delivery address on the map")) from None
-    dest = Point(lng, lat, srid=4326)
+    dest = parse_point(address.get("latitude"), address.get("longitude"), _("Choose a delivery address on the map"), OrderError)
     if is_picked_up:
         zone = restaurant.zone
     else:
@@ -252,7 +242,8 @@ def place_order(user, *, restaurant_id, order_input, payment_method, address, is
 # ---------- status changes ----------
 
 def _locked(order_id) -> Order:
-    order = Order.objects.select_for_update(of=("self",)).select_related("restaurant", "rider", "user").filter(pk=order_id).first()
+    order = (Order.objects.select_for_update(of=("self",)).select_related("restaurant", "rider", "user")
+             .filter(pk=order_id).first() if is_id(order_id) else None)
     if order is None:
         raise OrderError(_("Order not found"))
     return order
@@ -345,6 +336,54 @@ def customer_cancel(order_id, user) -> Order:
 
 
 @transaction.atomic
+def deactivate_account(user):
+    """Delete a customer's account (retention policy: docs/deploy.md).
+
+    Orders not yet picked up are cancelled; one already on its way blocks the deletion until it is delivered.
+    Order, courier and wallet rows stay for the books, with the person's details scrubbed.
+    """
+    from apps.accounts.models import Notification, OtpCode, User
+    from apps.catalog.models import Review
+    from apps.support.models import SupportTicket
+
+    if user.role != User.Role.CUSTOMER:  # staff, couriers and merchants are kept for the ledger: just blocked
+        user.is_active = False
+        user.notification_token = ""
+        user.token_version += 1
+        user.save(update_fields=["is_active", "notification_token", "token_version"])
+        return user
+    open_orders = list(Order.objects.select_for_update(of=("self",)).filter(user=user, order_status__in=ACTIVE_STATUSES))
+    if any(o.order_status == OrderStatus.PICKED for o in open_orders):
+        raise OrderError(_("You have an order on its way. Delete the account after it is delivered."))
+    for order in open_orders:
+        _guard(order.cancel, "account deleted by customer")
+        order.save()
+        events.order_changed(order, "remove", actor=user, note="account deleted by customer")
+
+    phone = user.phone
+    if phone:
+        OtpCode.objects.filter(phone=phone).delete()
+    Order.objects.filter(user=user).update(delivery_address="", delivery_details="", delivery_label="", instructions="")
+    for order in Order.objects.filter(user=user).only("pk", "delivery_location"):
+        p = order.delivery_location  # keep the area for reports (~1 km), drop the exact door
+        Order.objects.filter(pk=order.pk).update(delivery_location=Point(round(p.x, 2), round(p.y, 2), srid=p.srid))
+    ChatMessage.objects.filter(sender=user).update(message="", image="")
+    Review.objects.filter(order__user=user).update(description="")
+    SupportTicket.objects.filter(user=user).delete()
+    Notification.objects.filter(user=user).delete()
+    user.addresses.all().delete()
+    user.favourites.clear()
+    user.username = f"deleted-{user.pk}"  # frees the phone number for a new sign-up
+    user.phone = None
+    user.email = user.name = user.first_name = user.last_name = user.notification_token = ""
+    user.phone_is_verified = user.email_is_verified = user.is_active = False
+    user.token_version += 1
+    user.set_unusable_password()
+    user.save()
+    return user
+
+
+@transaction.atomic
 def rider_take(order_id, rider, actor) -> Order:
     """A courier accepts an order offered to their zone. First to accept wins."""
     order = _locked(order_id)
@@ -368,13 +407,16 @@ def rider_take(order_id, rider, actor) -> Order:
 
 
 @transaction.atomic
-def staff_assign(order_id, rider, actor, note="") -> Order:
-    """Office or auto-assign gives the order to a courier. Offline or busy ones are the caller's call."""
+def staff_assign(order_id, rider, actor, note="", reassign=False) -> Order:
+    """Office or auto-assign gives the order to a courier. Offline or busy ones are the caller's call.
+    An already assigned order is taken over only on an explicit office `reassign`."""
     order = _locked(order_id)
     if not rider.is_active:
         raise OrderError(_("This courier is not active"))
     previous = order.rider
     if order.order_status == OrderStatus.ASSIGNED:
+        if not reassign:
+            raise OrderError(_("Another courier already took this order"))
         order.rider = rider
         order.assigned_at = timezone.now()
     else:

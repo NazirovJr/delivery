@@ -29,6 +29,12 @@ courier `demo-rider` / `demo-rider-123`, store `demo-store` / `demo-store-123`.
 Customers sign in with any phone number; with `SMS_BACKEND=console` the code
 is printed in the backend log.
 
+## GraphQL types
+
+Types for admin, courier and store are generated from `backend/apps/api/schema.graphql` into
+`apps/<app>/lib/gql/graphql.ts` (do not edit). After changing a GraphQL document or the schema:
+`cd tools/codegen && npm ci && npm run generate`. CI fails if the committed files differ.
+
 ## What we changed from Enatega
 
 - **Backend address:** one setting, `EXPO_PUBLIC_API_URL`, in each app

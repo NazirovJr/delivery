@@ -2,6 +2,7 @@ import { ApolloClient, InMemoryCache, createHttpLink } from '@apollo/client'
 import { METRICS_GENERAL } from '../apollo/publicAccess'
 import { savePublicToken, getOrCreateNonce, isTokenExpired, getPublicToken, getTokenExpiry } from '../utils/publicAccessToken'
 import { Platform } from 'react-native'
+import { logger } from '@dastras/core'
 
 // Multi-vendor and single-vendor are different backends with different public
 // tokens, so in-flight refreshes and refresh timers are tracked per GraphQL URL.
@@ -82,7 +83,7 @@ export const fetchPublicAccessToken = async(graphqlUrl) => {
 
       return token
     } catch (error) {
-      console.error('Failed to fetch public access token:', error.message)
+      logger.error('Failed to fetch public access token', error)
       throw error
     } finally {
       if (timer) clearTimeout(timer)
@@ -117,7 +118,7 @@ export const initializePublicAccessToken = async(graphqlUrl) => {
       scheduleNextRefresh(graphqlUrl, expiry)
     }
   } catch (error) {
-    console.warn('Public access token initialization failed:', error?.message ?? error)
+    logger.warn('Public access token initialization failed')
   }
 }
 

@@ -117,7 +117,6 @@ const useRegister = () => {
   }
 
   function onCompleted({ phoneExist }) {
-    if (__DEV__) console.log('phoneExist', phoneExist)
     if (phoneExist) {
       // FlashMessage({
       //   message: t('phoneNumberExist')

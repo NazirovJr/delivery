@@ -3,7 +3,7 @@ import { gql } from "@apollo/client";
 export const METRICS_GENERAL =
   // @multi-vendor-only
   gql`
-    mutation MetricsGeneral {
+    mutation MetricsGeneralFull {
       metricsGeneral {
         excellence
         topgun

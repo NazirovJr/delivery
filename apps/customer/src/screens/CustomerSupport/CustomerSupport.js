@@ -6,6 +6,7 @@ import { theme } from '../../utils/themeColors'
 import Analytics from '../../utils/analytics'
 import { useFocusEffect } from '@react-navigation/native'
 import { useTranslation } from 'react-i18next'
+import { fmtDate } from '@dastras/core'
 import useNetworkStatus from '../../utils/useNetworkStatus'
 import ErrorView from '../../components/ErrorView/ErrorView'
 import UserContext from '../../context/User'
@@ -62,20 +63,6 @@ const CustomerSupport = (props) => {
     [tickets]
   )
   const activeSupportTicket = useMemo(() => sortedTickets.find((ticket) => ['open', 'inProgress'].includes(ticket?.status)), [sortedTickets])
-
-  const formatDate = (dateString) => {
-    try {
-      const date = new Date(Number(dateString))
-      const locale = i18n.language === 'jp' ? 'ja' : i18n.language
-      return date.toLocaleDateString(locale, {
-        year: 'numeric',
-        month: 'short',
-        day: 'numeric'
-      })
-    } catch (error) {
-      return ''
-    }
-  }
 
   const openSupportComposer = () => {
     if (!isLoggedIn) {
@@ -188,7 +175,7 @@ const CustomerSupport = (props) => {
                         </DText>
                         <View style={ds.ticketTop}>
                           <DText variant='caption' color='inkMuted' style={{ flex: 1 }}>
-                            {t('created_label', 'Created')} {formatDate(ticket.createdAt)}
+                            {t('created_label', 'Created')} {fmtDate(ticket.createdAt)}
                           </DText>
                           <Icon name='chevron-right' size={20} color={c.inkMuted} />
                         </View>
