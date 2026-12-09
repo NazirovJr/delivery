@@ -13,7 +13,7 @@ django-phonenumber-field==9.0.0
 django-unfold==0.110.1  # 0.111 needs Python 3.13; the image uses 3.12
 exponent_server_sdk==2.2.0
 graphql-core==3.3.2
-httpx==0.28.1
+httpx==0.29.0
 phonenumbers==9.0.45
 pillow==13.0.0
 psycopg[binary]==3.3.9
