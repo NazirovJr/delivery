@@ -36,6 +36,7 @@ import {
   createChatUnreadSubscriptions,
 } from "@/lib/utils/chat-unread";
 import { isProcessingOrderForMode } from "@/lib/utils/order-state";
+import { getPushTapTarget, isOrderChatPush } from "@/lib/utils/push-target";
 import { useRiderMode } from "./rider-mode.context";
 import { useUserContext } from "./user.context";
 import { logger } from "@dastras/core";
@@ -53,7 +54,7 @@ const ChatNotificationContext = createContext<ChatNotificationContextValue>({
 });
 
 const isChatNotification = (notification: Notifications.Notification) =>
-  notification.request.content.data?.type === "chat";
+  isOrderChatPush(notification.request.content.data);
 
 interface IncomingChatMessage {
   id?: string | number;
@@ -165,10 +166,6 @@ export const ChatNotificationProvider = ({
     (notification: Notifications.Notification, showInAppAlert: boolean) => {
       if (!isChatNotification(notification)) return;
       const data = notification.request.content.data;
-      if (data?.type === "office_message") {
-        router.navigate({ pathname: "/chat", params: { office: "1" } });
-        return;
-      }
       const rawOrderId = data?._id ?? data?.orderId;
       if (typeof rawOrderId !== "string" && typeof rawOrderId !== "number") {
         return;
@@ -275,24 +272,27 @@ export const ChatNotificationProvider = ({
       if (!userId) return;
       const notification = response.notification;
       const data = notification.request.content.data;
-      const rawOrderId = data?._id ?? data?.orderId;
-      if (typeof rawOrderId !== "string" && typeof rawOrderId !== "number") {
-        return;
-      }
-      const orderId = String(rawOrderId);
+      const target = getPushTapTarget(data);
+      if (!target) return;
       const notificationId = notification.request.identifier;
       const lastHandledId = await AsyncStorage.getItem(handledNotificationKey);
       if (lastHandledId === notificationId) return;
       await AsyncStorage.setItem(handledNotificationKey, notificationId);
 
-      if (data?.type === "chat") {
+      if (target.screen === "office-chat") {
+        router.navigate({ pathname: "/chat", params: { office: "1" } });
+        return;
+      }
+      const { orderId } = target;
+
+      if (target.screen === "order-chat") {
         const order = assignedOrders?.find((item) => item._id === orderId);
         markChatRead(orderId);
         router.navigate({
           pathname: "/chat",
           params: {
             id: orderId,
-            orderId: String(data.order ?? order?.orderId ?? ""),
+            orderId: String(data?.order ?? order?.orderId ?? ""),
             phoneNumber: order?.user?.phone ?? "",
           },
         });
