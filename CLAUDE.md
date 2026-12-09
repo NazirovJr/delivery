@@ -64,7 +64,7 @@ Django и четыре мобильных приложения на Expo. При
 | Код приложений, `packages/core`, сессию, push | `docs/architecture/apps.md` |
 | Операции офиса, `apps/admin`, распределение курьеров | `docs/office.md` |
 | Вход, токены, роли, приватные поля, лимиты | `docs/architecture/security.md`, `backend/docs/auth.md` |
-| Любой код: стиль, тесты, ветки, коммиты, PR | `docs/development/code-style.md`, `docs/development/testing.md`, `docs/development/workflow.md` |
+| Любой код: стиль, тесты, типовые правки по шагам, ветки и PR | `docs/development/code-style.md`, `testing.md`, `recipes.md`, `workflow.md` (там же) |
 | `Dockerfile`, `docker-compose*.yml`, `backend/deploy/`, `.github/` | `docs/infrastructure/rules.md`, `docs/infrastructure/ci.md`, `backend/docs/deploy.md` |
 | Переменные окружения, сбой на сервере | `docs/infrastructure/environments.md`, `docs/infrastructure/runbook.md` |
 | `eas.json`, `app.config.js`, версии и релизы приложений | `docs/release.md` |
@@ -115,6 +115,6 @@ node scripts/check-i18n.mjs
 - Доменные приложения не должны импортировать `apps.api`. Сейчас это делают
   `orders/events.py`, `delivery/services.py`, `delivery/office_chat.py`, `core/maps.py`,
   `accounts/signals.py`. Новых таких импортов не добавлять.
-- Тексты push в `orders/events.py` зашиты по-русски мимо `gettext`.
+- Тексты push в `orders/events.py` (кроме нового заказа заведению) зашиты по-русски мимо `gettext`.
 - Цвета в `tailwind.config.js` приложений и в `customer/src/utils/themeColors.js`
   скопированы руками. Новый цвет бери из кита.

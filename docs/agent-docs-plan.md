@@ -48,6 +48,9 @@
 
 ## 3. Что есть сейчас
 
+Таблица описывает состояние до работ. Чистка выполнена тикетом DOC-15; `feature-status.md` оставлен как
+датированный срез.
+
 | Документ | Состояние | Что делать |
 |---|---|---|
 | `README.md` | 6 строк, не упоминает `apps/admin`, `packages/`, `design/`, `tools/` | Обновить: карта репозитория и ссылка на `docs/README.md` |
@@ -349,10 +352,10 @@ push или SMS не уходят; `migrate` упал; диск заполнен
 | D3 | У клиента нет тестов, типов и скрипта `lint` | Долг; в `apps/customer/CLAUDE.md` — правило минимальных правок |
 | D4 | Lint в courier и store не блокирует CI | Долг с тикетом; новые файлы должны проходить lint |
 | D5 | Цвета скопированы руками в `tailwind.config.js` трёх приложений, `courier/lib/utils/constants/colors.ts`, `customer/src/utils/themeColors.js` | Правило «новых hex нет»; генерация tailwind-цветов из токенов — отдельный тикет |
-| D6 | `.nvmrc` говорит Node 20.16, CI использует Node 22 | Выровнять на 22 |
+| D6 | `.nvmrc` говорит Node 20.16, CI использует Node 22 | Сделано в DOC-15: `.nvmrc` — `22` |
 | D7 | Нет форматтера и проверки типов для Python, нет pre-commit | Записать как есть; включение `ruff format` — отдельное решение (большой дифф) |
 | D8 | `.npmrc legacy-peer-deps` есть в customer, store, admin и нет в courier | Проверить, нужна ли разница, и выровнять |
-| D9 | Имена пакетов от Enatega: `enatega-full-app`, `mobile-architecture`, `enatega-store-app` | Переименовать в package.json; на сборку не влияет |
+| D9 | Имена пакетов от Enatega: `enatega-full-app`, `mobile-architecture`, `enatega-store-app` | Сделано в DOC-15: `dastras-customer-app`, `dastras-courier-app`, `dastras-store-app` |
 | D10 | Устаревшие README и документы (раздел 3) | Тикет DOC-14 |
 
 ## 7. Что проверять машиной
@@ -401,6 +404,8 @@ push или SMS не уходят; `migrate` упал; диск заполнен
 
 Волны: DOC-1 → (DOC-2, 3, 4, 5) → (DOC-6, 7, 8, 12) → (DOC-9, 10, 13, 14) →
 (DOC-11, 15) → (DOC-16, 17, 18).
+
+Сделано: DOC-1…15. Осталось: DOC-16, 17, 18.
 
 После каждой волны — короткая проверка владельцем: правила должны совпадать с тем,
 как он хочет, чтобы писался код, а не только с тем, как код написан сейчас.

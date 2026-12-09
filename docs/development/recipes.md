@@ -142,7 +142,8 @@
 Порядок целиком — [`i18n.md`](i18n.md): бэкенд — раздел 2, приложения — раздел 4.
 
 - Бэкенд: `_("English source")`, запись в словарь `T` в `backend/tools/translations.py`, затем из `backend/`
-  `python tools/translations.py` и `python manage.py compilemessages --ignore=.venv`.
+  `python tools/translations.py` и `python manage.py compilemessages --ignore=.venv`. Скрипт заполняет только
+  уже существующие записи `.po`: как в него попадает новый `msgid` — `i18n.md`, раздел 2, шаг 3.
 - Приложения: ключ сразу в `ru`, `tg`, `en` того же приложения, затем `t(...)` на экране;
   `node scripts/check-i18n.mjs` из корня. Новый таджикский текст — в `docs/i18n-review.md`.
 

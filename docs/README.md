@@ -34,6 +34,7 @@
 |---|---|
 | [development/code-style.md](development/code-style.md) | Стиль кода: общее, Python, TypeScript, JavaScript клиента; образцы в репозитории |
 | [development/testing.md](development/testing.md) | Тесты: запуск, фикстуры, префиксы файлов, что обязано иметь тест; тесты приложений |
+| [development/recipes.md](development/recipes.md) | Десять типовых правок по шагам: поле и мутация GraphQL, модель, эффект смены статуса, Celery, push, переменная, перевод, экран, токен |
 | [development/workflow.md](development/workflow.md) | Ветки, коммиты, PR, определение готовности, как ставить задачу агенту |
 | [development/i18n.md](development/i18n.md) | Как выбирается язык, как добавить строку на бэкенде и в приложении, что проверяется |
 
@@ -78,7 +79,6 @@
 
 ## Ещё не написано
 
-`development/recipes.md` (пошаговые рецепты типовых правок), чистка устаревших документов
-и машинные проверки (ссылки в CI, агент-ревьюер, import-linter) запланированы в
-[agent-docs-plan.md](agent-docs-plan.md), разделы 4, 7 и 8, тикеты DOC-11 и DOC-15…18. Каждый новый документ
+Машинные проверки — ссылки документов в CI, агент-ревьюер с хуком, `import-linter` — запланированы в
+[agent-docs-plan.md](agent-docs-plan.md), раздел 7, тикеты DOC-16…18. Каждый новый документ
 добавляется в это оглавление тем же PR.
