@@ -62,6 +62,7 @@ function NewOrder() {
   const [restaurantId, setRestaurantId] = useState<string | null>(null);
   const [merchantPin, setMerchantPin] = useState<Point>(PENJIKENT);
   const [merchantName, setMerchantName] = useState("");
+  const [merchantOwn, setMerchantOwn] = useState(false);
   const [hours, setHours] = useState<Hours>(null);
   const [scheduled, setScheduled] = useState(false);
   const [slot, setSlot] = useState<number | null>(null);
@@ -114,10 +115,11 @@ function NewOrder() {
     }
   };
 
-  const pickMerchant = (id: string, label: string, point: Point, openingTimes: Hours) => {
+  const pickMerchant = (id: string, label: string, point: Point, openingTimes: Hours, own: boolean) => {
     const apply = () => {
       setRestaurantId(id);
       setMerchantName(label);
+      setMerchantOwn(own);
       setMerchantPin(point);
       setHours(openingTimes);
       setSlot(null);
@@ -224,6 +226,7 @@ function NewOrder() {
 
         <SectionHead title={t("neworder.merchant")} />
         <MerchantPicker selected={restaurantId} selectedName={merchantName} onPick={pickMerchant} />
+        {merchantOwn ? <DText variant="bodyStrong" color="inkMuted">{t("neworder.ownDeliveryHint")}</DText> : null}
 
         {restaurantId ? (
           <>
@@ -351,7 +354,7 @@ function NewOrder() {
 }
 
 // Search and choice of the merchant; closed or paused ones are marked and cannot be chosen.
-function MerchantPicker({ selected, selectedName, onPick }: { selected: string | null; selectedName: string; onPick: (id: string, name: string, point: Point, hours: Hours) => void }) {
+function MerchantPicker({ selected, selectedName, onPick }: { selected: string | null; selectedName: string; onPick: (id: string, name: string, point: Point, hours: Hours, own: boolean) => void }) {
   const { t } = useTranslation();
   const [search, setSearch] = useState("");
   const [query, setQuery] = useState("");
@@ -378,7 +381,7 @@ function MerchantPicker({ selected, selectedName, onPick }: { selected: string |
               title={m.name}
               sub={off ? t("neworder.merchantClosed") : m.address}
               checked={m._id === selected}
-              onPress={off ? undefined : () => onPick(m._id, m.name, { latitude: m.location.latitude ?? PENJIKENT.latitude, longitude: m.location.longitude ?? PENJIKENT.longitude }, m.openingTimes ?? null)}
+              onPress={off ? undefined : () => onPick(m._id, m.name, { latitude: m.location.latitude ?? PENJIKENT.latitude, longitude: m.location.longitude ?? PENJIKENT.longitude }, m.openingTimes ?? null, !!m.ownDelivery)}
             />
           );
         })

@@ -567,3 +567,17 @@ Check key parity with `node scripts/check-i18n.mjs`.
 | `Do not take cash` | Наличные не брать | Пули нақд нагиред |
 | `The amount is recorded to you as cash` | Сумма записана вам как наличные | Маблағ ба шумо ҳамчун пули нақд сабт шуд |
 | `The office did not confirm the transfer, take cash` | Офис не подтвердил перевод — возьмите наличные | Дафтар интиқолро тасдиқ накард — пули нақд гиред |
+
+## admin: merchants with their own delivery (`apps/admin/languages/tg.ts`)
+
+| Key | ru | tg |
+|---|---|---|
+| `order.ownDelivery` (admin) | Доставка заведения | Расонидани муассиса |
+| `order.ownDeliveryHint` (admin) | Деньги с клиента получает заведение | Пулро аз муштарӣ худи муассиса мегирад |
+| `order.markDelivered` (admin) | Отметить доставленным | Қайд кардан ҳамчун расонидашуда |
+| `order.markDeliveredConfirm` (admin) | Отметить заказ доставленным? Заведение могло забыть нажать. | Фармоишро расонидашуда қайд кунем? Муассиса шояд фаромӯш карда бошад. |
+| `merchants.ownDelivery` (admin) | Своя доставка | Расонидани худӣ |
+| `mform.ownDelivery` (admin) | Возит своими курьерами | Бо курьерҳои худаш мебарад |
+| `mform.ownDeliveryFee` (admin) | Цена своей доставки | Нархи расонидани худӣ |
+| `mform.ownDeliveryFeeHint` (admin) | Пусто — цена платформы | Холӣ — нархи платформа |
+| `neworder.ownDeliveryHint` (admin) | Доставит само заведение | Худи муассиса мерасонад |

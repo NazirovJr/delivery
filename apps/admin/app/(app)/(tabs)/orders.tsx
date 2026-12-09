@@ -9,7 +9,7 @@ import { ORDERS_PAGE } from "@/lib/apollo/order-cache";
 import { usePaging, useOrderEvents } from "@/lib/hooks/useOffice";
 import { Empty, ErrorState, LiveOffNotice, Loading, Screen } from "@/lib/ui/common";
 import { AppBar, Button, Card, Chip, ChipRow, DText, formatPrice, Icon, space, StatusPill, useDastras } from "@/lib/ui/dastras";
-import { OfficeOrder, OfficeRunPill, OrderStatusPill } from "@/lib/ui/order-parts";
+import { OfficeOrder, OfficeRunPill, OrderStatusPill, OwnDeliveryPill } from "@/lib/ui/order-parts";
 import { fmtWhen } from "@dastras/core";
 import { noAnswerFirst, orderMarks, scheduleWhen } from "@/lib/utils/order-marks";
 import { withCapability } from "@/lib/ui/RequireCapability";
@@ -84,7 +84,7 @@ function Orders() {
 function OrderCard({ order }: { order: OfficeOrder }) {
   const { t } = useTranslation();
   const { c } = useDastras();
-  const { marks, scheduled, waiting } = orderMarks(order);
+  const { marks, scheduled, waiting, ownDelivery } = orderMarks(order);
   return (
     <Card onPress={() => router.push({ pathname: "/order/[id]", params: { id: order._id } })}>
       <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space[2] }}>
@@ -94,9 +94,10 @@ function OrderCard({ order }: { order: OfficeOrder }) {
       <DText variant="caption" color="inkMuted" style={{ marginTop: 2 }}>
         {`${t("orders.numberPrefix")} ${order.orderId ?? ""} · ${fmtWhen(order.createdAt)}`}
       </DText>
-      {order.restaurant?.officeRun || marks.length || scheduled || order.deliveryAreaTitle ? (
+      {order.restaurant?.officeRun || ownDelivery || marks.length || scheduled || order.deliveryAreaTitle ? (
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space[2], marginTop: space[2] }}>
           <OfficeRunPill restaurant={order.restaurant} />
+          <OwnDeliveryPill order={order} />
           {order.deliveryAreaTitle ? <StatusPill label={order.deliveryAreaTitle} tone="blue" /> : null}
           {scheduled ? <StatusPill label={`${t("sched.tag")} · ${scheduleWhen(order.scheduledFor, t)}`} tone="blue" /> : null}
           {waiting ? <StatusPill label={t("sched.waiting")} tone="neutral" /> : null}

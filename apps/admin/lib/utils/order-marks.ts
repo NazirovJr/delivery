@@ -10,6 +10,8 @@ type MarkedOrder = {
   noAnswerAt?: unknown;
   scheduledFor?: unknown;
   releasedAt?: unknown;
+  ownDelivery?: boolean | null;
+  isPickedUp?: boolean | null;
   restaurant?: { officeRun?: boolean | null } | null;
 };
 
@@ -23,7 +25,8 @@ export function orderMarks(order: MarkedOrder, now: number = Date.now()) {
   const created = parseTimestamp(order.createdAt)?.getTime();
   const officeRun = !!order.restaurant?.officeRun;
   const merchantSilent = order.orderStatus === "PENDING" && !officeRun && created != null && now - created > MERCHANT_SILENT_MS;
-  const canMarkReady = officeRun && !order.readyAt && (order.orderStatus === "ACCEPTED" || order.orderStatus === "ASSIGNED");
+  const ownDelivery = !!order.ownDelivery;
+  const canMarkReady = officeRun && !ownDelivery && !order.readyAt && (order.orderStatus === "ACCEPTED" || order.orderStatus === "ASSIGNED");
   const scheduled = !closed && !!order.scheduledFor;
   // Accepted but not yet handed to couriers: it is not late, it waits for its time.
   const waiting = scheduled && order.orderStatus !== "PENDING" && !order.releasedAt;
@@ -32,7 +35,10 @@ export function orderMarks(order: MarkedOrder, now: number = Date.now()) {
     { key: "arrived", at: order.arrivedAt },
     { key: "noAnswer", at: order.noAnswerAt },
   ] as { key: MarkKey; at: unknown }[]).filter((m) => !!m.at);
-  return { noAnswer, merchantSilent, canMarkReady, marks, scheduled, waiting };
+  // The merchant's own courier delivers: no Dastras courier, the office only closes the order if the merchant forgot.
+  const canAssign = !ownDelivery && !order.isPickedUp && (order.orderStatus === "ACCEPTED" || order.orderStatus === "ASSIGNED");
+  const canMarkDelivered = ownDelivery && order.orderStatus === "PICKED";
+  return { noAnswer, merchantSilent, canMarkReady, marks, scheduled, waiting, ownDelivery, canAssign, canMarkDelivered };
 }
 
 // Orders with a "customer does not answer" mark go first; the rest keep their order.

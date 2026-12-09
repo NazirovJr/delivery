@@ -8,6 +8,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
   OFFICE_ACCEPT_ORDER,
   OFFICE_ASSIGN_RIDER,
+  OFFICE_ORDER_DELIVERED,
   OFFICE_CANCEL_ORDER,
   OFFICE_HANDED_OVER,
   OFFICE_MARK_TRANSFER,
@@ -24,7 +25,7 @@ import { Empty, ErrorState, LiveOffNotice, Loading, Screen, Sheet, TextField } f
 import {
   AppBar, Button, Card, Chip, ChipRow, DText, formatDistance, formatPrice, Icon, IconButton, OptionRow, radius, space, StatusPill, useDastras,
 } from "@/lib/ui/dastras";
-import { isClosed, OfficeOrder, OfficeRunPill, OrderStatusPill } from "@/lib/ui/order-parts";
+import { isClosed, OfficeOrder, OfficeRunPill, OrderStatusPill, OwnDeliveryPill } from "@/lib/ui/order-parts";
 import { callNumber } from "@/lib/utils/call-number";
 import { ratingLabel } from "@/lib/utils/office-ratings";
 import { fmtDateTime, fmtTime } from "@dastras/core";
@@ -72,6 +73,7 @@ function OrderScreen() {
   const [reject, rejecting] = useMutation(OFFICE_REJECT_ORDER, { onCompleted: done, onError: fail });
   const [cancel, cancelling] = useMutation(OFFICE_CANCEL_ORDER, { onCompleted: done, onError: fail });
   const [handOver, handingOver] = useMutation(OFFICE_HANDED_OVER, { onError: fail });
+  const [markDelivered, markingDelivered] = useMutation(OFFICE_ORDER_DELIVERED, { onError: fail });
   const [markReady, markingReady] = useMutation(OFFICE_ORDER_READY, { onError: fail });
   const [markTransfer, markingTransfer] = useMutation(OFFICE_MARK_TRANSFER, { onCompleted: () => { setSheet(null); setTransferNote(""); }, onError: fail });
   const [unmarkTransfer, unmarkingTransfer] = useMutation(OFFICE_UNMARK_TRANSFER, { onError: fail });
@@ -97,10 +99,10 @@ function OrderScreen() {
   const status = order.orderStatus ?? "";
   const cur = t("common.currency");
   const canDispatch = can("dispatch");
-  const canAssign = canDispatch && (status === "ACCEPTED" || status === "ASSIGNED") && !order.isPickedUp;
   const canHandOver = canDispatch && !!order.isPickedUp && status === "ACCEPTED";
   const canCancel = canDispatch && !isClosed(status) && status !== "PENDING";
-  const { marks, noAnswer, merchantSilent, canMarkReady, scheduled, waiting } = orderMarks(order);
+  const { marks, noAnswer, merchantSilent, canMarkReady, scheduled, waiting, ownDelivery, canAssign: assignable, canMarkDelivered } = orderMarks(order);
+  const canAssign = canDispatch && assignable;
   const reasonOk = reason.trim().length > 0;
   const orderId = order._id;
   const transferShown = showTransfer(transferEnabled, order);
@@ -144,9 +146,11 @@ function OrderScreen() {
         <View style={{ flexDirection: "row", gap: space[2], flexWrap: "wrap" }}>
           <OrderStatusPill status={status} />
           <OfficeRunPill restaurant={order.restaurant} />
+          <OwnDeliveryPill order={order} />
           {scheduled ? <StatusPill label={`${t("sched.tag")} · ${scheduleWhen(order.scheduledFor, t)}`} tone="blue" /> : null}
           {waiting ? <StatusPill label={t("sched.waiting")} tone="neutral" /> : null}
         </View>
+        {ownDelivery ? <DText variant="caption" color="inkMuted">{t("order.ownDeliveryHint")}</DText> : null}
         {order.reason ? <DText variant="caption" color="danger">{order.reason}</DText> : null}
         {marks.length ? (
           <DText variant="caption" color="inkMuted">
@@ -284,6 +288,21 @@ function OrderScreen() {
                 Alert.alert(t("order.setReadyConfirm"), undefined, [
                   { text: t("common.cancel"), style: "cancel" },
                   { text: t("order.setReady"), onPress: () => void markReady({ variables: { orderId } }) },
+                ])
+              }
+            />
+          ) : null}
+          {canMarkDelivered ? (
+            <Button
+              label={t("order.markDelivered")}
+              variant="primary"
+              size="lg"
+              block
+              loading={markingDelivered.loading}
+              onPress={() =>
+                Alert.alert(t("order.markDeliveredConfirm"), undefined, [
+                  { text: t("common.cancel"), style: "cancel" },
+                  { text: t("order.markDelivered"), onPress: () => void markDelivered({ variables: { orderId } }) },
                 ])
               }
             />

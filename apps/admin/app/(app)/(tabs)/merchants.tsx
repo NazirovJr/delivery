@@ -77,6 +77,7 @@ function MerchantRow({ merchant: m }: { merchant: Merchant }) {
           <View style={{ flexDirection: "row", gap: space[2], flexWrap: "wrap", marginTop: space[1] }}>
             <StatusPill label={m.isActive ? t("merchants.visible") : t("merchants.hidden")} tone={m.isActive ? "blue" : "neutral"} />
             <StatusPill label={m.isAvailable ? t("merchants.taking") : t("merchants.paused")} tone={m.isAvailable ? "blue" : "danger"} />
+            {m.ownDelivery ? <StatusPill label={t("merchants.ownDelivery")} tone="saffron" /> : null}
           </View>
         </View>
         <View style={{ gap: space[2] }}>

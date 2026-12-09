@@ -11,6 +11,7 @@ import { Empty, ErrorState, Loading, Screen, TextField } from "@/lib/ui/common";
 import { AppBar, Button, Card, Chip, ChipRow, DText, SectionHead, space, useDastras } from "@/lib/ui/dastras";
 import { Field, PhotoField, Toggle } from "@/lib/ui/form";
 import { PinMap } from "@/lib/ui/PinMap";
+import { ownFeeValue } from "@/lib/utils/own-delivery";
 import { withCapability } from "@/lib/ui/RequireCapability";
 
 const PENJIKENT = { latitude: 39.496, longitude: 67.61 };
@@ -90,6 +91,8 @@ function MerchantForm({ merchant }: { merchant: Merchant | null }) {
   const [logo, setLogo] = useState(merchant?.logo ?? null);
   const [isActive, setIsActive] = useState(merchant?.isActive ?? true);
   const [isAvailable, setIsAvailable] = useState(merchant?.isAvailable ?? true);
+  const [ownDelivery, setOwnDelivery] = useState(merchant?.ownDelivery ?? false);
+  const [ownFee, setOwnFee] = useState(numText(merchant?.ownDeliveryFee));
 
   const [save, saving] = useMutation(OFFICE_SAVE_MERCHANT, {
     refetchQueries: ["OfficeMerchants"],
@@ -108,6 +111,8 @@ function MerchantForm({ merchant }: { merchant: Merchant | null }) {
     if (!name.trim()) return Alert.alert(t("mform.nameRequired"));
     if (!address.trim()) return Alert.alert(t("mform.addressRequired"));
     if (delivery == null || minimum == null || delivery < 0 || minimum < 0) return Alert.alert(t("mform.numbersInvalid"));
+    const fee = ownFeeValue(ownDelivery, ownFee);
+    if (fee === undefined) return Alert.alert(t("mform.numbersInvalid"));
     if (DAYS.some((d) => hours[d].on && !(TIME_RE.test(hours[d].start) && TIME_RE.test(hours[d].end)))) return Alert.alert(t("mform.timeInvalid"));
     void save({
       variables: {
@@ -126,6 +131,8 @@ function MerchantForm({ merchant }: { merchant: Merchant | null }) {
           minimumOrder: minimum,
           isActive,
           isAvailable,
+          ownDelivery,
+          ownDeliveryFee: fee,
           // Untouched hours of an existing merchant are left as they are.
           openingTimes: !merchant || hoursTouched ? fromHours(hours) : undefined,
         },
@@ -201,6 +208,12 @@ function MerchantForm({ merchant }: { merchant: Merchant | null }) {
 
         <Toggle label={t("mform.isActive")} value={isActive} onChange={setIsActive} />
         <Toggle label={t("mform.isAvailable")} value={isAvailable} onChange={setIsAvailable} />
+        <Toggle label={t("mform.ownDelivery")} value={ownDelivery} onChange={setOwnDelivery} />
+        {ownDelivery ? (
+          <Field label={t("mform.ownDeliveryFee")} hint={t("mform.ownDeliveryFeeHint")}>
+            <TextField value={ownFee} onChangeText={setOwnFee} keyboardType="decimal-pad" />
+          </Field>
+        ) : null}
 
         {merchant ? (
           <Button label={t("merchants.menu")} icon="menu" block onPress={() => router.push({ pathname: "/menu/[restaurantId]", params: { restaurantId: merchant._id } })} />

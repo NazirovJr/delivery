@@ -14,6 +14,11 @@ export function OfficeRunPill({ restaurant }: { restaurant?: OfficeOrder["restau
   return <StatusPill label={restaurant.createdByName ? t("orders.officeRunBy", { name: restaurant.createdByName }) : t("orders.officeRun")} tone="saffron" />;
 }
 
+export function OwnDeliveryPill({ order }: { order?: { ownDelivery?: boolean | null } }) {
+  const { t } = useTranslation();
+  return order?.ownDelivery ? <StatusPill label={t("order.ownDelivery")} tone="saffron" /> : null;
+}
+
 const TONES: Record<string, "blue" | "saffron" | "neutral" | "danger"> = {
   PENDING: "saffron",
   ACCEPTED: "blue",

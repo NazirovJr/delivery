@@ -20,6 +20,7 @@ export const ORDER_FIELDS = gql`
     transferStatus
     deliveryType
     isPickedUp
+    ownDelivery
     instructions
     reason
     createdAt
@@ -123,6 +124,8 @@ const MERCHANT_FIELDS = gql`
     minimumOrder
     isActive
     isAvailable
+    ownDelivery
+    ownDeliveryFee
     openingTimes {
       day
       times {
@@ -398,6 +401,15 @@ export const SUBSCRIPTION_OFFICE_INBOX: TypedDocumentNode<Strict<G.SubscriptionO
 export const OFFICE_HANDED_OVER: TypedDocumentNode<G.OfficeHandedOverMutation, G.OfficeHandedOverMutationVariables> = gql`
   mutation OfficeHandedOver($orderId: ID!) {
     officeHandedOver(orderId: $orderId) {
+      ...OfficeOrderFields
+    }
+  }
+  ${ORDER_FIELDS}
+`;
+
+export const OFFICE_ORDER_DELIVERED: TypedDocumentNode<G.OfficeOrderDeliveredMutation, G.OfficeOrderDeliveredMutationVariables> = gql`
+  mutation OfficeOrderDelivered($orderId: ID!) {
+    officeOrderDelivered(orderId: $orderId) {
       ...OfficeOrderFields
     }
   }

@@ -18,7 +18,7 @@ export function belongsTo(queue: string, o: EventOrder): boolean {
     case "pending":
       return o.orderStatus === "PENDING";
     case "unassigned":
-      return o.orderStatus === "ACCEPTED" && !o.isPickedUp && !o.rider;
+      return o.orderStatus === "ACCEPTED" && !o.isPickedUp && !o.rider && !o.ownDelivery;
     case "active":
       return ACTIVE.includes(o.orderStatus ?? "");
     default:
