@@ -9,7 +9,8 @@ from django.db.models.functions import Coalesce
 from django.utils import timezone
 
 from apps.core.utils import haversine_km
-from apps.orders.models import ACTIVE_STATUSES
+from apps.orders import ratings
+from apps.orders.models import ACTIVE_STATUSES, Rating
 
 from . import compat
 
@@ -305,8 +306,10 @@ def restaurant_qs(qs=None, menu=False):
 
 def orders_qs(qs):
     """Orders with everything order() reads, so a list costs a constant number of queries."""
+    qs = ratings.annotate(ratings.annotate(qs, Rating.Target.RIDER, "rider_rating", "rider_id"),
+                          Rating.Target.CUSTOMER, "customer_rating", "user_id")
     return qs.select_related("user", "zone", "rider__user", "rider__zone", "review__restaurant").prefetch_related(
-        "items", Prefetch("restaurant", queryset=restaurant_qs()))
+        "items", "ratings", Prefetch("restaurant", queryset=restaurant_qs()))
 
 
 # ---------- users ----------
@@ -486,6 +489,31 @@ def eta(o):
     }
 
 
+def order_ratings(o):
+    """Grade fields of an order. The customer sees the courier's total, never their own; the courier and merchant see the customer's."""
+    role = lambda info: ratings.role_in(o, _viewer(info))  # noqa: E731
+    seen = lambda info: (v := _viewer(info)) is not None and (v.is_staff or role(info) is not None)  # noqa: E731
+    sees_customer = lambda info: (v := _viewer(info)) is not None and (  # noqa: E731
+        v.is_staff or role(info) in (Rating.Role.RIDER, Rating.Role.MERCHANT))
+
+    def mine(info, **_k):
+        r = role(info)
+        return [{"target": g.target, "stars": g.stars, "comment": g.comment}
+                for g in o.ratings.all() if r is not None and g.author_role == r]
+
+    def can_rate(info, **_k):
+        return ratings.can_rate(o, role(info), [(g.author_role, g.target) for g in o.ratings.all()])
+
+    return {
+        "myRatings": mine,
+        "canRate": can_rate,
+        "riderRating": _gated(lambda info: o.rider_id and seen(info),
+                              lambda: ratings.summary(o, Rating.Target.RIDER, "rider_rating", o.rider_id)),
+        "customerRating": _gated(sees_customer,
+                                 lambda: ratings.summary(o, Rating.Target.CUSTOMER, "customer_rating", o.user_id)),
+    }
+
+
 def order(o):
     from apps.catalog.models import Review
 
@@ -498,6 +526,7 @@ def order(o):
 
     callers = _order_callers(o)
     return {
+        **order_ratings(o),
         "_id": str(o.pk),
         "id": str(o.pk),
         "orderId": o.order_id,
@@ -607,6 +636,50 @@ def ticket(t):
     }
 
 
+def _party(role, name=None, pk=None, phone=None):
+    return {"role": role, "id": str(pk) if pk else None, "name": name, "phone": phone}
+
+
+def complaint(t, office=False):
+    """A complaint; names and phones of the people only for the office."""
+    d = {
+        "_id": str(t.pk), "id": str(t.pk),
+        "orderId": t.order.order_id if t.order_id else None,
+        "authorRole": t.author_role, "about": t.about, "category": t.category, "text": t.description,
+        "status": t.status, "resolution": t.resolution,
+        "createdAt": iso(t.created_at), "closedAt": iso(t.closed_at),
+    }
+    if office:
+        a = t.user
+        target = ({"RESTAURANT": lambda: _party("RESTAURANT", t.about_restaurant.name, t.about_restaurant_id, t.about_restaurant.phone),
+                   "RIDER": lambda: _party("RIDER", t.about_rider.user.name, t.about_rider_id, t.about_rider.user.phone_str),
+                   "CUSTOMER": lambda: _party("CUSTOMER", t.about_customer.name, t.about_customer_id, t.about_customer.phone_str),
+                   }.get(t.about) or (lambda: _party("PLATFORM")))
+        d.update(author=_party(t.author_role, a.name or a.username, a.pk, a.phone_str), target=target(),
+                 handledBy=(t.handled_by.name or t.handled_by.username) if t.handled_by_id else None,
+                 orderPk=str(t.order_id) if t.order_id else None)
+    return d
+
+
+def rating_review(g):
+    return {"stars": g.stars, "comment": g.comment, "authorRole": g.author_role, "createdAt": iso(g.created_at)}
+
+
+def my_rating(summary, grades):
+    return {**summary, "reviews": [rating_review(g) for g in grades]}
+
+
+def office_rating(g):
+    """A grade with its author and subject, for the office."""
+    a = g.author
+    subject = {"RESTAURANT": lambda: _party("RESTAURANT", g.restaurant.name, g.restaurant_id, g.restaurant.phone),
+               "RIDER": lambda: _party("RIDER", g.rider.user.name, g.rider_id, g.rider.user.phone_str),
+               "CUSTOMER": lambda: _party("CUSTOMER", g.customer.name, g.customer_id, g.customer.phone_str)}[g.target]
+    return {**rating_review(g), "_id": str(g.pk), "target": g.target, "isActive": g.is_active,
+            "orderPk": str(g.order_id), "orderId": g.order.order_id,
+            "author": _party(g.author_role, a.name or a.username, a.pk, a.phone_str), "subject": subject()}
+
+
 def ticket_message(m):
     return {
         "_id": str(m.pk),
@@ -655,6 +728,7 @@ def office_rider(rd, active_orders=None, unread=None, last=None):
         "activeOrders": active_orders,
         "unread": unread,
         "lastMessage": office_message(last) if last else None,
+        "rating": ratings.summary(rd, Rating.Target.RIDER, "rating", rd.pk),
     }
 
 
@@ -682,6 +756,7 @@ def office_merchant(r):
         "officeRun": staff_n == 0,
         "createdByName": (r.created_by.name or r.created_by.username) if r.created_by_id else None,
         "staffCount": staff_n,
+        "courierRating": ratings.summary(r, Rating.Target.RESTAURANT, "rating", r.pk),
         "createdAt": iso(r.created_at),
     }
 

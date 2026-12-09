@@ -13,7 +13,7 @@ ROLES = {
     "Диспетчер": {
         "orders.order": [V, C, A], "orders.orderevent": [V], "orders.chatmessage": [V],
         "delivery.rider": [V, C], "delivery.officemessage": [V, A], "catalog.restaurant": [V, C], "accounts.user": [V],
-        "support.supportticket": [V, C], "support.ticketmessage": [V, A],
+        "support.supportticket": [V, C], "support.ticketmessage": [V, A], "orders.rating": [V],
     },
     # money: cash from couriers, payouts, refunds, the money report
     "Бухгалтер": {
@@ -25,6 +25,7 @@ ROLES = {
     "Поддержка": {
         "support.supportticket": [V, C], "support.ticketmessage": [V, A, C], "orders.order": [V],
         "orders.chatmessage": [V], "orders.refund": [V, A], "catalog.review": [V, C], "accounts.user": [V, C],
+        "orders.rating": [V, C],
     },
     # merchants, menus, promotions, home screen
     "Контент-менеджер": {

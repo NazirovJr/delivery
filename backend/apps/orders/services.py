@@ -19,7 +19,7 @@ from apps.core.utils import TWO, haversine_km  # noqa: F401  (haversine_km is re
 from apps.core.validators import is_id, parse_point
 
 from . import events
-from .models import ACTIVE_STATUSES, ChatMessage, Order, OrderItem, OrderSource, OrderStatus
+from .models import ACTIVE_STATUSES, ChatMessage, Order, OrderItem, OrderSource, OrderStatus, Rating
 
 MAX_TIP = Decimal(1000)  # TJS
 MIN_LEAD = timezone.timedelta(minutes=45)  # a scheduled order is placed at least this long ahead...
@@ -412,6 +412,7 @@ def deactivate_account(user):
         Order.objects.filter(pk=order.pk).update(delivery_location=Point(round(p.x, 2), round(p.y, 2), srid=p.srid))
     ChatMessage.objects.filter(sender=user).update(message="", image="")
     Review.objects.filter(order__user=user).update(description="")
+    Rating.objects.filter(author=user).update(comment="")
     SupportTicket.objects.filter(user=user).delete()
     Notification.objects.filter(user=user).delete()
     user.addresses.all().delete()

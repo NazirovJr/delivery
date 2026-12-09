@@ -8,7 +8,7 @@ from unfold.admin import ModelAdmin, TabularInline
 from apps.core.admin import call_link
 
 from . import dispatch, services
-from .models import ACTIVE_STATUSES, ChatMessage, Order, OrderEvent, OrderItem, Refund
+from .models import ACTIVE_STATUSES, ChatMessage, Order, OrderEvent, OrderItem, Rating, Refund
 
 
 class ItemInline(TabularInline):
@@ -231,4 +231,17 @@ class RefundAdmin(ModelAdmin):
         return False
 
     def has_delete_permission(self, request, obj=None):
+        return False
+
+
+@admin.register(Rating)
+class RatingAdmin(ModelAdmin):
+    list_display = ["order", "author_role", "target", "stars", "is_active", "created_at"]
+    list_filter = ["target", "stars", "is_active"]
+    list_editable = ["is_active"]
+    search_fields = ["order__order_id"]
+    readonly_fields = ["order", "author", "author_role", "target", "restaurant", "rider", "customer", "stars", "comment",
+                       "created_at"]
+
+    def has_add_permission(self, request, obj=None):
         return False

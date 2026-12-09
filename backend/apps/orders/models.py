@@ -317,3 +317,46 @@ class Refund(models.Model):
                 record_refund(self)
             return
         return super().save(*args, **kwargs)
+
+
+class Rating(models.Model):
+    """One participant's grade of another on a delivered order (the customer's grade of the merchant is catalog.Review)."""
+
+    class Role(models.TextChoices):
+        CUSTOMER = "CUSTOMER", _("Customer")
+        RIDER = "RIDER", _("Courier")
+        MERCHANT = "MERCHANT", _("Merchant")
+
+    class Target(models.TextChoices):
+        RESTAURANT = "RESTAURANT", _("Merchant")
+        RIDER = "RIDER", _("Courier")
+        CUSTOMER = "CUSTOMER", _("Customer")
+
+    order = models.ForeignKey(Order, on_delete=models.CASCADE, related_name="ratings")
+    author = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="+")
+    author_role = models.CharField(max_length=10, choices=Role.choices)
+    target = models.CharField(max_length=10, choices=Target.choices)
+    # exactly one of these is set, as `target` says
+    restaurant = models.ForeignKey("catalog.Restaurant", null=True, blank=True, on_delete=models.CASCADE, related_name="courier_ratings")
+    rider = models.ForeignKey("delivery.Rider", null=True, blank=True, on_delete=models.CASCADE, related_name="ratings")
+    customer = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.CASCADE, related_name="ratings_received")
+    stars = models.PositiveSmallIntegerField(validators=[MinValueValidator(1), MaxValueValidator(5)])
+    comment = models.CharField(max_length=500, blank=True)
+    is_active = models.BooleanField(_("shown"), default=True, help_text=_("Untick to hide the rating from the totals."))
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = _("rating")
+        verbose_name_plural = _("ratings")
+        ordering = ["-created_at", "-pk"]
+        constraints = [
+            models.UniqueConstraint(fields=["order", "author_role", "target"], name="rating_once_per_direction"),
+        ]
+        indexes = [
+            models.Index(fields=["rider", "is_active"], name="rating_rider_idx"),
+            models.Index(fields=["customer", "is_active"], name="rating_customer_idx"),
+            models.Index(fields=["restaurant", "is_active"], name="rating_restaurant_idx"),
+        ]
+
+    def __str__(self):
+        return f"{self.order_id} {self.author_role}->{self.target}: {self.stars}"

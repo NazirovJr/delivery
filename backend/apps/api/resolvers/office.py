@@ -24,8 +24,8 @@ from apps.core.models import Configuration, ShopType, Zone
 from apps.core.validators import is_id
 from apps.delivery import office_chat
 from apps.delivery.models import Rider
-from apps.orders import dispatch, services
-from apps.orders.models import ACTIVE_STATUSES, CLOSED_STATUSES, Order, OrderSource, OrderStatus
+from apps.orders import dispatch, ratings, services
+from apps.orders.models import ACTIVE_STATUSES, CLOSED_STATUSES, Order, OrderSource, OrderStatus, Rating
 
 from .common import UserError, as_dict, authenticate_throttled, ctx, guarded, paginate, parse_scheduled
 from .config import mutation, query
@@ -246,10 +246,11 @@ def resolve_office_cancel(obj, info, orderId, reason):
 # ---------------- couriers and chat ----------------
 
 def _riders():
-    return Rider.objects.select_related("user", "zone").annotate(
+    qs = Rider.objects.select_related("user", "zone").annotate(
         load=Count("orders", filter=Q(orders__order_status__in=dispatch.LOAD_STATUSES), distinct=True),
         unread_n=Count("office_messages", filter=Q(office_messages__from_office=False,
                                                    office_messages__read_at__isnull=True), distinct=True))
+    return ratings.annotate(qs, Rating.Target.RIDER, "rating")
 
 
 def _office_rider(rd):
@@ -378,7 +379,7 @@ def _image(data, key):
 @guarded
 def resolve_office_merchants(obj, info, search=None, limit=None, offset=None):
     _need(info, "merchants")
-    qs = catalog.merchants()
+    qs = ratings.annotate(catalog.merchants(), Rating.Target.RESTAURANT, "rating")
     if search and search.strip():
         s = search.strip()
         qs = qs.filter(Q(name__icontains=s) | Q(phone__icontains=s) | Q(address__icontains=s))

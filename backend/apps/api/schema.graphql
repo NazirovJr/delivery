@@ -693,6 +693,14 @@ type Order {
   isRinged: Boolean
   isRiderRinged: Boolean
   eta: OrderEta
+  "grades the viewer gave on this order"
+  myRatings: [OrderRatingMine!]
+  "targets the viewer may still grade: RIDER | CUSTOMER | RESTAURANT (not for the customer: reviewOrder)"
+  canRate: [String!]
+  "the courier's total; for the customer, the courier, the merchant and staff"
+  riderRating: RatingSummary
+  "the customer's total; for the order's courier, its merchant and staff only"
+  customerRating: RatingSummary
 }
 
 type OrderAddress {
@@ -1049,6 +1057,7 @@ type OfficeRider {
   activeOrders: Int!
   unread: Int!
   lastMessage: OfficeMessage
+  rating: RatingSummary
 }
 
 type RiderSuggestion {
@@ -1085,6 +1094,8 @@ type OfficeMerchant {
   officeRun: Boolean!
   createdByName: String
   staffCount: Int!
+  "couriers' grades of the merchant"
+  courierRating: RatingSummary
   createdAt: String!
 }
 
@@ -1274,4 +1285,110 @@ extend type Subscription {
   subscriptionOfficeChat(riderId: ID!): OfficeMessage
   "staff: every new courier message, for unread badges"
   subscriptionOfficeInbox: OfficeMessage
+}
+
+# ---------- grades and complaints ----------
+
+type RatingSummary {
+  "one decimal; null when nobody graded yet"
+  average: Float
+  count: Int!
+}
+
+type OrderRatingMine {
+  "RESTAURANT | RIDER | CUSTOMER"
+  target: String!
+  stars: Int!
+  comment: String
+}
+
+type OrderRatings {
+  orderId: String
+  myRatings: [OrderRatingMine!]
+  canRate: [String!]
+  riderRating: RatingSummary
+  customerRating: RatingSummary
+}
+
+"a grade without its author's name or phone"
+type RatingReview {
+  stars: Int!
+  comment: String
+  "CUSTOMER | RIDER | MERCHANT"
+  authorRole: String!
+  createdAt: String
+}
+
+type MyRating {
+  average: Float
+  count: Int!
+  "latest 30"
+  reviews: [RatingReview!]!
+}
+
+type PartyInfo {
+  role: String
+  id: ID
+  name: String
+  phone: String
+}
+
+type OfficeRating {
+  _id: ID!
+  orderPk: ID!
+  orderId: String!
+  target: String!
+  authorRole: String!
+  author: PartyInfo!
+  subject: PartyInfo!
+  stars: Int!
+  comment: String
+  isActive: Boolean!
+  createdAt: String
+}
+
+type Complaint {
+  _id: ID!
+  id: ID!
+  orderId: String
+  "CUSTOMER | RIDER | MERCHANT"
+  authorRole: String!
+  "RESTAURANT | RIDER | CUSTOMER | PLATFORM"
+  about: String!
+  "RUDE | LATE | ITEMS | MONEY | NO_SHOW | UNSAFE | OTHER"
+  category: String!
+  text: String!
+  "open | inProgress | closed"
+  status: String!
+  resolution: String
+  createdAt: String
+  closedAt: String
+  "office only"
+  orderPk: ID
+  author: PartyInfo
+  target: PartyInfo
+  handledBy: String
+}
+
+extend type Query {
+  "complaints the signed-in user filed"
+  myComplaints(limit: Int, offset: Int): [Complaint!]!
+  "courier app"
+  riderMyRating: MyRating!
+  "merchant app: couriers' grades of the merchant"
+  storeCourierReviews: MyRating!
+  "needs orders.view_order"
+  officeRatings(target: String, riderId: ID, restaurantId: ID, customerId: ID, maxStars: Int, limit: Int, offset: Int): [OfficeRating!]!
+  "needs orders.view_order"
+  officeComplaints(status: String, limit: Int, offset: Int): [Complaint!]!
+}
+
+extend type Mutation {
+  "grade the courier (customer, merchant), the customer (courier, merchant) or the merchant (courier); the author's role comes from the order"
+  rateOrder(orderId: ID!, target: String!, stars: Int!, comment: String): OrderRatings!
+  fileComplaint(orderId: ID!, about: String!, category: String!, text: String!): Complaint!
+  "needs support.change_supportticket"
+  officeHideRating(id: ID!, hidden: Boolean!): OfficeRating!
+  "needs support.change_supportticket"
+  officeResolveComplaint(id: ID!, resolution: String!): Complaint!
 }

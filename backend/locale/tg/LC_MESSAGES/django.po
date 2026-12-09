@@ -1852,3 +1852,87 @@ msgstr "Вақти тайёр кардани фармоиши %(order)s ба с�
 
 msgid "deliver at"
 msgstr "расонидан ба соати"
+
+msgid "Other"
+msgstr "Дигар"
+
+msgid "Rudeness"
+msgstr "Дурушт муомила кардан"
+
+msgid "Lateness"
+msgstr "Дер кардан"
+
+msgid "Wrong or incomplete order"
+msgstr "Фармоиши нодуруст ё нопурра"
+
+msgid "Money or change"
+msgstr "Пул ё бақияи пул"
+
+msgid "Did not show up or answer"
+msgstr "Наомад ё ҷавоб надод"
+
+msgid "Unsafe behaviour"
+msgstr "Рафтори хатарнок"
+
+msgid "rating"
+msgstr "баҳо"
+
+msgid "ratings"
+msgstr "баҳоҳо"
+
+msgid "shown"
+msgstr "намоиш дода мешавад"
+
+msgid "Untick to hide the rating from the totals."
+msgstr "Барои пинҳон кардани баҳо аз рейтинг нишонаро бардоред."
+
+msgid "You cannot rate this"
+msgstr "Инро баҳо додан мумкин нест"
+
+msgid "The time to rate this order has passed"
+msgstr "Мӯҳлати баҳодиҳии ин фармоиш гузашт"
+
+msgid "The rating must be from 1 to 5"
+msgstr "Баҳо бояд аз 1 то 5 бошад"
+
+msgid "This order had no courier"
+msgstr "Дар ин фармоиш хаткашон набуд"
+
+msgid "You have already rated this"
+msgstr "Шумо аллакай баҳо додаед"
+
+msgid "Unknown complaint type"
+msgstr "Навъи шикоят номаълум аст"
+
+#, python-format
+msgid "Describe the problem in %(min)d to %(max)d characters"
+msgstr "Мушкилотро аз %(min)d то %(max)d аломат тавсиф кунед"
+
+msgid "You cannot complain about yourself"
+msgstr "Аз худ шикоят кардан мумкин нест"
+
+msgid "Too many complaints today. Try again tomorrow."
+msgstr "Имрӯз шикоятҳо хеле зиёданд. Фардо кӯшиш кунед."
+
+msgid "You already have an open complaint about this"
+msgstr "Шумо аллакай дар ин бора шикояти кушода доред"
+
+#, python-format
+msgid "Complaint: %(category)s, order %(order)s"
+msgstr "Шикоят: %(category)s, фармоиши %(order)s"
+
+msgid "Complaint not found"
+msgstr "Шикоят ёфт нашуд"
+
+#, python-format
+msgid "Write the decision (up to %(max)d characters)"
+msgstr "Қарорро нависед (то %(max)d аломат)"
+
+msgid "The complaint is already closed"
+msgstr "Шикоят аллакай баста шудааст"
+
+msgid "Unknown rating target"
+msgstr "Ҳадафи баҳо номаълум аст"
+
+msgid "Rating not found"
+msgstr "Баҳо ёфт нашуд"
