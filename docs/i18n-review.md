@@ -652,3 +652,30 @@ Check key parity with `node scripts/check-i18n.mjs`.
 | `The amount is more than the limit of {{max}}` | Сумма больше предела {{max}} | Маблағ аз ҳадди {{max}} зиёд аст |
 | `Enter an amount greater than zero` | Введите сумму больше нуля | Маблағро аз сифр зиёд ворид кунед |
 | `Enter the purchase amount first, then you can mark the order as delivered` | Сначала введите сумму покупки, потом можно отметить заказ доставленным | Аввал маблағи харидро ворид кунед, баъд фармоишро ҳамчун расонидашуда қайд кунед |
+## admin: errands «Купи и привези» and parcels (`apps/admin/languages/tg.ts`)
+
+| Key | ru | tg |
+| --- | --- | --- |
+| `errand.title` (admin) | Поручение | Супориш |
+| `errand.kind.SHOPPING`, `errand.mode.SHOPPING` (admin) | Купи и привези | Харид ва расонидан |
+| `errand.kind.PARCEL`, `errand.mode.PARCEL` (admin) | Посылка | Баста |
+| `errand.mode.FOOD` (admin) | Еда | Хӯрок |
+| `errand.forbidden` (admin) | Лекарства по рецепту, алкоголь и табак не возим | Доруҳои бо нусхаи духтур, машрубот ва тамокуро намебарем |
+| `errand.whatShopping` (admin) | Что купить | Чӣ харидан лозим |
+| `errand.whatParcel` (admin) | Что передать | Чӣ расонидан лозим |
+| `errand.buyAt` (admin) | Где купить | Аз куҷо харидан |
+| `errand.pickupFrom` (admin) | Откуда забрать | Аз куҷо гирифтан |
+| `errand.pickupPin` (admin) | Точка забора на карте | Нуқтаи гирифтан дар харита |
+| `errand.budget` (admin) | Примерная сумма покупки | Маблағи тахминии харид |
+| `errand.budgetMax` (admin) | Не больше {{sum}} | Аз {{sum}} зиёд не |
+| `errand.purchase` (admin) | Покупка | Харид |
+| `errand.payer` (admin) | Кто платит | Кӣ пардохт мекунад |
+| `errand.payerOf.SENDER` (admin) | Отправитель | Фиристанда |
+| `errand.payerOf.RECIPIENT`, `errand.recipient` (admin) | Получатель | Қабулкунанда |
+| `errand.noPurchase` (admin) | Курьер ещё не ввёл сумму покупки | Курйер маблағи харидро ҳанӯз надохил кардааст |
+| `errand.collect` (admin) | Взять с клиента | Аз муштарӣ гирифтан |
+| `neworder.issue.details` (admin) | что купить или передать | чӣ харидан ё расонидан лозим |
+| `neworder.issue.pickup` (admin) | откуда забрать | аз куҷо гирифтан |
+| `neworder.issue.pickupPin` (admin) | точка забора на карте | нуқтаи гирифтан дар харита |
+| `neworder.issue.budget` (admin) | сумма покупки | маблағи харид |
+| `neworder.issue.payer` (admin) | кто платит | кӣ пардохт мекунад |

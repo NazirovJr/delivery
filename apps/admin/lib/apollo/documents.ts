@@ -21,6 +21,16 @@ export const ORDER_FIELDS = gql`
     deliveryType
     isPickedUp
     ownDelivery
+    kind
+    errandDetails
+    pickupAddress
+    pickupLocation {
+      coordinates
+    }
+    errandBudget
+    purchaseAmount
+    payer
+    amountToCollect
     instructions
     reason
     createdAt
@@ -479,6 +489,40 @@ export const OFFICE_CREATE_ORDER: TypedDocumentNode<Strict<G.OfficeCreateOrderMu
     }
   }
   ${ORDER_FIELDS}
+`;
+
+export const OFFICE_CREATE_ERRAND: TypedDocumentNode<Strict<G.OfficeCreateErrandMutation>, G.OfficeCreateErrandMutationVariables> = gql`
+  mutation OfficeCreateErrand($input: OfficeErrandInput!) {
+    officeCreateErrand(input: $input) {
+      ...OfficeOrderFields
+    }
+  }
+  ${ORDER_FIELDS}
+`;
+
+export const ERRAND_QUOTE: TypedDocumentNode<Strict<G.ErrandQuoteQuery>, G.ErrandQuoteQueryVariables> = gql`
+  query ErrandQuote($kind: String!, $latitude: Float!, $longitude: Float!, $pickupLatitude: Float, $pickupLongitude: Float) {
+    errandQuote(kind: $kind, latitude: $latitude, longitude: $longitude, pickupLatitude: $pickupLatitude, pickupLongitude: $pickupLongitude) {
+      available
+      fee
+      baseFee
+      freeFrom
+      areaTitle
+      runTimes
+      nextRuns
+      message
+    }
+  }
+`;
+
+export const OFFICE_ERRAND_SETTINGS: TypedDocumentNode<G.OfficeErrandSettingsQuery, G.OfficeErrandSettingsQueryVariables> = gql`
+  query OfficeErrandSettings {
+    configuration {
+      _id
+      errandEnabled
+      errandMaxPurchase
+    }
+  }
 `;
 
 export const OFFICE_MERCHANTS: TypedDocumentNode<Strict<G.OfficeMerchantsQuery>, G.OfficeMerchantsQueryVariables> = gql`

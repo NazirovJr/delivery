@@ -25,7 +25,7 @@ import { Empty, ErrorState, LiveOffNotice, Loading, Screen, Sheet, TextField } f
 import {
   AppBar, Button, Card, Chip, ChipRow, DText, formatDistance, formatPrice, Icon, IconButton, OptionRow, radius, space, StatusPill, useDastras,
 } from "@/lib/ui/dastras";
-import { isClosed, OfficeOrder, OfficeRunPill, OrderStatusPill, OwnDeliveryPill } from "@/lib/ui/order-parts";
+import { ErrandCollect, ErrandInfo, ErrandPill, isClosed, OfficeOrder, OfficeRunPill, OrderStatusPill, OwnDeliveryPill } from "@/lib/ui/order-parts";
 import { callNumber } from "@/lib/utils/call-number";
 import { ratingLabel } from "@/lib/utils/office-ratings";
 import { fmtDateTime, fmtTime } from "@dastras/core";
@@ -102,7 +102,7 @@ function OrderScreen() {
   const canHandOver = canDispatch && (!!order.isPickedUp || !!order.ownDelivery) && status === "ACCEPTED";
   const handKey = order.isPickedUp ? "handedOver" : "sentOut";
   const canCancel = canDispatch && !isClosed(status) && status !== "PENDING";
-  const { marks, noAnswer, merchantSilent, canMarkReady, scheduled, waiting, ownDelivery, canAssign: assignable, canMarkDelivered } = orderMarks(order);
+  const { errand, marks, noAnswer, merchantSilent, canMarkReady, scheduled, waiting, ownDelivery, canAssign: assignable, canMarkDelivered } = orderMarks(order);
   const canAssign = canDispatch && assignable;
   const reasonOk = reason.trim().length > 0;
   const orderId = order._id;
@@ -147,6 +147,7 @@ function OrderScreen() {
         <View style={{ flexDirection: "row", gap: space[2], flexWrap: "wrap" }}>
           <OrderStatusPill status={status} />
           <OfficeRunPill restaurant={order.restaurant} />
+          <ErrandPill order={order} />
           <OwnDeliveryPill order={order} />
           {scheduled ? <StatusPill label={`${t("sched.tag")} · ${scheduleWhen(order.scheduledFor, t)}`} tone="blue" /> : null}
           {waiting ? <StatusPill label={t("sched.waiting")} tone="neutral" /> : null}
@@ -171,7 +172,8 @@ function OrderScreen() {
         ) : null}
 
         <Card>
-          <DText variant="label" color="inkMuted">{t("order.items").toUpperCase()}</DText>
+          <DText variant="label" color="inkMuted">{t(errand ? "errand.title" : "order.items").toUpperCase()}</DText>
+          {errand ? <ErrandInfo order={order} /> : null}
           {(order.items ?? []).map((it) => (
             <View key={it._id} style={{ marginTop: space[3] }}>
               <View style={{ flexDirection: "row", justifyContent: "space-between", gap: space[3] }}>
@@ -202,6 +204,7 @@ function OrderScreen() {
             <DText variant="h3">{t("order.total")}</DText>
             <DText variant="price">{formatPrice(order.orderAmount ?? 0, cur)}</DText>
           </View>
+          {errand ? <ErrandCollect order={order} /> : null}
           <View style={{ flexDirection: "row", alignItems: "center", gap: space[2], marginTop: space[2] }}>
             <Icon name="cash" size={18} color={c.inkMuted} />
             <DText variant="caption" color="inkMuted">

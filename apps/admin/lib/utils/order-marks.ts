@@ -11,12 +11,16 @@ type MarkedOrder = {
   scheduledFor?: unknown;
   releasedAt?: unknown;
   ownDelivery?: boolean | null;
+  kind?: string | null;
   isPickedUp?: boolean | null;
   restaurant?: { officeRun?: boolean | null } | null;
 };
 
 const CLOSED = ["DELIVERED", "CANCELLED", "CANCELLEDBYREST"];
 export type MarkKey = "ready" | "arrived" | "noAnswer";
+
+// «Buy and bring» and parcels: no dishes, nothing to cook.
+export const isErrand = (order: { kind?: string | null }) => order.kind === "SHOPPING" || order.kind === "PARCEL";
 
 // Marks and alerts of an order; null timestamps mean "not set".
 export function orderMarks(order: MarkedOrder, now: number = Date.now()) {
@@ -26,7 +30,8 @@ export function orderMarks(order: MarkedOrder, now: number = Date.now()) {
   const officeRun = !!order.restaurant?.officeRun;
   const merchantSilent = order.orderStatus === "PENDING" && !officeRun && created != null && now - created > MERCHANT_SILENT_MS;
   const ownDelivery = !!order.ownDelivery;
-  const canMarkReady = officeRun && !ownDelivery && !order.readyAt && (order.orderStatus === "ACCEPTED" || order.orderStatus === "ASSIGNED");
+  const errand = isErrand(order);
+  const canMarkReady = officeRun && !errand && !ownDelivery && !order.readyAt && (order.orderStatus === "ACCEPTED" || order.orderStatus === "ASSIGNED");
   const scheduled = !closed && !!order.scheduledFor;
   // Accepted but not yet handed to couriers: it is not late, it waits for its time.
   const waiting = scheduled && order.orderStatus !== "PENDING" && !order.releasedAt;
@@ -38,7 +43,7 @@ export function orderMarks(order: MarkedOrder, now: number = Date.now()) {
   // The merchant's own courier delivers: no Dastras courier, the office only closes the order if the merchant forgot.
   const canAssign = !ownDelivery && !order.isPickedUp && (order.orderStatus === "ACCEPTED" || order.orderStatus === "ASSIGNED");
   const canMarkDelivered = ownDelivery && order.orderStatus === "PICKED";
-  return { noAnswer, merchantSilent, canMarkReady, marks, scheduled, waiting, ownDelivery, canAssign, canMarkDelivered };
+  return { errand, noAnswer, merchantSilent, canMarkReady, marks, scheduled, waiting, ownDelivery, canAssign, canMarkDelivered };
 }
 
 // Orders with a "customer does not answer" mark go first; the rest keep their order.

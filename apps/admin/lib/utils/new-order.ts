@@ -116,7 +116,7 @@ export const runsOnly = (f: Pick<OrderForm, "pickup">, quote?: Quote | null) => 
 export const chosenRun = (runs: readonly number[], slot?: number | null): number | null => (slot != null && runs.includes(slot) ? slot : runs[0] ?? null);
 
 // The delivery time to send: the run for run-only areas, else the picked slot of a scheduled order.
-export const scheduledAt = (f: OrderForm, quote?: Quote | null): number | null =>
+export const scheduledAt = (f: Pick<OrderForm, "pickup" | "scheduled" | "slot">, quote?: Quote | null): number | null =>
   runsOnly(f, quote) ? chosenRun(quoteRuns(f, quote), f.slot) : f.scheduled && f.slot != null ? f.slot : null;
 
 // Delivery price shown to the dispatcher; free when the platform pays all of it.

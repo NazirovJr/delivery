@@ -6,14 +6,16 @@ import { useTranslation } from "react-i18next";
 import { Alert, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { DELIVERY_QUOTE, OFFICE_CREATE_ORDER, OFFICE_CUSTOMER_LOOKUP, OFFICE_MERCHANTS } from "@/lib/apollo/documents";
+import { DELIVERY_QUOTE, ERRAND_QUOTE, OFFICE_CREATE_ERRAND, OFFICE_CREATE_ORDER, OFFICE_CUSTOMER_LOOKUP, OFFICE_ERRAND_SETTINGS, OFFICE_MERCHANTS } from "@/lib/apollo/documents";
 import { Food, useAddons, useMenu } from "@/lib/hooks/useMerchants";
 import { Empty, ErrorState, Loading, Screen, TextField } from "@/lib/ui/common";
 import { AppBar, Button, Card, Chip, ChipRow, DText, formatPrice, OptionRow, QuantityStepper, SearchField, SectionHead, space, StatusPill, useDastras } from "@/lib/ui/dastras";
 import { Field, Toggle } from "@/lib/ui/form";
+import { ErrandFields, type ErrandValues } from "@/lib/ui/order-errand";
 import { ItemSheet } from "@/lib/ui/order-item-sheet";
 import { PinMap } from "@/lib/ui/PinMap";
 import { withCapability } from "@/lib/ui/RequireCapability";
+import { buildErrandInput, errandIssues, hasRecipient, parseAmount, type ErrandForm, type OrderMode } from "@/lib/utils/new-errand";
 import {
   addToCart,
   buildAddress,
@@ -80,17 +82,44 @@ function NewOrder() {
   const [comment, setComment] = useState("");
   const [error, setError] = useState("");
 
+  const settings = useQuery(OFFICE_ERRAND_SETTINGS).data?.configuration;
+  const errandEnabled = !!settings?.errandEnabled;
+  const [mode, setMode] = useState<OrderMode>("FOOD");
+  const errandMode = errandEnabled && mode !== "FOOD";
+  const [errandValues, setErrandValues] = useState<ErrandValues>({ details: "", pickupAddress: "", pickupPin: null, budget: "", payer: null });
+
   const attempt = useRef({ fingerprint: "", key: newIdempotencyKey() });
   const [create, creating] = useMutation(OFFICE_CREATE_ORDER, { refetchQueries: ["OfficeOrders"] });
+  const [createErrand, creatingErrand] = useMutation(OFFICE_CREATE_ERRAND, { refetchQueries: ["OfficeOrders"] });
 
   const quoteQuery = useQuery(DELIVERY_QUOTE, {
-    skip: !restaurantId || pickup || !pin,
+    skip: errandMode || !restaurantId || pickup || !pin,
     variables: { restaurant: restaurantId ?? "", latitude: pin?.latitude ?? 0, longitude: pin?.longitude ?? 0, itemsTotal: cartTotal(cart) },
     fetchPolicy: "network-only",
   });
-  const quote = pickup || !pin ? null : quoteQuery.data?.deliveryQuote ?? null;
+  const parcelNoPickup = mode === "PARCEL" && !errandValues.pickupPin;
+  const errandQuery = useQuery(ERRAND_QUOTE, {
+    skip: !errandMode || !pin || parcelNoPickup,
+    variables: {
+      kind: mode,
+      latitude: pin?.latitude ?? 0,
+      longitude: pin?.longitude ?? 0,
+      pickupLatitude: mode === "PARCEL" ? errandValues.pickupPin?.latitude : undefined,
+      pickupLongitude: mode === "PARCEL" ? errandValues.pickupPin?.longitude : undefined,
+    },
+    fetchPolicy: "network-only",
+  });
+  const quote = errandMode ? (pin && !parcelNoPickup ? errandQuery.data?.errandQuote ?? null : null) : pickup || !pin ? null : quoteQuery.data?.deliveryQuote ?? null;
   const form = { phone, name, customerFound: !!found, restaurantId, cart, pickup, address, pin, otherRecipient, recipientName, recipientPhone, scheduled, slot };
-  const issues = formIssues(form, quote);
+  const errandForm: ErrandForm = { ...form, ...errandValues, kind: mode === "PARCEL" ? "PARCEL" : "SHOPPING" };
+  const issues: string[] = errandMode ? errandIssues(errandForm, quote, settings?.errandMaxPurchase) : formIssues(form, quote);
+  const recipientShown = errandMode ? hasRecipient(errandForm) : otherRecipient;
+  const switchMode = (next: OrderMode) => {
+    setMode(next);
+    setPickup(false);
+    setSlot(null);
+    setError("");
+  };
   const runs = quoteRuns(form, quote);
   const run = chosenRun(runs, slot);
 
@@ -134,11 +163,12 @@ function NewOrder() {
   };
 
   const submit = async () => {
-    if (issues.length || !restaurantId) return;
-    const input = {
+    if (issues.length || (!errandMode && !restaurantId)) return;
+    const errandInput = errandMode ? buildErrandInput(errandForm, details, comment, quote) : null;
+    const foodInput = errandMode ? null : {
       phone: normalizePhone(phone)!,
       name: name.trim() || undefined,
-      restaurantId,
+      restaurantId: restaurantId!,
       orderInput: buildOrderInput(cart),
       address: buildAddress({ pickup, address, pin }, details, merchantPin),
       isPickedUp: pickup,
@@ -147,12 +177,14 @@ function NewOrder() {
       recipient: otherRecipient ? { name: recipientName.trim() || undefined, phone: normalizePhone(recipientPhone)! } : undefined,
     };
     // A retry of the same order keeps its key; an edited order gets a new one.
-    const fingerprint = JSON.stringify(input);
+    const fingerprint = JSON.stringify(errandInput ?? foodInput);
     if (attempt.current.fingerprint !== fingerprint) attempt.current = { fingerprint, key: newIdempotencyKey() };
     setError("");
     try {
-      const { data } = await create({ variables: { input: { ...input, idempotencyKey: attempt.current.key } } });
-      const order = data?.officeCreateOrder;
+      const idempotencyKey = attempt.current.key;
+      const order = errandInput
+        ? (await createErrand({ variables: { input: { ...errandInput, idempotencyKey } } })).data?.officeCreateErrand
+        : (await create({ variables: { input: { ...foodInput!, idempotencyKey } } })).data?.officeCreateOrder;
       if (!order) return;
       attempt.current = { fingerprint: "", key: newIdempotencyKey() };
       const cur = t("common.currency");
@@ -160,7 +192,7 @@ function NewOrder() {
       Alert.alert(
         t("neworder.placed", { id: order.orderId ?? "" }),
         [
-          `${t("neworder.itemsSum")}: ${formatPrice(cartTotal(cart), cur)}`,
+          ...(errandMode ? [] : [`${t("neworder.itemsSum")}: ${formatPrice(cartTotal(cart), cur)}`]),
           `${t("neworder.delivery")}: ${formatPrice(order.deliveryCharges ?? 0, cur)}`,
           `${t("neworder.total")}: ${formatPrice(order.orderAmount ?? 0, cur)}`,
         ].join("\n"),
@@ -224,6 +256,21 @@ function NewOrder() {
           <TextField value={name} onChangeText={setName} maxLength={150} />
         </Field>
 
+        {errandEnabled ? (
+          <ChipRow style={{ paddingHorizontal: 0 }}>
+            {(["FOOD", "SHOPPING", "PARCEL"] as const).map((m) => (
+              <Chip key={m} label={t(`errand.mode.${m}`)} selected={mode === m} onPress={() => switchMode(m)} />
+            ))}
+          </ChipRow>
+        ) : null}
+
+        {errandMode ? (
+          <>
+            <SectionHead title={t(`errand.kind.${mode}`)} />
+            <ErrandFields kind={mode === "PARCEL" ? "PARCEL" : "SHOPPING"} values={errandValues} onChange={(p) => setErrandValues((v) => ({ ...v, ...p }))} maxPurchase={settings?.errandMaxPurchase} mapCenter={pin ?? PENJIKENT} />
+          </>
+        ) : (
+          <>
         <SectionHead title={t("neworder.merchant")} />
         <MerchantPicker selected={restaurantId} selectedName={merchantName} onPick={pickMerchant} />
         {merchantOwn ? <DText variant="bodyStrong" color="inkMuted">{t("neworder.ownDeliveryHint")}</DText> : null}
@@ -256,10 +303,16 @@ function NewOrder() {
         ) : (
           <DText color="inkMuted">{t("neworder.cartEmpty")}</DText>
         )}
+          </>
+        )}
 
         <SectionHead title={t("neworder.delivery")} />
-        <OptionRow title={t("neworder.toAddress")} checked={!pickup} onPress={() => setPickup(false)} />
-        <OptionRow title={t("neworder.pickup")} sub={merchantName || undefined} checked={pickup} onPress={() => setPickup(true)} />
+        {errandMode ? null : (
+          <>
+            <OptionRow title={t("neworder.toAddress")} checked={!pickup} onPress={() => setPickup(false)} />
+            <OptionRow title={t("neworder.pickup")} sub={merchantName || undefined} checked={pickup} onPress={() => setPickup(true)} />
+          </>
+        )}
         {!pickup ? (
           <>
             <Field label={t("neworder.address")}>
@@ -268,7 +321,7 @@ function NewOrder() {
             <Field label={t("neworder.details")}>
               <TextField value={details} onChangeText={setDetails} />
             </Field>
-            <PinMap label={t("neworder.pin")} hint={pin ? t("neworder.pinHint") : t("neworder.pinMissing")} pin={pin ?? merchantPin} onChange={setPin} focusKey={`${focusKey}:${restaurantId ?? ""}`} />
+            <PinMap label={t("neworder.pin")} hint={pin ? t("neworder.pinHint") : t("neworder.pinMissing")} pin={pin ?? merchantPin} onChange={setPin} focusKey={`${focusKey}:${restaurantId ?? ""}:${mode}`} />
             {quote ? (
               <Card style={{ gap: space[1] }}>
                 {quote.available ? (
@@ -303,12 +356,12 @@ function NewOrder() {
           <>
             <OptionRow title={t("sched.asap")} checked={!scheduled} onPress={() => setScheduled(false)} />
             <OptionRow title={t("sched.atTime")} sub={scheduled && slot != null ? scheduleWhen(slot, t) : undefined} checked={scheduled} onPress={() => setScheduled(true)} />
-            {scheduled ? <SlotPicker hours={hours} day={dayStart} slot={slot} onDay={setDayStart} onSlot={setSlot} /> : null}
+            {scheduled ? <SlotPicker hours={errandMode ? null : hours} day={dayStart} slot={slot} onDay={setDayStart} onSlot={setSlot} /> : null}
           </>
         )}
 
-        <Toggle label={t("neworder.otherRecipient")} value={otherRecipient} onChange={setOtherRecipient} />
-        {otherRecipient ? (
+        {mode === "PARCEL" && errandMode ? <SectionHead title={t("errand.recipient")} /> : <Toggle label={t("neworder.otherRecipient")} value={otherRecipient} onChange={setOtherRecipient} />}
+        {recipientShown ? (
           <>
             <Field label={t("neworder.recipientName")}>
               <TextField value={recipientName} onChangeText={setRecipientName} />
@@ -325,10 +378,14 @@ function NewOrder() {
 
         <SectionHead title={t("neworder.summary")} />
         <Card style={{ gap: space[1] }}>
-          <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
-            <DText>{t("neworder.itemsSum")}</DText>
-            <DText variant="price">{formatPrice(total, cur)}</DText>
-          </View>
+          {errandMode ? (
+            parseAmount(errandValues.budget) != null ? <DText color="inkMuted">{`${t("errand.budget")}: ${formatPrice(parseAmount(errandValues.budget)!, cur)}`}</DText> : null
+          ) : (
+            <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
+              <DText>{t("neworder.itemsSum")}</DText>
+              <DText variant="price">{formatPrice(total, cur)}</DText>
+            </View>
+          )}
           {quote?.available ? (
             <>
               <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
@@ -337,7 +394,7 @@ function NewOrder() {
               </View>
               <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
                 <DText variant="h3">{t("neworder.total")}</DText>
-                <DText variant="price">{formatPrice(payable(form, total, quote), cur)}</DText>
+                <DText variant="price">{formatPrice(payable(form, errandMode ? 0 : total, quote), cur)}</DText>
               </View>
             </>
           ) : null}
@@ -347,7 +404,7 @@ function NewOrder() {
       <View style={{ padding: space[4], paddingBottom: Math.max(insets.bottom, space[4]), gap: space[2], backgroundColor: c.surfaceRaised, borderTopWidth: 1, borderTopColor: c.line }}>
         {error ? <DText color="danger">{error}</DText> : null}
         {issues.length ? <DText variant="caption" color="inkMuted">{t("neworder.missing", { list: issues.map((i) => t(`neworder.issue.${i}`)).join(", ") })}</DText> : null}
-        <Button label={t("neworder.submit")} variant="primary" size="lg" block loading={creating.loading} disabled={issues.length > 0} onPress={() => void submit()} />
+        <Button label={t("neworder.submit")} variant="primary" size="lg" block loading={creating.loading || creatingErrand.loading} disabled={issues.length > 0} onPress={() => void submit()} />
       </View>
     </Screen>
   );
