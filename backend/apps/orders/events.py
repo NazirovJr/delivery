@@ -153,7 +153,7 @@ def courier_marked(order, mark):
             return
         notify_user(order.user, "Курьер не может до вас дозвониться",
                     f"Курьер ждёт вас с заказом {order.order_id}. Пожалуйста, выйдите на связь.", data)
-        _sms_customer(order, f"Dastras: courier is at your door with order {order.order_id} and cannot reach you. Please answer the call.")
+        _sms_customer(order, "Dastras: курьер у вашего адреса и не может дозвониться. Ответьте на звонок.")
         _push_office(order, "Клиент не отвечает", f"{order.restaurant.name}: {order.order_id}")
 
     transaction.on_commit(send, robust=True)
