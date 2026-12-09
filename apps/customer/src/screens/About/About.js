@@ -1,6 +1,7 @@
 import React, { useEffect } from 'react'
 import { View, StatusBar, Linking, ScrollView, StyleSheet } from 'react-native'
 import MapView, { PROVIDER_DEFAULT } from 'react-native-maps'
+import { mapsAvailable } from '@dastras/core'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { useTranslation } from 'react-i18next'
 import CustomMarker from '../../assets/SVG/restaurant-marker'
@@ -77,12 +78,12 @@ function About(props) {
 
         <SectionHead title={t('location')} />
         <Card padded={false} style={{ overflow: 'hidden' }}>
-          <View style={ds.map}>
+          {mapsAvailable() && <View style={ds.map}>
             <MapView style={{ flex: 1 }} scrollEnabled={false} zoomEnabled={false} zoomControlEnabled={false} rotateEnabled={false} cacheEnabled={false} initialRegion={region} customMapStyle={customMapStyle} provider={PROVIDER_DEFAULT} />
             <View style={ds.marker} pointerEvents='none'>
               <CustomMarker width={80} height={80} transform={[{ translateY: -20 }]} translateY={-20} />
             </View>
-          </View>
+          </View>}
           <DText variant='body' style={{ padding: space[4] }}>{restaurantObject.address}</DText>
         </Card>
 

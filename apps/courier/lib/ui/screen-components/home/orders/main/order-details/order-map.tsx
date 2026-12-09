@@ -5,11 +5,10 @@ import MapView, { LatLng, MapStyleElement, Marker, PROVIDER_DEFAULT } from "reac
 import MapViewDirections from "react-native-maps-directions";
 
 import useOrderDetail from "@/lib/hooks/useOrderDetails";
-import { DText, IconButton, useDastras } from "@/lib/ui/dastras";
-import SpinnerComponent from "@/lib/ui/useable-components/spinner";
+import { Button, DText, IconButton, useDastras } from "@/lib/ui/dastras";
 import { CustomMapStyles } from "@/lib/utils/constants/map";
-import { linkToMapsApp } from "@/lib/utils/methods";
-import { logger } from "@dastras/core";
+import { linkToMapsApp, orderLandmark } from "@/lib/utils/methods";
+import { logger, mapsAvailable, mapsUrls } from "@dastras/core";
 
 import { isValidCoordinate } from "./coordinates";
 import { MapPin } from "./map-pin";
@@ -24,6 +23,31 @@ type OrderMapProps = Pick<
   Detail,
   "restaurantAddressPin" | "deliveryAddressPin" | "GOOGLE_MAPS_KEY" | "setDistance" | "setDuration" | "locationPin"
 > & { order: NonNullable<Detail["order"]> };
+
+// No Google Maps key in this build: addresses as text and a button to the navigator app.
+function MapFallback({ order, toCustomer, destination }: { order: OrderMapProps["order"]; toCustomer: boolean; destination?: LatLng }) {
+  const { t } = useTranslation();
+  const landmark = orderLandmark(order?.deliveryAddress);
+  const navigate = () => {
+    if (!destination) return;
+    const { native, web } = mapsUrls(destination.latitude, destination.longitude, toCustomer ? t("Delivery Address") : t("Restaurant"));
+    Linking.openURL(Platform.OS === "android" ? native : web).catch(() => Linking.openURL(web));
+  };
+  return (
+    <View className="flex-1 justify-center gap-y-3 px-4">
+      <View>
+        <DText variant="label" color="inkMuted">{t("Pickup Address")}</DText>
+        <DText variant="bodyStrong">{order?.restaurant?.address ?? "-"}</DText>
+      </View>
+      <View>
+        <DText variant="label" color="inkMuted">{t("Delivery Address")}</DText>
+        <DText variant="bodyStrong">{order?.deliveryAddress?.deliveryAddress ?? "-"}</DText>
+        {!!landmark && <DText variant="caption">{t("Landmark")}: {landmark}</DText>}
+      </View>
+      {!!destination && <Button label={t("Open in navigator")} variant="primary" size="lg" block onPress={navigate} />}
+    </View>
+  );
+}
 
 // The upper half of the screen: the map with the three pins and the route to the next stop.
 export function OrderMap({
@@ -337,10 +361,8 @@ export function OrderMap({
               onPress={openMaps}
             />
           </View>
-          {!GOOGLE_MAPS_KEY ? (
-            <View className="flex-1 justify-center items-center">
-              <SpinnerComponent size="large" />
-            </View>
+          {!mapsAvailable() ? (
+            <MapFallback order={order} toCustomer={["PICKED", "DELIVERED"].includes(order?.orderStatus ?? "")} destination={activeRouteCoordinates[1]} />
           ) : canRenderMap ? (
             <MapView
               ref={mapRef}

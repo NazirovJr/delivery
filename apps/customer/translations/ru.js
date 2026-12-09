@@ -818,6 +818,7 @@ export const ru ={
   dsMin: 'мин',
   dsCart: 'Корзина',
   dsBack: 'Назад',
+  mapUnavailable: 'Карта недоступна. Укажите адрес и ориентир текстом.',
   clearAll: 'Сбросить всё',
   selectedFilters: 'Выбранные фильтры',
   dsVerified: 'Подтверждён',
