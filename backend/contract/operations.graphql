@@ -4722,6 +4722,22 @@ mutation OfficeUnmarkTransfer($orderId: ID!) {
   }
 }
 
+# core: ../packages/core/apollo/operations.ts
+mutation RefreshToken($token: String!) {
+  refreshToken(token: $token) {
+    userId
+    token
+    tokenExpiration
+    refreshToken
+    refreshTokenExpiration
+  }
+}
+
+# core: ../packages/core/apollo/operations.ts
+mutation RevokeRefreshToken($token: String!) {
+  revokeRefreshToken(token: $token)
+}
+
 fragment RestaurantFields on Restaurant {
   _id
   orderId
