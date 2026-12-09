@@ -31,7 +31,9 @@ import CustomerMarker from '../../assets/SVG/customer-marker'
 import { FulfillmentMode } from '../../components/Checkout/FulfillmentMode'
 import { Instructions } from '../../components/Checkout/Instructions'
 import PickUp from '../../components/Pickup'
+import { ScheduleSheet } from '../../components/Checkout/ScheduleSheet'
 import { isOpen } from '../../utils/customFunctions'
+import { SCHEDULE_MIN_LEAD_MIN, formatScheduledAt } from '../../utils/schedule'
 import { WrongAddressModal } from '../../components/Checkout/WrongAddressModal'
 import { calculateOrderPricing } from '../../utils/orderPricing'
 import { populateCart } from '../../utils/populateCart'
@@ -80,6 +82,7 @@ function Checkout(props) {
   const [loadingData, setLoadingData] = useState(true)
   const [minimumOrder, setMinimumOrder] = useState('')
   const [orderDate, setOrderDate] = useState(new Date())
+  const [scheduledFor, setScheduledFor] = useState(null)
   const [isModalOpen, setIsModalOpen] = useState(false)
   const [deliveryCharges, setDeliveryCharges] = useState(0)
   const [voucherCode, setVoucherCode] = useState('')
@@ -435,11 +438,18 @@ function Checkout(props) {
     return !errors.name && !errors.phone
   }
 
+  const isScheduled = !isPickup && !!scheduledFor
+
   function validateOrder() {
     if (forOther && !validateRecipient()) return false
-    if (!data?.restaurant?.isAvailable || !isOpen(data?.restaurant)) {
+    if (!data?.restaurant?.isAvailable || (!isScheduled && !isOpen(data?.restaurant))) {
       showAvailablityMessage()
       return
+    }
+    if (isScheduled && scheduledFor < Date.now() + SCHEDULE_MIN_LEAD_MIN * 60000) {
+      setScheduledFor(null)
+      FlashMessage({ message: t('dsScheduleHint') })
+      return false
     }
     if (!cart.length) {
       FlashMessage({
@@ -510,6 +520,7 @@ function Checkout(props) {
         deliveryCharges: isPickup ? 0 : deliveryCharges,
         instructions
       }
+      if (isScheduled) orderVariables.scheduledFor = new Date(scheduledFor).toISOString()
 
       if (forOther) {
         orderVariables.recipient = { name: recipientName.trim(), phone: normalizeRecipientPhone(recipientPhone) }
@@ -732,7 +743,7 @@ function Checkout(props) {
 
                   <OptionRow
                     icon='clock'
-                    title={`${t(isPickup ? 'pickUp' : 'delivery')} ${deliveryTime} ${t('mins')}`}
+                    title={isScheduled ? t('dsDeliverWhen', { when: formatScheduledAt(scheduledFor, t) }) : `${t(isPickup ? 'pickUp' : 'delivery')} ${deliveryTime} ${t('mins')}`}
                     sub={t('dsChange')}
                     hideControl
                     onPress={() => onModalOpen(calenderModalRef)}
@@ -924,11 +935,17 @@ function Checkout(props) {
           backgroundColor: currentTheme.themeBackground
         }}
       />
-      <Modalize ref={calenderModalRef} {...sheetProps(c)} modalHeight={HEIGHT / 2}>
+      <Modalize ref={calenderModalRef} {...sheetProps(c)} modalHeight={HEIGHT * 0.7}>
         <View style={ds.sheet}>
           <SheetRibbon />
-          <PickUp minimumTime={restaurant?.deliveryTime} setOrderDate={setOrderDate} isPickedUp={isPickup} setIsPickedUp={setIsPickup} orderDate={orderDate} pickupTextColor={c.ink} />
-          <Button variant='primary' size='lg' block label={t('apply')} onPress={() => calenderModalRef.current.close()} />
+          {isPickup
+            ? (
+              <>
+                <PickUp minimumTime={restaurant?.deliveryTime} setOrderDate={setOrderDate} isPickedUp={isPickup} setIsPickedUp={setIsPickup} orderDate={orderDate} pickupTextColor={c.ink} />
+                <Button variant='primary' size='lg' block label={t('apply')} onPress={() => calenderModalRef.current.close()} />
+              </>
+              )
+            : <ScheduleSheet openingTimes={restaurant?.openingTimes} value={scheduledFor} t={t} onApply={(value) => { setScheduledFor(value); calenderModalRef.current.close() }} />}
         </View>
       </Modalize>
       <WrongAddressModal theme={currentTheme} modalVisible={isModalVisible} setModalVisible={() => setisModalVisible(!isModalVisible)} handleNavigation={handleCartNavigation} />

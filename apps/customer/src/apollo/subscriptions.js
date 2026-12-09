@@ -12,6 +12,8 @@ export const subscriptionOrder = `subscription SubscriptionOrder($id:String!){
         }
         completionTime
         preparationTime
+        scheduledFor
+        releasedAt
         eta {
           phase source readyAt baseArrivalAt estimatedArrivalAt
           windowStartAt windowEndAt durationSeconds distanceMeters
@@ -119,6 +121,8 @@ export const orderStatusChanged = `subscription OrderStatusChanged($userId:Strin
       preparationTime
       orderDate
       expectedTime
+      scheduledFor
+      releasedAt
       isPickedUp
       recipientName
       recipientPhone

@@ -31,6 +31,7 @@ import { useMultivendorTheme } from '../../ui/designSystem'
 import CourierContact from '../../components/CourierContact/CourierContact'
 import { callNumber } from '../../utils/callNumber'
 import { AppBar, Button, Card, DText, Icon, IconButton, OptionRow, OrderTracker, SectionHead, SheetRibbon, StatusPill, formatPrice, radius, space, useDastras } from '../../ui/dastras'
+import { formatScheduledAt, isWaitingScheduled } from '../../utils/schedule'
 import { decodePolyline, trimPolylineToRider } from '../../utils/polyline'
 
 const CANCEL_ORDER = gql`
@@ -103,6 +104,7 @@ const getStatusMessage = (t, order, eta, riderLocation, now) => {
     case ORDER_STATUS_ENUM.PENDING:
       return t('dsTrkPending')
     case ORDER_STATUS_ENUM.ACCEPTED:
+      if (isWaitingScheduled(order)) return t('dsTrkScheduled')
       if (late) return t('dsTrkSlow')
       return eta?.readyAt ? t('dsTrkPreparingBy', { time: formatClockTime(eta.readyAt) }) : t('dsTrkPreparing')
     case ORDER_STATUS_ENUM.ASSIGNED:
@@ -337,7 +339,7 @@ function OrderDetail(props) {
   const subTotal = total - tip - tax - deliveryCharges + (discountAmount || 0)
 
   const isOrderPending = order?.orderStatus === ORDER_STATUS_ENUM.PENDING
-  const isOrderCancelable = isOrderPending
+  const isOrderCancelable = isOrderPending || (order?.orderStatus === ORDER_STATUS_ENUM.ACCEPTED && isWaitingScheduled(order))
 
   if (!connect) return <ErrorView refetchFunctions={[]} />
 
@@ -358,7 +360,7 @@ function OrderDetail(props) {
   const noAnswer = order?.noAnswerAt && !isDone && !isCancelled
   const itemsCount = items?.reduce((sum, item) => sum + item.quantity, 0) ?? 0
   const itemPrice = (item) => item.variation.price + (item.addons || []).reduce((sum, addon) => sum + addon.options.reduce((acc, option) => acc + (option.price || 0), 0), 0)
-  const hasEta = !isCancelled && !isDone && status !== ORDER_STATUS_ENUM.PENDING
+  const hasEta = !isCancelled && !isDone && status !== ORDER_STATUS_ENUM.PENDING && !isWaitingScheduled(order)
   const etaText = eta?.windowStartAt && eta?.windowEndAt ? `${formatClockTime(eta.windowStartAt)}–${formatClockTime(eta.windowEndAt)}` : t('calculating', { defaultValue: 'Calculating…' })
 
   return (
@@ -411,6 +413,7 @@ function OrderDetail(props) {
           <SheetRibbon />
           <View style={ds.forecast}>
             <View style={{ flex: 1 }}>
+              {!!order?.scheduledFor && !isCancelled && !isDone && <DText variant='h2'>{t('dsDeliverWhen', { when: formatScheduledAt(order.scheduledFor, t) })}</DText>}
               <DText variant='caption' color='inkMuted'>{isCancelled ? t('dsRCancelled') : getStatusMessage(t, order, eta, riderLocation, now)}</DText>
               {hasEta ? <DText variant='h1' numberOfLines={1} adjustsFontSizeToFit>{etaText}</DText> : null}
             </View>

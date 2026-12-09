@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next'
 import ConfigurationContext from '../../../context/Configuration'
 import OrdersContext from '../../../context/Orders'
 import { calulateRemainingTime, getOrderMarkKey } from '../../../utils/customFunctions'
+import { formatScheduledAt, isWaitingScheduled } from '../../../utils/schedule'
 import CourierContact from '../../CourierContact/CourierContact'
 import LiveDot from '../../LiveDot/LiveDot'
 import { Card, DText, Icon, radius, space, useDastras } from '../../../ui/dastras'
@@ -75,9 +76,12 @@ const ActiveOrders = ({ onActiveOrdersChange }) => {
   const segments = isPickup ? PICKUP_SEGMENTS : DELIVERY_SEGMENTS
   const progressCount = isPickup ? (status === 'PENDING' ? 1 : 2) : DELIVERY_PROGRESS[status] ?? 1
   const remainingTime = getRemainingTime(order, currentTime)
-  const showEta = remainingTime > 0
+  const waiting = isWaitingScheduled(order)
+  const showEta = !waiting && remainingTime > 0
   const title = t(getOrderMarkKey(order) ?? getTitleKey(status, isPickup))
-  const subtitle = showEta
+  const subtitle = waiting
+    ? t('dsDeliverWhen', { when: formatScheduledAt(order.scheduledFor, t) })
+    : showEta
     ? t(isPickup ? 'dsLiveReadyIn' : 'dsLiveEta')
     : order?.restaurant?.name || t('dsLiveTrack')
   const orderNumber = order?.orderId || order?._id?.slice(-6)

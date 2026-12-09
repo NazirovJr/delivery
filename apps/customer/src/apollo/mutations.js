@@ -25,8 +25,8 @@ export const sendChatMessage = `mutation SendChatMessage($orderId: ID!, $message
   `
 
 export const placeOrder = `
-  mutation PlaceOrder($restaurant:String!,$orderInput:[OrderInput!]!,$paymentMethod:String!,$couponCode:String,$tipping:Float!, $taxationAmount: Float!,$address:AddressInput!, $orderDate: String!,$isPickedUp: Boolean!, $deliveryCharges: Float!, $instructions: String, $idempotencyKey: String, $recipient: RecipientInput){
-    placeOrder(restaurant:$restaurant,orderInput: $orderInput,paymentMethod:$paymentMethod,couponCode:$couponCode,tipping:$tipping, taxationAmount: $taxationAmount, address:$address, orderDate: $orderDate,isPickedUp: $isPickedUp, deliveryCharges:$deliveryCharges, instructions: $instructions, idempotencyKey: $idempotencyKey, recipient: $recipient) {
+  mutation PlaceOrder($restaurant:String!,$orderInput:[OrderInput!]!,$paymentMethod:String!,$couponCode:String,$tipping:Float!, $taxationAmount: Float!,$address:AddressInput!, $orderDate: String!,$scheduledFor: String,$isPickedUp: Boolean!, $deliveryCharges: Float!, $instructions: String, $idempotencyKey: String, $recipient: RecipientInput){
+    placeOrder(restaurant:$restaurant,orderInput: $orderInput,paymentMethod:$paymentMethod,couponCode:$couponCode,tipping:$tipping, taxationAmount: $taxationAmount, address:$address, orderDate: $orderDate,scheduledFor: $scheduledFor,isPickedUp: $isPickedUp, deliveryCharges:$deliveryCharges, instructions: $instructions, idempotencyKey: $idempotencyKey, recipient: $recipient) {
       _id
       orderId
       restaurant{
@@ -86,6 +86,8 @@ export const placeOrder = `
       orderStatus
       orderDate
       expectedTime
+      scheduledFor
+      releasedAt
       isPickedUp
       recipientName
       recipientPhone
@@ -286,6 +288,8 @@ export const reviewOrder = `mutation ReviewOrder(
       preparationTime
       orderDate
       expectedTime
+      scheduledFor
+      releasedAt
       isPickedUp
       recipientName
       recipientPhone

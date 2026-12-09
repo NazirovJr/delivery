@@ -271,6 +271,8 @@ export const restaurantFragment = gql`
           completionTime
           orderDate
           expectedTime
+          scheduledFor
+          releasedAt
           preparationTime
           isPickedUp
           recipientName
@@ -473,6 +475,8 @@ export const order = `query Order($id:String!){
     orderAmount
     orderDate
     expectedTime
+    scheduledFor
+    releasedAt
     isPickedUp
     recipientName
     recipientPhone
@@ -582,6 +586,8 @@ export const myOrders = `query Orders($offset:Int){
     preparationTime
     orderDate
     expectedTime
+    scheduledFor
+    releasedAt
     isPickedUp
     recipientName
     recipientPhone
@@ -679,6 +685,8 @@ const ordersFieldsBody = `
     preparationTime
     orderDate
     expectedTime
+    scheduledFor
+    releasedAt
     isPickedUp
     recipientName
     recipientPhone
@@ -1116,6 +1124,8 @@ export const orderFragment = `fragment NewOrder on Order {
   orderStatus
   orderDate
   expectedTime
+  scheduledFor
+  releasedAt
   isPickedUp
   recipientName
   recipientPhone

@@ -73,6 +73,16 @@ Check key parity with `node scripts/check-i18n.mjs`.
 | `dsPickupReadyNotice` | Заказ готов, можно забирать | Фармоиш омода аст, гирифтан мумкин аст |
 | `dsCourierArrived` | Курьер на месте | Курйер расид |
 | `dsCourierNoAnswer` | Курьер не может до вас дозвониться | Курйер ба шумо занг зада наметавонад |
+| `dsTomorrow` | Завтра | Пагоҳ |
+| `dsByTime` | к {{time}} | то соати {{time}} |
+| `dsTomorrowByTime` | завтра к {{time}} | пагоҳ то соати {{time}} |
+| `dsDateByTime` | {{date}} к {{time}} | {{date}} то соати {{time}} |
+| `dsAsap` | Как можно скорее | Ҳарчи зудтар |
+| `dsScheduleFor` | Ко времени | Ба вақти муайян |
+| `dsScheduleHint` | Выберите день и время доставки | Рӯз ва вақти расонидани фармоишро интихоб кунед |
+| `dsScheduleNone` | Нет свободного времени: заведение не работает в ближайшие 7 дней | Вақти холӣ нест: муассиса дар 7 рӯзи наздик кор намекунад |
+| `dsDeliverWhen` | Доставим {{when}} | Мерасонем {{when}} |
+| `dsTrkScheduled` | Заведение приготовит заказ к назначенному времени | Муассиса фармоишро то вақти таъиншуда тайёр мекунад |
 
 ## customer support (`apps/customer/translations/support.js`, new `tg` block; was falling back to ru)
 

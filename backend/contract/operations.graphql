@@ -24,7 +24,7 @@ mutation SendChatMessage($orderId: ID!, $messageInput: ChatMessageInput!) {
 }
 
 # customer: customer/src/apollo/mutations.js
-mutation PlaceOrder($restaurant: String!, $orderInput: [OrderInput!]!, $paymentMethod: String!, $couponCode: String, $tipping: Float!, $taxationAmount: Float!, $address: AddressInput!, $orderDate: String!, $isPickedUp: Boolean!, $deliveryCharges: Float!, $instructions: String, $idempotencyKey: String, $recipient: RecipientInput) {
+mutation PlaceOrder($restaurant: String!, $orderInput: [OrderInput!]!, $paymentMethod: String!, $couponCode: String, $tipping: Float!, $taxationAmount: Float!, $address: AddressInput!, $orderDate: String!, $scheduledFor: String, $isPickedUp: Boolean!, $deliveryCharges: Float!, $instructions: String, $idempotencyKey: String, $recipient: RecipientInput) {
   placeOrder(
     restaurant: $restaurant
     orderInput: $orderInput
@@ -34,6 +34,7 @@ mutation PlaceOrder($restaurant: String!, $orderInput: [OrderInput!]!, $paymentM
     taxationAmount: $taxationAmount
     address: $address
     orderDate: $orderDate
+    scheduledFor: $scheduledFor
     isPickedUp: $isPickedUp
     deliveryCharges: $deliveryCharges
     instructions: $instructions
@@ -103,6 +104,8 @@ mutation PlaceOrder($restaurant: String!, $orderInput: [OrderInput!]!, $paymentM
     orderStatus
     orderDate
     expectedTime
+    scheduledFor
+    releasedAt
     isPickedUp
     recipientName
     recipientPhone
@@ -322,6 +325,8 @@ mutation ReviewOrder($order: String!, $rating: Int!, $description: String) {
     preparationTime
     orderDate
     expectedTime
+    scheduledFor
+    releasedAt
     isPickedUp
     recipientName
     recipientPhone
@@ -746,6 +751,8 @@ query Order($id: String!) {
     orderAmount
     orderDate
     expectedTime
+    scheduledFor
+    releasedAt
     isPickedUp
     recipientName
     recipientPhone
@@ -856,6 +863,8 @@ query Orders($offset: Int) {
     preparationTime
     orderDate
     expectedTime
+    scheduledFor
+    releasedAt
     isPickedUp
     recipientName
     recipientPhone
@@ -1494,6 +1503,8 @@ subscription SubscriptionOrder($id: String!) {
     }
     completionTime
     preparationTime
+    scheduledFor
+    releasedAt
     eta {
       phase
       source
@@ -1635,6 +1646,8 @@ subscription OrderStatusChanged($userId: String!) {
       preparationTime
       orderDate
       expectedTime
+      scheduledFor
+      releasedAt
       isPickedUp
       recipientName
       recipientPhone
@@ -4106,6 +4119,8 @@ fragment RestaurantFields on Restaurant {
         completionTime
         orderDate
         expectedTime
+        scheduledFor
+        releasedAt
         preparationTime
         isPickedUp
         recipientName
@@ -4278,6 +4293,8 @@ fragment NewOrder on Order {
   orderStatus
   orderDate
   expectedTime
+  scheduledFor
+  releasedAt
   isPickedUp
   recipientName
   recipientPhone

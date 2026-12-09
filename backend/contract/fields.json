@@ -1571,6 +1571,9 @@
    "orderDate": [
     "\"String!\""
    ],
+   "scheduledFor": [
+    "\"String\""
+   ],
    "isPickedUp": [
     "\"Boolean!\""
    ],
@@ -1651,6 +1654,8 @@
    "orderStatus": {},
    "orderDate": {},
    "expectedTime": {},
+   "scheduledFor": {},
+   "releasedAt": {},
    "isPickedUp": {},
    "recipientName": {},
    "recipientPhone": {},
@@ -1891,6 +1896,8 @@
    "preparationTime": {},
    "orderDate": {},
    "expectedTime": {},
+   "scheduledFor": {},
+   "releasedAt": {},
    "isPickedUp": {},
    "recipientName": {},
    "recipientPhone": {},
@@ -4033,6 +4040,8 @@
    "orderAmount": {},
    "orderDate": {},
    "expectedTime": {},
+   "scheduledFor": {},
+   "releasedAt": {},
    "isPickedUp": {},
    "recipientName": {},
    "recipientPhone": {},
@@ -4167,6 +4176,8 @@
    "preparationTime": {},
    "orderDate": {},
    "expectedTime": {},
+   "scheduledFor": {},
+   "releasedAt": {},
    "isPickedUp": {},
    "recipientName": {},
    "recipientPhone": {},
@@ -5469,6 +5480,8 @@
     "preparationTime": {},
     "orderDate": {},
     "expectedTime": {},
+    "scheduledFor": {},
+    "releasedAt": {},
     "isPickedUp": {},
     "recipientName": {},
     "recipientPhone": {},
@@ -5900,6 +5913,8 @@
    },
    "completionTime": {},
    "preparationTime": {},
+   "scheduledFor": {},
+   "releasedAt": {},
    "eta": {
     "phase": {},
     "source": {},
