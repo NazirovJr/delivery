@@ -122,7 +122,8 @@ module.exports = {
     },
     ...(process.env.EAS_OWNER ? { owner: process.env.EAS_OWNER } : {}),
     extra: {
-      eas: easProjectId ? { projectId: easProjectId } : {}
+      eas: easProjectId ? { projectId: easProjectId } : {},
+      ...require('../../packages/core/maps-config')(androidGoogleMapsApiKey)
     },
     experiments: {
       typedRoutes: true

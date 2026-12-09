@@ -650,6 +650,7 @@ export const tg = {
   dsMin: 'мин',
   dsCart: 'Сабад',
   dsBack: 'Бозгашт',
+  mapUnavailable: 'Харита дастнорас аст. Суроға ва нишонаро бо матн нависед.',
   clearAll: 'Тоза кардани ҳама',
   selectedFilters: 'Филтрҳои интихобшуда',
   dsVerified: 'Тасдиқ шудааст',

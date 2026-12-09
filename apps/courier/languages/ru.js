@@ -177,6 +177,7 @@ export const ru = {
   "New message": "Новое сообщение",
   "New message from customer": "Новое сообщение от клиента",
   "Open in Maps": "Открыть в картах",
+  "Open in navigator": "Открыть в навигаторе",
   "Opens order details": "Открывает детали заказа",
   "Start Chat": "Начать чат",
   "Multi Vendor": "Много заведений",

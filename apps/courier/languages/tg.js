@@ -161,6 +161,7 @@ export const tg = {
   "New message": "Паёми нав",
   "New message from customer": "Паёми нав аз мизоҷ",
   "Open in Maps": "Дар харита кушодан",
+  "Open in navigator": "Дар навигатор кушодан",
   "Opens order details": "Тафсилоти фармоишро мекушояд",
   "Start Chat": "Оғози чат",
   "Multi Vendor": "Бисёр муассиса",

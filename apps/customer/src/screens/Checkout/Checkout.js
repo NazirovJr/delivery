@@ -41,7 +41,7 @@ import ErrorView from '../../components/ErrorView/ErrorView'
 import useMultivendorTheme from '../../ui/designSystem/useMultivendorTheme'
 import { SkeletonBlock } from '../../ui/designSystem'
 import { AppBar, Button, Card, Chip, ChipRow, DText, Icon, IconButton, OptionRow, SheetRibbon, formatPrice, radius, space, useDastras } from '../../ui/dastras'
-import { logger } from '@dastras/core'
+import { logger, mapsAvailable } from '@dastras/core'
 
 // Constants
 const PLACEORDER = gql`
@@ -628,7 +628,7 @@ function Checkout(props) {
             >
               <View>
                 <View style={styles(currentTheme).mapCard}>
-                  {initialRegion ? (
+                  {initialRegion && mapsAvailable() ? (
                     <View style={styles(currentTheme).mapView}>
                       <MapView
                         ref={checkoutMapRef}
