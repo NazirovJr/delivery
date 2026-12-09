@@ -1,7 +1,7 @@
 import React, { useEffect } from 'react'
 import { View, StatusBar, Linking, ScrollView, StyleSheet } from 'react-native'
 import MapView, { PROVIDER_DEFAULT } from 'react-native-maps'
-import { mapsAvailable } from '@dastras/core'
+import { businessClock, mapsAvailable } from '@dastras/core'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { useTranslation } from 'react-i18next'
 import CustomMarker from '../../assets/SVG/restaurant-marker'
@@ -33,7 +33,7 @@ function About(props) {
     longitudeDelta: 0.4
   }
   const openingTimes = restaurantObject.openingTimes ?? []
-  const currentDayShort = new Date().toLocaleString('en-US', { weekday: 'short' }).toUpperCase()
+  const currentDayShort = businessClock().day
   const todayOpeningTimes = openingTimes.find((opening) => opening.day === currentDayShort)
   const image = resolveRestaurantImage(restaurantObject)
 

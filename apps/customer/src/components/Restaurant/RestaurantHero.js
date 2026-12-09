@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, View } from 'react-native'
 import Animated, { Extrapolation, interpolate, useAnimatedStyle } from 'react-native-reanimated'
 import { useNavigation } from '@react-navigation/native'
 import { useTranslation } from 'react-i18next'
+import { businessClock } from '@dastras/core'
 import { scale } from '../../utils/scaling'
 import FavoriteButton from '../FavButton/FavouriteButton'
 import ShimmerImage from '../ShimmerImage/ShimmerImage'
@@ -16,7 +17,7 @@ function RestaurantHero({ aboutObject, displayedDeliveryMinutes, scrollY, fadeDi
   const { t } = useTranslation()
   const { c } = useDastras()
 
-  const currentDayShort = useMemo(() => new Date().toLocaleString('en-US', { weekday: 'short' }).toUpperCase(), [])
+  const currentDayShort = useMemo(() => businessClock().day, [])
   const todayOpeningTimes = aboutObject?.openingTimes?.find((opening) => opening.day === currentDayShort)
   const heroImageUrl = useMemo(() => resolveRestaurantImage(aboutObject) || null, [aboutObject])
 

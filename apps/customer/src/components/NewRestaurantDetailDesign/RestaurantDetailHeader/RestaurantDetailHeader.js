@@ -1,6 +1,7 @@
 import React, { useCallback, useState } from 'react'
 import { Pressable, StyleSheet, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { businessClock } from '@dastras/core'
 import ShimmerImage from '../../ShimmerImage/ShimmerImage'
 import FavoriteButton from '../../FavButton/FavouriteButton'
 import { Button, DText, IconButton, StatusPill, formatPrice, formatRating, radius, space, useDastras } from '../../../ui/dastras'
@@ -14,7 +15,7 @@ function RestaurantDetailHeader({ restaurant, configuration, t, navigation, onOp
   const insets = useSafeAreaInsets()
   const [expanded, setExpanded] = useState(false)
 
-  const currentDayShort = new Date().toLocaleString('en-US', { weekday: 'short' }).toUpperCase()
+  const currentDayShort = businessClock().day
   const todayOpeningTimes = restaurant?.openingTimes?.find((opening) => opening.day === currentDayShort)
 
   const openReviews = useCallback(() => {
