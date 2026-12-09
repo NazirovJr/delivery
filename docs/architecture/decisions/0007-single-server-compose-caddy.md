@@ -1,36 +1,36 @@
-# ADR-0007: Всё работает на одном сервере: docker compose и Caddy
+# ADR-0007: Everything runs on one server: docker compose and Caddy
 
-Статус: Принято
+Status: Accepted
 
-## Контекст
+## Context
 
-Причина выбора одного сервера в документах прямо не записана. Известно, что в плане Kafka и Keycloak
-признаны ненужными, а размер сервера — VPS с 2 CPU и 4 ГБ (`docs/plan.md`, разделы 1, 3, 4).
-Сам риск записан: «один сервер — одна точка отказа»; ответ на него — бэкапы за пределы сервера, проверка
-восстановления и инструкция (`docs/plan.md`, раздел 8). Caddy нужен для HTTPS: сертификаты он получает сам.
+The reason for choosing one server is not stated directly in the documents. It is known that the plan calls Kafka and Keycloak
+unnecessary, and the server size is a VPS with 2 CPU and 4 GB (`docs/plan.md`, sections 1, 3, 4).
+The risk itself is recorded: "one server is one point of failure"; the answer is backups off the server, a restore
+check and an instruction (`docs/plan.md`, section 8). Caddy is needed for HTTPS: it gets certificates itself.
 
-## Решение
+## Decision
 
-- Один Linux-сервер запускает API и websocket, `worker`, `beat`, PostgreSQL с PostGIS, Redis и Caddy:
-  `backend/docker-compose.yml` (сервисы `db`, `redis`, `migrate`, `web`, `worker`, `beat`, `caddy`).
-- Caddy — единственный, кто слушает 80 и 443; он проксирует `web:8000`: `backend/deploy/Caddyfile`.
-  Миграции — отдельный одноразовый сервис `migrate`, `beat` ровно один.
-- Образ бэкенда собирает `backend/Dockerfile`, выкат — по SHA образа ([`deploy.md`](../../../backend/docs/deploy.md)).
-- Staging поднимается вторым стеком на том же сервере отдельным проектом compose.
+- One Linux server runs the API and websocket, `worker`, `beat`, PostgreSQL with PostGIS, Redis and Caddy:
+  `backend/docker-compose.yml` (services `db`, `redis`, `migrate`, `web`, `worker`, `beat`, `caddy`).
+- Caddy is the only one that listens on 80 and 443; it proxies `web:8000`: `backend/deploy/Caddyfile`.
+  Migrations are a separate one-shot service `migrate`, and there is exactly one `beat`.
+- The backend image is built by `backend/Dockerfile`, the rollout is by image SHA ([`deploy.md`](../../../backend/docs/deploy.md)).
+- Staging runs as a second stack on the same server, as a separate compose project.
 
-## Последствия
+## Consequences
 
-- Простое устройство и один набор команд для запуска, CI проверяет стек целиком (`tools/smoke_test.py`).
-- Платим отсутствием горизонтального масштабирования: два `beat` дублируют задачи, запасной брокер
-  pub/sub живёт в памяти процесса и с несколькими воркерами не работает ([ADR-0005](0005-redis-pubsub-graphql-ws.md)).
-- Каждому сервису задан лимит памяти, чтобы OOM-killer не выбрал Postgres (правило I4).
-- Нельзя публиковать порты `web`, `db`, `redis` наружу (правило I8).
+- A simple setup and one set of commands to run it; CI checks the whole stack (`tools/smoke_test.py`).
+- We pay with no horizontal scaling: two `beat` instances duplicate tasks, the fallback pub/sub broker
+  lives in process memory and does not work with several workers ([ADR-0005](0005-redis-pubsub-graphql-ws.md)).
+- Each service has a memory limit so that the OOM killer does not pick Postgres (rule I4).
+- Do not publish the ports of `web`, `db`, `redis` outside (rule I8).
 
-## Когда пересмотреть
+## When to revisit
 
-Документы условий не задают.
+The documents set no conditions.
 
-## Связанное
+## Related
 
-- Правила: I4–I9, I17, I18 ([`rules.md`](../../infrastructure/rules.md)); P4, P10.
+- Rules: I4–I9, I17, I18 ([`rules.md`](../../infrastructure/rules.md)); P4, P10.
 - [`backend/docs/deploy.md`](../../../backend/docs/deploy.md); [`overview.md`](../overview.md).

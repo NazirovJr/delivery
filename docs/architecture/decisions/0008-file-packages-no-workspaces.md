@@ -1,36 +1,36 @@
-# ADR-0008: Общие пакеты подключаются через `file:`, без npm workspaces
+# ADR-0008: Shared packages are connected through `file:`, without npm workspaces
 
-Статус: Принято
+Status: Accepted
 
-## Контекст
+## Context
 
-Дизайн-кит копировался в четыре приложения скриптом `sync.mjs`, копии расходились (`docs/audit.md`, I9).
-Аудит предложил npm workspaces или локальный пакет. Выбран локальный пакет через `file:`, «без workspaces —
-свои lock-файлы и `npm ci` остаются» (`docs/audit.md`, тикет APP-7). В сообщении коммита тот же довод:
-у каждого приложения остаются свои lock-файлы и `npm ci`. Тот же приём применён к `@dastras/core`.
+The design kit was copied into the four apps by the script `sync.mjs`, and the copies drifted apart (`docs/audit.md`, I9).
+The audit proposed npm workspaces or a local package. A local package through `file:` was chosen, "without workspaces —
+each app keeps its own lock files and `npm ci`" (`docs/audit.md`, ticket APP-7). The commit message gives the same argument:
+each app keeps its own lock files and `npm ci`. The same approach is applied to `@dastras/core`.
 
-## Решение
+## Decision
 
-- В `package.json` каждого из четырёх приложений: `"@dastras/core": "file:../../packages/core"` и
-  `"@dastras/kit": "file:../../design/kit"`; npm кладёт в `node_modules` симлинк.
-- Корневого `package.json` нет, у каждого приложения свой `package-lock.json`.
-- Metro подключает пакеты через `design/kit/metro.js` и `packages/core/metro.js`; в `tsconfig.json`
-  courier, store и admin стоит `preserveSymlinks: true`.
+- In the `package.json` of each of the four apps: `"@dastras/core": "file:../../packages/core"` and
+  `"@dastras/kit": "file:../../design/kit"`; npm puts a symlink in `node_modules`.
+- There is no root `package.json`, and each app has its own `package-lock.json`.
+- Metro connects the packages through `design/kit/metro.js` and `packages/core/metro.js`; the `tsconfig.json`
+  of courier, store and admin has `preserveSymlinks: true`.
 
-## Последствия
+## Consequences
 
-- Правка в `packages/core` или `design/kit` видна приложению без переустановки.
-- Пакеты сами не собираются: ошибку покажет только сборка приложения, поэтому изменение публичного
-  экспорта проверяют во всех четырёх приложениях (`npx tsc --noEmit`, `npx expo export`).
-- Пакеты зависят от peer-зависимостей приложения (`react`, `react-native`, `@apollo/client`, `graphql-ws`).
-- Нельзя копировать общую логику между приложениями (правило 9); новые общие вещи кладут в core или kit.
+- A change in `packages/core` or `design/kit` is visible to the app without a reinstall.
+- The packages do not build on their own: only an app build shows the error, so a change to the public
+  exports is checked in all four apps (`npx tsc --noEmit`, `npx expo export`).
+- The packages depend on the app's peer dependencies (`react`, `react-native`, `@apollo/client`, `graphql-ws`).
+- Do not copy shared logic between apps (rule 9); put new shared things in core or kit.
 
-## Когда пересмотреть
+## When to revisit
 
-Документы условий не задают.
+The documents set no conditions.
 
-## Связанное
+## Related
 
-- Принципы: P12 ([`principles.md`](../principles.md)).
-- [`apps.md`](../apps.md), раздел 2; [`docs/audit.md`](../../audit.md), I9, APP-7.
-- [`CLAUDE.md`](../../../CLAUDE.md), правило 9; `design/kit/package.json`, `packages/core/package.json`.
+- Principles: P12 ([`principles.md`](../principles.md)).
+- [`apps.md`](../apps.md), section 2; [`docs/audit.md`](../../audit.md), I9, APP-7.
+- [`CLAUDE.md`](../../../CLAUDE.md), rule 9; `design/kit/package.json`, `packages/core/package.json`.

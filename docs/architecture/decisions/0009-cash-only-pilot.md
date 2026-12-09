@@ -1,36 +1,36 @@
-# ADR-0009: На пилоте принимаем только наличные
+# ADR-0009: The pilot accepts cash only
 
-Статус: Принято
+Status: Accepted
 
-## Контекст
+## Context
 
-Причина выбора в документах не записана. В плане оплата картой вынесена в этап после пилота: интеграция
-с Alif Acquiring займёт 2–3 недели кода плюс срок договора эквайринга с банком, который «может быть дольше»
-(`docs/plan.md`, раздел 6). Пилот запланирован как «только Android, только наличные» (раздел 7).
-Риск наличных у курьеров закрывается учётом «наличных на руках» и ежедневной сверкой офисом (раздел 8).
+The reason for the choice is not recorded in the documents. In the plan, card payment is moved to a stage after the pilot: integration
+with Alif Acquiring takes 2–3 weeks of code plus the time for an acquiring contract with the bank, which "may be longer"
+(`docs/plan.md`, section 6). The pilot is planned as "Android only, cash only" (section 7).
+The cash risk with couriers is covered by tracking "cash in hand" and a daily reconciliation by the office (section 8).
 
-## Решение
+## Decision
 
-- Единственный способ оплаты — `COD` (`PaymentMethod` в `backend/apps/orders/models.py`).
-- `place_order` в `backend/apps/orders/services.py` отвечает ошибкой «Only cash on delivery is available»
-  на любой другой способ и сам записывает `payment_method="COD"`.
-- Деньги курьера на руках учитывает журнал: `CASH_COLLECTED` при доставке, `CASH_HANDIN` при сдаче в офис
-  (`backend/apps/delivery/wallet.py`, [ADR-0004](0004-wallet-entry-journal.md)); `cash_lock` не даёт
-  запросить выплату, пока у курьера остались наличные.
-- Выбор способа оплаты в приложении клиента скрыт; в плане его предлагается вернуть вместе с Alif.
+- The only payment method is `COD` (`PaymentMethod` in `backend/apps/orders/models.py`).
+- `place_order` in `backend/apps/orders/services.py` answers with the error "Only cash on delivery is available"
+  for any other method and writes `payment_method="COD"` itself.
+- The courier's cash in hand is tracked by the ledger: `CASH_COLLECTED` on delivery, `CASH_HANDIN` on handover to the office
+  (`backend/apps/delivery/wallet.py`, [ADR-0004](0004-wallet-entry-journal.md)); `cash_lock` does not allow
+  requesting a payout while the courier still holds cash.
+- The payment method choice is hidden in the customer app; the plan proposes bringing it back together with Alif.
 
-## Последствия
+## Consequences
 
-- Нет эквайринга, колбэков и возвратов на карту: возврат делает офис, наличными или переводом, и записывает в `Refund`.
-- Курьер держит наличные, офис ведёт их сверку.
-- Нельзя принимать от клиента способ оплаты, кроме `COD`, и считать заказ оплаченным до доставки.
+- There is no acquiring, callbacks or card refunds: the office does a refund, in cash or by transfer, and records it in `Refund`.
+- The courier holds cash, and the office reconciles it.
+- Do not accept a payment method other than `COD` from the customer, and do not treat an order as paid before delivery.
 
-## Когда пересмотреть
+## When to revisit
 
-После пилота: оплата картой через Alif Acquiring или перевод на кошельки и QR (Alif Mobi, Dushanbe City) —
-сравнить, второе может быть проще и дешевле (`docs/plan.md`, раздел 6).
+After the pilot: card payment through Alif Acquiring or a transfer to wallets and QR (Alif Mobi, Dushanbe City) —
+compare them, the second may be simpler and cheaper (`docs/plan.md`, section 6).
 
-## Связанное
+## Related
 
-- [`backend.md`](../backend.md), раздел 4; [`docs/plan.md`](../../plan.md), разделы 6–8.
-- Принципы: P6 ([`principles.md`](../principles.md)); [`CLAUDE.md`](../../../CLAUDE.md), правило 3.
+- [`backend.md`](../backend.md), section 4; [`docs/plan.md`](../../plan.md), sections 6–8.
+- Principles: P6 ([`principles.md`](../principles.md)); [`CLAUDE.md`](../../../CLAUDE.md), rule 3.

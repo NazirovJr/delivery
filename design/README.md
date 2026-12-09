@@ -1,27 +1,27 @@
-# Дизайн Dastras
+# Dastras design
 
-Источник — дизайн-система Dastras (артефакт «Dastras»: синий атлас и один акцент, жёлтый курьера). Здесь — её перенос в React Native для четырёх приложений.
+The source is the Dastras design system (the "Dastras" artifact: a blue atlas and one accent, the courier's yellow). This folder is its port to React Native for the four apps.
 
-- `tokens.json` — токены из дизайн-системы как есть (цвета светлой и тёмной темы, шрифты, отступы, радиусы, тени).
-- `kit/` — UI-кит на React Native: `tokens.ts` (те же токены), `DText`, `Icon` (линейный набор 24px), `Atlas` (абровый и хан-атлас), `Button`, `IconButton`, `AppBar`, `SearchField`, `Chip`, `StatusPill`, `QuantityStepper`, `Card`, `CategoryTile`, `PromoCard`, `PhotoSlot`, `ProductCard`, `CartBar`, `OptionRow`, `OrderTracker`, `BottomNav`, `formatPrice`.
-- `kit/fonts/` — Onest (интерфейс: Regular, Medium, SemiBold, Bold) и Exo 2 Black Italic (только знак DASTRAS и заголовок промо). Собраны из вариативных шрифтов дизайн-системы: латиница, кириллица и расширенная кириллица, буквы ҳ ӯ қ ғ ҷ ӣ есть. Лицензия обоих — SIL OFL 1.1.
+- `tokens.json` — tokens from the design system as they are (colors of the light and dark themes, fonts, spacing, radii, shadows).
+- `kit/` — the UI kit on React Native: `tokens.ts` (the same tokens), `DText`, `Icon` (24px line set), `Atlas` (the abr and khan atlas), `Button`, `IconButton`, `AppBar`, `SearchField`, `Chip`, `StatusPill`, `QuantityStepper`, `Card`, `CategoryTile`, `PromoCard`, `PhotoSlot`, `ProductCard`, `CartBar`, `OptionRow`, `OrderTracker`, `BottomNav`, `formatPrice`.
+- `kit/fonts/` — Onest (interface: Regular, Medium, SemiBold, Bold) and Exo 2 Black Italic (only the DASTRAS mark and the promo title). Built from the variable fonts of the design system: Latin, Cyrillic and extended Cyrillic, the letters ҳ ӯ қ ғ ҷ ӣ are included. Both are under SIL OFL 1.1.
 
-Кит — локальный пакет `@dastras/kit` (`design/kit`). Каждое приложение подключает его как `"@dastras/kit": "file:../../design/kit"` (npm делает симлинк, у каждого приложения свой `package-lock.json`); в `lib/ui/dastras` (у клиента `src/ui/dastras`) лежит только реэкспорт `export * from "@dastras/kit"`. Metro подхватывает кит через `@dastras/kit/metro` (`metro.config.js`), `tsc` — через `preserveSymlinks`. React и react-native — peerDependencies, берутся из приложения.
+The kit is the local package `@dastras/kit` (`design/kit`). Each app connects it as `"@dastras/kit": "file:../../design/kit"` (npm makes a symlink, each app has its own `package-lock.json`); `lib/ui/dastras` (in the customer app `src/ui/dastras`) holds only the re-export `export * from "@dastras/kit"`. Metro picks up the kit through `@dastras/kit/metro` (`metro.config.js`), `tsc` through `preserveSymlinks`. React and react-native are peerDependencies, taken from the app.
 
-`kit/tokens.ts` генерируется из `tokens.json`: `node design/gen-tokens.mjs` (CI проверяет `--check`). Руками его не правят; отличия RN от веб-дизайна (размер `promo`) — в `rnOverrides` генератора.
+`kit/tokens.ts` is generated from `tokens.json`: `node design/gen-tokens.mjs` (CI runs `--check`). Do not edit it by hand; the differences of RN from the web design (the `promo` size) live in `rnOverrides` of the generator.
 
-Подписи и тексты в компонентах кита (`addLabel`, `backLabel`, `clearLabel`, подписи степпера, `placeholder` и `accessibilityLabel` поиска) — обязательные пропсы: приложение передаёт `t(...)`, русских значений по умолчанию нет.
+Labels and texts in kit components (`addLabel`, `backLabel`, `clearLabel`, the stepper labels, the search `placeholder` and `accessibilityLabel`) are required props: the app passes `t(...)`, there are no Russian defaults.
 
-## Как подключено
+## How it is connected
 
-Каждое приложение один раз оборачивает корень в `DastrasThemeProvider scheme="light|dark"` (по своей теме) и грузит `dastrasFonts` через expo-font. Старые палитры приложений (`themeColors.js` у клиента, `Colors` у курьера и ресторана) переведены на токены Dastras, поэтому и экраны, которые ещё не переписаны на кит, получают ту же гамму.
+Each app wraps its root once in `DastrasThemeProvider scheme="light|dark"` (by its own theme) and loads `dastrasFonts` through expo-font. The old app palettes (`themeColors.js` in the customer app, `Colors` in the courier and restaurant apps) are moved to Dastras tokens, so screens not yet rewritten on the kit get the same colors.
 
-## Правила, коротко
+## Rules, in short
 
-- Два цвета. Синий — бренд, навигация, выбранное, статусы. Жёлтый (`saffron`) — только главное действие и то, что ведёт к оплате: главная кнопка, «+» в карточке, корзина, активная вкладка, скидка. Остальное — нейтральные `surface`, `ink`, `line`. Красный — только ошибки и отмена.
-- Одна главная кнопка на экран, крупно и внизу. Зоны нажатия от 44px.
-- Атлас — материал, а не фон: никогда под текстом, не больше одного куска ткани на экран.
-- Цены: «45 сомонӣ» через `formatPrice`. Время «25–35 мин», прогноз «≈ 12:31». Без эмодзи — только иконки набора.
-- Кнопки: глагол первым — «В корзину», «Оформить заказ», «Позвонить курьеру».
-- Выбранный чип — `ink` с текстом `surface`; выбранная строка — обводка 2px `blue`.
-- Оплата у нас только наличными курьеру: строка «Наличными курьеру» всегда видна рядом с итогом.
+- Two colors. Blue is the brand, navigation, the selected state and statuses. Yellow (`saffron`) is only the main action and what leads to payment: the main button, the "+" on a card, the cart, the active tab, a discount. Everything else is neutral `surface`, `ink`, `line`. Red is only for errors and cancellation.
+- One main button per screen, large and at the bottom. Touch targets are at least 44px.
+- The atlas is a material, not a background: never under text, no more than one piece of fabric per screen.
+- Prices: "45 somoni" through `formatPrice`. Time "25–35 min", estimate "≈ 12:31". No emoji, only icons from the set.
+- Buttons: verb first — "Add to cart", "Place order", "Call the courier".
+- A selected chip is `ink` with `surface` text; a selected row has a 2px `blue` outline.
+- Payment is cash to the courier only: the line "Cash to the courier" is always visible next to the total.

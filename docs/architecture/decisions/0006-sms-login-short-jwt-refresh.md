@@ -1,38 +1,38 @@
-# ADR-0006: Клиент входит по SMS-коду; сессия — короткий JWT и сменяемый refresh-токен
+# ADR-0006: The customer logs in with an SMS code; the session is a short JWT and a rotating refresh token
 
-Статус: Принято
+Status: Accepted
 
-## Контекст
+## Context
 
-Причина выбора SMS-кода для клиентов в документах не записана; из плана известно, что провайдер —
-OsonSMS, запасной BudgetSMS (`docs/plan.md`, раздел 4). Курьер, заведение и офис входят логином и паролем:
-так их приложения устроены в Enatega (`backend/README.md`, «Decisions made in this build»).
-Токен нужен в формате JWT: приложения читают claim `exp` (комментарий в `backend/config/settings.py`).
-Первоначально токен жил 30 дней у всех ролей без refresh, и на 30-й день курьера выбрасывало посреди
-доставки (`docs/audit.md`, B6, A6).
+The reason for choosing an SMS code for customers is not recorded in the documents; the plan says the provider is
+OsonSMS, with BudgetSMS as the fallback (`docs/plan.md`, section 4). The courier, the store and the office log in with a username and password:
+that is how their apps work in Enatega (`backend/README.md`, "Decisions made in this build").
+The token must be a JWT: the apps read the `exp` claim (a comment in `backend/config/settings.py`).
+At first the token lived 30 days for all roles with no refresh, and on day 30 a courier was thrown out in the middle of
+a delivery (`docs/audit.md`, B6, A6).
 
-## Решение
+## Decision
 
-- Клиент: `sendOtpToPhoneNumber` и `verifyOtp`, код хранится как HMAC (`send_code`, `verify_code` в
-  `backend/apps/accounts/otp.py`); паролей у клиента нет.
-- Каждый вход возвращает пару токенов: `issue_session`, `issue_token`, `rotate_refresh` в
-  `backend/apps/api/auth.py`. Access живёт 15 минут для персонала и 1 день для остальных, refresh — 30 дней
-  со сменой при каждом использовании; настройки `JWT_*` в `backend/config/settings.py`.
-- Refresh хранится как SHA-256 (`accounts.RefreshToken`); повторное предъявление использованного токена
-  отзывает всю семью. Привязка к `User.token_version`. Подробности — в [`auth.md`](../../../backend/docs/auth.md).
+- Customer: `sendOtpToPhoneNumber` and `verifyOtp`, the code is stored as an HMAC (`send_code`, `verify_code` in
+  `backend/apps/accounts/otp.py`); a customer has no passwords.
+- Each login returns a pair of tokens: `issue_session`, `issue_token`, `rotate_refresh` in
+  `backend/apps/api/auth.py`. Access lives 15 minutes for staff and 1 day for the others, refresh lives 30 days
+  and rotates on every use; the `JWT_*` settings are in `backend/config/settings.py`.
+- Refresh is stored as SHA-256 (`accounts.RefreshToken`); presenting an already used token again
+  revokes the whole family. It is bound to `User.token_version`. Details are in [`auth.md`](../../../backend/docs/auth.md).
 
-## Последствия
+## Consequences
 
-- Курьер, открывающий приложение хотя бы раз в 30 дней, не выходит из сессии.
-- Приложения обязаны обновлять токен одним запросом за раз (single flight); это сделано в `@dastras/core`.
-- Утечка копии refresh-токена ведёт к отзыву сессии и у владельца.
-- Контракт расширен добавлением: новые поля входов и мутации `refreshToken`, `revokeRefreshToken`.
+- A courier who opens the app at least once in 30 days is not logged out.
+- The apps must refresh the token one request at a time (single flight); this is done in `@dastras/core`.
+- A leaked copy of a refresh token leads to revoking the session for its owner too.
+- The contract is extended by addition: new login fields and the mutations `refreshToken`, `revokeRefreshToken`.
 
-## Когда пересмотреть
+## When to revisit
 
-Документы условий не задают.
+The documents set no conditions.
 
-## Связанное
+## Related
 
-- Правила: P10, P11 ([`principles.md`](../principles.md)); [`security.md`](../security.md), разделы 1–2.
+- Principles: P10, P11 ([`principles.md`](../principles.md)); [`security.md`](../security.md), sections 1–2.
 - [`backend/docs/auth.md`](../../../backend/docs/auth.md); `docs/audit.md`, B6, A6.

@@ -1,82 +1,82 @@
-# Архитектура Dastras: обзор системы
+# Dastras architecture: system overview
 
-Документ для того, кто видит репозиторий впервые. Правила, которые нельзя нарушать, — в
-[`CLAUDE.md`](../../CLAUDE.md) и [`principles.md`](principles.md). Запуск и деплой — в
-[`backend/README.md`](../../backend/README.md) и [`backend/docs/deploy.md`](../../backend/docs/deploy.md).
+A document for someone who sees the repository for the first time. The rules that must not be broken are in
+[`CLAUDE.md`](../../CLAUDE.md) and [`principles.md`](principles.md). Running and deploying are in
+[`backend/README.md`](../../backend/README.md) and [`backend/docs/deploy.md`](../../backend/docs/deploy.md).
 
-## 1. Части системы
+## 1. Parts of the system
 
 ```mermaid
 flowchart LR
-    subgraph Phones[Телефоны]
+    subgraph Phones[Phones]
         C[customer]
         R[courier]
         S[store]
         A[admin: Dastras Офис]
     end
     C & R & S & A -->|HTTPS, wss /graphql| Caddy
-    Caddy -->|/media| Media[(том media)]
+    Caddy -->|/media| Media[(media volume)]
     Caddy -->|reverse_proxy| Web[uvicorn: config.asgi]
     Web --> DB[(PostgreSQL + PostGIS)]
     Web -->|publish, subscribe| Redis[(Redis)]
-    Web -->|задачи .delay| Redis
+    Web -->|tasks .delay| Redis
     Redis --> Worker[Celery worker]
-    Beat[Celery beat] -->|расписание| Redis
+    Beat[Celery beat] -->|schedule| Redis
     Worker --> DB
     Worker -->|publish| Redis
     Worker --> Expo[Expo push]
     Worker --> SMS[OsonSMS / BudgetSMS]
-    Web -->|прокси /maps/*| Google[Google Maps]
+    Web -->|proxy /maps/*| Google[Google Maps]
     Web -.-> Sentry
     Worker -.-> Sentry
 ```
 
-Все части поднимает `backend/docker-compose.yml`: `db`, `redis`, `migrate` (один раз), `web`,
-`worker`, `beat`, `caddy`. Бэкенд один; других серверов нет.
+`backend/docker-compose.yml` starts all the parts: `db`, `redis`, `migrate` (once), `web`,
+`worker`, `beat`, `caddy`. There is one backend; there are no other servers.
 
-| Часть | Что делает | Где в коде |
+| Part | What it does | Where in code |
 |---|---|---|
-| Приложения | Четыре Expo-приложения говорят с бэкендом только через GraphQL. Подписки идут по websocket на тот же адрес | `apps/*`, общий клиент `packages/core/apollo/client.ts` |
-| Caddy | Терминирует HTTPS, отдаёт `/media/*` с диска, остальное проксирует на `web:8000`. Ограничивает тело запроса 12 МБ | `backend/deploy/Caddyfile` |
-| uvicorn | Один ASGI-вход: websocket уходит в `apps/api/ws.py`, остальное — в Django | `backend/config/asgi.py` |
-| PostgreSQL + PostGIS | Единственный источник правды: заказы, кошельки, каталог, зоны | `backend/apps/*/models.py` |
-| Redis | Брокер Celery, pub/sub для подписок, кэш, счётчики лимитов. Без `REDIS_URL` всё работает в процессе (тесты, локальный запуск), на проде так нельзя | `config/settings.py` (`REDIS_URL`, `CACHES`, `CELERY_*`) |
-| Celery worker | Push, SMS, напоминания, назначение курьера. Задачи повторяются с задержкой, подтверждаются после выполнения | `apps/orders/tasks.py`, `apps/accounts/tasks.py` |
-| Celery beat | Ровно один экземпляр. Раз в минуту подметает потерянные напоминания, раз в 5 минут heartbeat, раз в сутки чистит старые строки | `CELERY_BEAT_SCHEDULE` в `config/settings.py` |
-| Внешние сервисы | Expo push, SMS (`console`, `osonsms`, `budgetsms`, `failover`), Google Maps, Sentry. Из запроса к ним не ходят, кроме `/maps/*` | `apps/accounts/push.py`, `apps/accounts/sms.py`, `apps/core/maps.py`, `config/observability.py` |
+| Apps | The four Expo apps talk to the backend only through GraphQL. Subscriptions go over websocket to the same address | `apps/*`, the shared client `packages/core/apollo/client.ts` |
+| Caddy | Terminates HTTPS, serves `/media/*` from disk, proxies the rest to `web:8000`. Limits the request body to 12 MB | `backend/deploy/Caddyfile` |
+| uvicorn | One ASGI entry: a websocket goes to `apps/api/ws.py`, the rest to Django | `backend/config/asgi.py` |
+| PostgreSQL + PostGIS | The only source of truth: orders, wallets, catalog, zones | `backend/apps/*/models.py` |
+| Redis | Celery broker, pub/sub for subscriptions, cache, limit counters. Without `REDIS_URL` everything runs in process (tests, local run); this is not allowed in production | `config/settings.py` (`REDIS_URL`, `CACHES`, `CELERY_*`) |
+| Celery worker | Push, SMS, reminders, courier assignment. Tasks are retried with a delay and acknowledged after they finish | `apps/orders/tasks.py`, `apps/accounts/tasks.py` |
+| Celery beat | Exactly one instance. Sweeps lost reminders once a minute, heartbeat every 5 minutes, cleans old rows once a day | `CELERY_BEAT_SCHEDULE` in `config/settings.py` |
+| External services | Expo push, SMS (`console`, `osonsms`, `budgetsms`, `failover`), Google Maps, Sentry. A request does not call them, except `/maps/*` | `apps/accounts/push.py`, `apps/accounts/sms.py`, `apps/core/maps.py`, `config/observability.py` |
 
-Админка Django (`/admin/`) и экраны офиса (`/admin/reports/money/`, `/admin/couriers/map/`,
-`/admin/couriers/chats/`) живут в том же процессе `web`. Адреса — `backend/config/urls.py`.
-Мобильное приложение офиса и операции диспетчера — в [`docs/office.md`](../office.md).
+The Django admin (`/admin/`) and the office screens (`/admin/reports/money/`, `/admin/couriers/map/`,
+`/admin/couriers/chats/`) live in the same `web` process. The URLs are in `backend/config/urls.py`.
+The office mobile app and the dispatcher's operations are in [`docs/office.md`](../office.md).
 
-## 2. Путь одного заказа
+## 2. The path of one order
 
-Пример: клиент оформляет заказ с наличной оплатой, заведение принимает, курьер доставляет.
+Example: a customer places an order paid in cash, the store accepts it, a courier delivers it.
 
-| Шаг | Где | Что происходит |
+| Step | Where | What happens |
 |---|---|---|
-| 1. Мутация `placeOrder` | `apps/api/resolvers/customer.py: resolve_place_order` | Проверка пользователя (`Ctx.require_user`), формата ключа идемпотентности, лимита запросов и подтверждённого телефона. Суммы клиента игнорируются. Дальше вызов сервиса |
-| 2. Создание заказа | `apps/orders/services.py: place_order` | Одна транзакция. Повторный ключ возвращает прежний заказ. Блокирует заведение, проверяет часы работы, зону, минимальную сумму. Цены, скидку, доставку, налог и итог считает сервер (`price_lines`, `delivery_fee`, `q`) |
-| 3. Событие | `apps/orders/events.py: order_changed` | Пишет строку `OrderEvent` в той же транзакции и регистрирует работу на коммит (`transaction.on_commit`) |
-| 4. Ответ клиенту | `apps/api/serializers.py` | Заказ сериализуется (`S.order`), деньги выходят как `float` |
-| 5. После коммита | `events._after_commit` | Сразу публикует id заказа в Redis (`events._publish_realtime`) и ставит задачу `fan_out_order_event` |
-| 6. Рассылка | `apps/orders/tasks.py: fan_out_order_event` → `events._fan_out` | В worker: push заведению и клиенту, SMS заведению (запасной канал), выбор курьера по режиму `Configuration.dispatch_mode` (`apps/orders/dispatch.py`) |
-| 7. Заведение принимает | `services.merchant_accept` | `_locked` берёт строку заказа под блокировку, `_guard(order.accept, …)` делает переход PENDING → ACCEPTED, затем `order_changed` |
-| 8. Курьер назначен | `services.rider_take` или `services.staff_assign` (диспетчер, автоназначение) | Переход ACCEPTED → ASSIGNED, снова `order_changed` |
-| 9. Курьер забрал | `services.rider_set_status` со статусом `PICKED` | Переход ASSIGNED → PICKED |
-| 10. Доставка | `services.rider_set_status` со статусом `DELIVERED` → `_deliver` | Переход в DELIVERED и `apps/delivery/wallet.py: record_delivery` в той же транзакции |
-| 11. Кошелёк | `wallet.record_delivery` → `_entry` | Строки `WalletEntry`: заработок курьера, наличные, которые он получил, заработок заведения. Повтор события дубля не создаёт |
+| 1. Mutation `placeOrder` | `apps/api/resolvers/customer.py: resolve_place_order` | Checks the user (`Ctx.require_user`), the idempotency key format, the request limit and the confirmed phone. The customer's amounts are ignored. Then it calls the service |
+| 2. Order creation | `apps/orders/services.py: place_order` | One transaction. A repeated key returns the earlier order. Locks the store, checks working hours, the zone, the minimum amount. The server calculates prices, discount, delivery, tax and the total (`price_lines`, `delivery_fee`, `q`) |
+| 3. Event | `apps/orders/events.py: order_changed` | Writes an `OrderEvent` row in the same transaction and registers the work for commit (`transaction.on_commit`) |
+| 4. Response to the customer | `apps/api/serializers.py` | The order is serialized (`S.order`), money goes out as `float` |
+| 5. After commit | `events._after_commit` | Publishes the order id to Redis at once (`events._publish_realtime`) and queues the task `fan_out_order_event` |
+| 6. Fan-out | `apps/orders/tasks.py: fan_out_order_event` → `events._fan_out` | In the worker: push to the store and the customer, SMS to the store (fallback channel), choosing a courier by the mode `Configuration.dispatch_mode` (`apps/orders/dispatch.py`) |
+| 7. The store accepts | `services.merchant_accept` | `_locked` takes a lock on the order row, `_guard(order.accept, …)` makes the transition PENDING → ACCEPTED, then `order_changed` |
+| 8. A courier is assigned | `services.rider_take` or `services.staff_assign` (dispatcher, auto-assign) | Transition ACCEPTED → ASSIGNED, `order_changed` again |
+| 9. The courier picks up | `services.rider_set_status` with status `PICKED` | Transition ASSIGNED → PICKED |
+| 10. Delivery | `services.rider_set_status` with status `DELIVERED` → `_deliver` | Transition to DELIVERED and `apps/delivery/wallet.py: record_delivery` in the same transaction |
+| 11. Wallet | `wallet.record_delivery` → `_entry` | `WalletEntry` rows: the courier's earnings, the cash the courier received, the store's earnings. A repeated event does not create a duplicate |
 
-Заказ самовывозом закрывает заведение: `services.merchant_handed_to_customer` вызывает тот же
-`_deliver`. Отмены — `customer_cancel`, `merchant_reject`, `staff_cancel`. Все функции из
-`orders/services.py` одинаково берут блокировку, проверяют переход и пишут событие. Админка Django
-вызывает те же функции (`apps/orders/admin.py`). Прямое присваивание `order_status` запрещено
-самим полем: оно `protected=True` (`apps/orders/models.py`).
+For a pickup order, the store closes it: `services.merchant_handed_to_customer` calls the same
+`_deliver`. Cancellations are `customer_cancel`, `merchant_reject`, `staff_cancel`. All functions from
+`orders/services.py` take a lock, check the transition and write the event in the same way. The Django admin
+calls the same functions (`apps/orders/admin.py`). Assigning `order_status` directly is forbidden by
+the field itself: it is `protected=True` (`apps/orders/models.py`).
 
-Что не лежит на пути запроса: push, SMS, назначение курьера и таймеры напоминаний. Их сбой не
-отменяет заказ (см. [принципы](principles.md), P4).
+What is not on the request path: push, SMS, courier assignment and reminder timers. Their failure does not
+cancel the order (see [principles](principles.md), P4).
 
-## 3. Путь события до экрана
+## 3. The path of an event to the screen
 
 ```mermaid
 sequenceDiagram
@@ -84,81 +84,81 @@ sequenceDiagram
     participant E as events.order_changed
     participant DB as PostgreSQL
     participant R as Redis pub/sub
-    participant H as pubsub._Hub (процесс web)
+    participant H as pubsub._Hub (web process)
     participant Sub as resolvers/subscriptions.py
-    participant App as Приложение
-    S->>E: переход состояния внутри транзакции
-    E->>DB: OrderEvent, затем COMMIT
+    participant App as App
+    S->>E: state transition inside a transaction
+    E->>DB: OrderEvent, then COMMIT
     DB-->>E: on_commit
-    E->>R: publish(канал, {order: id, origin})
-    R->>H: сообщение
-    H->>Sub: очередь подписчика
-    Sub->>DB: перечитать заказ с правами зрителя
-    Sub->>App: данные по websocket
+    E->>R: publish(channel, {order: id, origin})
+    R->>H: message
+    H->>Sub: subscriber queue
+    Sub->>DB: reread the order with the viewer's rights
+    Sub->>App: data over websocket
 ```
 
-1. Сервис меняет заказ и вызывает `events.order_changed`. До коммита ничего не публикуется.
-2. После коммита `events._publish_realtime` шлёт `{"order": id, "origin": "new"|"update"|"remove"}` в каналы
+1. The service changes the order and calls `events.order_changed`. Nothing is published before commit.
+2. After commit, `events._publish_realtime` sends `{"order": id, "origin": "new"|"update"|"remove"}` to the channels
    `pubsub.ch_order`, `ch_user_orders`, `ch_restaurant_orders`, `ch_rider_assign`, `ch_office_orders`.
-   Имена каналов — функции `ch_*` в `apps/api/pubsub.py`. Данных заказа в сообщении нет.
-3. Каждый процесс `web` держит одно соединение с Redis и одну задачу-читателя (`pubsub._Hub`).
-   Она раздаёт сообщения в ограниченные очереди подписчиков. Медленный подписчик теряет самое старое
-   сообщение: сообщение значит только «перечитай».
-4. Резолвер подписки (`apps/api/resolvers/subscriptions.py`) получает сообщение, читает заказ из базы
-   (`_load_order`) и сериализует через `S.order` для этого зрителя. Права на заказ проверяет источник
-   подписки (`_can_see_order`) при открытии.
-5. Перед каждым событием транспорт перепроверяет токен соединения (`apps/api/ws.py: _Checked`).
-   Просроченная сессия завершает подписку с кодом `UNAUTHENTICATED`.
-6. Приложение получает подписку через `GraphQLWsLink` из `packages/core/apollo/client.ts`.
+   The channel names are the `ch_*` functions in `apps/api/pubsub.py`. The message has no order data.
+3. Each `web` process holds one Redis connection and one reader task (`pubsub._Hub`).
+   It hands messages out to the bounded queues of subscribers. A slow subscriber loses the oldest
+   message: a message only means "reread".
+4. The subscription resolver (`apps/api/resolvers/subscriptions.py`) receives the message, reads the order from the database
+   (`_load_order`) and serializes it with `S.order` for this viewer. Access to the order is checked by the subscription
+   source (`_can_see_order`) when it opens.
+5. Before each event, the transport rechecks the connection token (`apps/api/ws.py: _Checked`).
+   An expired session ends the subscription with the code `UNAUTHENTICATED`.
+6. The app gets the subscription through `GraphQLWsLink` from `packages/core/apollo/client.ts`.
 
-Лимит подписок на одно соединение — `GRAPHQL_WS_MAX_SUBSCRIPTIONS`. Публикация в Redis — «по возможности»:
-при сбое Redis пишется ошибка, а приложения дополнительно опрашивают сервер. Без `REDIS_URL` работает
-брокер внутри процесса, он доставляет только подписчикам того же процесса.
+The limit of subscriptions per connection is `GRAPHQL_WS_MAX_SUBSCRIPTIONS`. Publishing to Redis is best effort:
+if Redis fails, an error is logged, and the apps also poll the server. Without `REDIS_URL` an in-process
+broker runs; it delivers only to subscribers of the same process.
 
-## 4. Карта папок: следующий уровень
+## 4. Folder map: the next level
 
-Верхний уровень карты — в [`CLAUDE.md`](../../CLAUDE.md#карта). Здесь то, что внутри.
+The top level of the map is in [`CLAUDE.md`](../../CLAUDE.md#map). Here is what is inside.
 
-### Бэкенд
+### Backend
 
-| Папка | Ответственность |
+| Folder | Responsibility |
 |---|---|
-| `backend/config/` | `settings.py` (всё из окружения), `asgi.py`, `urls.py`, `celery.py`, `observability.py` (request id, JSON-логи, Sentry) |
-| `backend/apps/accounts/` | Пользователь, адреса, refresh-токены, одноразовые коды (`otp.py`), SMS (`sms.py`), Expo push (`push.py`), задачи очистки |
-| `backend/apps/core/` | `Configuration` (одна строка настроек), зоны, баннеры, юридические страницы; карта `/maps/*` (`maps.py`), отчёт по деньгам, живая карта курьеров, роли офиса (`roles.py`), демо-данные |
-| `backend/apps/catalog/` | Заведения, меню (категории, блюда, варианты, добавки), купоны, отзывы; правила в `services.py` |
-| `backend/apps/orders/` | Заказ и его конечный автомат (`models.py`), сервисы переходов и расчёта цен (`services.py`), события (`events.py`), назначение курьера (`dispatch.py`), задачи напоминаний (`tasks.py`) |
-| `backend/apps/delivery/` | Курьер, кошелёк (`wallet.py`, журнал `WalletEntry`), выплаты и сдача наличных (`services.py`), чат курьера с офисом (`office_chat.py`) |
-| `backend/apps/support/` | Обращения в поддержку и сообщения в них |
-| `backend/apps/api/` | GraphQL: `schema.graphql`, `schema.py`, `resolvers/` (по ролям: `customer`, `rider`, `store`, `store_menu`, `office`, `catalog`, `config`, `subscriptions`), `inputs.py`, `serializers.py`, `auth.py`, `pubsub.py`, `ws.py`, `views.py`, `compat.py` (значения, которых ждёт Enatega) |
-| `backend/tests/` | pytest на настоящем PostGIS. `conftest.py` — фикстуры, `contract.py` — операции приложений для `test_contract_smoke.py` |
-| `backend/tools/` | `extract_enatega_ops.py` и `validate_contract.py` (контракт), `translations.py` (словарь переводов, заполняет `.po`), `smoke_test.py` (сквозная проверка стека) |
-| `backend/contract/` | Сгенерированный контракт: `operations.graphql`, `fields.json`, `v1-compact.txt`. Руками не правится |
-| `backend/deploy/` | `Caddyfile` и файлы деплоя ([`backend/docs/deploy.md`](../../backend/docs/deploy.md)) |
-| `backend/locale/` | Файлы `.po` для ru и tg (английский — исходник в коде); переводы в них подставляет `tools/translations.py`, порядок — `docs/development/i18n.md` |
+| `backend/config/` | `settings.py` (everything from the environment), `asgi.py`, `urls.py`, `celery.py`, `observability.py` (request id, JSON logs, Sentry) |
+| `backend/apps/accounts/` | User, addresses, refresh tokens, one-time codes (`otp.py`), SMS (`sms.py`), Expo push (`push.py`), cleanup tasks |
+| `backend/apps/core/` | `Configuration` (one settings row), zones, banners, legal pages; the `/maps/*` proxy (`maps.py`), the money report, the live courier map, office roles (`roles.py`), demo data |
+| `backend/apps/catalog/` | Stores, menu (categories, dishes, variants, add-ons), coupons, reviews; rules in `services.py` |
+| `backend/apps/orders/` | The order and its state machine (`models.py`), services for transitions and price calculation (`services.py`), events (`events.py`), courier assignment (`dispatch.py`), reminder tasks (`tasks.py`) |
+| `backend/apps/delivery/` | Courier, wallet (`wallet.py`, the `WalletEntry` ledger), payouts and cash handover (`services.py`), the courier's chat with the office (`office_chat.py`) |
+| `backend/apps/support/` | Support requests and their messages |
+| `backend/apps/api/` | GraphQL: `schema.graphql`, `schema.py`, `resolvers/` (by role: `customer`, `rider`, `store`, `store_menu`, `office`, `catalog`, `config`, `subscriptions`), `inputs.py`, `serializers.py`, `auth.py`, `pubsub.py`, `ws.py`, `views.py`, `compat.py` (values that Enatega expects) |
+| `backend/tests/` | pytest on a real PostGIS. `conftest.py` — fixtures, `contract.py` — app operations for `test_contract_smoke.py` |
+| `backend/tools/` | `extract_enatega_ops.py` and `validate_contract.py` (contract), `translations.py` (translation dictionary, fills `.po`), `smoke_test.py` (end-to-end check of the stack) |
+| `backend/contract/` | The generated contract: `operations.graphql`, `fields.json`, `v1-compact.txt`. Not edited by hand |
+| `backend/deploy/` | `Caddyfile` and deploy files ([`backend/docs/deploy.md`](../../backend/docs/deploy.md)) |
+| `backend/locale/` | `.po` files for ru and tg (English is the source in code); `tools/translations.py` fills in the translations, the procedure is in `docs/development/i18n.md` |
 
-### Приложения и общий код
+### Apps and shared code
 
-| Папка | Ответственность |
+| Folder | Responsibility |
 |---|---|
-| `apps/customer/`, `apps/courier/`, `apps/store/`, `apps/admin/` | Четыре приложения. У каждого свой `package.json`, `app.config.js`, `eas.json` и словари переводов ru, tg, en |
-| `packages/core/apollo/` | Apollo-клиент с websocket-ссылкой, сессия и обновление токенов (`session.ts`, `tokens.ts`), общий список операций (`operations.ts`) |
-| `packages/core/device/` | Push-регистрация и канал `new-order` (`push.ts`), загрузка файлов, звонок, ссылка на карты |
-| `packages/core/format/` | Форматирование денег и дат, язык (`ru`, `tg`, `en`), часовой пояс бизнеса, часы работы |
-| `packages/core/net/` | Состояние сети и плашка офлайн (`index.tsx`), ограниченная очередь (`queue.ts`), ограничение частоты отправки координат (`location-throttle.ts`) |
-| `packages/core/logger.ts` | `logger` вместо `console.*` |
-| `design/` | `tokens.json` (источник), `gen-tokens.mjs` (генератор), `screens.md` |
-| `design/kit/` | `@dastras/kit`: `tokens.ts` (сгенерирован), `theme.tsx`, компоненты (`controls.tsx`, `cards.tsx`, `Icon.tsx`, `Atlas.tsx`, `BottomSheetModal.tsx`), шрифты. Описание — [`design/README.md`](../../design/README.md) |
-| `tools/codegen/` | `codegen.ts` и `package.json`: типы TypeScript из `schema.graphql` в `apps/{admin,courier,store}/lib/gql/graphql.ts`. Шаблоны скаляров ввода — в `codegen.ts` |
-| `scripts/` | `check-i18n.mjs`: одинаковые ключи ru, tg, en в каждом приложении |
-| `.github/workflows/ci.yml` | Задачи `backend`, `docker`, `demo`, `image`, `i18n`, `apps` (матрица по приложениям) |
+| `apps/customer/`, `apps/courier/`, `apps/store/`, `apps/admin/` | The four apps. Each has its own `package.json`, `app.config.js`, `eas.json` and translation dictionaries ru, tg, en |
+| `packages/core/apollo/` | Apollo client with a websocket link, session and token refresh (`session.ts`, `tokens.ts`), the shared list of operations (`operations.ts`) |
+| `packages/core/device/` | Push registration and the `new-order` channel (`push.ts`), file upload, calling, maps link |
+| `packages/core/format/` | Formatting of money and dates, language (`ru`, `tg`, `en`), the business time zone, working hours |
+| `packages/core/net/` | Network state and the offline banner (`index.tsx`), a bounded queue (`queue.ts`), throttling of coordinate sending (`location-throttle.ts`) |
+| `packages/core/logger.ts` | `logger` instead of `console.*` |
+| `design/` | `tokens.json` (source), `gen-tokens.mjs` (generator), `screens.md` |
+| `design/kit/` | `@dastras/kit`: `tokens.ts` (generated), `theme.tsx`, components (`controls.tsx`, `cards.tsx`, `Icon.tsx`, `Atlas.tsx`, `BottomSheetModal.tsx`), fonts. Description — [`design/README.md`](../../design/README.md) |
+| `tools/codegen/` | `codegen.ts` and `package.json`: TypeScript types from `schema.graphql` into `apps/{admin,courier,store}/lib/gql/graphql.ts`. Input scalar shapes are in `codegen.ts` |
+| `scripts/` | `check-i18n.mjs`: the same ru, tg, en keys in each app |
+| `.github/workflows/ci.yml` | Jobs `backend`, `docker`, `demo`, `image`, `i18n`, `apps` (a matrix by app) |
 
-## 5. Что читать дальше
+## 5. What to read next
 
-| Нужно | Документ |
+| You need | Document |
 |---|---|
-| Правила, по которым написан код | [`principles.md`](principles.md) |
-| Запуск, переменные окружения, GraphQL-контракт | [`backend/README.md`](../../backend/README.md) |
-| Вход, токены, сессии | [`backend/docs/auth.md`](../../backend/docs/auth.md) |
-| Офис и распределение курьеров | [`docs/office.md`](../office.md) |
-| Причины старых решений | [`docs/audit.md`](../audit.md) |
+| The rules the code is written by | [`principles.md`](principles.md) |
+| Running, environment variables, the GraphQL contract | [`backend/README.md`](../../backend/README.md) |
+| Login, tokens, sessions | [`backend/docs/auth.md`](../../backend/docs/auth.md) |
+| The office and courier assignment | [`docs/office.md`](../office.md) |
+| The reasons for old decisions | [`docs/audit.md`](../audit.md) |

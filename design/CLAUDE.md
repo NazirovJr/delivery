@@ -1,44 +1,44 @@
-# Дизайн и UI-кит (design/)
+# Design and UI kit (design/)
 
-`tokens.json` — источник токенов, `kit/` — пакет `@dastras/kit` (React Native). Правила оформления, цвета и состав
-кита — [design/README.md](README.md); шаблоны экранов — [design/screens.md](screens.md). Читай их, когда рисуешь экран.
-Как кит подключён к приложениям — [docs/architecture/apps.md](../docs/architecture/apps.md), раздел 4.
+`tokens.json` is the source of tokens, `kit/` is the `@dastras/kit` package (React Native). Style rules, colors and the kit
+contents — [design/README.md](README.md); screen templates — [design/screens.md](screens.md). Read them when you draw a screen.
+How the kit is connected to the apps — [docs/architecture/apps.md](../docs/architecture/apps.md), section 4.
 
-## Токены
+## Tokens
 
-- Источник — `design/tokens.json`: цвета обеих тем, типографика, отступы, радиусы, прозрачность.
-- `design/kit/tokens.ts` генерируется и руками не правится. Изменил `tokens.json` — из корня репозитория:
+- The source is `design/tokens.json`: colors of both themes, typography, spacing, radii, opacity.
+- `design/kit/tokens.ts` is generated and is not edited by hand. After you change `tokens.json`, run from the repository root:
   ```bash
-  node design/gen-tokens.mjs           # пересоздать kit/tokens.ts
-  node design/gen-tokens.mjs --check   # сверить; то же делает CI в job apps
+  node design/gen-tokens.mjs           # regenerate kit/tokens.ts
+  node design/gen-tokens.mjs --check   # compare; CI does the same in the apps job
   ```
-  Почему: в CI запускается `--check`, расхождение роняет сборку.
-- Отличия React Native от веб-дизайна живут в `rnOverrides` в `design/gen-tokens.mjs` (сейчас размер `promo`).
-  Правь их там, а не в `tokens.ts` и не в `tokens.json`: файл дизайна остаётся как в дизайн-системе.
-- Новый цвет — токен в `tokens.json` и перегенерация. Затем руками скопируй его в `tailwind.config.js` приложений
-  с NativeWind и в `apps/customer/src/utils/themeColors.js`: эти копии не генерируются (известный долг).
+  Why: CI runs `--check`, and a mismatch fails the build.
+- Differences between React Native and the web design live in `rnOverrides` in `design/gen-tokens.mjs` (now the `promo` size).
+  Change them there, not in `tokens.ts` and not in `tokens.json`: the design file stays as in the design system.
+- A new color is a token in `tokens.json` plus regeneration. Then copy it by hand to the `tailwind.config.js` of the apps
+  with NativeWind and to `apps/customer/src/utils/themeColors.js`: these copies are not generated (known debt).
 
-## Компоненты кита
+## Kit components
 
-- Цвета, отступы, радиусы, шрифты — только из `tokens.ts`: цвет через `useDastras().c`, остальное через `space`,
-  `radius`, `type`. В `design/kit/*.tsx` hex-литералов нет, кроме цвета по умолчанию у `Icon`; новых не вноси.
-- Подписи и тексты — обязательные пропсы: `label` у `Button` и `IconButton`, `backLabel` у `AppBar` (при `onBack`),
-  `addLabel` и `stepperLabels` у `ProductCard`, `placeholder` и `accessibilityLabel` у `SearchField`,
-  `clearLabel` и `filterLabel` при `onClear` и `onFilter`. Значений по умолчанию на русском нет: приложение
-  передаёт `t(...)`. Почему: приложение на трёх языках, а кит не знает языка.
-- Парные пропсы описывай как объединение типов: обработчик и его подпись идут вместе
-  (`{ onAdd: () => void; addLabel: string }` или оба `undefined`), как в пропсах `ProductCard` (`cards.tsx`) и `SearchFieldProps` (`controls.tsx`).
-  Компилятор не даст передать действие без подписи для скринридера.
-- Единицы и слова для форматирования приходят параметром (`formatDistance(km, units)` в `format.ts`).
-  `formatPrice` — это `formatMoney` из `@dastras/core`; свой формат цены не пиши.
-- Новый компонент: файл рядом с существующими (`controls.tsx` для управления, `cards.tsx` для карточек),
-  экспорт через `index.ts`, оформление по образцу `Button` в `controls.tsx`.
-- Кит зависит от `@dastras/core`, `react`, `react-native`, `react-native-svg` как от peer. Свои зависимости в
-  `design/kit/package.json` не добавляй: приложения их не поставят.
-- Иконки — только набор `Icon.tsx`, без эмодзи. Шрифты — Onest и Exo 2 (`dastrasFonts` в `index.ts`).
+- Colors, spacing, radii and fonts come only from `tokens.ts`: color through `useDastras().c`, the rest through `space`,
+  `radius`, `type`. There are no hex literals in `design/kit/*.tsx` except the default color of `Icon`; do not add new ones.
+- Labels and texts are required props: `label` on `Button` and `IconButton`, `backLabel` on `AppBar` (with `onBack`),
+  `addLabel` and `stepperLabels` on `ProductCard`, `placeholder` and `accessibilityLabel` on `SearchField`,
+  `clearLabel` and `filterLabel` with `onClear` and `onFilter`. There are no Russian defaults: the app
+  passes `t(...)`. Why: the app has three languages, and the kit does not know the language.
+- Describe paired props as a union type: a handler and its label go together
+  (`{ onAdd: () => void; addLabel: string }` or both `undefined`), as in the props of `ProductCard` (`cards.tsx`) and `SearchFieldProps` (`controls.tsx`).
+  The compiler will not let you pass an action without a screen reader label.
+- Units and words for formatting come as a parameter (`formatDistance(km, units)` in `format.ts`).
+  `formatPrice` is `formatMoney` from `@dastras/core`; do not write your own price format.
+- A new component: a file next to the existing ones (`controls.tsx` for controls, `cards.tsx` for cards),
+  exported through `index.ts`, styled after `Button` in `controls.tsx`.
+- The kit depends on `@dastras/core`, `react`, `react-native`, `react-native-svg` as peers. Do not add its own dependencies to
+  `design/kit/package.json`: the apps will not install them.
+- Icons come only from the `Icon.tsx` set, no emoji. Fonts are Onest and Exo 2 (`dastrasFonts` in `index.ts`).
 
-## Проверка
+## Checks
 
-Кит не собирается сам и тестов не имеет. Менял публичный экспорт или пропсы — `npx tsc --noEmit` в courier,
-store, admin и `npx expo export --platform android --output-dir .export-check` во всех четырёх (в customer типов
-нет), с `EXPO_PUBLIC_API_URL=https://api.example.invalid`.
+The kit does not build on its own and has no tests. If you changed the public exports or props, run `npx tsc --noEmit` in courier,
+store, admin and `npx expo export --platform android --output-dir .export-check` in all four (customer has no
+types), with `EXPO_PUBLIC_API_URL=https://api.example.invalid`.

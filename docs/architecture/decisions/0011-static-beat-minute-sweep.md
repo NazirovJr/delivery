@@ -1,35 +1,35 @@
-# ADR-0011: Расписание beat статическое, потерянные таймеры подметаются раз в минуту
+# ADR-0011: The beat schedule is static, lost timers are swept once a minute
 
-Статус: Принято
+Status: Accepted
 
-## Контекст
+## Context
 
-Напоминания о заказе (SMS заведению, «нет курьера») ставятся задачами с `countdown`. Такая задача живёт
-только в Redis и пропадает при его перезапуске или если её не успели поставить (`docs/architecture/backend.md`,
-раздел 6). Причина выбора именно статического расписания, а не расписания в базе, в документах не записана.
+Order reminders (an SMS to the store, "no courier") are set by tasks with `countdown`. Such a task lives
+only in Redis and is lost when Redis restarts or if it could not be queued (`docs/architecture/backend.md`,
+section 6). The reason for choosing a static schedule rather than a schedule in the database is not recorded in the documents.
 
-## Решение
+## Decision
 
-- `CELERY_BEAT_SCHEDULE` в `backend/config/settings.py` — обычный словарь: `sweep-order-reminders` раз в
-  60 секунд, `heartbeat` раз в 300 секунд, `cleanup-old-rows` ежедневно в 03:30.
-- `sweep_reminders_task` в `backend/apps/orders/tasks.py` находит просроченные заказы по базе и заново
-  ставит напоминания, до `SWEEP_BATCH` за проход. Повторная отправка исключена захватом работы.
-- Beat запускается одним экземпляром: сервис `beat` в `backend/docker-compose.yml`.
+- `CELERY_BEAT_SCHEDULE` in `backend/config/settings.py` is a plain dict: `sweep-order-reminders` every
+  60 seconds, `heartbeat` every 300 seconds, `cleanup-old-rows` daily at 03:30.
+- `sweep_reminders_task` in `backend/apps/orders/tasks.py` finds overdue orders in the database and queues
+  the reminders again, up to `SWEEP_BATCH` per pass. A repeated send is excluded by claiming the work.
+- Beat runs as one instance: the `beat` service in `backend/docker-compose.yml`.
 
-## Последствия
+## Consequences
 
-- Потерянный таймер напоминания восстанавливается не позже чем через минуту; источник правды — база, а не Redis.
-- Задачи могут выполниться дважды (`acks_late`, повторы), поэтому их пишут идемпотентными (P5).
-- Менять расписание можно только правкой кода и выкатом; через админку оно не правится.
-- Нельзя масштабировать `beat` (`--scale beat=2`) и добавлять `-B` к `worker`: планировщики продублируют задачи.
+- A lost reminder timer is restored within a minute at most; the source of truth is the database, not Redis.
+- Tasks can run twice (`acks_late`, retries), so they are written idempotent (P5).
+- The schedule can be changed only by a code change and a rollout; it is not editable through the admin.
+- Do not scale `beat` (`--scale beat=2`) and do not add `-B` to `worker`: the schedulers will duplicate tasks.
 
-## Когда пересмотреть
+## When to revisit
 
-Документы условий не задают.
+The documents set no conditions.
 
-## Связанное
+## Related
 
-- Принципы: P4, P5 ([`principles.md`](../principles.md)); правило I6 ([`rules.md`](../../infrastructure/rules.md)).
-- [`backend.md`](../backend.md), раздел 6; [`backend/docs/deploy.md`](../../../backend/docs/deploy.md),
-  «Background jobs and data retention»; `docs/audit.md`.
+- Principles: P4, P5 ([`principles.md`](../principles.md)); rule I6 ([`rules.md`](../../infrastructure/rules.md)).
+- [`backend.md`](../backend.md), section 6; [`backend/docs/deploy.md`](../../../backend/docs/deploy.md),
+  "Background jobs and data retention"; `docs/audit.md`.
 - [ADR-0007](0007-single-server-compose-caddy.md).

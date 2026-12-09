@@ -1,123 +1,123 @@
-# Принципы архитектуры
+# Architecture principles
 
-Двенадцать правил, на которых держится код. Каждое: формулировка, что сломается без него,
-образец в коде, способ проверки. Образец — путь и имя без номеров строк: открой его и повтори
-подход. Карта системы — в [`overview.md`](overview.md), короткий список запретов — в
-[`CLAUDE.md`](../../CLAUDE.md). Нарушения, уже живущие в коде, перечислены в исключениях:
-брать их за образец нельзя. Команды `pytest` запускаются из `backend/`.
+Twelve rules the code stands on. Each has: the rule, what breaks without it, an example in code,
+and how to check it. An example is a path and a name without line numbers: open it and repeat the
+approach. The system map is in [`overview.md`](overview.md), the short list of prohibitions is in
+[`CLAUDE.md`](../../CLAUDE.md). Violations that already live in the code are listed under exceptions:
+do not copy them. `pytest` commands run from `backend/`.
 
-## P1. Резолвер тонкий
+## P1. The resolver is thin
 
-**Резолвер разбирает ввод, проверяет доступ, вызывает сервис и сериализует результат. Бизнес-правил в нём нет.**
+**The resolver parses input, checks access, calls a service and serializes the result. It has no business rules.**
 
-- Почему: правило в резолвере не сработает при вызове из админки, задачи или другого резолвера. Два места с одним правилом расходятся.
-- Образец: `backend/apps/api/resolvers/customer.py: resolve_place_order`. Он проверяет ключ идемпотентности, лимит и телефон, а расчёт и запись отдаёт `orders/services.py: place_order`.
-- Как проверить: на ревью спроси, можно ли вызвать то же действие без GraphQL. Если нет, логика не в сервисе.
-- Исключения: проверка доступа и лимит запросов остаются в резолвере (`Ctx.require_*` в `api/auth.py`, `rate_limit` в `resolvers/common.py`).
+- Why: a rule in a resolver does not run when the action is called from the admin, a task or another resolver. Two places with one rule drift apart.
+- Example: `backend/apps/api/resolvers/customer.py: resolve_place_order`. It checks the idempotency key, the limit and the phone, and hands the calculation and the write to `orders/services.py: place_order`.
+- How to check: in review, ask whether the same action can be called without GraphQL. If not, the logic is not in a service.
+- Exceptions: the access check and the request limit stay in the resolver (`Ctx.require_*` in `api/auth.py`, `rate_limit` in `resolvers/common.py`).
 
-## P2. Бизнес-правила живут в `services.py` своего приложения
+## P2. Business rules live in the `services.py` of their app
 
-**Правила и записи в базу — в сервисе приложения. Ожидаемая ошибка пользователя — исключение своего класса.**
+**Rules and database writes go in the app's service. An expected user error is an exception of its own class.**
 
-- Почему: резолвер превращает в GraphQL-ошибку только известные классы. Чужое исключение станет «Internal server error» и уйдёт в Sentry.
-- Образец: `backend/apps/orders/services.py` (`OrderError`) и `backend/apps/catalog/services.py` (`CatalogError`). Заворачивает их `guarded` из `api/resolvers/common.py` (ловит `CatalogError`, `OrderError`, `OtpError`, `UserError` и `ValidationError`).
-- Как проверить: новый класс ошибки добавь в кортеж в `guarded`. `pytest tests/test_arch_services.py`.
-- Исключения: чат офиса бросает `ChatError` (`delivery/office_chat.py`), его ловят отдельно в `resolvers/office.py` и `office_chat_admin.py`. `delivery/services.py` использует `OrderError` из `orders`.
+- Why: a resolver turns only known classes into a GraphQL error. A foreign exception becomes "Internal server error" and goes to Sentry.
+- Example: `backend/apps/orders/services.py` (`OrderError`) and `backend/apps/catalog/services.py` (`CatalogError`). They are wrapped by `guarded` from `api/resolvers/common.py` (it catches `CatalogError`, `OrderError`, `OtpError`, `UserError` and `ValidationError`).
+- How to check: add a new error class to the tuple in `guarded`. `pytest tests/test_arch_services.py`.
+- Exceptions: the office chat raises `ChatError` (`delivery/office_chat.py`), caught separately in `resolvers/office.py` and `office_chat_admin.py`. `delivery/services.py` uses `OrderError` from `orders`.
 
-## P3. Изменение состояния — в транзакции и под блокировкой
+## P3. A state change is in a transaction and under a lock
 
-**Функция, меняющая заказ, помечена `@transaction.atomic` и сначала берёт строку заказа через `_locked` (`select_for_update`).**
+**A function that changes an order is marked `@transaction.atomic` and first takes the order row through `_locked` (`select_for_update`).**
 
-- Почему: два курьера нажали «взять» одновременно, оба прошли проверку, заказ назначен дважды.
-- Образец: `backend/apps/orders/services.py: _locked`, используется в `merchant_accept`, `rider_take`, `staff_assign`, `rider_set_status`. Переход выполняет `_guard(order.accept, …)`: он превращает `TransitionNotAllowed` в `OrderError`. Поле `order_status` объявлено `FSMField(protected=True)`, прямое присваивание падает.
-- Как проверить: `pytest tests/test_ord_concurrency.py` (двойной accept, двойной rider_take, параллельные выводы).
-- Исключения: `place_order` блокирует не заказ, а заведение (`select_for_update` на `Restaurant`), потому что заказа ещё нет.
+- Why: two couriers press "take" at the same time, both pass the check, and the order is assigned twice.
+- Example: `backend/apps/orders/services.py: _locked`, used in `merchant_accept`, `rider_take`, `staff_assign`, `rider_set_status`. The transition is done by `_guard(order.accept, …)`: it turns `TransitionNotAllowed` into `OrderError`. The `order_status` field is declared as `FSMField(protected=True)`, so direct assignment fails.
+- How to check: `pytest tests/test_ord_concurrency.py` (double accept, double rider_take, parallel withdrawals).
+- Exceptions: `place_order` locks not the order but the store (`select_for_update` on `Restaurant`), because the order does not exist yet.
 
-## P4. Побочные эффекты — после коммита и без ущерба для запроса
+## P4. Side effects run after commit and do not harm the request
 
-**Push, SMS и публикация в Redis запускаются в `transaction.on_commit` и обёрнуты так, что сбой пишется в лог и не отменяет заказ.**
+**Push, SMS and Redis publishing start in `transaction.on_commit` and are wrapped so that a failure is logged and does not cancel the order.**
 
-- Почему: сеть может упасть, а заказ уже сохранён. Исключение внутри транзакции откатило бы уже принятый заказ.
-- Образец: `backend/apps/orders/events.py: order_changed` (регистрирует `_after_commit` с `robust=True`). Тяжёлая часть вынесена в Celery: `orders/tasks.py: fan_out_order_event`.
-- Как проверить: `pytest tests/test_ord_fanout.py` (мёртвый брокер, мёртвый Redis). Вопрос для ревью: есть ли в обработчике запроса вызов сети?
-- Исключения: `/maps/*` ходит в Google прямо в запросе (`core/maps.py`), но это отдельный адрес, а не изменение заказа; у него таймаут `GOOGLE_MAPS_TIMEOUT`.
+- Why: the network can fail while the order is already saved. An exception inside the transaction would roll back an order that was already accepted.
+- Example: `backend/apps/orders/events.py: order_changed` (registers `_after_commit` with `robust=True`). The heavy part is moved to Celery: `orders/tasks.py: fan_out_order_event`.
+- How to check: `pytest tests/test_ord_fanout.py` (dead broker, dead Redis). A question for review: does the request handler make a network call?
+- Exceptions: `/maps/*` calls Google directly in the request (`core/maps.py`), but that is a separate endpoint, not an order change; it has the timeout `GOOGLE_MAPS_TIMEOUT`.
 
-## P5. Повтор безопасен
+## P5. A retry is safe
 
-**Любая операция, которую приложение или Celery может повторить, не создаёт дубль.**
+**Any operation that the app or Celery can repeat does not create a duplicate.**
 
-- Почему: сеть в Пенджикенте нестабильна, клиент повторяет запрос; Celery повторяет задачу. Дубль — это второй заказ или двойное начисление.
-- Образец: `place_order` ищет прежний заказ по `idempotency_key`, а уникальное ограничение `order_user_idempotency_key_uniq` в `orders/models.py` ловит гонку. В кошельке — `delivery/wallet.py: _entry` (`get_or_create` по виду записи и владельцу).
-- Как проверить: `pytest tests/test_ord_place_idempotency.py`, `pytest tests/test_arch_jobs.py` (напоминания не уходят дважды).
-- Исключения: нет.
+- Why: the network in Panjakent is unstable, so the client repeats the request; Celery repeats the task. A duplicate is a second order or a double charge.
+- Example: `place_order` looks for the earlier order by `idempotency_key`, and the unique constraint `order_user_idempotency_key_uniq` in `orders/models.py` catches the race. In the wallet — `delivery/wallet.py: _entry` (`get_or_create` by entry kind and owner).
+- How to check: `pytest tests/test_ord_place_idempotency.py`, `pytest tests/test_arch_jobs.py` (reminders are not sent twice).
+- Exceptions: none.
 
-## P6. Деньги — в журнал, в той же транзакции
+## P6. Money goes to the ledger, in the same transaction
 
-**Начисление пишется в журнал `WalletEntry` в той же транзакции, что и переход состояния. Баланс — сумма журнала.**
+**An accrual is written to the `WalletEntry` ledger in the same transaction as the state transition. The balance is the sum of the ledger.**
 
-- Почему: если запись о деньгах отстаёт от статуса, у курьера доставленный заказ не оплачен, или оплачен дважды.
-- Образец: `orders/services.py: _deliver` вызывает `delivery/wallet.py: record_delivery` до `order.save()`. Остальные события — `record_refund`, `record_payout`, `record_handin`.
-- Как проверить: `pytest tests/test_perf_wallet.py`, `tests/test_arch_services.py`. Вопрос для ревью: меняется ли баланс где-то, кроме `record_*`?
-- Исключения: нет. Ставка курьера фиксируется в момент доставки, смена настройки прошлое не пересчитывает.
+- Why: if the money record lags behind the status, a delivered order is unpaid for the courier, or paid twice.
+- Example: `orders/services.py: _deliver` calls `delivery/wallet.py: record_delivery` before `order.save()`. The other events are `record_refund`, `record_payout`, `record_handin`.
+- How to check: `pytest tests/test_perf_wallet.py`, `tests/test_arch_services.py`. A question for review: does the balance change anywhere except `record_*`?
+- Exceptions: none. The courier's rate is fixed at the moment of delivery; changing the setting does not recalculate the past.
 
-## P7. Контракт GraphQL — граница, клиенту не доверяем
+## P7. The GraphQL contract is the boundary, and the client is not trusted
 
-**Имена и формы GraphQL заморожены и меняются только добавлением. Сервер сам считает цены и проверяет все значения от клиента.**
+**GraphQL names and shapes are frozen and change by addition only. The server calculates prices itself and checks all values from the client.**
 
-- Почему: установленные приложения нельзя обновить принудительно. Переименование ломает их, а доверие суммам клиента позволяет заказать за ноль.
-- Образец: `backend/tests/test_contract_smoke.py` прогоняет все операции приложений против схемы. `place_order` берёт цены из каталога (`price_lines`), игнорируя клиентские суммы. Ввод разбирается в `api/inputs.py`.
-- Как проверить: из `backend/` — `python tools/extract_enatega_ops.py --check ../apps contract`, `python tools/validate_contract.py`, `pytest`.
-- Исключения: нет.
+- Why: installed apps cannot be updated by force. A rename breaks them, and trusting client amounts lets someone order for zero.
+- Example: `backend/tests/test_contract_smoke.py` runs all app operations against the schema. `place_order` takes prices from the catalog (`price_lines`) and ignores client amounts. Input is parsed in `api/inputs.py`.
+- How to check: from `backend/` — `python tools/extract_enatega_ops.py --check ../apps contract`, `python tools/validate_contract.py`, `pytest`.
+- Exceptions: none.
 
-## P8. Доменные приложения не импортируют `apps.api`
+## P8. Domain apps do not import `apps.api`
 
-**`accounts`, `core`, `catalog`, `orders`, `delivery`, `support` не импортируют `apps.api`. Зависимость идёт в одну сторону: `api` знает домен, домен не знает `api`.**
+**`accounts`, `core`, `catalog`, `orders`, `delivery`, `support` do not import `apps.api`. The dependency goes one way: `api` knows the domain, the domain does not know `api`.**
 
-- Почему: иначе домен нельзя использовать и тестировать без GraphQL, а циклы импорта ломают запуск.
-- Образец: `backend/apps/catalog/services.py` и `backend/apps/support/` не импортируют `apps.api`.
-- Как проверить: из `backend/` — `lint-imports` (контракт и белый список `ignore_imports` — в `backend/.importlinter`, шаг есть в CI). Новый импорт `apps.api` из домена роняет проверку; запись в белый список не добавляй.
-- Исключения (известный долг, новых не добавлять; не копируй эти файлы как образец):
+- Why: otherwise the domain cannot be used and tested without GraphQL, and import cycles break startup.
+- Example: `backend/apps/catalog/services.py` and `backend/apps/support/` do not import `apps.api`.
+- How to check: from `backend/` — `lint-imports` (the contract and the `ignore_imports` allowlist are in `backend/.importlinter`, the step is in CI). A new `apps.api` import from the domain fails the check; do not add an entry to the allowlist.
+- Exceptions (known debt, do not add new ones; do not copy these files):
 
-| Файл | Что импортирует |
+| File | What it imports |
 |---|---|
 | `backend/apps/orders/events.py` | `apps.api.pubsub` |
 | `backend/apps/delivery/services.py` | `apps.api.pubsub` |
 | `backend/apps/delivery/office_chat.py` | `apps.api.pubsub` |
 | `backend/apps/core/maps.py` | `apps.api.views.client_ip` |
-| `backend/apps/accounts/signals.py` | `apps.api.auth.drop_session_state` (внутри функции) |
+| `backend/apps/accounts/signals.py` | `apps.api.auth.drop_session_state` (inside a function) |
 
-## P9. В событии только id, данные читает подписчик
+## P9. The event carries only an id, the subscriber reads the data
 
-**Сообщение pub/sub несёт id и `origin`. Данные подписчик читает из базы сам, для своего зрителя.**
+**A pub/sub message carries an id and `origin`. The subscriber reads the data from the database itself, for its own viewer.**
 
-- Почему: сообщение со снимком заказа устареет, пока лежит в очереди, и может раскрыть чужие поля. Перечитывание даёт свежие данные и применяет права зрителя.
-- Образец: `orders/events.py: _publish_realtime` публикует `{"order", "origin"}` в каналы `ch_*` из `api/pubsub.py`. Читает `api/resolvers/subscriptions.py: order_resolve` через `_load_order`, права проверяет `_can_see_order`.
-- Как проверить: `pytest tests/test_perf_subscriptions.py`, `tests/test_ws_transport.py`.
-- Исключения: нет. Чат и координаты курьера (`ch_chat`, `ch_rider_location`) устроены так же.
+- Why: a message with an order snapshot goes stale while it sits in the queue, and can expose fields that belong to someone else. Rereading gives fresh data and applies the viewer's rights.
+- Example: `orders/events.py: _publish_realtime` publishes `{"order", "origin"}` to the `ch_*` channels from `api/pubsub.py`. It is read by `api/resolvers/subscriptions.py: order_resolve` through `_load_order`, and rights are checked by `_can_see_order`.
+- How to check: `pytest tests/test_perf_subscriptions.py`, `tests/test_ws_transport.py`.
+- Exceptions: none. The chat and the courier's coordinates (`ch_chat`, `ch_rider_location`) work the same way.
 
-## P10. Конфигурация из окружения, небезопасное значение роняет старт
+## P10. Configuration comes from the environment, an unsafe value fails startup
 
-**Секреты и адреса приходят из переменных окружения. Слабое значение вне `DEBUG` не даёт приложению запуститься.**
+**Secrets and addresses come from environment variables. A weak value outside `DEBUG` stops the app from starting.**
 
-- Почему: секрет по умолчанию в проде — это подписанный чужими руками токен.
-- Образец: `backend/config/settings.py: _require_secret` (минимум 32 символа, префиксы `change-me`, `dev-insecure` отвергаются). Так же отвергаются `JWT_SECRET`, равный `DJANGO_SECRET_KEY`, и встроенный в процесс Celery без явного разрешения.
-- Как проверить: `pytest tests/test_sec_settings.py`. Новая переменная — правка `settings.py` и `.env.example` в одном PR.
-- Исключения: `DEBUG` разрешает значения для разработки; `demo.sh` включает демо-режим явно.
+- Why: a default secret in production is a token signed by someone else.
+- Example: `backend/config/settings.py: _require_secret` (at least 32 characters, the prefixes `change-me` and `dev-insecure` are rejected). A `JWT_SECRET` equal to `DJANGO_SECRET_KEY` is rejected too, and so is one built into the Celery process without explicit permission.
+- How to check: `pytest tests/test_sec_settings.py`. A new variable means a change to `settings.py` and `.env.example` in one PR.
+- Exceptions: `DEBUG` allows development values; `demo.sh` turns on demo mode explicitly.
 
-## P11. Доступ проверяет резолвер, приватное отдаётся через `_gated`
+## P11. The resolver checks access, private data goes through `_gated`
 
-**Роль проверяется в начале резолвера методами `Ctx.require_*`. Приватное поле сериализатора считается только для тех, кому разрешено.**
+**The role is checked at the start of the resolver with the `Ctx.require_*` methods. A private serializer field is computed only for those who are allowed.**
 
-- Почему: GraphQL отдаёт любое запрошенное поле. Без проверки клиент прочтёт телефон курьера или ключи заведения.
-- Образец: `backend/apps/api/auth.py` (`require_user`, `require_rider`, `require_office`, `require_restaurant`) и `backend/apps/api/serializers.py: _gated`.
-- Как проверить: `pytest tests/test_sec_private_fields.py`, `tests/test_sec_staff_scope.py`.
-- Исключения: публичные запросы каталога (меню, список заведений) идут без входа и отдают только публичные поля.
+- Why: GraphQL returns any requested field. Without a check, a client reads a courier's phone or a store's keys.
+- Example: `backend/apps/api/auth.py` (`require_user`, `require_rider`, `require_office`, `require_restaurant`) and `backend/apps/api/serializers.py: _gated`.
+- How to check: `pytest tests/test_sec_private_fields.py`, `tests/test_sec_staff_scope.py`.
+- Exceptions: public catalog queries (the menu, the list of stores) run without login and return only public fields.
 
-## P12. Общий код приложений — в пакете, сгенерированное сверяется в CI
+## P12. Shared app code goes in a package, generated files are compared in CI
 
-**Логика, общая для приложений, живёт в `@dastras/core`, общий UI — в `@dastras/kit`. Сгенерированные файлы не правятся руками, CI сверяет их с источником.**
+**Logic shared by the apps lives in `@dastras/core`, shared UI in `@dastras/kit`. Generated files are not edited by hand, and CI compares them with the source.**
 
-- Почему: копия между четырьмя приложениями расходится за месяц. Правка сгенерированного файла теряется при следующей генерации.
-- Образец: `packages/core/apollo/client.ts` (один клиент на все приложения), `design/kit/tokens.ts` (из `design/tokens.json`). CI проверяет контракт (`extract_enatega_ops.py --check`), типы (`tools/codegen`), токены (`node design/gen-tokens.mjs --check`), переводы (`node scripts/check-i18n.mjs`) — задачи `backend`, `apps`, `i18n` в `.github/workflows/ci.yml`.
-- Как проверить: команды из `CLAUDE.md`, раздел «Проверки перед коммитом». Вопрос для ревью: нет ли функции, скопированной из другого приложения?
-- Исключения: цвета в `tailwind.config.js` приложений и `apps/customer/src/utils/themeColors.js` скопированы руками (известный долг, новый цвет бери из кита).
+- Why: a copy across four apps drifts apart within a month. An edit to a generated file is lost on the next generation.
+- Example: `packages/core/apollo/client.ts` (one client for all apps), `design/kit/tokens.ts` (from `design/tokens.json`). CI checks the contract (`extract_enatega_ops.py --check`), types (`tools/codegen`), tokens (`node design/gen-tokens.mjs --check`), translations (`node scripts/check-i18n.mjs`) — the jobs `backend`, `apps`, `i18n` in `.github/workflows/ci.yml`.
+- How to check: the commands from `CLAUDE.md`, section "Checks before committing". A question for review: is there a function copied from another app?
+- Exceptions: colors in the apps' `tailwind.config.js` and `apps/customer/src/utils/themeColors.js` are copied by hand (known debt, take a new color from the kit).

@@ -1,18 +1,18 @@
-# Архитектурные решения (ADR)
+# Architecture decisions (ADR)
 
-ADR — короткая запись принятого решения; новую заводят для решения, которое трудно откатить или которое ограничивает будущий код, и нумеруют следующим по порядку номером; принятую запись не переписывают, а заменяют новой со ссылкой на прежнюю.
+An ADR is a short record of a decision taken. Add a new one for a decision that is hard to undo or that limits future code, and give it the next number in order. Do not rewrite an accepted record: replace it with a new one that links to the old one.
 
-| № | Решение | Статус | Файл |
+| No. | Decision | Status | File |
 |---|---|---|---|
-| 0001 | Открытые приложения Enatega (MIT) и свой бэкенд под их GraphQL-контракт | Принято | [0001](0001-enatega-apps-own-backend.md) |
-| 0002 | Django и Ariadne, схема в SDL, формы ввода — скаляры | Принято | [0002](0002-django-ariadne-sdl-scalar-inputs.md) |
-| 0003 | Заказ — конечный автомат, переходы только через сервисы | Принято | [0003](0003-order-state-machine.md) |
-| 0004 | Журнал `WalletEntry` вместо расчёта кошелька на лету | Принято | [0004](0004-wallet-entry-journal.md) |
-| 0005 | Redis pub/sub и graphql-ws, в событии только id | Принято, с известным долгом | [0005](0005-redis-pubsub-graphql-ws.md) |
-| 0006 | Вход по SMS-коду, короткий JWT и сменяемый refresh-токен | Принято | [0006](0006-sms-login-short-jwt-refresh.md) |
-| 0007 | Один сервер: docker compose и Caddy | Принято | [0007](0007-single-server-compose-caddy.md) |
-| 0008 | Пакеты через `file:` без workspaces | Принято | [0008](0008-file-packages-no-workspaces.md) |
-| 0009 | Только наличные на пилоте | Принято | [0009](0009-cash-only-pilot.md) |
-| 0010 | Стоимость доставки по прямой | Принято | [0010](0010-straight-line-delivery-fee.md) |
-| 0011 | Статическое расписание beat и подметание таймеров раз в минуту | Принято | [0011](0011-static-beat-minute-sweep.md) |
-| 0012 | Прокси Google Maps на сервере, OSM в админке | Принято | [0012](0012-maps-google-proxy-osm-admin.md) |
+| 0001 | Open-source Enatega apps (MIT) and our own backend for their GraphQL contract | Accepted | [0001](0001-enatega-apps-own-backend.md) |
+| 0002 | Django and Ariadne, the schema in SDL, input shapes as scalars | Accepted | [0002](0002-django-ariadne-sdl-scalar-inputs.md) |
+| 0003 | The order is a state machine, transitions only through services | Accepted | [0003](0003-order-state-machine.md) |
+| 0004 | The `WalletEntry` ledger instead of computing the wallet on the fly | Accepted | [0004](0004-wallet-entry-journal.md) |
+| 0005 | Redis pub/sub and graphql-ws, only an id in the event | Accepted, with known debt | [0005](0005-redis-pubsub-graphql-ws.md) |
+| 0006 | Login by SMS code, a short JWT and a rotating refresh token | Accepted | [0006](0006-sms-login-short-jwt-refresh.md) |
+| 0007 | One server: docker compose and Caddy | Accepted | [0007](0007-single-server-compose-caddy.md) |
+| 0008 | Packages through `file:` without workspaces | Accepted | [0008](0008-file-packages-no-workspaces.md) |
+| 0009 | Cash only in the pilot | Accepted | [0009](0009-cash-only-pilot.md) |
+| 0010 | Delivery fee by straight-line distance | Accepted | [0010](0010-straight-line-delivery-fee.md) |
+| 0011 | A static beat schedule and a minute sweep of timers | Accepted | [0011](0011-static-beat-minute-sweep.md) |
+| 0012 | Google Maps proxy on the server, OSM in the admin | Accepted | [0012](0012-maps-google-proxy-osm-admin.md) |

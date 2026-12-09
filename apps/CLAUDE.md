@@ -1,71 +1,76 @@
-# Мобильные приложения (apps/)
+# Mobile apps (apps/)
 
-Четыре приложения Expo SDK 54: `customer` (JS), `courier`, `store`, `admin` (TypeScript strict).
-Устройство, раскладка папок, сессия, push, конфигурация — в [docs/architecture/apps.md](../docs/architecture/apps.md).
-Читай его, когда меняешь связь приложения с `@dastras/core` или `@dastras/kit`.
+Four Expo SDK 54 apps: `customer` (JS), `courier`, `store`, `admin` (TypeScript strict).
+Structure, folder layout, session, push, configuration — in [docs/architecture/apps.md](../docs/architecture/apps.md).
+Read it when you change how an app connects to `@dastras/core` or `@dastras/kit`.
 
-## Команды
+## Commands
 
-Из папки приложения. У каждого приложения свой `package-lock.json`, workspaces нет.
+Run from the app folder. Each app has its own `package-lock.json`; there are no workspaces.
 
-| Команда | Приложения |
+| Command | Apps |
 |---|---|
-| `npm ci` | все |
-| `npx tsc --noEmit` | courier, store, admin (у admin есть и `npm run typecheck`) |
-| `npm run lint:console` | все |
-| `npm test -- --ci` | courier, store, admin (в customer нет скрипта `test`) |
-| `EXPO_PUBLIC_API_URL=https://api.example.invalid npx expo export --platform android --output-dir .export-check` | все |
+| `npm ci` | all |
+| `npx tsc --noEmit` | courier, store, admin (admin also has `npm run typecheck`) |
+| `npm run lint:console` | all |
+| `npm test -- --ci` | courier, store, admin (customer has no `test` script) |
+| `EXPO_PUBLIC_API_URL=https://api.example.invalid npx expo export --platform android --output-dir .export-check` | all |
 
-- `expo export` без `https://`-адреса падает: релизная проверка адреса в `environment.*`.
-- `npm run lint` в CI идёт с `--if-present`; у courier и store он не блокирует (известные ошибки),
-  у customer скрипта нет.
-- Из корня: `node scripts/check-i18n.mjs`, `node design/gen-tokens.mjs --check`.
-- Точный набор проверок CI — job `apps` и `i18n` в `.github/workflows/ci.yml`.
+- `expo export` fails without an `https://` address: the release check of the address in `environment.*`.
+- `npm run lint` runs in CI with `--if-present`; for courier and store it does not block (known
+  errors), customer has no such script.
+- From the root: `node scripts/check-i18n.mjs`, `node design/gen-tokens.mjs --check`.
+- The exact set of CI checks is the `apps` and `i18n` jobs in `.github/workflows/ci.yml`.
 
-## GraphQL-документы
+## GraphQL documents
 
-Операция должна лежать там, где её видят экстрактор контракта и codegen, иначе она останется без контракта или без типов.
+An operation must live where the contract extractor and codegen can see it, otherwise it ends up
+without a contract or without types.
 
-| Приложение | Папки |
+| App | Folders |
 |---|---|
-| customer | `src/apollo/queries.js`, `mutations.js`, `subscriptions.js`; есть документы рядом с экранами и в `src/context` |
+| customer | `src/apollo/queries.js`, `mutations.js`, `subscriptions.js`; there are also documents next to screens and in `src/context` |
 | courier | `lib/apollo/queries/`, `lib/apollo/mutations/`, `lib/apollo/subscriptions.ts`, `lib/api/graphql/` |
 | store | `lib/apollo/queries/`, `lib/apollo/mutations/`, `lib/apollo/subscriptions.ts` |
 | admin | `lib/apollo/documents.ts` |
 
-- Новая операция или поле: перегенерируй типы (`tools/codegen`) и контракт (`backend/`), закоммить результат.
-  Порядок и команды — в [graphql-contract.md](../docs/architecture/graphql-contract.md), разделы 4 и 5.
-- Документ начинается со слова `query`, `mutation`, `subscription` или `fragment` и не собирается через `${...}`.
-  Иначе экстрактор его молча пропустит.
-- Типы операций в TypeScript-приложениях бери из `lib/gql/graphql.ts` (сгенерирован, руками не правится);
-  `lib/gql/strict.ts` — рукописный `Strict<T>`.
-- Операции `REFRESH_TOKEN` и `REVOKE_REFRESH_TOKEN` лежат в `packages/core/apollo/operations.ts`;
-  экстрактор обходит `packages/core`, но codegen типов для них не строит.
+- A new operation or field: regenerate the types (`tools/codegen`) and the contract (`backend/`), and
+  commit the result. The order and commands are in
+  [graphql-contract.md](../docs/architecture/graphql-contract.md), sections 4 and 5.
+- A document starts with the word `query`, `mutation`, `subscription` or `fragment` and is not built
+  with `${...}`. Otherwise the extractor skips it silently.
+- In the TypeScript apps, take operation types from `lib/gql/graphql.ts` (generated, not edited by
+  hand); `lib/gql/strict.ts` is the handwritten `Strict<T>`.
+- The `REFRESH_TOKEN` and `REVOKE_REFRESH_TOKEN` operations live in `packages/core/apollo/operations.ts`;
+  the extractor walks `packages/core`, but type codegen does not build types for them.
 
-## Переводы
+## Translations
 
-- Строка для пользователя добавляется сразу в ru, tg, en. Файлы: customer — `translations/{ru,tg,en}.js`;
+- Add a user-facing string in ru, tg and en at once. Files: customer — `translations/{ru,tg,en}.js`;
   courier, store — `languages/{ru,tg,en}.js`; admin — `languages/{ru,tg,en}.ts`.
-- Стиль ключей у каждого приложения свой, бери по соседним ключам файла (описание — в `apps.md`, раздел 9).
-- Проверка: `node scripts/check-i18n.mjs` из корня. Таджикский перевод машинный: новые строки заноси в `docs/i18n-review.md`.
+- Each app has its own key style; follow the neighboring keys in the file (described in `apps.md`, section 9).
+- Check: `node scripts/check-i18n.mjs` from the root. The Tajik translation is machine-made: add new
+  strings to `docs/i18n-review.md`.
 
-## Правила
+## Rules
 
-- Цвета и отступы — из `@dastras/kit` (`useDastras().c`, `space`, `radius`), не новым hex.
-  Новый цвет — токен в `design/tokens.json` ([design/CLAUDE.md](../design/CLAUDE.md)).
-  Классы NativeWind в `tailwind.config.js` скопированы с токенов вручную: правь их вместе с токеном.
-- `console.*` запрещён, пользуйся `logger` из `@dastras/core`. Почему: `lint:console` в CI падает, а `logger` можно подключить к приёмнику ошибок (`setLogSink`).
-- Общий код — в `packages/core`, общий UI — в `design/kit`. Не копируй между приложениями.
-- Приложения не импортируют кит напрямую: courier, store, admin берут его из `lib/ui/dastras/index.ts`,
-  customer — из `src/ui/dastras/index.js`.
-- Имена из Enatega: `restaurant` — заведение, `rider` — курьер. Они зашиты в схему GraphQL, в ключи
-  хранилища (`enatega-language`, `@enatega/rider/…`, `enatega-rider-multi-*`) и в нативные ресурсы
-  (`enatega_logo`, схема `enategamultivendor`). Не переименовывай: установленные приложения разлогинятся.
-  Полный список — `apps.md`, раздел 10.
-- Courier и store — две расходящиеся копии одного кода (`apps.md`, раздел 11). Правя общее место,
-  проверь соседа; новую общую логику не копируй, а выноси в core.
+- Colors and spacing come from `@dastras/kit` (`useDastras().c`, `space`, `radius`), not a new hex.
+  A new color is a token in `design/tokens.json` ([design/CLAUDE.md](../design/CLAUDE.md)).
+  The NativeWind classes in `tailwind.config.js` are copied from the tokens by hand: change them
+  together with the token.
+- `console.*` is forbidden; use `logger` from `@dastras/core`. Why: `lint:console` fails in CI, and
+  `logger` can be connected to an error sink (`setLogSink`).
+- Shared code goes in `packages/core`, shared UI in `design/kit`. Do not copy between apps.
+- Apps do not import the kit directly: courier, store and admin take it from `lib/ui/dastras/index.ts`,
+  customer from `src/ui/dastras/index.js`.
+- Enatega names: `restaurant` is the store, `rider` is the courier. They are built into the GraphQL
+  schema, storage keys (`enatega-language`, `@enatega/rider/…`, `enatega-rider-multi-*`) and native
+  resources (`enatega_logo`, the `enategamultivendor` scheme). Do not rename them: installed apps
+  will log users out. Full list — `apps.md`, section 10.
+- Courier and store are two diverging copies of the same code (`apps.md`, section 11). When you
+  change a shared place, check the other one; do not copy new shared logic, move it to core.
 
-## Не копировать
+## Do not copy
 
-- `splash_claud_assets/`, `AnimatedSplash` (customer, courier): остатки Enatega.
-- `Colors` и `themeColors.js` со старыми палитрами: цвета берут из кита.
+- `splash_claud_assets/`, `AnimatedSplash` (customer, courier): Enatega leftovers.
+- `Colors` and `themeColors.js` with the old palettes: take colors from the kit.

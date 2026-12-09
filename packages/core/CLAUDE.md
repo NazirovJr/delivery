@@ -1,55 +1,55 @@
 # @dastras/core (packages/core)
 
-Код без UI, общий для четырёх приложений: клиент Apollo и сессия, форматы, push, карты, сеть, `logger`.
-Таблица модулей, цепочка link и таймауты Apollo — в [docs/architecture/apps.md](../../docs/architecture/apps.md), раздел 3.
+UI-free code shared by the four apps: Apollo client and session, formats, push, maps, network, `logger`.
+The module table, the link chain and the Apollo timeouts — in [docs/architecture/apps.md](../../docs/architecture/apps.md), section 3.
 
-## Что здесь должно быть и чего нет
+## What belongs here and what does not
 
-- Только то, что нужно двум и более приложениям. Логика одного приложения остаётся в нём.
-- Нет экранов и нет знания о конкретном приложении: ни импортов из `apps/`, ни ключей хранилища, ни имён
-  приложений. Всё своё приложение передаёт параметром (пример: `createApolloClient` принимает `tokens`, `lockKey`,
-  `onSessionExpired`; `callNumber` принимает ключи переводов). Почему: пакет собирается внутри каждого приложения.
-- Тексты для пользователя не зашиты: подпись приходит пропсом, как `label` у `OfflineBanner` (`net/index.tsx`).
-- Разрешён только мелкий служебный UI без собственных строк. Визуальные компоненты — в `design/kit`.
-- Не зависит от `@dastras/kit`. Обратная зависимость есть: `design/kit/format.ts` берёт `formatMoney` из core.
-- `console.*` запрещён и здесь. Исключение — сам `logger.ts`. Вместо него `logger` и `describeError`.
-- Деньги и даты форматируй функциями из `format/` (даты в `Asia/Dushanbe`); не заводи копию в приложении.
+- Only what two or more apps need. Logic of a single app stays in that app.
+- No screens and no knowledge of a specific app: no imports from `apps/`, no storage keys, no app
+  names. The app passes everything as a parameter (example: `createApolloClient` takes `tokens`, `lockKey`,
+  `onSessionExpired`; `callNumber` takes translation keys). Why: the package is built inside each app.
+- No user-facing text is hardcoded: the label comes as a prop, like `label` in `OfflineBanner` (`net/index.tsx`).
+- Only small helper UI without its own strings is allowed. Visual components go in `design/kit`.
+- It does not depend on `@dastras/kit`. The reverse dependency exists: `design/kit/format.ts` takes `formatMoney` from core.
+- `console.*` is forbidden here too. The exception is `logger.ts` itself. Use `logger` and `describeError` instead.
+- Format money and dates with the functions from `format/` (dates in `Asia/Dushanbe`); do not make a copy in an app.
 
-## Как подключён
+## How it is connected
 
-- В `package.json` приложения: `"@dastras/core": "file:../../packages/core"`. npm делает симлинк, workspaces нет,
-  у каждого приложения свой `package-lock.json`. Правка в core видна приложению сразу, `npm ci` не нужен.
-- `metro.config.js` приложения оборачивает конфиг в `@dastras/core/metro` (`packages/core/metro.js`): папка пакета
-  попадает в `watchFolders`, `react` и `react-native` берутся из приложения. Не добавляй зависимости в
-  `packages/core/package.json` вместо peer: второй экземпляр `react` ломает хуки.
-- `tsc` в courier, store, admin идёт с `preserveSymlinks`, поэтому видит исходники core как часть приложения.
+- In the app's `package.json`: `"@dastras/core": "file:../../packages/core"`. npm makes a symlink, there are no workspaces,
+  each app has its own `package-lock.json`. A change in core is visible to the app at once; `npm ci` is not needed.
+- The app's `metro.config.js` wraps the config in `@dastras/core/metro` (`packages/core/metro.js`): the package folder
+  goes into `watchFolders`, and `react` and `react-native` come from the app. Do not add dependencies to
+  `packages/core/package.json` instead of peers: a second `react` instance breaks hooks.
+- `tsc` in courier, store, admin runs with `preserveSymlinks`, so it sees the core sources as part of the app.
 
-## Публичный экспорт
+## Public exports
 
-- Точка входа — `index.ts`; новый модуль добавляй туда через `export *` (папки — через их `index.ts`).
-- `maps-config.js` не входит в экспорт: его подключает `app.config.js` по пути.
-- Переименование, удаление или смена сигнатуры экспорта ломает приложения, а сам пакет ошибки не покажет.
-  Проверка: `npx tsc --noEmit` в courier, store, admin и `npx expo export --platform android --output-dir .export-check`
-  во всех четырёх (customer — на JavaScript, ему нужна только сборка бандла; `EXPO_PUBLIC_API_URL` с `https://`).
-  Ищи использования во всех приложениях: `find_referencing_symbols` или `grep -rn "<имя>" apps`.
+- The entry point is `index.ts`; add a new module there with `export *` (folders through their `index.ts`).
+- `maps-config.js` is not exported: `app.config.js` loads it by path.
+- Renaming, removing or changing the signature of an export breaks the apps, and the package itself will not show the error.
+  Check: `npx tsc --noEmit` in courier, store, admin and `npx expo export --platform android --output-dir .export-check`
+  in all four (customer is JavaScript, it only needs the bundle build; `EXPO_PUBLIC_API_URL` with `https://`).
+  Look for usages in all apps: `find_referencing_symbols` or `grep -rn "<name>" apps`.
 
-## Операции GraphQL
+## GraphQL operations
 
-Общие операции (`REFRESH_TOKEN`, `REVOKE_REFRESH_TOKEN`) лежат в `apollo/operations.ts`. Экстрактор контракта
-обходит `packages/core` (см. [graphql-contract.md](../../docs/architecture/graphql-contract.md), раздел 4а): после
-новой операции пересоздай `backend/contract/`. Codegen типов для core не строит: тип ответа описывай рядом.
+Shared operations (`REFRESH_TOKEN`, `REVOKE_REFRESH_TOKEN`) live in `apollo/operations.ts`. The contract extractor
+walks `packages/core` (see [graphql-contract.md](../../docs/architecture/graphql-contract.md), section 4a): after
+a new operation, regenerate `backend/contract/`. Type codegen does not build types for core: describe the response type next to it.
 
-## Тесты
+## Tests
 
-Своих тестов у пакета нет, jest-конфига здесь тоже. Код core проверяют тесты приложений:
+The package has no tests of its own, and no jest config here. App tests check the core code:
 `apps/admin/__tests__/core-apollo.test.ts`, `core-ws.test.ts`, `core-format.test.ts`, `logger.test.ts`
-и `apps/courier/__tests__/location-throttle.test.ts`. Менял core — запусти `npm test -- --ci` в admin и courier.
-Новую чистую функцию покрывай тестом в одном из них.
+and `apps/courier/__tests__/location-throttle.test.ts`. If you changed core, run `npm test -- --ci` in admin and courier.
+Cover a new pure function with a test in one of them.
 
-## Особо осторожно
+## Be extra careful
 
-- Параллельный обмен refresh-токена: `createAuthSession` (`apollo/session.ts`) делит один обмен по `lockKey`.
-  Сервер считает второй параллельный обмен тем же токеном кражей и закрывает сессии. Не меняй логику `flights`
-  без чтения [backend/docs/auth.md](../../backend/docs/auth.md).
-- Мутации не повторяются (создание заказа): правило `retryLink` в `apollo/client.ts` менять нельзя.
-- Канал `new-order` и звук `beep3.mp3` в `device/push.ts` совпадают с `backend/apps/accounts/push.py`; меняются вместе.
+- Parallel refresh-token exchange: `createAuthSession` (`apollo/session.ts`) shares one exchange per `lockKey`.
+  The server treats a second parallel exchange of the same token as theft and closes the sessions. Do not change the `flights` logic
+  without reading [backend/docs/auth.md](../../backend/docs/auth.md).
+- Mutations are not retried (order creation): do not change the `retryLink` rule in `apollo/client.ts`.
+- The `new-order` channel and the `beep3.mp3` sound in `device/push.ts` match `backend/apps/accounts/push.py`; change them together.

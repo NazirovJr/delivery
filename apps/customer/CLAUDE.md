@@ -1,60 +1,61 @@
-# Клиентское приложение (apps/customer)
+# Customer app (apps/customer)
 
-Форк Enatega на JavaScript: ни типов, ни тестов, навигация — React Navigation 7. Общие правила — [apps/CLAUDE.md](../CLAUDE.md),
-устройство — [docs/architecture/apps.md](../../docs/architecture/apps.md).
+An Enatega fork in JavaScript: no types, no tests, navigation is React Navigation 7. General rules —
+[apps/CLAUDE.md](../CLAUDE.md), structure — [docs/architecture/apps.md](../../docs/architecture/apps.md).
 
-## Правки и проверка
+## Edits and checks
 
-- Правь минимально, по стилю соседнего кода. Не форматируй файлы целиком: `npm run format` и `npm run lint:fix`
-  переписывают весь проект и дадут огромный дифф.
-- Типов нет, `tsc` не помогает. Проверка — `npm run lint:console` и сборка бандла:
+- Keep edits minimal and in the style of the neighboring code. Do not format whole files: `npm run format`
+  and `npm run lint:fix` rewrite the whole project and produce a huge diff.
+- There are no types, so `tsc` does not help. The checks are `npm run lint:console` and a bundle build:
   `EXPO_PUBLIC_API_URL=https://api.example.invalid npx expo export --platform android --output-dir .export-check`.
-  Свежий импорт или переименование ловит только она.
-- Скрипты `check:order-pricing`, `check:ios-privacy`, `check:multivendor-design` проверяют узкие инварианты заказа и iOS.
-- `npm ci` выполняет `postinstall` (`patch-package`). Папка `patches/` — правки сторонних библиотек
-  (`@twotalltotems/react-native-otp-input`, `activity-controller`, `react-native-modalize`). Не удаляй патч; при
-  обновлении библиотеки пересоздай его (`npx patch-package <пакет>`).
+  Only the build catches a broken import or a rename.
+- The scripts `check:order-pricing`, `check:ios-privacy`, `check:multivendor-design` check narrow order and iOS invariants.
+- `npm ci` runs `postinstall` (`patch-package`). The `patches/` folder holds fixes to third-party libraries
+  (`@twotalltotems/react-native-otp-input`, `activity-controller`, `react-native-modalize`). Do not delete a
+  patch; when you update a library, recreate it (`npx patch-package <package>`).
 
-## Где что лежит
+## Where things are
 
-- Код в `src/`: `apollo`, `api`, `components`, `context`, `mode`, `routes`, `screens`, `services`, `ui`, `utils`.
-  Рядом `App.js`, `i18next.js`, `translations/{ru,tg,en}.js`, `environment.js`.
-- Маршруты — `src/routes/index.js` (`NavigationStack`, `LocationStack`). Новый экран: папка `src/screens/<Имя>/`
-  с компонентом `<Имя>.js` (стили — `styles.js` рядом), затем `NavigationStack.Screen` в `routes/index.js`.
-- GraphQL-документы — `src/apollo/queries.js`, `mutations.js`, `subscriptions.js`. Новый документ кладётся сюда или
-  рядом с экраном: экстрактор контракта сканирует всё `src/`.
-- Кит — через `src/ui/dastras/index.js` (там же `stepperLabels`). Цвета — `src/utils/themeColors.js` (на токенах
-  Dastras) и `useDastras().c`. Новый hex не добавляй.
+- Code is in `src/`: `apollo`, `api`, `components`, `context`, `mode`, `routes`, `screens`, `services`, `ui`, `utils`.
+  Next to it: `App.js`, `i18next.js`, `translations/{ru,tg,en}.js`, `environment.js`.
+- Routes — `src/routes/index.js` (`NavigationStack`, `LocationStack`). A new screen: a folder `src/screens/<Name>/`
+  with a component `<Name>.js` (styles in `styles.js` next to it), then a `NavigationStack.Screen` in `routes/index.js`.
+- GraphQL documents — `src/apollo/queries.js`, `mutations.js`, `subscriptions.js`. Put a new document here or
+  next to the screen: the contract extractor scans all of `src/`.
+- The kit comes through `src/ui/dastras/index.js` (`stepperLabels` is there too). Colors — `src/utils/themeColors.js`
+  (on Dastras tokens) and `useDastras().c`. Do not add a new hex.
 
-## Точка входа
+## Entry point
 
-В `package.json` `main` указывает на `node_modules/expo/AppEntry.js`, он грузит `App.js`. Файл `index.js` в
-корне приложения с `registerRootComponent` и `registerLiveActivityBackgroundHandler` в этой цепочке не участвует:
-на него не ссылается ни `package.json`, ни `app.config.js`. Корневой компонент правь в `App.js`; код из `index.js` не выполняется.
+In `package.json`, `main` points to `node_modules/expo/AppEntry.js`, which loads `App.js`. The `index.js`
+file in the app root, with `registerRootComponent` and `registerLiveActivityBackgroundHandler`, is not part
+of this chain: neither `package.json` nor `app.config.js` refers to it. Change the root component in
+`App.js`; the code in `index.js` does not run.
 
-## Неиспользуемое
+## Unused
 
-- Экраны `Login`, `Register`, `ForgotPassword`, `SetYourPassword`, `EmailOtp`, `ForgotPasswordOtp` зарегистрированы
-  в `src/routes/index.js`, но вход идёт только по телефону (`CreateAccount`, `PhoneNumber`, `PhoneOtp`).
-  `useCreateAccount.android.js` и `.ios.js` ещё ведут на `Login` и `Register`. Удалять их можно только
-  отдельным PR с проверкой всех `navigate(...)`.
+- The screens `Login`, `Register`, `ForgotPassword`, `SetYourPassword`, `EmailOtp`, `ForgotPasswordOtp` are
+  registered in `src/routes/index.js`, but login is by phone only (`CreateAccount`, `PhoneNumber`, `PhoneOtp`).
+  `useCreateAccount.android.js` and `.ios.js` still lead to `Login` and `Register`. Delete them only in
+  a separate PR that checks every `navigate(...)`.
 
-## Не брать за образец
+## Do not copy
 
-- Крупные файлы: `src/screens/Checkout/Checkout.js`, `src/screens/Menu/Menu.js`,
+- Large files: `src/screens/Checkout/Checkout.js`, `src/screens/Menu/Menu.js`,
   `src/components/SubCategoryPage/SubCategoryPage.js`, `src/screens/Restaurant/Restaurant.js`,
-  `src/apollo/queries.js`. Не разрастай их: новую логику выноси в хук или отдельный компонент рядом.
+  `src/apollo/queries.js`. Do not grow them: move new logic to a hook or a separate component next to them.
 - `splash_claud_assets/`, `AnimatedSplash`.
 
-## Не переименовывать
+## Do not rename
 
-Имена с `enatega` — ключи хранилища (`enatega-language`, `@enatega/multi/…` в `src/mode/storage.js`), нативные
-ресурсы (`enatega_logo`, `enatega_rider`) и схема `enategamultivendor` в `app.config.js`,
-`plugins/with-rider-call-handler.js`, `src/utils/liveActivityService.js`. Ключи токенов: `customer-token-multi`,
-`customer-refresh-token` (`src/utils/secureToken.js`). Переименование разлогинит и сбросит настройки на
-установленных устройствах; нужна миграция.
+Names with `enatega` are storage keys (`enatega-language`, `@enatega/multi/…` in `src/mode/storage.js`),
+native resources (`enatega_logo`, `enatega_rider`) and the `enategamultivendor` scheme in `app.config.js`,
+`plugins/with-rider-call-handler.js`, `src/utils/liveActivityService.js`. Token keys: `customer-token-multi`,
+`customer-refresh-token` (`src/utils/secureToken.js`). A rename logs users out and resets settings on
+installed devices; a migration is needed.
 
-## Переводы
+## Translations
 
-Ключи — camelCase (`dsNoConnection`), файлы `translations/{ru,tg,en}.js` и `support.js`; строку добавляй сразу в три
-языка, проверка — `node scripts/check-i18n.mjs`.
+Keys are camelCase (`dsNoConnection`), files `translations/{ru,tg,en}.js` and `support.js`; add a string
+in all three languages at once, check with `node scripts/check-i18n.mjs`.

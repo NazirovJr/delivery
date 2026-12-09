@@ -1,39 +1,39 @@
-# ADR-0012: Поиск адреса идёт через прокси Google Maps на сервере, карты админки — на OSM
+# ADR-0012: Address search goes through a Google Maps proxy on the server, admin maps use OSM
 
-Статус: Принято
+Status: Accepted
 
-## Контекст
+## Context
 
-Приложения на `react-native-maps` требуют ключи Google Maps: без них экраны карты пустые. Админка
-построена на OSM (`docs/plan.md`, раздел 3). Ключи Google нужны с привязанной картой оплаты и
-ограничением по bundle id (раздел 4, п. 6); вариант с тайлами OSM в приложениях оставлен запасным.
-Nominatim по Пенджикенту слабый, поэтому на текстовые адреса не полагаются: адрес — это пин плюс ориентир
-и комментарий (раздел 5). Причина выбора серверного прокси в документах не записана; из кода видно, что
-ключ сервера не попадает в логи и сообщения об ошибках.
+Apps on `react-native-maps` need Google Maps keys: without them the map screens are empty. The admin is
+built on OSM (`docs/plan.md`, section 3). Google keys need a payment card attached and a
+restriction by bundle id (section 4, item 6); the option of OSM tiles in the apps is kept as a fallback.
+Nominatim is weak for Panjakent, so text addresses are not relied on: an address is a pin plus a landmark
+and a comment (section 5). The reason for choosing a server proxy is not recorded in the documents; the code shows that
+the server key does not get into logs and error messages.
 
-## Решение
+## Decision
 
-- REST-прокси `/maps/*` для поиска адреса в приложении клиента: `reverse_geocode`, `autocomplete`,
-  `place_details` в `backend/apps/core/maps.py`. Запрос к Google делает `_google` с ключом
-  `GOOGLE_MAPS_SERVER_API_KEY` и таймаутом `GOOGLE_MAPS_TIMEOUT`; ответы кэшируются на сутки (`_cached`);
-  лимит — `RATE_LIMIT` в минуту на адрес.
-- Без ключа ничего не уходит наружу: обратное геокодирование отвечает зоной доставки, поиск — пустым результатом.
-- Живая карта курьеров в админке берёт тайлы OpenStreetMap: `OSM_TILES` и `LIVE_MAP_TILES` в
+- A REST proxy `/maps/*` for address search in the customer app: `reverse_geocode`, `autocomplete`,
+  `place_details` in `backend/apps/core/maps.py`. The request to Google is made by `_google` with the key
+  `GOOGLE_MAPS_SERVER_API_KEY` and the timeout `GOOGLE_MAPS_TIMEOUT`; answers are cached for a day (`_cached`);
+  the limit is `RATE_LIMIT` per minute per address.
+- Without a key nothing goes out: reverse geocoding answers with the delivery zone, and search with an empty result.
+- The live courier map in the admin takes OpenStreetMap tiles: `OSM_TILES` and `LIVE_MAP_TILES` in
   `backend/apps/core/courier_map.py`.
 
-## Последствия
+## Consequences
 
-- Ключ Google для поиска хранится на сервере, а не в приложении; ключи карт в приложениях задаются отдельно через EAS.
-- Это единственное место, где обработчик запроса ходит во внешний сервис (исключение из P4).
-- Для плотного использования тайлов OSM в офисе нужен собственный сервер тайлов через `LIVE_MAP_TILES`.
-- Известный долг: `core/maps.py` импортирует `apps.api.views.client_ip` (P8).
+- The Google key for search is stored on the server, not in the app; the map keys in the apps are set separately through EAS.
+- This is the only place where a request handler calls an external service (an exception to P4).
+- Heavy use of OSM tiles in the office needs its own tile server through `LIVE_MAP_TILES`.
+- Known debt: `core/maps.py` imports `apps.api.views.client_ip` (P8).
 
-## Когда пересмотреть
+## When to revisit
 
-Если ключи Google окажутся дорогими или неудобными: подключить OSM-тайлы в `react-native-maps` через
-`UrlTile`, выбор адреса оставить пином (`docs/plan.md`, раздел 5).
+If the Google keys turn out to be expensive or inconvenient: connect OSM tiles in `react-native-maps` through
+`UrlTile`, and keep address choice as a pin (`docs/plan.md`, section 5).
 
-## Связанное
+## Related
 
-- Принципы: P4, P8 ([`principles.md`](../principles.md)); [`security.md`](../security.md), раздел 5.
-- [`overview.md`](../overview.md); [`docs/plan.md`](../../plan.md), разделы 3–5, 9.
+- Principles: P4, P8 ([`principles.md`](../principles.md)); [`security.md`](../security.md), section 5.
+- [`overview.md`](../overview.md); [`docs/plan.md`](../../plan.md), sections 3–5, 9.

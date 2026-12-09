@@ -1,39 +1,39 @@
-# ADR-0002: Бэкенд на Django и Ariadne, схема в SDL-файле, формы ввода объявлены скалярами
+# ADR-0002: The backend is Django and Ariadne, the schema is an SDL file, input shapes are declared as scalars
 
-Статус: Принято
+Status: Accepted
 
-## Контекст
+## Context
 
-Бэкенд должен точно воспроизводить GraphQL-API Enatega ([ADR-0001](0001-enatega-apps-own-backend.md)).
-Django выбран потому, что даёт админку, GeoDjango и миграции из коробки, и бэк-офис не нужно писать
-(`docs/plan.md`, раздел 2). Причина выбора Ariadne в документах не записана; в аудите отмечено лишь, что
-Ariadne поддерживает обработчик `GraphQLTransportWSHandler` (`docs/audit.md`, A14).
-Скаляры вместо `input` объяснены в начале `schema.graphql`: приложения собирают эти объекты в разных
-местах, и лишний или отсутствующий ключ не должен ронять весь запрос.
+The backend must reproduce the Enatega GraphQL API exactly ([ADR-0001](0001-enatega-apps-own-backend.md)).
+Django was chosen because it gives the admin, GeoDjango and migrations out of the box, and the back office does not
+have to be written (`docs/plan.md`, section 2). The reason for choosing Ariadne is not recorded in the documents; the audit
+notes only that Ariadne supports the `GraphQLTransportWSHandler` handler (`docs/audit.md`, A14).
+Scalars instead of `input` are explained at the top of `schema.graphql`: the apps build these objects in different
+places, and an extra or a missing key must not fail the whole request.
 
-## Решение
+## Decision
 
-- Схема — SDL-файл `backend/apps/api/schema.graphql`; `backend/apps/api/schema.py` загружает его через
-  `load_schema_from_path` и собирает `make_executable_schema`.
-- Формы ввода Enatega (`AddressInput`, `OrderInput` и другие) объявлены как `scalar`. Для каждой есть
-  парсер в `backend/apps/api/inputs.py`, запись в словаре `PARSERS`; `schema.py` вешает парсер и на
-  переменные, и на литералы. Парсер до резолвера возвращает словарь только с известными ключами или
-  поднимает `InputError`. Подробности — в [`graphql-contract.md`](../graphql-contract.md), раздел 3.
-- Операции офиса (свои, не из Enatega) объявлены обычными `input`.
+- The schema is the SDL file `backend/apps/api/schema.graphql`; `backend/apps/api/schema.py` loads it with
+  `load_schema_from_path` and builds it with `make_executable_schema`.
+- The Enatega input shapes (`AddressInput`, `OrderInput` and others) are declared as `scalar`. Each has a
+  parser in `backend/apps/api/inputs.py`, an entry in the `PARSERS` dict; `schema.py` attaches the parser to both
+  variables and literals. Before the resolver, the parser returns a dict with only the known keys or
+  raises `InputError`. Details are in [`graphql-contract.md`](../graphql-contract.md), section 3.
+- The office operations (our own, not from Enatega) are declared as plain `input`.
 
-## Последствия
+## Consequences
 
-- Лишний ключ от приложения отбрасывается, а не ломает запрос; ошибки ввода — `BAD_USER_INPUT`.
-- Схема не проверяет структуру скалярного ввода: скаляр без записи в `PARSERS` пропускает любое
-  значение. Новая форма ввода — это схема, парсер, запись в `tools/codegen/codegen.ts` и тест (правило 6).
-- Ужесточать парсер (обязательный ключ, меньший лимит) нельзя: это ломающее изменение.
+- An extra key from the app is dropped instead of breaking the request; input errors are `BAD_USER_INPUT`.
+- The schema does not check the structure of scalar input: a scalar without an entry in `PARSERS` lets any
+  value through. A new input shape means the schema, a parser, an entry in `tools/codegen/codegen.ts` and a test (rule 6).
+- Do not tighten a parser (a required key, a smaller limit): that is a breaking change.
 
-## Когда пересмотреть
+## When to revisit
 
-Документы условий не задают.
+The documents set no conditions.
 
-## Связанное
+## Related
 
-- Принципы: P1, P7 ([`principles.md`](../principles.md)).
+- Principles: P1, P7 ([`principles.md`](../principles.md)).
 - [`graphql-contract.md`](../graphql-contract.md); `backend/tests/test_arch3_inputs.py`.
-- [`CLAUDE.md`](../../../CLAUDE.md), правила 1, 6; [`docs/audit.md`](../../audit.md), B22.
+- [`CLAUDE.md`](../../../CLAUDE.md), rules 1, 6; [`docs/audit.md`](../../audit.md), B22.
