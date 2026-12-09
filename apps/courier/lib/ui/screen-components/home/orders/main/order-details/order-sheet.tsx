@@ -33,11 +33,13 @@ import { callNumber, linkToMapsApp, orderLandmark } from "@/lib/utils/methods";
 import { getOrderActions } from "@/lib/utils/order-actions";
 import { getOrderContacts } from "@/lib/utils/order-contacts";
 import { formatRatingSummary } from "@/lib/utils/ratings";
+import { amountToCollect, transferActions, transferHint, transferPill } from "@/lib/utils/cash";
 import { OrderFeedback } from "@/lib/ui/ratings/OrderFeedback";
 import { canDeliverOrderForMode, canPickupOrderForMode, isNewOrderForMode } from "@/lib/utils/order-state";
 
 import { isValidCoordinate } from "./coordinates";
 import { ReleaseSheet } from "./release-sheet";
+import { TransferSheet } from "./transfer-sheet";
 
 const { height } = Dimensions.get("window");
 
@@ -68,6 +70,10 @@ export function OrderSheet({ order, tab, restaurantAddressPin, onDelivered }: Or
     mutateOrderStatus,
     mutateMarkOrder,
     mutateReleaseOrder,
+    mutateMarkTransfer,
+    mutateUnmarkTransfer,
+    loadingMarkTransfer,
+    loadingUnmarkTransfer,
     loadingAssignOrder,
     loadingOrderStatus,
     loadingMarkOrder,
@@ -75,10 +81,16 @@ export function OrderSheet({ order, tab, restaurantAddressPin, onDelivered }: Or
   } = useDetails(order);
   const configuration = useConfiguration();
   const [releaseOpen, setReleaseOpen] = useState(false);
+  const [transferOpen, setTransferOpen] = useState(false);
   const actions = getOrderActions(order);
   const contacts = getOrderContacts(order);
   const customerRating = formatRatingSummary(order.customerRating);
-  const busy = loadingOrderStatus || loadingMarkOrder || loadingReleaseOrder;
+  const busy = loadingOrderStatus || loadingMarkOrder || loadingReleaseOrder || loadingMarkTransfer || loadingUnmarkTransfer;
+  const transfer = transferActions(order, configuration.transferEnabled);
+  const toCollect = amountToCollect(order);
+  const pill = transferPill(order);
+  const hint = transferHint(order);
+  const paidByTransfer = order.transferStatus === "PENDING" || order.transferStatus === "CONFIRMED";
 
   const callOffice = () => {
     const phone = configuration?.officePhone?.trim();
@@ -326,11 +338,13 @@ export function OrderSheet({ order, tab, restaurantAddressPin, onDelivered }: Or
                   <Icon name="cash" size={20} color={c.inkMuted} />
                   <View style={{ flex: 1 }}>
                     <DText variant="caption" color="inkMuted">
-                      {order?.paymentStatus === "PAID"
-                        ? t("Paid")
-                        : t("Collect cash")}
+                      {paidByTransfer
+                        ? t("Paid by transfer")
+                        : order?.paymentStatus === "PAID"
+                          ? t("Paid")
+                          : t("Collect cash")}
                     </DText>
-                    {contacts.hasRecipient && order?.paymentStatus !== "PAID" && (
+                    {contacts.hasRecipient && order?.paymentStatus !== "PAID" && !paidByTransfer && (
                       <DText variant="caption" color="inkMuted">
                         {t("The recipient pays")}
                       </DText>
@@ -338,9 +352,20 @@ export function OrderSheet({ order, tab, restaurantAddressPin, onDelivered }: Or
                   </View>
                 </View>
                 <DText variant="price">
-                  {formatPrice(Number(order?.orderAmount) || 0)}
+                  {formatPrice(toCollect)}
                 </DText>
               </View>
+
+              {!!pill && (
+                <View className="flex-row flex-wrap items-center gap-2">
+                  <StatusPill label={t(pill.label)} tone={pill.tone} icon="cash" />
+                  {!!hint && (
+                    <DText variant="bodyStrong" style={{ flex: 1 }}>
+                      {t(hint)}
+                    </DText>
+                  )}
+                </View>
+              )}
 
               <AccordionItem title={t("Order Details")}>
                 <ItemDetails orderData={order} tab={tab} />
@@ -381,6 +406,30 @@ export function OrderSheet({ order, tab, restaurantAddressPin, onDelivered }: Or
                 </DText>
               )}
 
+              {tab === "processing" && transfer.canMark && (
+                <Button
+                  label={t("The customer pays by transfer")}
+                  variant="secondary"
+                  size="lg"
+                  block
+                  icon="cash"
+                  disabled={busy}
+                  onPress={() => setTransferOpen(true)}
+                />
+              )}
+
+              {tab === "processing" && transfer.canUnmark && (
+                <Button
+                  label={t("Cancel the transfer mark")}
+                  variant="secondary"
+                  size="lg"
+                  block
+                  loading={loadingUnmarkTransfer}
+                  disabled={busy}
+                  onPress={() => mutateUnmarkTransfer({ variables: { id: order._id } })}
+                />
+              )}
+
               {tab === "processing" && actions.canMarkNoAnswer && (
                 <Button
                   label={t("Customer is not answering")}
@@ -411,9 +460,8 @@ export function OrderSheet({ order, tab, restaurantAddressPin, onDelivered }: Or
                   loading={loadingOrderStatus}
                   disabled={busy}
                   onPress={() => {
-                    const isUnpaid = order?.paymentStatus !== "PAID";
-                    const amountNote = isUnpaid
-                      ? `\n\n${t("Confirm you have collected")} ${formatPrice(Number(order?.orderAmount) || 0)}.`
+                    const amountNote = toCollect > 0
+                      ? `\n\n${t("Confirm you have collected")} ${formatPrice(toCollect)}.`
                       : "";
                     Alert.alert(
                       t("Mark as Delivered?"),
@@ -475,6 +523,17 @@ export function OrderSheet({ order, tab, restaurantAddressPin, onDelivered }: Or
               )}
             </BottomSheetScrollView>
           </BottomSheetView>
+          <TransferSheet
+            visible={transferOpen}
+            loading={loadingMarkTransfer}
+            amount={Number(order?.orderAmount) || 0}
+            configuration={configuration}
+            onClose={() => setTransferOpen(false)}
+            onConfirm={async () => {
+              const result = await mutateMarkTransfer({ variables: { id: order._id } });
+              if (result?.data?.riderMarkTransfer) setTransferOpen(false);
+            }}
+          />
           <ReleaseSheet
             visible={releaseOpen}
             loading={loadingReleaseOrder}

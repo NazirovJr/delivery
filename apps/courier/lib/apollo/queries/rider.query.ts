@@ -285,6 +285,7 @@ export const SINGLE_VENDOR_RIDER_ORDERS: TypedDocumentNode<G.SingleVendorRiderOr
         phone
       }
       paymentMethod
+      transferStatus
       recipientName
       recipientPhone
       source

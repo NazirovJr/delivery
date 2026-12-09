@@ -14,6 +14,7 @@ export interface IOrderComponentProps extends IGlobalComponentProps {
   deliveryAreaTitle?: IOrder['deliveryAreaTitle'];
   instructions?: IOrder['instructions'];
   paymentMethod: IOrder['paymentMethod'];
+  transferStatus?: IOrder['transferStatus'];
   orderAmount: IOrder['orderAmount'];
   paymentStatus: IOrder['paymentStatus'];
   acceptedAt: IOrder['acceptedAt'];
@@ -30,6 +31,7 @@ export interface IOrder {
   _id: string;
   orderId: string;
   paymentMethod?: string;
+  transferStatus?: string | null;
   items: Array<{
     variation: {
       price: number;

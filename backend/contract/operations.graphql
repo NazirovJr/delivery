@@ -1851,6 +1851,11 @@ query Configuration {
     currencySymbol
     riderAppSentryUrl
     officePhone
+    transferEnabled
+    transferQr
+    transferAccount
+    transferRecipient
+    transferNote
   }
 }
 
@@ -1941,6 +1946,24 @@ mutation RiderReleaseOrder($id: String!, $reason: String!) {
   riderReleaseOrder(id: $id, reason: $reason) {
     _id
     orderStatus
+  }
+}
+
+# courier: courier/lib/apollo/mutations/order.mutation.ts
+mutation RiderMarkTransfer($id: String!) {
+  riderMarkTransfer(id: $id) {
+    _id
+    paymentMethod
+    transferStatus
+  }
+}
+
+# courier: courier/lib/apollo/mutations/order.mutation.ts
+mutation RiderUnmarkTransfer($id: String!) {
+  riderUnmarkTransfer(id: $id) {
+    _id
+    paymentMethod
+    transferStatus
   }
 }
 
@@ -2147,6 +2170,35 @@ mutation UpdateWorkSchedule($riderId: String!, $workSchedule: [DayScheduleInput!
 mutation Mutation($requestAmount: Float!) {
   createWithdrawRequest(requestAmount: $requestAmount) {
     status
+  }
+}
+
+# courier: courier/lib/apollo/queries/cash.query.ts
+query RiderCash {
+  riderCash {
+    cashHeld
+    cashCollectedToday
+    pendingTransfers
+    cashLimit
+    handIns {
+      _id
+      amount
+      note
+      createdAt
+      receivedByName
+    }
+    recentOrders {
+      _id
+      orderId
+      orderAmount
+      paymentMethod
+      transferStatus
+      deliveredAt
+      restaurant {
+        _id
+        name
+      }
+    }
   }
 }
 
@@ -2493,6 +2545,7 @@ query SingleVendorRiderOrders($limit: Int, $offset: Int) {
       phone
     }
     paymentMethod
+    transferStatus
     recipientName
     recipientPhone
     source
@@ -2741,6 +2794,7 @@ subscription SingleVendorSubscriptionZoneOrders($zoneId: String!) {
         phone
       }
       paymentMethod
+      transferStatus
       recipientName
       recipientPhone
       source
@@ -2921,6 +2975,7 @@ subscription SingleVendorSubscriptionAssignRider($riderId: String!) {
         phone
       }
       paymentMethod
+      transferStatus
       recipientName
       recipientPhone
       source

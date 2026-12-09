@@ -26,6 +26,7 @@ import {
 import { calculateDistance } from "@/lib/utils/methods/custom-functions";
 import { orderLandmark } from "@/lib/utils/methods";
 import { getOrderContacts } from "@/lib/utils/order-contacts";
+import { amountToCollect as amountToCollectOf } from "@/lib/utils/cash";
 import { fmtTime } from "@dastras/core";
 import { fmtScheduledAt } from "@/lib/utils/scheduled-time";
 
@@ -103,6 +104,7 @@ const Order = ({
   deliveryAreaTitle,
   instructions,
   paymentMethod,
+  transferStatus,
   orderAmount,
   paymentStatus,
   acceptedAt,
@@ -197,7 +199,8 @@ const Order = ({
   };
 
   const isPaid = paymentStatus === "PAID";
-  const amountToCollect = Number(orderAmount);
+  const amountToCollect = amountToCollectOf({ orderAmount, paymentStatus, transferStatus });
+  const paidByTransfer = transferStatus === "PENDING" || transferStatus === "CONFIRMED";
 
   return (
     <Card style={{ marginHorizontal: 16, marginBottom: 12 }}>
@@ -278,11 +281,11 @@ const Order = ({
         >
           <View style={{ flex: 1 }}>
             <DText variant="caption" color="inkMuted">
-              {isPaid ? t("Paid") : t("Collect cash")}
+              {paidByTransfer ? t("Paid by transfer") : isPaid ? t("Paid") : t("Collect cash")}
             </DText>
           </View>
           <DText variant="price">
-            {formatPrice(Number.isFinite(amountToCollect) ? amountToCollect : 0)}
+            {formatPrice(amountToCollect)}
           </DText>
         </View>
       </Pressable>
@@ -328,6 +331,7 @@ const areOrderPropsEqual = (
     prevProps.orderId === nextProps.orderId &&
     prevProps.orderStatus === nextProps.orderStatus &&
     prevProps.paymentMethod === nextProps.paymentMethod &&
+    prevProps.transferStatus === nextProps.transferStatus &&
     prevProps.orderAmount === nextProps.orderAmount &&
     prevProps.paymentStatus === nextProps.paymentStatus &&
     prevProps.acceptedAt === nextProps.acceptedAt &&

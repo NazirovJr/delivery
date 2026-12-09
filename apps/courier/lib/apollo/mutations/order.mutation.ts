@@ -44,6 +44,26 @@ export const RIDER_RELEASE_ORDER: TypedDocumentNode<G.RiderReleaseOrderMutation,
   }
 `;
 
+export const RIDER_MARK_TRANSFER: TypedDocumentNode<G.RiderMarkTransferMutation, G.RiderMarkTransferMutationVariables> = gql`
+  mutation RiderMarkTransfer($id: String!) {
+    riderMarkTransfer(id: $id) {
+      _id
+      paymentMethod
+      transferStatus
+    }
+  }
+`;
+
+export const RIDER_UNMARK_TRANSFER: TypedDocumentNode<G.RiderUnmarkTransferMutation, G.RiderUnmarkTransferMutationVariables> = gql`
+  mutation RiderUnmarkTransfer($id: String!) {
+    riderUnmarkTransfer(id: $id) {
+      _id
+      paymentMethod
+      transferStatus
+    }
+  }
+`;
+
 export const cancelOrder = `#graphql
           mutation($abortOrderId: String!){
             abortOrder(id: $abortOrderId) {

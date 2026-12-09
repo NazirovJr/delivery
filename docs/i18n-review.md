@@ -522,3 +522,34 @@ Check key parity with `node scripts/check-i18n.mjs`.
 | `dsTransferPending` | Оплата переводом: проверяется | Пардохт бо интиқол: санҷида мешавад |
 | `dsTransferConfirmed` | Оплачено переводом | Бо интиқол пардохт шуд |
 | `dsTransferRejected` | Перевод не подтверждён — оплатите курьеру наличными | Интиқол тасдиқ нашуд — ба курьер бо пули нақд пардохт кунед |
+## courier: cash and payment by transfer (`apps/courier/languages/tg.js`)
+
+| Key | ru | tg |
+|---|---|---|
+| `Cash on hand` | Наличные | Пули нақд |
+| `Hand in to the office` | Сдать в офис | Ба дафтар супоридан |
+| `Collected today` | Собрано сегодня | Имрӯз ҷамъ шуд |
+| `Transfers being checked` | Переводы на проверке | Интиқолҳо дар санҷиш |
+| `Cash limit: {{limit}}` | Лимит наличных: {{limit}} | Ҳадди пули нақд: {{limit}} |
+| `Cash limit is almost reached` | Лимит наличных почти исчерпан | Ҳадди пули нақд қариб ба охир расид |
+| `Hand in cash to the office to take new orders` | Сдайте наличные в офис, чтобы брать новые заказы | Барои гирифтани фармоишҳои нав пули нақдро ба дафтар супоред |
+| `Hand-in history` | История сдачи | Таърихи супоридан |
+| `No hand-ins yet` | Сдач пока нет | Ҳоло супоридан нест |
+| `Received by {{name}}` | Принял: {{name}} | Қабул кард: {{name}} |
+| `Last delivered orders` | Последние доставленные заказы | Фармоишҳои охирини расонидашуда |
+| `Paid in cash` | Оплата наличными | Пардохт бо пули нақд |
+| `Paid by transfer` | Оплачено переводом | Бо интиқол пардохт шуд |
+| `Could not load the cash data` | Не удалось загрузить данные по наличным | Маълумот дар бораи пули нақд бор нашуд |
+| `The customer pays by transfer` | Клиент платит переводом | Мизоҷ бо интиқол пардохт мекунад |
+| `Let the customer scan the code` | Покажите код клиенту для сканирования | Рамзро барои скан кардан ба мизоҷ нишон диҳед |
+| `Wallet number` | Номер кошелька | Рақами ҳамён |
+| `Tap the number to copy or share` | Нажмите на номер, чтобы скопировать или отправить | Барои нусха гирифтан ё фиристодан ба рақам зер кунед |
+| `Amount to pay` | Сумма к оплате | Маблағи пардохт |
+| `The customer has transferred` | Клиент перевёл | Мизоҷ интиқол кард |
+| `Cancel the transfer mark` | Отменить отметку | Бекор кардани аломат |
+| `Paid by transfer, being checked` | Оплачено переводом · на проверке | Бо интиқол пардохт шуд · дар санҷиш |
+| `Transfer confirmed` | Перевод подтверждён | Интиқол тасдиқ шуд |
+| `Transfer rejected` | Перевод отклонён | Интиқол рад шуд |
+| `Do not take cash` | Наличные не брать | Пули нақд нагиред |
+| `The amount is recorded to you as cash` | Сумма записана вам как наличные | Маблағ ба шумо ҳамчун пули нақд сабт шуд |
+| `The office did not confirm the transfer, take cash` | Офис не подтвердил перевод — возьмите наличные | Дафтар интиқолро тасдиқ накард — пули нақд гиред |

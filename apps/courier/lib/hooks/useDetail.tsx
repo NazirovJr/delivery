@@ -18,9 +18,12 @@ import { GET_CONFIGURATION } from "../api/graphql/query/configuration";
 import {
   ASSIGN_ORDER,
   RIDER_MARK_ORDER,
+  RIDER_MARK_TRANSFER,
   RIDER_RELEASE_ORDER,
+  RIDER_UNMARK_TRANSFER,
   UPDATE_ORDER_STATUS_RIDER,
 } from "../apollo/mutations/order.mutation";
+import { RIDER_CASH } from "../apollo/queries/cash.query";
 import { RIDER_EARNINGS_GRAPH } from "../apollo/queries/earnings.query";
 import {
   RIDER_ORDERS,
@@ -146,6 +149,17 @@ const useDetails = (orderData: IOrder) => {
   const [mutateReleaseOrder, { loading: loadingReleaseOrder }] = useMutation(
     RIDER_RELEASE_ORDER,
     { onCompleted, onError, update },
+  );
+
+  // The order is normalized by _id, so the sheet updates itself; only the cash screen needs a refetch.
+  const [mutateMarkTransfer, { loading: loadingMarkTransfer }] = useMutation(
+    RIDER_MARK_TRANSFER,
+    { onError, refetchQueries: [{ query: RIDER_CASH }] },
+  );
+
+  const [mutateUnmarkTransfer, { loading: loadingUnmarkTransfer }] = useMutation(
+    RIDER_UNMARK_TRANSFER,
+    { onError, refetchQueries: [{ query: RIDER_CASH }] },
   );
 
   async function onCompleted(result: DetailMutationData) {
@@ -278,6 +292,10 @@ const useDetails = (orderData: IOrder) => {
     mutateOrderStatus,
     mutateMarkOrder,
     mutateReleaseOrder,
+    mutateMarkTransfer,
+    mutateUnmarkTransfer,
+    loadingMarkTransfer,
+    loadingUnmarkTransfer,
     loadingMarkOrder,
     loadingReleaseOrder,
     loadingAssignOrder,
