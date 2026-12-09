@@ -1,5 +1,5 @@
 # Ubuntu 24.04 ships Python 3.12 and GDAL 3.8 (needed by GeoDjango).
-FROM ubuntu:24.04
+FROM ubuntu:24.10
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
         python3.12 python3.12-venv gdal-bin gettext ca-certificates \
