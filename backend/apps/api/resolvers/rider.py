@@ -101,6 +101,13 @@ def resolve_rider_status(obj, info, id, status):
     return S.order(services.rider_set_status(id, rider, ctx(info).user, status))
 
 
+@mutation.field("riderSetPurchase")
+@guarded
+def resolve_rider_purchase(obj, info, id, amount):
+    rider = ctx(info).require_rider()
+    return S.order(services.rider_set_purchase(id, rider, ctx(info).user, amount))
+
+
 @mutation.field("riderMarkOrder")
 @guarded
 def resolve_rider_mark(obj, info, id, mark):

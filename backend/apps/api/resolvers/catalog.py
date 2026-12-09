@@ -6,7 +6,7 @@ from django.db.models.functions import Coalesce
 from apps.api import inputs
 from apps.api import serializers as S
 from apps.catalog.models import Category, Food, Restaurant, SubCategory
-from apps.core.models import Cuisine, Section
+from apps.core.models import Configuration, Cuisine, Section
 from apps.core.validators import is_id, parse_point
 from apps.orders.models import OrderItem, OrderStatus
 
@@ -24,7 +24,8 @@ def _here(latitude, longitude):
 
 
 def nearby_qs(latitude=None, longitude=None, shop_type=None):
-    qs = S.restaurant_qs(Restaurant.objects.filter(is_active=True))
+    qs = S.restaurant_qs(Restaurant.objects.filter(is_active=True).exclude(  # the errands merchant is not a shop
+        pk__in=Configuration.objects.filter(errand_restaurant__isnull=False).values("errand_restaurant")))
     here = _here(latitude, longitude)
     if here is not None:
         qs = qs.filter(Q(zone__area__covers=here) | Q(location__dwithin=(here, D(km=FALLBACK_RADIUS_KM))))

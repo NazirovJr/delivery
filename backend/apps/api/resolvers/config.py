@@ -40,6 +40,8 @@ def resolve_configuration(*_):
         "transferAccount": c.transfer_account,
         "transferRecipient": c.transfer_recipient,
         "transferNote": c.transfer_note,
+        "errandEnabled": services.errand_merchant(c) is not None,
+        "errandMaxPurchase": float(c.errand_max_purchase),
     }
 
 
@@ -51,12 +53,25 @@ def resolve_delivery_quote(obj, info, restaurant, latitude, longitude, itemsTota
         raise UserError(_("This merchant is not available"))
     dest = parse_point(latitude, longitude, exc=UserError)
     total = None if itemsTotal is None or not math.isfinite(itemsTotal) else q(itemsTotal)
-    r = services.delivery_quote(place, dest, total)
+    return _quote(services.delivery_quote(place, dest, total))
+
+
+def _quote(r):
     return {
         "available": r["available"], "message": r["message"], "fee": S.money(r["fee"]), "baseFee": S.money(r["base_fee"]),
         "freeFrom": S.money(r["free_from"]), "areaTitle": r["area"].title if r["area"] else None,
         "runTimes": r["run_times"], "nextRuns": [S.iso(t) for t in r["next_runs"]],
     }
+
+
+@query.field("errandQuote")
+@guarded
+def resolve_errand_quote(obj, info, kind, latitude, longitude, pickupLatitude=None, pickupLongitude=None):
+    dest = parse_point(latitude, longitude, exc=UserError)
+    pickup = None
+    if pickupLatitude is not None or pickupLongitude is not None:
+        pickup = parse_point(pickupLatitude, pickupLongitude, exc=UserError)
+    return _quote(services.errand_quote(kind, dest, pickup))
 
 
 @query.field("getVersions")

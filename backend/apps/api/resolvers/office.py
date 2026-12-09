@@ -41,7 +41,7 @@ from apps.orders.models import (
 
 from .common import UserError, as_dict, authenticate_throttled, ctx, guarded, paginate, parse_scheduled
 from .config import mutation, query
-from .customer import IDEMPOTENCY_KEY_RE
+from .customer import IDEMPOTENCY_KEY_RE, errand_args
 from .store import clean_opening_times
 
 PERM = {
@@ -165,10 +165,9 @@ def resolve_office_customer_lookup(obj, info, phone):
     }
 
 
-@mutation.field("officeCreateOrder")
-@guarded
-def resolve_office_create_order(obj, info, input):
-    """An operator takes the order by phone. The customer is found by phone or created (no password, phone unconfirmed)."""
+def _office_order(info, input, place):
+    """An operator takes the order by phone. The customer is found by phone or created (no password, phone unconfirmed).
+    place(customer, actor, key) makes the order."""
     actor = _need(info, perm=ORDER_PERM)
     key = input.get("idempotencyKey")
     if key is not None and not IDEMPOTENCY_KEY_RE.fullmatch(key):
@@ -185,21 +184,34 @@ def resolve_office_create_order(obj, info, input):
         elif name and not customer.name:
             customer.name = name
             customer.save(update_fields=["name"])
-        order = services.place_order(
-            customer,
-            restaurant_id=input["restaurantId"],
-            order_input=input["orderInput"],
-            payment_method="COD",
-            address=as_dict(input.get("address"), "address"),
-            is_picked_up=bool(input.get("isPickedUp")),
-            instructions=input.get("instructions") or "",
-            idempotency_key=key,
-            recipient=input.get("recipient"),
-            scheduled_for=parse_scheduled(input.get("scheduledFor")),
-            source=OrderSource.OFFICE,
-            placed_by=actor,
-        )
+        order = place(customer, actor, key)
     return S.order(S.orders_qs(Order.objects.filter(pk=order.pk)).get())
+
+
+@mutation.field("officeCreateOrder")
+@guarded
+def resolve_office_create_order(obj, info, input):
+    return _office_order(info, input, lambda customer, actor, key: services.place_order(
+        customer,
+        restaurant_id=input["restaurantId"],
+        order_input=input["orderInput"],
+        payment_method="COD",
+        address=as_dict(input.get("address"), "address"),
+        is_picked_up=bool(input.get("isPickedUp")),
+        instructions=input.get("instructions") or "",
+        idempotency_key=key,
+        recipient=input.get("recipient"),
+        scheduled_for=parse_scheduled(input.get("scheduledFor")),
+        source=OrderSource.OFFICE,
+        placed_by=actor,
+    ))
+
+
+@mutation.field("officeCreateErrand")
+@guarded
+def resolve_office_create_errand(obj, info, input):
+    return _office_order(info, input, lambda customer, actor, key: services.place_errand(
+        customer, **errand_args(input), source=OrderSource.OFFICE, placed_by=actor))
 
 
 @query.field("riderSuggestions")

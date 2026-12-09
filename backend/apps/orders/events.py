@@ -28,6 +28,12 @@ CUSTOMER_MESSAGES = {
 }
 
 
+# errands go to the service merchant that nobody cooks for: the office takes the request
+ERRAND_MESSAGES = {
+    OrderStatus.ACCEPTED: ("Заявка принята", "Заявка {order} принята, ищем курьера."),
+}
+
+
 # the merchant's own couriers carry these orders: nobody is "assigned"
 OWN_DELIVERY_MESSAGES = {
     OrderStatus.PICKED: ("Заказ в пути", "{restaurant} везёт ваш заказ {order}. Подготовьте {amount} сомони наличными."),
@@ -157,7 +163,7 @@ def courier_marked(order, mark):
         data = {"type": "order", "orderId": str(order.pk), "status": order.order_status}
         if mark == "ARRIVED":
             notify_user(order.user, "Курьер на месте", f"Курьер {order.rider.user.name} у вашего адреса. "
-                        f"Заказ {order.order_id}, к оплате {order.order_amount} сомони", data)
+                        f"Заказ {order.order_id}, к оплате {order.amount_to_collect} сомони", data)
             return
         notify_user(order.user, "Курьер не может до вас дозвониться",
                     f"Курьер ждёт вас с заказом {order.order_id}. Пожалуйста, выйдите на связь.", data)
@@ -221,16 +227,29 @@ def courier_released(order):
 def _push_customer(order):
     from apps.accounts.push import notify_user
 
-    texts = (order.own_delivery and OWN_DELIVERY_MESSAGES.get(order.order_status)) or CUSTOMER_MESSAGES.get(order.order_status)
+    texts = ((order.is_errand and ERRAND_MESSAGES.get(order.order_status))
+             or (order.own_delivery and OWN_DELIVERY_MESSAGES.get(order.order_status))
+             or CUSTOMER_MESSAGES.get(order.order_status))
     if not texts:
         return
     title, body = texts
     rider_name = order.rider.user.name if order.rider_id else ""
     body = body.format(
         restaurant=order.restaurant.name, order=order.order_id, rider=rider_name,
-        amount=order.order_amount, reason=order.reason,
+        amount=order.amount_to_collect, reason=order.reason,
     )
     notify_user(order.user, title, body, {"type": "order", "orderId": str(order.pk), "status": order.order_status})
+
+
+def purchase_made(order):
+    """The courier entered the purchase amount: the customer sees what to pay."""
+    from apps.accounts.push import notify_user
+
+    body = (f"Заказ {order.order_id}: покупки {order.purchase_amount} + доставка {order.order_amount} = "
+            f"{order.amount_to_collect} сомони наличными.")
+    transaction.on_commit(lambda: notify_user(
+        order.user, "Покупка сделана", body,
+        {"type": "order", "orderId": str(order.pk), "status": order.order_status}), robust=True)
 
 
 def _restaurant_tokens(restaurant):

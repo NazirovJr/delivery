@@ -39,13 +39,18 @@ def role_in(order, user):
     return None
 
 
+def _targets(order, role):
+    """Whom the role may grade; the service merchant of an errand is nobody to grade."""
+    return [t for t in DIRECTIONS[role] if not (t == T.RESTAURANT and order.is_errand)]
+
+
 def can_rate(order, role, done=None):
     """Targets `role` may still grade on this order. `done` is the set of (role, target) already graded."""
     if role is None or order.order_status != OrderStatus.DELIVERED or _expired(order):
         return []
     done = {(r, t) for r, t in done} if done is not None else set(
         order.ratings.values_list("author_role", "target"))
-    return [t.value for t in DIRECTIONS[role]
+    return [t.value for t in _targets(order, role)
             if (role, t) not in done and (t != T.RIDER or order.rider_id)]
 
 
@@ -59,7 +64,7 @@ def rate_order(order_id, actor, as_role, target, stars, comment=""):
     order = Order.objects.select_related("restaurant", "rider__user", "user").filter(pk=order_id).first()
     if order is None or as_role not in DIRECTIONS or not _is(order, actor, as_role):
         raise RatingError(_("Order not found"))
-    if target not in TARGET_FIELD or target not in DIRECTIONS[as_role]:
+    if target not in TARGET_FIELD or target not in _targets(order, as_role):
         raise RatingError(_("You cannot rate this"))
     if order.order_status != OrderStatus.DELIVERED:
         raise RatingError(_("You can rate an order after it is delivered"))

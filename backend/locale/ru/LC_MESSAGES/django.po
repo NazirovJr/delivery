@@ -2080,3 +2080,75 @@ msgstr "Пусто = цена доставки платформы."
 
 msgid "delivered by the merchant"
 msgstr "доставляет заведение"
+
+msgid "Food"
+msgstr "Еда"
+
+msgid "Buy and deliver"
+msgstr "Купи и привези"
+
+msgid "Parcel"
+msgstr "Посылка"
+
+msgid "Sender"
+msgstr "Отправитель"
+
+msgid "Recipient"
+msgstr "Получатель"
+
+msgid "purchase amount"
+msgstr "сумма покупки"
+
+msgid "What the courier paid for the purchase from their own money."
+msgstr "Сколько курьер заплатил за покупку из своих денег."
+
+msgid "errands merchant"
+msgstr "заведение для поручений"
+
+msgid "The service merchant (no staff accounts) that carries buy-and-deliver and parcel orders. Empty: errands are off."
+msgstr "Служебное заведение (без сотрудников), на которое оформляются «купи и привези» и посылки. Пусто: поручения выключены."
+
+msgid "errand surcharge"
+msgstr "надбавка за покупку"
+
+msgid "Added to the delivery price of a buy-and-deliver order."
+msgstr "Добавляется к цене доставки заказа «купи и привези»."
+
+msgid "errand purchase limit"
+msgstr "потолок суммы покупки"
+
+msgid "The most a courier pays from their own pocket for one purchase."
+msgstr "Максимум, который курьер платит из своих денег за одну покупку."
+
+msgid "The service is not available yet"
+msgstr "Услуга пока недоступна"
+
+msgid "Unknown errand type"
+msgstr "Неизвестный вид поручения"
+
+msgid "Choose where to pick the parcel up on the map"
+msgstr "Отметьте на карте, откуда забрать посылку"
+
+msgid "Say where to pick the parcel up and mark it on the map"
+msgstr "Укажите, откуда забрать посылку, и отметьте место на карте"
+
+msgid "Choose the pickup place on the map"
+msgstr "Отметьте место на карте"
+
+msgid "Describe what to buy or deliver (3 to 2000 characters)"
+msgstr "Опишите, что купить или привезти (от 3 до 2000 символов)"
+
+msgid "The purchase budget must be more than 0 and at most %(max)s"
+msgstr "Бюджет покупки должен быть больше 0 и не более %(max)s"
+
+msgid "Say who receives the parcel"
+msgstr "Укажите, кто получит посылку"
+
+msgid "Say who pays for the delivery: the sender or the recipient"
+msgstr "Укажите, кто платит за доставку: отправитель или получатель"
+
+msgid "Enter the purchase amount first"
+msgstr "Сначала введите сумму покупки"
+
+msgid "The purchase amount must be more than 0 and at most %(max)s"
+msgstr "Сумма покупки должна быть больше 0 и не более %(max)s"

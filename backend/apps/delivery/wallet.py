@@ -65,8 +65,9 @@ def record_delivery(order, config=None):
         if order.payment_method == PaymentMethod.COD:
             _entry({"kind": E.Kind.CASH_COLLECTED, "order": order},
                    rider_id=order.rider_id, amount=order.order_amount, created_at=at)
-    _entry({"kind": E.Kind.EARNING, "order": order, "restaurant_id": order.restaurant_id},
-           amount=store_earning(order), created_at=at)
+    if not order.is_errand:  # the service merchant earns nothing; a purchase never passes through the till
+        _entry({"kind": E.Kind.EARNING, "order": order, "restaurant_id": order.restaurant_id},
+               amount=store_earning(order), created_at=at)
 
 
 def record_cash_collected(order, at=None):

@@ -2082,3 +2082,75 @@ msgstr "Холӣ = нархи расонидани платформа."
 
 msgid "delivered by the merchant"
 msgstr "муассиса мерасонад"
+
+msgid "Food"
+msgstr "Ғизо"
+
+msgid "Buy and deliver"
+msgstr "Бихар ва расон"
+
+msgid "Parcel"
+msgstr "Баста"
+
+msgid "Sender"
+msgstr "Фиристанда"
+
+msgid "Recipient"
+msgstr "Қабулкунанда"
+
+msgid "purchase amount"
+msgstr "маблағи харид"
+
+msgid "What the courier paid for the purchase from their own money."
+msgstr "Курер барои харид аз пули худ чӣ қадар пардохт кард."
+
+msgid "errands merchant"
+msgstr "муассиса барои супоришҳо"
+
+msgid "The service merchant (no staff accounts) that carries buy-and-deliver and parcel orders. Empty: errands are off."
+msgstr "Муассисаи хизматӣ (бе кормандон), ки ба он «бихар ва расон» ва баста ба расмият дароварда мешаванд. Холӣ: супоришҳо хомӯшанд."
+
+msgid "errand surcharge"
+msgstr "иловаи харид"
+
+msgid "Added to the delivery price of a buy-and-deliver order."
+msgstr "Ба нархи расонидани фармоиши «бихар ва расон» илова мешавад."
+
+msgid "errand purchase limit"
+msgstr "ҳадди маблағи харид"
+
+msgid "The most a courier pays from their own pocket for one purchase."
+msgstr "Бештарин маблағе, ки курер барои як харид аз пули худ месупорад."
+
+msgid "The service is not available yet"
+msgstr "Хизматрасонӣ ҳоло дастнорас аст"
+
+msgid "Unknown errand type"
+msgstr "Навъи супориш номаълум аст"
+
+msgid "Choose where to pick the parcel up on the map"
+msgstr "Дар харита нишон диҳед, ки бастаро аз куҷо гирифтан лозим аст"
+
+msgid "Say where to pick the parcel up and mark it on the map"
+msgstr "Нишон диҳед, ки бастаро аз куҷо гирифтан лозим аст ва ҷойро дар харита қайд кунед"
+
+msgid "Choose the pickup place on the map"
+msgstr "Ҷойро дар харита қайд кунед"
+
+msgid "Describe what to buy or deliver (3 to 2000 characters)"
+msgstr "Нависед, ки чӣ харидан ё овардан лозим аст (аз 3 то 2000 аломат)"
+
+msgid "The purchase budget must be more than 0 and at most %(max)s"
+msgstr "Буҷети харид бояд аз 0 зиёд ва на беш аз %(max)s бошад"
+
+msgid "Say who receives the parcel"
+msgstr "Нишон диҳед, ки бастаро кӣ мегирад"
+
+msgid "Say who pays for the delivery: the sender or the recipient"
+msgstr "Нишон диҳед, ки хизмати расонидан кӣ пардохт мекунад: фиристанда ё қабулкунанда"
+
+msgid "Enter the purchase amount first"
+msgstr "Аввал маблағи харидро ворид кунед"
+
+msgid "The purchase amount must be more than 0 and at most %(max)s"
+msgstr "Маблағи харид бояд аз 0 зиёд ва на беш аз %(max)s бошад"

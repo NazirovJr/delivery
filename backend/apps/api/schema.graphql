@@ -41,6 +41,8 @@ type Query {
   publicConfiguration: Configuration
   "What delivery to this point costs, free-delivery threshold and runs; public"
   deliveryQuote(restaurant: String!, latitude: Float!, longitude: Float!, itemsTotal: Float): DeliveryQuote
+  "what an errand (SHOPPING | PARCEL) to this point costs"
+  errandQuote(kind: String!, latitude: Float!, longitude: Float!, pickupLatitude: Float, pickupLongitude: Float): DeliveryQuote
   getVersions: Versions
   tips: Tipping
   taxes: Taxation
@@ -177,6 +179,8 @@ type Mutation {
     "ISO 8601: deliver at this time (45 minutes to 7 days ahead)"
     scheduledFor: String
   ): Order
+  "buy-and-deliver or a parcel: an order without menu items to the service merchant"
+  placeErrand(input: ErrandInput!): Order
   abortOrder(id: String!): Order
   reviewOrder(reviewInput: ReviewInput!): Order
   sendChatMessage(message: ChatMessageInput!, orderId: ID!): ChatResult
@@ -191,6 +195,8 @@ type Mutation {
   assignOrder(id: String!): Order
   updateOrderStatusRider(id: String!, status: String!): Order
   riderMarkOrder(id: String!, mark: String!): Order
+  "the courier enters what they paid for a purchase (SHOPPING order)"
+  riderSetPurchase(id: String!, amount: Float!): Order
   riderReleaseOrder(id: String!, reason: String!): Order
   updateRiderLocation(
     latitude: String!
@@ -289,6 +295,10 @@ type Configuration {
   transferAccount: String
   transferRecipient: String
   transferNote: String
+  "buy-and-deliver and parcel orders are accepted"
+  errandEnabled: Boolean
+  "the most a courier pays for one purchase"
+  errandMaxPurchase: Float
 }
 
 type Versions {
@@ -741,6 +751,18 @@ type Order {
   riderRating: RatingSummary
   "the customer's total; for the order's courier, its merchant and staff only"
   customerRating: RatingSummary
+  "FOOD | SHOPPING | PARCEL"
+  kind: String
+  "the shopping list or the parcel description"
+  errandDetails: String
+  pickupAddress: String
+  pickupLocation: Location
+  "what the courier paid for a purchase"
+  purchaseAmount: Float
+  "SENDER | RECIPIENT: who pays for a parcel's delivery"
+  payer: String
+  "what the courier takes from the customer: orderAmount + purchaseAmount"
+  amountToCollect: Float
 }
 
 type OrderAddress {
@@ -1273,6 +1295,46 @@ input OfficeOrderInput {
   scheduledFor: String
 }
 
+input ErrandPickupInput {
+  address: String
+  latitude: Float
+  longitude: Float
+}
+
+input ErrandInput {
+  "SHOPPING | PARCEL"
+  kind: String!
+  details: String!
+  address: AddressInput!
+  pickup: ErrandPickupInput
+  "the customer's estimate of the purchase"
+  budget: Float
+  recipient: RecipientInput
+  "SENDER | RECIPIENT (a parcel)"
+  payer: String
+  instructions: String
+  tipping: Float
+  scheduledFor: String
+  idempotencyKey: String
+}
+
+input OfficeErrandInput {
+  "the customer's phone; an account is created if there is none"
+  phone: String!
+  name: String
+  kind: String!
+  details: String!
+  address: AddressInput!
+  pickup: ErrandPickupInput
+  budget: Float
+  recipient: RecipientInput
+  payer: String
+  instructions: String
+  tipping: Float
+  scheduledFor: String
+  idempotencyKey: String
+}
+
 type OfficeCustomerUser {
   _id: ID!
   name: String
@@ -1349,6 +1411,7 @@ extend type Mutation {
   officeOrderReady(orderId: ID!): Order!
   "take an order by phone for a customer (found or created by phone); needs orders.add_order"
   officeCreateOrder(input: OfficeOrderInput!): Order!
+  officeCreateErrand(input: OfficeErrandInput!): Order!
   officeRejectOrder(orderId: ID!, reason: String!): Order!
   officeHandedOver(orderId: ID!): Order!
   officeOrderDelivered(orderId: ID!): Order!

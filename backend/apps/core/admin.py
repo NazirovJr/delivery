@@ -30,6 +30,7 @@ class ConfigurationAdmin(ModelAdmin):
         ("Merchants", {"fields": ["merchant_sms_fallback_minutes", "unaccepted_alert_minutes"]}),
         ("Dispatch", {"fields": ["dispatch_mode", "max_rider_load", "office_phone", "unassigned_alert_minutes",
                                  "dispatcher_phone", "rider_cash_limit"]}),
+        ("Errands", {"fields": ["errand_restaurant", "errand_fee", "errand_max_purchase"]}),
         ("Payment by transfer", {"fields": ["transfer_enabled", "transfer_qr", "transfer_account", "transfer_recipient",
                                             "transfer_note"]}),
         ("Apps", {"fields": ["customer_app_version_android", "customer_app_version_ios", "rider_app_version",

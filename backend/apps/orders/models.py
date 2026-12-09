@@ -40,6 +40,17 @@ class OrderSource(models.TextChoices):
     OFFICE = "OFFICE", _("Office, by phone")
 
 
+class OrderKind(models.TextChoices):
+    FOOD = "FOOD", _("Food")
+    SHOPPING = "SHOPPING", _("Buy and deliver")
+    PARCEL = "PARCEL", _("Parcel")
+
+
+class ErrandPayer(models.TextChoices):
+    SENDER = "SENDER", _("Sender")
+    RECIPIENT = "RECIPIENT", _("Recipient")
+
+
 class Order(FSMModelMixin, models.Model):
     """One customer order from one merchant. Money in TJS with 2 decimals."""
 
@@ -64,6 +75,15 @@ class Order(FSMModelMixin, models.Model):
         settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+",
         verbose_name=_("placed by"), help_text=_("The office employee who took the order by phone."),
     )
+
+    # Errands (buy-and-deliver, parcel): a list or description instead of menu items, and a pickup point
+    kind = models.CharField(max_length=10, choices=OrderKind.choices, default=OrderKind.FOOD)
+    errand_details = models.TextField(blank=True)
+    pickup_address = models.CharField(max_length=255, blank=True)
+    pickup_location = models.PointField(geography=True, null=True, blank=True)
+    purchase_amount = models.DecimalField(_("purchase amount"), max_digits=12, decimal_places=2, null=True, blank=True,
+                                          help_text=_("What the courier paid for the purchase from their own money."))
+    payer = models.CharField(max_length=10, choices=ErrandPayer.choices, blank=True)
 
     payment_method = models.CharField(max_length=10, choices=PaymentMethod.choices, default=PaymentMethod.COD)
     payment_status = models.CharField(max_length=10, choices=PaymentStatus.choices, default=PaymentStatus.PENDING)
@@ -140,6 +160,15 @@ class Order(FSMModelMixin, models.Model):
 
     def __str__(self):
         return self.order_id
+
+    @property
+    def amount_to_collect(self):
+        """What the courier takes from the customer: the delivery plus what they paid out for the purchase."""
+        return self.order_amount + (self.purchase_amount or 0)
+
+    @property
+    def is_errand(self):
+        return self.kind != OrderKind.FOOD
 
     @property
     def is_active(self):

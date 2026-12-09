@@ -83,6 +83,19 @@ class Configuration(models.Model):
         _("courier cash limit"), max_digits=10, decimal_places=2, null=True, blank=True, validators=non_negative,
         help_text=_("A courier holding this much cash or more cannot take new orders until they hand it in. Empty: off."),
     )
+    errand_restaurant = models.ForeignKey(
+        "catalog.Restaurant", null=True, blank=True, on_delete=models.SET_NULL, related_name="+",
+        verbose_name=_("errands merchant"),
+        help_text=_("The service merchant (no staff accounts) that carries buy-and-deliver and parcel orders. Empty: errands are off."),
+    )
+    errand_fee = models.DecimalField(
+        _("errand surcharge"), max_digits=10, decimal_places=2, default=0, validators=non_negative,
+        help_text=_("Added to the delivery price of a buy-and-deliver order."),
+    )
+    errand_max_purchase = models.DecimalField(
+        _("errand purchase limit"), max_digits=10, decimal_places=2, default=500, validators=non_negative,
+        help_text=_("The most a courier pays from their own pocket for one purchase."),
+    )
 
     class Meta:
         verbose_name = _("platform settings")
