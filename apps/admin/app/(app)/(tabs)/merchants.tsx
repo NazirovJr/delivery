@@ -10,6 +10,7 @@ import { Merchant } from "@/lib/hooks/useMerchants";
 import { Empty, ErrorState, Loading, Screen } from "@/lib/ui/common";
 import { AppBar, Button, Card, DText, IconButton, PhotoSlot, SearchField, space, StatusPill, useDastras } from "@/lib/ui/dastras";
 import { callNumber } from "@/lib/utils/call-number";
+import { ratingLabel } from "@/lib/utils/office-ratings";
 import { withCapability } from "@/lib/ui/RequireCapability";
 
 const MERCHANTS_PAGE = 30;
@@ -72,6 +73,7 @@ function MerchantRow({ merchant: m }: { merchant: Merchant }) {
         <View style={{ flex: 1, gap: 2 }}>
           <DText variant="h3" numberOfLines={1}>{m.name}</DText>
           <DText variant="caption" color="inkMuted" numberOfLines={1}>{[m.shopType?.name, m.address].filter(Boolean).join(" · ")}</DText>
+          {ratingLabel(m.courierRating) ? <DText variant="caption" color="inkMuted">{`${t("feedback.courierViewRating")}: ${ratingLabel(m.courierRating)}`}</DText> : null}
           <View style={{ flexDirection: "row", gap: space[2], flexWrap: "wrap", marginTop: space[1] }}>
             <StatusPill label={m.isActive ? t("merchants.visible") : t("merchants.hidden")} tone={m.isActive ? "blue" : "neutral"} />
             <StatusPill label={m.isAvailable ? t("merchants.taking") : t("merchants.paused")} tone={m.isAvailable ? "blue" : "danger"} />

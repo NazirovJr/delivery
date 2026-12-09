@@ -23,6 +23,7 @@ import {
 } from "@/lib/ui/dastras";
 import { isClosed, OfficeOrder, OfficeRunPill, OrderStatusPill } from "@/lib/ui/order-parts";
 import { callNumber } from "@/lib/utils/call-number";
+import { ratingLabel } from "@/lib/utils/office-ratings";
 import { fmtDateTime, fmtTime } from "@dastras/core";
 import type { RiderSuggestionsQuery } from "@/lib/gql/graphql";
 import type { Strict } from "@/lib/gql/strict";
@@ -102,13 +103,14 @@ function OrderScreen() {
       { text: t("order.assign"), onPress: () => void assign({ variables: { orderId, riderId: s.rider._id } }) },
     ]);
 
-  const Row = ({ title, name, phone, sub, chat, extra }: { title: string; name?: string | null; phone?: string | null; sub?: string | null; chat?: boolean; extra?: ReactNode }) => (
+  const Row = ({ title, name, phone, sub, rating, chat, extra }: { title: string; name?: string | null; phone?: string | null; sub?: string | null; rating?: string | null; chat?: boolean; extra?: ReactNode }) => (
     <Card>
       <DText variant="label" color="inkMuted">{title.toUpperCase()}</DText>
       <View style={{ flexDirection: "row", alignItems: "center", gap: space[2], marginTop: space[2] }}>
         <View style={{ flex: 1 }}>
           <DText variant="bodyStrong">{name || t("common.unknown")}</DText>
           {phone ? <DText variant="caption" color="inkMuted">{phone}</DText> : null}
+          {rating ? <DText variant="caption" color="inkMuted">{rating}</DText> : null}
           {sub ? <DText variant="caption" color="inkMuted">{sub}</DText> : null}
         </View>
         {chat && order.rider ? <IconButton icon="chat" label={t("order.chat")} onPress={() => router.push({ pathname: "/chat/[riderId]", params: { riderId: order.rider!._id } })} /> : null}
@@ -194,11 +196,12 @@ function OrderScreen() {
           name={order.user?.name}
           phone={order.user?.phone}
           sub={[...new Set([order.deliveryAddress?.deliveryAddress, order.deliveryAddress?.details].filter(Boolean))].join(", ")}
+          rating={ratingLabel(order.customerRating)}
           extra={order.instructions ? <DText variant="caption" style={{ marginTop: space[2] }}>{`${t("order.instructions")}: ${order.instructions}`}</DText> : null}
         />
         <Row title={t("order.merchant")} name={order.restaurant?.name} phone={order.restaurant?.phone} sub={order.restaurant?.address} />
         {order.rider ? (
-          <Row title={t("order.courier")} name={order.rider.name} phone={order.rider.phone} chat />
+          <Row title={t("order.courier")} name={order.rider.name} phone={order.rider.phone} rating={ratingLabel(order.riderRating)} chat />
         ) : (
           <Card>
             <DText variant="label" color="inkMuted">{t("order.courier").toUpperCase()}</DText>

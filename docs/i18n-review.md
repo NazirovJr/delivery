@@ -329,3 +329,50 @@ Check key parity with `node scripts/check-i18n.mjs`.
 | `cmpStatusOpen` | На рассмотрении | Дар баррасӣ |
 | `cmpStatusClosed` | Рассмотрена | Баррасӣ шуд |
 | `cmpResolution` | Решение офиса | Қарори офис |
+| `nav.complaints` | Жалобы | Шикоятҳо |
+| `nav.reviews` | Отзывы | Баҳогузориҳо |
+| `feedback.complaints` | Жалобы | Шикоятҳо |
+| `feedback.reviews` | Отзывы | Баҳогузориҳо |
+| `feedback.open` | Открытые | Кушода |
+| `feedback.closed` | Закрытые | Басташуда |
+| `feedback.emptyComplaints` | Жалоб нет | Шикоят нест |
+| `feedback.emptyReviews` | Отзывов нет | Баҳогузорӣ нест |
+| `feedback.complaint` | Жалоба | Шикоят |
+| `feedback.from` | От | Аз |
+| `feedback.about` | На | Нисбат ба |
+| `feedback.order` | Заказ | Фармоиш |
+| `feedback.openOrder` | Открыть заказ | Кушодани фармоиш |
+| `feedback.callAuthor` | Позвонить автору | Занг задан ба муаллиф |
+| `feedback.callTarget` | Позвонить тому, на кого жалоба | Занг задан ба касе, ки аз ӯ шикоят шудааст |
+| `feedback.resolution` | Решение | Қарор |
+| `feedback.resolutionPlaceholder` | Что решили по жалобе | Оид ба шикоят чӣ қарор шуд |
+| `feedback.closeComplaint` | Закрыть жалобу | Бастани шикоят |
+| `feedback.closedBy` | Закрыл: {{name}}, {{time}} | Бастааст: {{name}}, {{time}} |
+| `feedback.closedAt` | Закрыто {{time}} | Баста шуд {{time}} |
+| `feedback.targetAll` | Все | Ҳама |
+| `feedback.targetRider` | Курьеры | Курьерҳо |
+| `feedback.targetCustomer` | Клиенты | Муштариён |
+| `feedback.targetRestaurant` | Заведения | Муассисаҳо |
+| `feedback.lowOnly` | Только низкие (≤ 2) | Танҳо пасттарин (≤ 2) |
+| `feedback.hide` | Скрыть | Пинҳон кардан |
+| `feedback.restore` | Вернуть | Баргардонидан |
+| `feedback.hidden` | Скрыт | Пинҳон |
+| `feedback.hiddenNote` | Не входит в рейтинг | Ба рейтинг дохил намешавад |
+| `feedback.author` | Автор | Муаллиф |
+| `feedback.subject` | О ком | Дар бораи кӣ |
+| `feedback.courierRating` | Рейтинг курьера | Рейтинги курьер |
+| `feedback.customerRating` | Рейтинг клиента | Рейтинги муштарӣ |
+| `feedback.courierViewRating` | Глазами курьеров | Аз назари курьерҳо |
+| `feedback.noRating` | Нет оценок | Баҳо нест |
+| `feedback.noComment` | Без комментария | Бе шарҳ |
+| `feedback.role.customer` | Клиент | Муштарӣ |
+| `feedback.role.rider` | Курьер | Курьер |
+| `feedback.role.restaurant` | Заведение | Муассиса |
+| `feedback.role.platform` | Платформа | Платформа |
+| `feedback.category.RUDE` | Грубость | Дағалӣ |
+| `feedback.category.LATE` | Опоздание | Дер кардан |
+| `feedback.category.ITEMS` | Состав заказа | Таркиби фармоиш |
+| `feedback.category.MONEY` | Деньги | Пул |
+| `feedback.category.NO_SHOW` | Не явился | Наомад |
+| `feedback.category.UNSAFE` | Небезопасно | Ноамн |
+| `feedback.category.OTHER` | Другое | Дигар |

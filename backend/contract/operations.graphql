@@ -3820,6 +3820,10 @@ query OfficeRiders($search: String, $onlineOnly: Boolean, $limit: Int, $offset: 
     locationUpdatedAt
     activeOrders
     unread
+    rating {
+      average
+      count
+    }
     lastMessage {
       ...OfficeMessageFields
     }
@@ -3834,6 +3838,10 @@ query OfficeRider($id: ID!) {
     phone
     available
     activeOrders
+    rating {
+      average
+      count
+    }
   }
 }
 
@@ -4051,6 +4059,39 @@ mutation OfficeSaveAddon($input: OfficeAddonInput!) {
 # admin: admin/lib/apollo/documents.ts
 mutation OfficeDeleteAddon($id: ID!) {
   officeDeleteAddon(id: $id)
+}
+
+# admin: admin/lib/apollo/documents.ts
+query OfficeComplaints($status: String, $limit: Int, $offset: Int) {
+  officeComplaints(status: $status, limit: $limit, offset: $offset) {
+    ...OfficeComplaintFields
+  }
+}
+
+# admin: admin/lib/apollo/documents.ts
+mutation OfficeResolveComplaint($id: ID!, $resolution: String!) {
+  officeResolveComplaint(id: $id, resolution: $resolution) {
+    ...OfficeComplaintFields
+  }
+}
+
+# admin: admin/lib/apollo/documents.ts
+query OfficeRatings($target: String, $maxStars: Int, $limit: Int, $offset: Int) {
+  officeRatings(
+    target: $target
+    maxStars: $maxStars
+    limit: $limit
+    offset: $offset
+  ) {
+    ...OfficeRatingFields
+  }
+}
+
+# admin: admin/lib/apollo/documents.ts
+mutation OfficeHideRating($id: ID!, $hidden: Boolean!) {
+  officeHideRating(id: $id, hidden: $hidden) {
+    ...OfficeRatingFields
+  }
 }
 
 fragment RestaurantFields on Restaurant {
@@ -4490,6 +4531,14 @@ fragment OfficeOrderFields on Order {
     name
     phone
   }
+  riderRating {
+    average
+    count
+  }
+  customerRating {
+    average
+    count
+  }
 }
 
 fragment OfficeMessageFields on OfficeMessage {
@@ -4535,6 +4584,10 @@ fragment OfficeMerchantFields on OfficeMerchant {
   officeRun
   createdByName
   staffCount
+  courierRating {
+    average
+    count
+  }
   createdAt
 }
 
@@ -4566,5 +4619,51 @@ fragment OfficeAddonFields on Addon {
   quantityMinimum
   quantityMaximum
   options
+}
+
+fragment OfficePartyFields on PartyInfo {
+  role
+  id
+  name
+  phone
+}
+
+fragment OfficeComplaintFields on Complaint {
+  _id
+  orderId
+  orderPk
+  authorRole
+  about
+  category
+  text
+  status
+  resolution
+  createdAt
+  closedAt
+  handledBy
+  author {
+    ...OfficePartyFields
+  }
+  target {
+    ...OfficePartyFields
+  }
+}
+
+fragment OfficeRatingFields on OfficeRating {
+  _id
+  orderPk
+  orderId
+  target
+  authorRole
+  stars
+  comment
+  isActive
+  createdAt
+  author {
+    ...OfficePartyFields
+  }
+  subject {
+    ...OfficePartyFields
+  }
 }
 

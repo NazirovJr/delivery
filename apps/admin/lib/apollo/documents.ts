@@ -73,6 +73,14 @@ export const ORDER_FIELDS = gql`
       name
       phone
     }
+    riderRating {
+      average
+      count
+    }
+    customerRating {
+      average
+      count
+    }
   }
 `;
 
@@ -122,6 +130,10 @@ const MERCHANT_FIELDS = gql`
     officeRun
     createdByName
     staffCount
+    courierRating {
+      average
+      count
+    }
     createdAt
   }
 `;
@@ -275,6 +287,10 @@ export const OFFICE_RIDERS: TypedDocumentNode<Strict<G.OfficeRidersQuery>, G.Off
       locationUpdatedAt
       activeOrders
       unread
+      rating {
+        average
+        count
+      }
       lastMessage {
         ...OfficeMessageFields
       }
@@ -291,6 +307,10 @@ export const OFFICE_RIDER: TypedDocumentNode<Strict<G.OfficeRiderQuery>, G.Offic
       phone
       available
       activeOrders
+      rating {
+        average
+        count
+      }
     }
   }
 `;
@@ -546,4 +566,94 @@ export const OFFICE_DELETE_ADDON: TypedDocumentNode<G.OfficeDeleteAddonMutation,
   mutation OfficeDeleteAddon($id: ID!) {
     officeDeleteAddon(id: $id)
   }
+`;
+
+const PARTY_FIELDS = gql`
+  fragment OfficePartyFields on PartyInfo {
+    role
+    id
+    name
+    phone
+  }
+`;
+
+const COMPLAINT_FIELDS = gql`
+  fragment OfficeComplaintFields on Complaint {
+    _id
+    orderId
+    orderPk
+    authorRole
+    about
+    category
+    text
+    status
+    resolution
+    createdAt
+    closedAt
+    handledBy
+    author {
+      ...OfficePartyFields
+    }
+    target {
+      ...OfficePartyFields
+    }
+  }
+  ${PARTY_FIELDS}
+`;
+
+export const OFFICE_COMPLAINTS: TypedDocumentNode<Strict<G.OfficeComplaintsQuery>, G.OfficeComplaintsQueryVariables> = gql`
+  query OfficeComplaints($status: String, $limit: Int, $offset: Int) {
+    officeComplaints(status: $status, limit: $limit, offset: $offset) {
+      ...OfficeComplaintFields
+    }
+  }
+  ${COMPLAINT_FIELDS}
+`;
+
+export const OFFICE_RESOLVE_COMPLAINT: TypedDocumentNode<Strict<G.OfficeResolveComplaintMutation>, G.OfficeResolveComplaintMutationVariables> = gql`
+  mutation OfficeResolveComplaint($id: ID!, $resolution: String!) {
+    officeResolveComplaint(id: $id, resolution: $resolution) {
+      ...OfficeComplaintFields
+    }
+  }
+  ${COMPLAINT_FIELDS}
+`;
+
+const RATING_FIELDS = gql`
+  fragment OfficeRatingFields on OfficeRating {
+    _id
+    orderPk
+    orderId
+    target
+    authorRole
+    stars
+    comment
+    isActive
+    createdAt
+    author {
+      ...OfficePartyFields
+    }
+    subject {
+      ...OfficePartyFields
+    }
+  }
+  ${PARTY_FIELDS}
+`;
+
+export const OFFICE_RATINGS: TypedDocumentNode<Strict<G.OfficeRatingsQuery>, G.OfficeRatingsQueryVariables> = gql`
+  query OfficeRatings($target: String, $maxStars: Int, $limit: Int, $offset: Int) {
+    officeRatings(target: $target, maxStars: $maxStars, limit: $limit, offset: $offset) {
+      ...OfficeRatingFields
+    }
+  }
+  ${RATING_FIELDS}
+`;
+
+export const OFFICE_HIDE_RATING: TypedDocumentNode<Strict<G.OfficeHideRatingMutation>, G.OfficeHideRatingMutationVariables> = gql`
+  mutation OfficeHideRating($id: ID!, $hidden: Boolean!) {
+    officeHideRating(id: $id, hidden: $hidden) {
+      ...OfficeRatingFields
+    }
+  }
+  ${RATING_FIELDS}
 `;

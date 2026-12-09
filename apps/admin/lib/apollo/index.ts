@@ -23,6 +23,8 @@ export const createCache = () =>
           officeOrders: paged(["queue"]),
           officeRiders: paged(["search", "onlineOnly", "limit"]),
           officeMerchants: paged(["search"]),
+          officeComplaints: paged(["status", "limit"]),
+          officeRatings: paged(["target", "maxStars"]),
         },
       },
     },
