@@ -2500,6 +2500,27 @@
    "courier/lib/apollo/mutations/order.mutation.ts"
   ]
  },
+ "mutation.riderMarkTransfer": {
+  "apps": [
+   "courier"
+  ],
+  "args": {
+   "id": [
+    "\"String!\""
+   ]
+  },
+  "selection": {
+   "_id": {},
+   "paymentMethod": {},
+   "transferStatus": {}
+  },
+  "ops": [
+   "RiderMarkTransfer"
+  ],
+  "files": [
+   "courier/lib/apollo/mutations/order.mutation.ts"
+  ]
+ },
  "mutation.riderReleaseOrder": {
   "apps": [
    "courier"
@@ -2546,6 +2567,27 @@
   ],
   "files": [
    "courier/lib/apollo/mutations/chat.mutation.ts"
+  ]
+ },
+ "mutation.riderUnmarkTransfer": {
+  "apps": [
+   "courier"
+  ],
+  "args": {
+   "id": [
+    "\"String!\""
+   ]
+  },
+  "selection": {
+   "_id": {},
+   "paymentMethod": {},
+   "transferStatus": {}
+  },
+  "ops": [
+   "RiderUnmarkTransfer"
+  ],
+  "files": [
+   "courier/lib/apollo/mutations/order.mutation.ts"
   ]
  },
  "mutation.saveRestaurantToken": {
@@ -3334,8 +3376,7 @@
    "transferNote": {},
    "riderAppSentryUrl": {},
    "officePhone": {},
-   "restaurantAppSentryUrl": {},
-   "transferEnabled": {}
+   "restaurantAppSentryUrl": {}
   },
   "ops": [
    "Configuration",
@@ -5364,7 +5405,6 @@
    "commissionRate": {},
    "notificationToken": {},
    "enableNotification": {},
-   "ownDelivery": {},
    "role": {},
    "hasBusinessDetails": {}
   },
@@ -5636,6 +5676,43 @@
    "customer/src/apollo/queries.js"
   ]
  },
+ "query.riderCash": {
+  "apps": [
+   "courier"
+  ],
+  "args": {},
+  "selection": {
+   "cashHeld": {},
+   "cashCollectedToday": {},
+   "pendingTransfers": {},
+   "cashLimit": {},
+   "handIns": {
+    "_id": {},
+    "amount": {},
+    "note": {},
+    "createdAt": {},
+    "receivedByName": {}
+   },
+   "recentOrders": {
+    "_id": {},
+    "orderId": {},
+    "orderAmount": {},
+    "paymentMethod": {},
+    "transferStatus": {},
+    "deliveredAt": {},
+    "restaurant": {
+     "_id": {},
+     "name": {}
+    }
+   }
+  },
+  "ops": [
+   "RiderCash"
+  ],
+  "files": [
+   "courier/lib/apollo/queries/cash.query.ts"
+  ]
+ },
  "query.riderCurrentWithdrawRequest": {
   "apps": [
    "courier"
@@ -5872,6 +5949,7 @@
     "average": {},
     "count": {}
    },
+   "transferStatus": {},
    "orderState": {}
   },
   "ops": [
@@ -6676,6 +6754,7 @@
      "name": {},
      "username": {}
     },
+    "transferStatus": {},
     "orderState": {}
    },
    "origin": {}
@@ -7068,6 +7147,7 @@
      "name": {},
      "username": {}
     },
+    "transferStatus": {},
     "orderState": {}
    }
   },

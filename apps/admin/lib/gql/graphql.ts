@@ -77,6 +77,9 @@ export type OfficeMerchantInput = {
   minimumOrder?: InputMaybe<Scalars['Float']['input']>;
   name: Scalars['String']['input'];
   openingTimes?: InputMaybe<Array<OfficeOpeningTimesInput>>;
+  ownDelivery?: InputMaybe<Scalars['Boolean']['input']>;
+  /** null clears it */
+  ownDeliveryFee?: InputMaybe<Scalars['Float']['input']>;
   phone?: InputMaybe<Scalars['String']['input']>;
   shopTypeId?: InputMaybe<Scalars['ID']['input']>;
   /** omit: the zone that contains the point */
