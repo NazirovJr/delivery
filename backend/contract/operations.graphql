@@ -4171,6 +4171,13 @@ mutation OfficeHandedOver($orderId: ID!) {
 }
 
 # admin: admin/lib/apollo/documents.ts
+mutation OfficeOrderDelivered($orderId: ID!) {
+  officeOrderDelivered(orderId: $orderId) {
+    ...OfficeOrderFields
+  }
+}
+
+# admin: admin/lib/apollo/documents.ts
 mutation OfficeOrderReady($orderId: ID!) {
   officeOrderReady(orderId: $orderId) {
     ...OfficeOrderFields
@@ -4824,6 +4831,7 @@ fragment OfficeOrderFields on Order {
   transferStatus
   deliveryType
   isPickedUp
+  ownDelivery
   instructions
   reason
   createdAt
@@ -4923,6 +4931,8 @@ fragment OfficeMerchantFields on OfficeMerchant {
   minimumOrder
   isActive
   isAvailable
+  ownDelivery
+  ownDeliveryFee
   openingTimes {
     day
     times {
