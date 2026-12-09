@@ -20,7 +20,7 @@
 | `docker` («Docker stack + smoke test») | стек `docker compose` с Caddy поднимается (`--wait`), `tools/smoke_test.py` проходит заказ по HTTPS и вебсокету, `backup.sh` и `restore_check.sh` работают | из `backend/`, см. ниже |
 | `demo` («One-command demo») | `./demo.sh` поднимает демо без Caddy на порту 8000, смоук-тест, вход в админку по HTTP, отчёт `/admin/reports/money/` | из `backend/`: `./demo.sh`, затем смоук-тест |
 | `image` («Push backend image (GHCR)») | собирает образ и пушит в GHCR; не проверка, а публикация | не воспроизводится: `docker build backend` |
-| `i18n` («Translation keys (ru/tg/en)») | одинаковые ключи ru/tg/en во всех приложениях | из корня: `node scripts/check-i18n.mjs` |
+| `i18n` («Translation keys (ru/tg/en)») | the same keys in ru/tg/en in every app; every relative link and backticked path in the docs points to an existing file | from the root: `node scripts/check-i18n.mjs`, `node scripts/check-doc-links.mjs` |
 | `apps` («App bundle (`<app>`)») | матрица `customer`, `courier`, `store`, `admin`: токены, типы, `console.*`, lint, тесты, экспорт бандла Android | из `apps/<app>/`, см. ниже |
 
 ### `backend`
@@ -31,6 +31,7 @@
 export DATABASE_URL=postgis://dastras:dastras@localhost:5432/dastras DJANGO_SECRET_KEY=ci-only-secret DJANGO_DEBUG=1
 pip install -r requirements-dev.txt
 ruff check .
+lint-imports                 # layer boundaries (P8), contract in backend/.importlinter
 python manage.py makemigrations --check --dry-run
 python manage.py compilemessages --ignore=.venv
 python tools/extract_enatega_ops.py --check ../apps contract

@@ -77,8 +77,12 @@
 |---|---|
 | [audit.md](audit.md) | Аудит кода от 7 декабря 2026 и план исправлений; все фазы закрыты. Архив: читать, чтобы понять причину решения |
 
-## Ещё не написано
+## Machine checks
 
-Машинные проверки — ссылки документов в CI, агент-ревьюер с хуком, `import-linter` — запланированы в
-[agent-docs-plan.md](agent-docs-plan.md), раздел 7, тикеты DOC-16…18. Каждый новый документ
-добавляется в это оглавление тем же PR.
+| What | Where |
+|---|---|
+| Links and backticked paths in the docs exist | `node scripts/check-doc-links.mjs`, runs in CI |
+| Domain apps do not import `apps.api` | `lint-imports` from `backend/`, contract in `backend/.importlinter`, runs in CI |
+| Review of changed code against these rules | reviewer agent and hook: [tools/claude/README.md](../tools/claude/README.md) |
+
+Every new document is added to this index in the same PR.

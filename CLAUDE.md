@@ -86,7 +86,7 @@ Django и четыре мобильных приложения на Expo. При
 
 ```bash
 # backend/ (Python 3.12; тестам нужен PostgreSQL с PostGIS в DATABASE_URL)
-ruff check .
+ruff check . && lint-imports
 python manage.py makemigrations --check --dry-run
 python tools/extract_enatega_ops.py --check ../apps contract
 python tools/validate_contract.py
@@ -100,7 +100,7 @@ EXPO_PUBLIC_API_URL=https://api.example.invalid npx expo export --platform andro
 
 # корень
 node design/gen-tokens.mjs --check
-node scripts/check-i18n.mjs
+node scripts/check-i18n.mjs && node scripts/check-doc-links.mjs
 ```
 
 ## Договорённости
@@ -114,7 +114,7 @@ node scripts/check-i18n.mjs
 
 - Доменные приложения не должны импортировать `apps.api`. Сейчас это делают
   `orders/events.py`, `delivery/services.py`, `delivery/office_chat.py`, `core/maps.py`,
-  `accounts/signals.py`. Новых таких импортов не добавлять.
+  `accounts/signals.py` (белый список в `backend/.importlinter`). Новых не добавлять: `lint-imports` упадёт.
 - Тексты push в `orders/events.py` (кроме нового заказа заведению) зашиты по-русски мимо `gettext`.
 - Цвета в `tailwind.config.js` приложений и в `customer/src/utils/themeColors.js`
   скопированы руками. Новый цвет бери из кита.
