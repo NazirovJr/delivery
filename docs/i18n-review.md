@@ -181,6 +181,35 @@ Check key parity with `node scripts/check-i18n.mjs`.
 | `tomorrow by {{time}}` | завтра к {{time}} | фардо то {{time}} |
 | `{{date}} by {{time}}` | {{date}} к {{time}} | {{date}} то {{time}} |
 | `Deliver {{when}}` | Доставить {{when}} | Расонидан {{when}} |
+| `Rate the customer` | Оценить клиента | Ба муштарӣ баҳо додан |
+| `Rate the restaurant` | Оценить заведение | Ба муассиса баҳо додан |
+| `Rate the courier` | Оценить курьера | Ба курер баҳо додан |
+| `Comment (optional)` | Комментарий (необязательно) | Эзоҳ (ихтиёрӣ) |
+| `Send rating` | Отправить оценку | Баҳоро фиристодан |
+| `Complain` | Пожаловаться | Шикоят кардан |
+| `Who is the complaint about?` | На кого жалоба? | Шикоят аз кист? |
+| `What happened?` | Что случилось? | Чӣ рӯй дод? |
+| `Describe the problem (at least {{n}} characters)` | Опишите проблему (не менее {{n}} символов) | Мушкилотро шарҳ диҳед (на кам аз {{n}} аломат) |
+| `Send complaint` | Отправить жалобу | Шикоятро фиристодан |
+| `Complaint sent, the office will review it` | Жалоба отправлена, офис рассмотрит | Шикоят фиристода шуд, дафтар баррасӣ мекунад |
+| `Customer` | Клиент | Муштарӣ |
+| `Service` | Сервис | Хизмат |
+| `Rude behavior` | Грубость | Муносибати дағалона |
+| `Delay` | Задержка | Дер кардан |
+| `Problem with the items` | Проблема с товарами | Мушкил бо маҳсулот |
+| `Money issue` | Вопрос с деньгами | Масъалаи пул |
+| `No show` | Не пришёл | Наомад |
+| `Unsafe` | Небезопасно | Хатарнок |
+| `Open` | Открыта | Кушода |
+| `In progress` | В работе | Дар кор |
+| `Closed` | Закрыта | Баста |
+| `Customer rating` | Рейтинг клиента | Рейтинги муштарӣ |
+| `My rating` | Мой рейтинг | Рейтинги ман |
+| `{{n}} ratings` | Оценок: {{n}} | Шумораи баҳоҳо: {{n}} |
+| `No ratings yet` | Оценок пока нет | Ҳоло баҳо нест |
+| `My complaints` | Мои жалобы | Шикоятҳои ман |
+| `No complaints` | Жалоб нет | Шикоят нест |
+| `Office decision` | Решение офиса | Қарори дафтар |
 
 ## store (`apps/store/languages/tg.js`)
 

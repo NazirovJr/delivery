@@ -91,4 +91,7 @@ export interface IOrder {
   isRiderRinged: boolean;
   rider: IRiderProfile;
   restaurant: IRestaurantProfile;
+  canRate?: string[] | null;
+  myRatings?: Array<{ target: string; stars: number; comment?: string | null }> | null;
+  customerRating?: { average?: number | null; count: number } | null;
 }

@@ -199,6 +199,16 @@ export const RIDER_ORDERS = gql`
         name
         username
       }
+      canRate
+      myRatings {
+        target
+        stars
+        comment
+      }
+      customerRating {
+        average
+        count
+      }
     }
   }
 `;
@@ -307,6 +317,46 @@ export const SINGLE_VENDOR_RIDER_ORDERS: TypedDocumentNode<G.SingleVendorRiderOr
         name
         username
       }
+      canRate
+      myRatings {
+        target
+        stars
+        comment
+      }
+      customerRating {
+        average
+        count
+      }
+    }
+  }
+`;
+
+export const RIDER_MY_RATING: TypedDocumentNode<G.RiderMyRatingQuery, G.RiderMyRatingQueryVariables> = gql`
+  query RiderMyRating {
+    riderMyRating {
+      average
+      count
+      reviews {
+        stars
+        comment
+        authorRole
+        createdAt
+      }
+    }
+  }
+`;
+
+export const MY_COMPLAINTS: TypedDocumentNode<G.MyComplaintsQuery, G.MyComplaintsQueryVariables> = gql`
+  query MyComplaints($limit: Int, $offset: Int) {
+    myComplaints(limit: $limit, offset: $offset) {
+      _id
+      orderId
+      about
+      category
+      text
+      status
+      resolution
+      createdAt
     }
   }
 `;

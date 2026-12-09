@@ -211,3 +211,32 @@ export const placeOrder = `#graphql
       instructions
     }
   }`;
+
+export const RATE_ORDER: TypedDocumentNode<G.RateOrderMutation, G.RateOrderMutationVariables> = gql`
+  mutation RateOrder($orderId: ID!, $target: String!, $stars: Int!, $comment: String) {
+    rateOrder(orderId: $orderId, target: $target, stars: $stars, comment: $comment) {
+      orderId
+      canRate
+      myRatings {
+        target
+        stars
+        comment
+      }
+    }
+  }
+`;
+
+export const FILE_COMPLAINT: TypedDocumentNode<G.FileComplaintMutation, G.FileComplaintMutationVariables> = gql`
+  mutation FileComplaint($orderId: ID!, $about: String!, $category: String!, $text: String!) {
+    fileComplaint(orderId: $orderId, about: $about, category: $category, text: $text) {
+      _id
+      orderId
+      about
+      category
+      text
+      status
+      resolution
+      createdAt
+    }
+  }
+`;

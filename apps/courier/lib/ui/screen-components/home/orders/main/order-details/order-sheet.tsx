@@ -32,6 +32,8 @@ import { map_styles } from "@/lib/utils/constants/order-details";
 import { callNumber, linkToMapsApp, orderLandmark } from "@/lib/utils/methods";
 import { getOrderActions } from "@/lib/utils/order-actions";
 import { getOrderContacts } from "@/lib/utils/order-contacts";
+import { formatRatingSummary } from "@/lib/utils/ratings";
+import { OrderFeedback } from "@/lib/ui/ratings/OrderFeedback";
 import { canDeliverOrderForMode, canPickupOrderForMode, isNewOrderForMode } from "@/lib/utils/order-state";
 
 import { isValidCoordinate } from "./coordinates";
@@ -75,6 +77,7 @@ export function OrderSheet({ order, tab, restaurantAddressPin, onDelivered }: Or
   const [releaseOpen, setReleaseOpen] = useState(false);
   const actions = getOrderActions(order);
   const contacts = getOrderContacts(order);
+  const customerRating = formatRatingSummary(order.customerRating);
   const busy = loadingOrderStatus || loadingMarkOrder || loadingReleaseOrder;
 
   const callOffice = () => {
@@ -239,6 +242,11 @@ export function OrderSheet({ order, tab, restaurantAddressPin, onDelivered }: Or
                         {contacts.customerName}
                       </DText>
                     )
+                  )}
+                  {!!customerRating && (
+                    <DText variant="caption" color="inkMuted">
+                      {t("Customer rating")}: {customerRating}
+                    </DText>
                   )}
                   {contacts.isOffice && (
                     <View className="flex-row mt-1">
@@ -448,6 +456,8 @@ export function OrderSheet({ order, tab, restaurantAddressPin, onDelivered }: Or
                   }
                 />
               )}
+              {tab !== "new_orders" && <OrderFeedback order={order} />}
+
               {tab === "processing" && actions.canRelease && (
                 <Button
                   label={t("Give up the order")}
