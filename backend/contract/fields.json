@@ -651,6 +651,9 @@
    "pickedAt": {},
    "deliveredAt": {},
    "cancelledAt": {},
+   "readyAt": {},
+   "arrivedAt": {},
+   "noAnswerAt": {},
    "restaurant": {
     "_id": {},
     "name": {},
@@ -734,6 +737,9 @@
    "pickedAt": {},
    "deliveredAt": {},
    "cancelledAt": {},
+   "readyAt": {},
+   "arrivedAt": {},
+   "noAnswerAt": {},
    "restaurant": {
     "_id": {},
     "name": {},
@@ -817,6 +823,9 @@
    "pickedAt": {},
    "deliveredAt": {},
    "cancelledAt": {},
+   "readyAt": {},
+   "arrivedAt": {},
+   "noAnswerAt": {},
    "restaurant": {
     "_id": {},
     "name": {},
@@ -948,6 +957,9 @@
    "pickedAt": {},
    "deliveredAt": {},
    "cancelledAt": {},
+   "readyAt": {},
+   "arrivedAt": {},
+   "noAnswerAt": {},
    "restaurant": {
     "_id": {},
     "name": {},
@@ -1050,6 +1062,89 @@
    "admin/lib/apollo/documents.ts"
   ]
  },
+ "mutation.officeOrderReady": {
+  "apps": [
+   "admin"
+  ],
+  "args": {
+   "orderId": [
+    "\"ID!\""
+   ]
+  },
+  "selection": {
+   "_id": {},
+   "orderId": {},
+   "orderStatus": {},
+   "orderAmount": {},
+   "deliveryCharges": {},
+   "tipping": {},
+   "taxationAmount": {},
+   "discountAmount": {},
+   "paymentMethod": {},
+   "deliveryType": {},
+   "isPickedUp": {},
+   "instructions": {},
+   "reason": {},
+   "createdAt": {},
+   "acceptedAt": {},
+   "assignedAt": {},
+   "pickedAt": {},
+   "deliveredAt": {},
+   "cancelledAt": {},
+   "readyAt": {},
+   "arrivedAt": {},
+   "noAnswerAt": {},
+   "restaurant": {
+    "_id": {},
+    "name": {},
+    "phone": {},
+    "address": {},
+    "officeRun": {},
+    "createdByName": {}
+   },
+   "deliveryAddress": {
+    "deliveryAddress": {},
+    "details": {}
+   },
+   "items": {
+    "_id": {},
+    "title": {},
+    "quantity": {},
+    "specialInstructions": {},
+    "variation": {
+     "_id": {},
+     "title": {},
+     "price": {},
+     "discounted": {}
+    },
+    "addons": {
+     "_id": {},
+     "title": {},
+     "options": {
+      "_id": {},
+      "title": {},
+      "price": {}
+     }
+    }
+   },
+   "user": {
+    "_id": {},
+    "name": {},
+    "phone": {}
+   },
+   "rider": {
+    "_id": {},
+    "name": {},
+    "phone": {}
+   }
+  },
+  "ops": [
+   "OfficeOrderReady"
+  ],
+  "files": [
+   "admin/lib/apollo/documents.ts"
+  ]
+ },
  "mutation.officeRejectOrder": {
   "apps": [
    "admin"
@@ -1082,6 +1177,9 @@
    "pickedAt": {},
    "deliveredAt": {},
    "cancelledAt": {},
+   "readyAt": {},
+   "arrivedAt": {},
+   "noAnswerAt": {},
    "restaurant": {
     "_id": {},
     "name": {},
@@ -3446,6 +3544,9 @@
    "pickedAt": {},
    "deliveredAt": {},
    "cancelledAt": {},
+   "readyAt": {},
+   "arrivedAt": {},
+   "noAnswerAt": {},
    "restaurant": {
     "_id": {},
     "name": {},
@@ -3532,6 +3633,9 @@
    "pickedAt": {},
    "deliveredAt": {},
    "cancelledAt": {},
+   "readyAt": {},
+   "arrivedAt": {},
+   "noAnswerAt": {},
    "restaurant": {
     "_id": {},
     "name": {},
@@ -5500,6 +5604,9 @@
     "pickedAt": {},
     "deliveredAt": {},
     "cancelledAt": {},
+    "readyAt": {},
+    "arrivedAt": {},
+    "noAnswerAt": {},
     "restaurant": {
      "_id": {},
      "name": {},

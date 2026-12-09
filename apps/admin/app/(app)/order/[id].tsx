@@ -11,6 +11,7 @@ import {
   OFFICE_CANCEL_ORDER,
   OFFICE_HANDED_OVER,
   OFFICE_ORDER,
+  OFFICE_ORDER_READY,
   OFFICE_REJECT_ORDER,
   RIDER_SUGGESTIONS,
 } from "@/lib/apollo/documents";
@@ -18,19 +19,30 @@ import { useAuth } from "@/lib/context/auth";
 import { useOrderEvents } from "@/lib/hooks/useOffice";
 import { Empty, ErrorState, LiveOffNotice, Loading, Screen, Sheet, TextField } from "@/lib/ui/common";
 import {
-  AppBar, Button, Card, Chip, ChipRow, DText, formatDistance, formatPrice, Icon, IconButton, OptionRow, space, useDastras,
+  AppBar, Button, Card, Chip, ChipRow, DText, formatDistance, formatPrice, Icon, IconButton, OptionRow, radius, space, useDastras,
 } from "@/lib/ui/dastras";
 import { isClosed, OfficeOrder, OfficeRunPill, OrderStatusPill } from "@/lib/ui/order-parts";
 import { callNumber } from "@/lib/utils/call-number";
-import { fmtDateTime } from "@dastras/core";
+import { fmtDateTime, fmtTime } from "@dastras/core";
 import type { RiderSuggestionsQuery } from "@/lib/gql/graphql";
 import type { Strict } from "@/lib/gql/strict";
 import { itemTotal } from "@/lib/utils/format";
+import { orderMarks } from "@/lib/utils/order-marks";
 import { withCapability } from "@/lib/ui/RequireCapability";
 
 type Suggestion = Strict<RiderSuggestionsQuery>["riderSuggestions"][number];
 
 const ACCEPT_MINUTES = [10, 15, 20, 30, 45, 60];
+
+function Alarm({ text, children }: { text: string; children: ReactNode }) {
+  const { c } = useDastras();
+  return (
+    <View style={{ backgroundColor: c.dangerSoft, borderRadius: radius.md, padding: space[3], gap: space[2] }}>
+      <DText variant="bodyStrong" color="danger">{text}</DText>
+      {children}
+    </View>
+  );
+}
 
 function OrderScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -54,6 +66,7 @@ function OrderScreen() {
   const [reject, rejecting] = useMutation(OFFICE_REJECT_ORDER, { onCompleted: done, onError: fail });
   const [cancel, cancelling] = useMutation(OFFICE_CANCEL_ORDER, { onCompleted: done, onError: fail });
   const [handOver, handingOver] = useMutation(OFFICE_HANDED_OVER, { onError: fail });
+  const [markReady, markingReady] = useMutation(OFFICE_ORDER_READY, { onError: fail });
   const [assign, assigning] = useMutation(OFFICE_ASSIGN_RIDER, { onCompleted: done, onError: fail });
   const suggestions = useQuery(RIDER_SUGGESTIONS, {
     variables: { orderId: id },
@@ -78,6 +91,7 @@ function OrderScreen() {
   const canAssign = canDispatch && (status === "ACCEPTED" || status === "ASSIGNED") && !order.isPickedUp;
   const canHandOver = canDispatch && !!order.isPickedUp && status === "ACCEPTED";
   const canCancel = canDispatch && !isClosed(status) && status !== "PENDING";
+  const { marks, noAnswer, merchantSilent, canMarkReady } = orderMarks(order);
   const reasonOk = reason.trim().length > 0;
   const orderId = order._id;
   const presets = [t("order.reasonOutOfStock"), t("order.reasonClosed"), t("order.reasonCustomer")];
@@ -119,6 +133,22 @@ function OrderScreen() {
           <OfficeRunPill restaurant={order.restaurant} />
         </View>
         {order.reason ? <DText variant="caption" color="danger">{order.reason}</DText> : null}
+        {marks.length ? (
+          <DText variant="caption" color="inkMuted">
+            {marks.map((m) => `${t(`order.mark${m.key[0].toUpperCase()}${m.key.slice(1)}`)} ${fmtTime(m.at)}`).join(" · ")}
+          </DText>
+        ) : null}
+        {noAnswer ? (
+          <Alarm text={t("order.noAnswerAlert")}>
+            <Button label={t("order.callCustomer")} variant="danger" icon="phone" block onPress={() => callNumber(order.user?.phone)} />
+            {order.rider ? <Button label={t("order.callCourier")} variant="quiet" icon="phone" block onPress={() => callNumber(order.rider?.phone)} /> : null}
+          </Alarm>
+        ) : null}
+        {merchantSilent ? (
+          <Alarm text={t("order.silent")}>
+            <Button label={t("order.callMerchant")} variant="danger" icon="phone" block onPress={() => callNumber(order.restaurant?.phone)} />
+          </Alarm>
+        ) : null}
 
         <Card>
           <DText variant="label" color="inkMuted">{t("order.items").toUpperCase()}</DText>
@@ -194,6 +224,21 @@ function OrderScreen() {
                 Alert.alert(t("order.handedOverConfirm"), undefined, [
                   { text: t("common.cancel"), style: "cancel" },
                   { text: t("order.handedOver"), onPress: () => void handOver({ variables: { orderId } }) },
+                ])
+              }
+            />
+          ) : null}
+          {canMarkReady ? (
+            <Button
+              label={t("order.setReady")}
+              variant="secondary"
+              size="lg"
+              block
+              loading={markingReady.loading}
+              onPress={() =>
+                Alert.alert(t("order.setReadyConfirm"), undefined, [
+                  { text: t("common.cancel"), style: "cancel" },
+                  { text: t("order.setReady"), onPress: () => void markReady({ variables: { orderId } }) },
                 ])
               }
             />

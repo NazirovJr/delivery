@@ -25,6 +25,9 @@ export const ORDER_FIELDS = gql`
     pickedAt
     deliveredAt
     cancelledAt
+    readyAt
+    arrivedAt
+    noAnswerAt
     restaurant {
       _id
       name
@@ -369,6 +372,15 @@ export const SUBSCRIPTION_OFFICE_INBOX: TypedDocumentNode<Strict<G.SubscriptionO
 export const OFFICE_HANDED_OVER: TypedDocumentNode<G.OfficeHandedOverMutation, G.OfficeHandedOverMutationVariables> = gql`
   mutation OfficeHandedOver($orderId: ID!) {
     officeHandedOver(orderId: $orderId) {
+      ...OfficeOrderFields
+    }
+  }
+  ${ORDER_FIELDS}
+`;
+
+export const OFFICE_ORDER_READY: TypedDocumentNode<G.OfficeOrderReadyMutation, G.OfficeOrderReadyMutationVariables> = gql`
+  mutation OfficeOrderReady($orderId: ID!) {
+    officeOrderReady(orderId: $orderId) {
       ...OfficeOrderFields
     }
   }

@@ -3715,6 +3715,13 @@ mutation OfficeHandedOver($orderId: ID!) {
 }
 
 # admin: admin/lib/apollo/documents.ts
+mutation OfficeOrderReady($orderId: ID!) {
+  officeOrderReady(orderId: $orderId) {
+    ...OfficeOrderFields
+  }
+}
+
+# admin: admin/lib/apollo/documents.ts
 query OfficeMerchants($search: String, $limit: Int, $offset: Int) {
   officeMerchants(search: $search, limit: $limit, offset: $offset) {
     ...OfficeMerchantFields
@@ -4186,6 +4193,9 @@ fragment OfficeOrderFields on Order {
   pickedAt
   deliveredAt
   cancelledAt
+  readyAt
+  arrivedAt
+  noAnswerAt
   restaurant {
     _id
     name
