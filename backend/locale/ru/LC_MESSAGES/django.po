@@ -1402,7 +1402,7 @@ msgstr "Одного из блюд в корзине больше нет"
 #: apps/orders/services.py:99
 #, python-format
 msgid "%(item)s is out of stock"
-msgstr "%(item)s закончилось"
+msgstr "Нет в наличии: %(item)s"
 
 #: apps/orders/services.py:102
 #, python-format
