@@ -1,215 +1,215 @@
-# Мобильные приложения: архитектура
+# Mobile apps: architecture
 
-Четыре приложения Expo в `apps/` и два общих пакета: `packages/core` (`@dastras/core`, не UI)
-и `design/kit` (`@dastras/kit`, UI). Читай этот документ, когда меняешь приложение,
-общий пакет или то, как они связаны. Запуск на телефоне и список изменений относительно
-Enatega — в [apps/README.md](../../apps/README.md).
+Four Expo apps in `apps/` and two shared packages: `packages/core` (`@dastras/core`, not UI)
+and `design/kit` (`@dastras/kit`, UI). Read this document when you change an app,
+a shared package, or how they connect. Running on a phone and the list of changes relative to
+Enatega are in [apps/README.md](../../apps/README.md).
 
-## 1. Четыре приложения
+## 1. The four apps
 
 | | customer | courier | store | admin |
 |---|---|---|---|---|
-| Кто | клиент | курьер | заведение | диспетчер («Dastras Офис», мобильное, не веб) |
-| Происхождение | форк Enatega | форк Enatega | форк Enatega | своё |
-| Язык | JavaScript | TypeScript strict | TypeScript strict | TypeScript strict |
-| Точка входа (`main`) | `node_modules/expo/AppEntry.js` → `App.js` | `expo-router/entry` → `app/` | `expo-router/entry` → `app/` | `expo-router/entry` → `app/` |
-| Навигация | React Navigation 7 (`src/routes/index.js`, stack) | expo-router 6 | expo-router 6 | expo-router 6 |
-| Стили | `StyleSheet` | NativeWind 4 | NativeWind 4 | NativeWind 4 |
-| Состояние | Context (`src/context`) + кэш Apollo | Context (`lib/context`) + кэш Apollo | Context + кэш Apollo | Context + кэш Apollo |
-| Тесты | нет | jest-expo | jest-expo | jest-expo |
-| Имя в `package.json` | `dastras-customer-app` | `dastras-courier-app` | `dastras-store-app` | `dastras-office-app` |
-| `name` / `slug` в `app.config.js` | Dastras / `dastras` | Dastras Courier / `dastras-courier` | Dastras Store / `dastras-store` | Dastras Офис / `dastras-office` |
-| bundle id и `package` | `tj.dastras.customer` | `tj.dastras.courier` | `tj.dastras.store` | `tj.dastras.office` |
-| Схема URL | `dastras` | `dastras-courier` | `dastras-store` | `dastras-office` |
-| Конфиг | `app.config.js` | `app.config.js` | `app.config.js` | `app.config.js` |
+| Who | customer | courier | store | dispatcher ("Dastras Офис", mobile, not web) |
+| Origin | Enatega fork | Enatega fork | Enatega fork | our own |
+| Language | JavaScript | TypeScript strict | TypeScript strict | TypeScript strict |
+| Entry point (`main`) | `node_modules/expo/AppEntry.js` -> `App.js` | `expo-router/entry` -> `app/` | `expo-router/entry` -> `app/` | `expo-router/entry` -> `app/` |
+| Navigation | React Navigation 7 (`src/routes/index.js`, stack) | expo-router 6 | expo-router 6 | expo-router 6 |
+| Styles | `StyleSheet` | NativeWind 4 | NativeWind 4 | NativeWind 4 |
+| State | Context (`src/context`) + Apollo cache | Context (`lib/context`) + Apollo cache | Context + Apollo cache | Context + Apollo cache |
+| Tests | none | jest-expo | jest-expo | jest-expo |
+| Name in `package.json` | `dastras-customer-app` | `dastras-courier-app` | `dastras-store-app` | `dastras-office-app` |
+| `name` / `slug` in `app.config.js` | Dastras / `dastras` | Dastras Courier / `dastras-courier` | Dastras Store / `dastras-store` | Dastras Офис / `dastras-office` |
+| bundle id and `package` | `tj.dastras.customer` | `tj.dastras.courier` | `tj.dastras.store` | `tj.dastras.office` |
+| URL scheme | `dastras` | `dastras-courier` | `dastras-store` | `dastras-office` |
+| Config | `app.config.js` | `app.config.js` | `app.config.js` | `app.config.js` |
 | Expo | `^54.0.38` | `^54.0.35` | `~54.0.37` | `^54.0.35` |
-| expo-router | — | `~6.0.24` | `~6.0.24` | `~6.0.15` |
+| expo-router | - | `~6.0.24` | `~6.0.24` | `~6.0.15` |
 
-Во всех четырёх React `19.1.0` и React Native `0.81.5`, `@apollo/client` 3.14. Источник версий — `package.json`
-каждого приложения, не этот документ.
+All four use React `19.1.0`, React Native `0.81.5` and `@apollo/client` 3.14. The source of versions is the `package.json`
+of each app, not this document.
 
-Раскладка папок:
+Folder layout:
 
-| Приложение | Код | Что где |
+| App | Code | What is where |
 |---|---|---|
-| customer | `src/` | `apollo`, `api`, `components`, `context`, `mode`, `routes`, `screens`, `services`, `ui`, `utils`, `assets`; рядом `App.js`, `index.js`, `i18next.js`, `translations/` |
-| courier | `app/` + `lib/` | `app/` — экраны expo-router (`(tabs)`, `chat`, `location`, `login`, `order-detail`); `lib/`: `api`, `apollo`, `context`, `gql`, `hooks`, `mode`, `services`, `ui`, `utils`, `assets` |
-| store | `app/` + `lib/` | `app/(protected)`, `app/(un-protected)`; `lib/` как у courier, без `api` |
+| customer | `src/` | `apollo`, `api`, `components`, `context`, `mode`, `routes`, `screens`, `services`, `ui`, `utils`, `assets`; next to it `App.js`, `index.js`, `i18next.js`, `translations/` |
+| courier | `app/` + `lib/` | `app/` holds the expo-router screens (`(tabs)`, `chat`, `location`, `login`, `order-detail`); `lib/`: `api`, `apollo`, `context`, `gql`, `hooks`, `mode`, `services`, `ui`, `utils`, `assets` |
+| store | `app/` + `lib/` | `app/(protected)`, `app/(un-protected)`; `lib/` as in courier, without `api` |
 | admin | `app/` + `lib/` | `app/(app)`, `app/login.tsx`; `lib/`: `apollo`, `context`, `gql`, `hooks`, `ui`, `utils`, `assets` |
 
-В трёх приложениях на expo-router алиас `@/*` ведёт в корень приложения (`tsconfig.json`).
+In the three expo-router apps the alias `@/*` points to the app root (`tsconfig.json`).
 
-## 2. Как подключены общие пакеты
+## 2. How the shared packages are connected
 
-- В `package.json` каждого приложения: `"@dastras/core": "file:../../packages/core"` и
-  `"@dastras/kit": "file:../../design/kit"`. npm кладёт в `node_modules` симлинк на исходники.
-- Metro: `metro.config.js` оборачивает конфиг в `@dastras/kit/metro` и `@dastras/core/metro`
-  (`design/kit/metro.js`, `packages/core/metro.js`). Хелпер добавляет реальную папку пакета в
-  `watchFolders` и подключает `node_modules` приложения, чтобы `react` и `react-native` брались из приложения.
-- TypeScript: в `tsconfig.json` courier, store и admin стоит `preserveSymlinks: true`.
-  В `apps/customer/tsconfig.json` его нет: там нет проверки типов.
-- Workspaces нет. У каждого приложения свой `package-lock.json` и свой `npm ci`.
-- Пакеты зависят от peer-зависимостей приложения (`react`, `react-native`, `@apollo/client`, `graphql-ws`).
-  Кит зависит от core: `design/kit/format.ts` реэкспортирует `formatMoney` как `formatPrice`.
+- In each app's `package.json`: `"@dastras/core": "file:../../packages/core"` and
+  `"@dastras/kit": "file:../../design/kit"`. npm puts a symlink to the sources in `node_modules`.
+- Metro: `metro.config.js` wraps the config in `@dastras/kit/metro` and `@dastras/core/metro`
+  (`design/kit/metro.js`, `packages/core/metro.js`). The helper adds the real package folder to
+  `watchFolders` and connects the app's `node_modules`, so that `react` and `react-native` come from the app.
+- TypeScript: `tsconfig.json` of courier, store and admin has `preserveSymlinks: true`.
+  `apps/customer/tsconfig.json` does not have it: there is no type checking there.
+- There are no workspaces. Each app has its own `package-lock.json` and its own `npm ci`.
+- The packages depend on the app's peer dependencies (`react`, `react-native`, `@apollo/client`, `graphql-ws`).
+  The kit depends on core: `design/kit/format.ts` re-exports `formatMoney` as `formatPrice`.
 
-На практике: правка в `packages/core` или `design/kit` видна приложению сразу, переустановка не нужна.
-Зато ни один пакет не собирается сам: ошибку покажет только сборка приложения. Поэтому изменение публичного
-экспорта core или кита проверяется во всех четырёх: `npx tsc --noEmit` в трёх TypeScript-приложениях и
-`npx expo export --platform android --output-dir .export-check` в каждом из четырёх (в customer типов нет).
+In practice: a change in `packages/core` or `design/kit` is visible to the app at once, no reinstall is needed.
+But no package builds on its own: only an app build shows the error. So a change to the public
+exports of core or the kit is checked in all four: `npx tsc --noEmit` in the three TypeScript apps and
+`npx expo export --platform android --output-dir .export-check` in each of the four (customer has no types).
 
 ## 3. `@dastras/core`
 
-Точка входа — `packages/core/index.ts`. В core нет экранов и нет зависимостей от конкретного приложения.
-Своих тестов у пакета нет: его проверяют `apps/admin/__tests__/core-*.test.ts`, `logger.test.ts` и
-`apps/courier/__tests__/location-throttle.test.ts`.
+The entry point is `packages/core/index.ts`. Core has no screens and no dependencies on a specific app.
+The package has no tests of its own: `apps/admin/__tests__/core-*.test.ts`, `logger.test.ts` and
+`apps/courier/__tests__/location-throttle.test.ts` check it.
 
-| Модуль | Что экспортирует | Кто использует |
+| Module | What it exports | Who uses it |
 |---|---|---|
-| `apollo/client.ts` | `createApolloClient`, `getAuthSession`, `wsBackoffMs`, типы `CreateApolloClientOptions`, `ApolloRuntime` | `lib/apollo/index.ts` у courier, store, admin; `src/apollo/index.js` у customer |
-| `apollo/session.ts` | `createAuthSession`, `isSessionErrorCode`, `getJwtExpiryTime`, типы `AuthSession`, `RefreshResult` | клиент Apollo внутри `createApolloClient`; напрямую — `courier/lib/services/background-location.ts`; `getJwtExpiryTime` — customer |
-| `apollo/tokens.ts` | `createSecureTokenStorage`, `secureKeyValueStore`, типы `TokenStorage`, `KeyValueStore`, `TokenPair` | admin, store; courier через `lib/services/rider-tokens.ts`; customer пишет в SecureStore сам (`src/utils/secureToken.js`) |
-| `apollo/operations.ts` | `REFRESH_TOKEN`, `REVOKE_REFRESH_TOKEN` (gql-документы) | `session.ts`; экстрактор контракта обходит `packages/core`, обе мутации есть в `backend/contract/`, см. [`graphql-contract.md`](graphql-contract.md), раздел 4а |
-| `format` | деньги (`formatMoney`, `formatAmount`, `formatCompact`), даты в `Asia/Dushanbe` (`fmtDate`, `fmtTime`, `fmtDateTime`, `fmtWhen`, `fmtRelative`), `isOpenAt`, `businessClock`, `parseTimestamp`, `normalizeLang` | customer (`fmtRelative`, `isOpenAt`), `@dastras/kit` (`formatMoney`), тесты admin |
-| `device/push.ts` | `registerForPush`, `setupNotificationHandler`, `setupNewOrderChannel`, `NEW_ORDER_CHANNEL`, `NEW_ORDER_SOUND` | customer, admin, courier, store (см. раздел 7) |
+| `apollo/client.ts` | `createApolloClient`, `getAuthSession`, `wsBackoffMs`, types `CreateApolloClientOptions`, `ApolloRuntime` | `lib/apollo/index.ts` in courier, store, admin; `src/apollo/index.js` in customer |
+| `apollo/session.ts` | `createAuthSession`, `isSessionErrorCode`, `getJwtExpiryTime`, types `AuthSession`, `RefreshResult` | the Apollo client inside `createApolloClient`; directly: `courier/lib/services/background-location.ts`; `getJwtExpiryTime`: customer |
+| `apollo/tokens.ts` | `createSecureTokenStorage`, `secureKeyValueStore`, types `TokenStorage`, `KeyValueStore`, `TokenPair` | admin, store; courier through `lib/services/rider-tokens.ts`; customer writes to SecureStore itself (`src/utils/secureToken.js`) |
+| `apollo/operations.ts` | `REFRESH_TOKEN`, `REVOKE_REFRESH_TOKEN` (gql documents) | `session.ts`; the contract extractor walks `packages/core`, both mutations are in `backend/contract/`, see [`graphql-contract.md`](graphql-contract.md), section 4a |
+| `format` | money (`formatMoney`, `formatAmount`, `formatCompact`), dates in `Asia/Dushanbe` (`fmtDate`, `fmtTime`, `fmtDateTime`, `fmtWhen`, `fmtRelative`), `isOpenAt`, `businessClock`, `parseTimestamp`, `normalizeLang` | customer (`fmtRelative`, `isOpenAt`), `@dastras/kit` (`formatMoney`), admin tests |
+| `device/push.ts` | `registerForPush`, `setupNotificationHandler`, `setupNewOrderChannel`, `NEW_ORDER_CHANNEL`, `NEW_ORDER_SOUND` | customer, admin, courier, store (see section 7) |
 | `device/maps.ts` | `mapsAvailable`, `mapsUrls` | customer, courier (`mapsAvailable`, `mapsUrls`), admin |
-| `device/call-number.ts` | `callNumber(phone, keys)`: звонок через `tel:`, ключи переводов передаёт приложение | customer, courier, admin |
+| `device/call-number.ts` | `callNumber(phone, keys)`: a call through `tel:`, the app passes the translation keys | customer, courier, admin |
 | `device/upload.ts` | `pickAndUploadImage`, `PermissionDenied` | admin |
-| `net/index.tsx` | `OfflineBanner`, `useIsOnline`, `useOnReconnect`, `subscribeReconnect`, `isOnlineState` | баннер — во всех четырёх; `useOnReconnect` — admin, courier |
+| `net/index.tsx` | `OfflineBanner`, `useIsOnline`, `useOnReconnect`, `subscribeReconnect`, `isOnlineState` | the banner: all four; `useOnReconnect`: admin, courier |
 | `net/queue.ts` | `createBoundedQueue` | courier (`lib/services/location-queue.ts`) |
-| `net/location-throttle.ts` | `shouldSendFix`, `distanceMeters`, пороги `LOCATION_*` | courier: `location.context.tsx` и `background-location.ts` |
-| `logger.ts` | `logger`, `setLogSink`, `createSentrySink`, `describeError` | везде; `console.*` запрещён, исключение — только этот файл |
-| `maps-config.js` | функция проверки ключа Google Maps для `app.config.js` | `app.config.js` customer, courier, admin |
+| `net/location-throttle.ts` | `shouldSendFix`, `distanceMeters`, the `LOCATION_*` thresholds | courier: `location.context.tsx` and `background-location.ts` |
+| `logger.ts` | `logger`, `setLogSink`, `createSentrySink`, `describeError` | everywhere; `console.*` is forbidden, the only exception is this file |
+| `maps-config.js` | the Google Maps key check function for `app.config.js` | `app.config.js` of customer, courier, admin |
 
-`createApolloClient` собирает цепочку link в таком порядке: `errorLink` → `authLink` → разветвление.
-Подписки идут в `quietWsLink` (graphql-ws), остальное — `retryLink` → таймаут → `httpLink`.
+`createApolloClient` builds the link chain in this order: `errorLink` -> `authLink` -> a split.
+Subscriptions go to `quietWsLink` (graphql-ws), everything else goes `retryLink` -> timeout -> `httpLink`.
 
-- Таймауты: запрос 15 с, мутация 30 с (`queryTimeoutMs`, `mutationTimeoutMs`), запрос на обновление токена 10 с.
-- Повтор: до 3 раз, только для запросов (`query`). Мутацию (например, создание заказа) не повторяют никогда; ответы 4xx не повторяются.
-- 401 или код `UNAUTHENTICATED` / `TOKEN_EXPIRED` / `INVALID_TOKEN`: `errorLink` обновляет токен через сессию и один раз повторяет операцию. Если сессия кончилась, вызывается `onSessionExpired` (не чаще раза в секунду).
-- Сокет: ленивый, переподключение с экспоненциальной паузой, токен берётся заново при каждом подключении, после обновления токена сокет переоткрывается (`reconnectSocket`). `closeSocket` завершает подписки тихо (выход из аккаунта).
-- Приложение передаёт свои настройки: адреса, `tokens`, `cache`, `getLanguage`, `extraHeaders`, `isAnonymousOperation`, `isSessionError`, `onOtherError`, `onSessionExpired`, `lockKey`.
+- Timeouts: a query 15 s, a mutation 30 s (`queryTimeoutMs`, `mutationTimeoutMs`), a token refresh request 10 s.
+- Retry: up to 3 times, for queries (`query`) only. A mutation (for example, creating an order) is never retried; 4xx responses are not retried.
+- 401 or the code `UNAUTHENTICATED` / `TOKEN_EXPIRED` / `INVALID_TOKEN`: `errorLink` refreshes the token through the session and retries the operation once. If the session is over, `onSessionExpired` is called (at most once a second).
+- Socket: lazy, reconnects with exponential backoff, the token is read again on every connect, after a token refresh the socket reopens (`reconnectSocket`). `closeSocket` ends subscriptions quietly (sign-out).
+- The app passes its own settings: URLs, `tokens`, `cache`, `getLanguage`, `extraHeaders`, `isAnonymousOperation`, `isSessionError`, `onOtherError`, `onSessionExpired`, `lockKey`.
 
 ## 4. `@dastras/kit`
 
-| Файл | Что |
+| File | What |
 |---|---|
-| `tokens.ts` | токены дизайна (цвета, типографика, отступы). Генерируется из `design/tokens.json` командой `node design/gen-tokens.mjs`, руками не правится |
+| `tokens.ts` | design tokens (colors, typography, spacing). Generated from `design/tokens.json` with `node design/gen-tokens.mjs`, not edited by hand |
 | `theme.tsx` | `DastrasThemeProvider`, `useDastras`, `DText` |
-| `controls.tsx`, `cards.tsx` | `Button`, `IconButton`, `AppBar`, `Chip`, `StatusPill`, `QuantityStepper`, `Card`, `ProductCard`, `OrderTracker`, `BottomNav` и др. |
-| `Icon.tsx`, `Atlas.tsx`, `BottomSheetModal.tsx` | иконки, фон «атлас», нижняя шторка |
-| `format.ts` | тени, `formatPrice`, `formatRating`, `formatDistance` |
-| `fonts/`, `index.ts` | шрифты Onest и Exo 2; `dastrasFonts` для `useFonts` |
+| `controls.tsx`, `cards.tsx` | `Button`, `IconButton`, `AppBar`, `Chip`, `StatusPill`, `QuantityStepper`, `Card`, `ProductCard`, `OrderTracker`, `BottomNav` and others |
+| `Icon.tsx`, `Atlas.tsx`, `BottomSheetModal.tsx` | icons, the "atlas" background, the bottom sheet |
+| `format.ts` | shadows, `formatPrice`, `formatRating`, `formatDistance` |
+| `fonts/`, `index.ts` | the Onest and Exo 2 fonts; `dastrasFonts` for `useFonts` |
 
-Приложения не импортируют кит напрямую, а через файл-реэкспорт: `lib/ui/dastras/index.ts` в courier, store
-и admin, `src/ui/dastras/index.js` в customer (там же `stepperLabels`). Шрифты грузит корневой компонент:
-`app/_layout.tsx` в трёх приложениях и `App.js` в customer. Правила оформления, цвета и компоненты —
-в [design/README.md](../../design/README.md).
+Apps do not import the kit directly but through a re-export file: `lib/ui/dastras/index.ts` in courier, store
+and admin, `src/ui/dastras/index.js` in customer (`stepperLabels` is there too). The root component loads the fonts:
+`app/_layout.tsx` in the three apps and `App.js` in customer. Styling rules, colors and components are
+in [design/README.md](../../design/README.md).
 
-## 5. GraphQL в приложении
+## 5. GraphQL in the app
 
-| Приложение | Где документы | Настройка Apollo |
+| App | Where the documents are | Apollo setup |
 |---|---|---|
-| customer | `src/apollo/queries.js`, `mutations.js`, `subscriptions.js`; часть документов лежит рядом с экранами и в `src/context` | `src/apollo/index.js`, `setupApollo` |
-| courier | `lib/apollo/queries/`, `mutations/`, `subscriptions.ts`; также `lib/api/graphql/` и `lib/services/` (в `background-location.ts` мутация внутри строки) | `lib/apollo/index.ts`, `setupApollo` |
+| customer | `src/apollo/queries.js`, `mutations.js`, `subscriptions.js`; some documents sit next to the screens and in `src/context` | `src/apollo/index.js`, `setupApollo` |
+| courier | `lib/apollo/queries/`, `mutations/`, `subscriptions.ts`; also `lib/api/graphql/` and `lib/services/` (in `background-location.ts` the mutation is inside a string) | `lib/apollo/index.ts`, `setupApollo` |
 | store | `lib/apollo/queries/`, `mutations/`, `subscriptions.ts`; `lib/services/public-access-token.service.ts` | `lib/apollo/index.ts`, `setupApollo` |
-| admin | `lib/apollo/documents.ts` | `lib/apollo/index.ts`, `setupApollo` (кэш — `createCache`) |
+| admin | `lib/apollo/documents.ts` | `lib/apollo/index.ts`, `setupApollo` (cache: `createCache`) |
 
-- Типы courier, store и admin лежат в `lib/gql/graphql.ts` (сгенерирован, руками не правится) и
-  `lib/gql/strict.ts` с типом `Strict<T>`: он убирает `null` из списков и делает `_id` обязательным. Нужен там,
-  где резолвер гарантирует значения. У customer типов нет.
-- Конвейеры контракта и генерация типов описаны в разделе «GraphQL types» файла
-  [apps/README.md](../../apps/README.md); здесь не дублируются.
-- Кэш: у customer `InMemoryCache` с политиками в `src/apollo/index.js`; у courier `createCache()`; у store
-  `new InMemoryCache()` без политик; у admin `createCache()` с постраничным слиянием офисных списков.
+- The types of courier, store and admin are in `lib/gql/graphql.ts` (generated, not edited by hand) and
+  `lib/gql/strict.ts` with the `Strict<T>` type: it removes `null` from lists and makes `_id` required. It is needed where
+  the resolver guarantees the values. Customer has no types.
+- The contract pipelines and type generation are described in the "GraphQL types" section of
+  [apps/README.md](../../apps/README.md); they are not duplicated here.
+- Cache: customer has an `InMemoryCache` with policies in `src/apollo/index.js`; courier has `createCache()`; store has
+  `new InMemoryCache()` without policies; admin has `createCache()` with page-by-page merging of office lists.
 
-## 6. Сессия и фоновые процессы
+## 6. Session and background processes
 
-- Токены лежат в SecureStore (`createSecureTokenStorage`). Ключи:
+- Tokens are kept in SecureStore (`createSecureTokenStorage`). Keys:
 
-| Приложение | Access / refresh | Откуда ключ |
+| App | Access / refresh | Where the key comes from |
 |---|---|---|
 | customer | `customer-token-multi` / `customer-refresh-token` | `src/utils/secureToken.js` |
-| courier | `enatega-rider-multi-token` / `enatega-rider-multi-refresh-token` | `getRiderTokenKey`, `getRiderRefreshKey` в `lib/mode/rider-mode.ts` |
-| store | `enatega-store-multi-token` / `enatega-store-multi-refresh-token` | `getStoreTokenKey`, `getStoreRefreshKey` в `lib/mode/store-mode.ts` |
+| courier | `enatega-rider-multi-token` / `enatega-rider-multi-refresh-token` | `getRiderTokenKey`, `getRiderRefreshKey` in `lib/mode/rider-mode.ts` |
+| store | `enatega-store-multi-token` / `enatega-store-multi-refresh-token` | `getStoreTokenKey`, `getStoreRefreshKey` in `lib/mode/store-mode.ts` |
 | admin | `office_token` / `office_refresh_token` | `lib/apollo/index.ts` |
 
-- Обновление токена идёт «одним полётом»: параллельные вызовы с одним `lockKey` ждут один обмен
-  (`flights` в `apollo/session.ts`). Сервер считает второй параллельный `refreshToken` с тем же токеном
-  повторным использованием и закрывает всю цепочку сессий ([backend/docs/auth.md](../../backend/docs/auth.md)).
-- Courier и store передают `lockKey: tokenKey`. Фоновая задача геолокации курьера
-  (`apps/courier/lib/services/background-location.ts`) создаёт свою `createAuthSession` с
-  `lockKey: config.tokenKey`: это тот же ключ, что у клиента Apollo (`lib/apollo/index.ts`), и тот же
-  `createRiderTokens`. Пока приложение живо, оба делят один обмен. Если ключи разойдутся, клиент и задача
-  обменяют один refresh-токен параллельно, сервер сочтёт это кражей и разлогинит курьера.
-- Фоновая задача при провале сессии ничего не показывает (`onSessionExpired: () => {}`).
-- Очередь координат: `locationQueue` (`courier/lib/services/location-queue.ts`) — `createBoundedQueue` на
-  30 точек, старые вытесняются. В очередь попадают только точки, на которые не пришёл ответ
-  (`isNetworkFailure`). Её сбрасывают `location.context.tsx` (при переподключении `useOnReconnect` и после
-  успешной отправки) и `background-location.ts`. Что слать, решает `shouldSendFix`: точность до 50 м,
-  не чаще 8 с и не ближе 20 м к прошлой точке.
-- У customer `lockKey` не задан: для него обмен делится только внутри одного клиента.
+- The token refresh is "single flight": parallel calls with the same `lockKey` wait for one exchange
+  (`flights` in `apollo/session.ts`). The server treats a second parallel `refreshToken` with the same token as
+  reuse and closes the whole session chain ([backend/docs/auth.md](../../backend/docs/auth.md)).
+- Courier and store pass `lockKey: tokenKey`. The courier's background location task
+  (`apps/courier/lib/services/background-location.ts`) creates its own `createAuthSession` with
+  `lockKey: config.tokenKey`: this is the same key as the Apollo client's (`lib/apollo/index.ts`), and the same
+  `createRiderTokens`. While the app is alive, both share one exchange. If the keys diverge, the client and the task
+  exchange one refresh token in parallel, the server takes it for theft and signs the courier out.
+- When the session fails, the background task shows nothing (`onSessionExpired: () => {}`).
+- The coordinate queue: `locationQueue` (`courier/lib/services/location-queue.ts`) is a `createBoundedQueue` of
+  30 points, old ones are pushed out. Only points that got no response go into the queue
+  (`isNetworkFailure`). `location.context.tsx` (on `useOnReconnect` reconnect and after a
+  successful send) and `background-location.ts` flush it. `shouldSendFix` decides what to send: accuracy up to 50 m,
+  no more often than every 8 s and no closer than 20 m to the previous point.
+- Customer has no `lockKey`: its exchange is shared only within one client.
 
 ## 7. Push
 
-| Приложение | Регистрация токена |
+| App | Token registration |
 |---|---|
-| customer | `src/mode/ModeNotificationRegistration.js`: `registerForPush({ askPermission: false, androidChannel: false })`, токен уходит мутацией `pushToken`; экраны входа и `Settings.js` сами вызывают `getExpoPushTokenAsync` |
-| courier | `lib/utils/methods/permission.ts` (`getNotificationToken` → `registerForPush`); канал создаёт `lib/context/global/chat-notification.context.tsx` через `setupNewOrderChannel` |
-| store | свой код в `lib/hooks/useNotification.ts` и `useLogin.ts` (не `registerForPush`); канал — `setupNewOrderChannel` |
-| admin | `lib/utils/push.ts` (`setupNotificationHandler`, `registerForPush`), вызов из `lib/context/auth.tsx` и `app/login.tsx` |
+| customer | `src/mode/ModeNotificationRegistration.js`: `registerForPush({ askPermission: false, androidChannel: false })`, the token goes out with the `pushToken` mutation; the sign-in screens and `Settings.js` call `getExpoPushTokenAsync` themselves |
+| courier | `lib/utils/methods/permission.ts` (`getNotificationToken` -> `registerForPush`); the channel is created by `lib/context/global/chat-notification.context.tsx` through `setupNewOrderChannel` |
+| store | its own code in `lib/hooks/useNotification.ts` and `useLogin.ts` (not `registerForPush`); the channel is `setupNewOrderChannel` |
+| admin | `lib/utils/push.ts` (`setupNotificationHandler`, `registerForPush`), called from `lib/context/auth.tsx` and `app/login.tsx` |
 
-- Android-канал `new-order` (`NEW_ORDER_CHANNEL`) и звук `beep3.mp3` (`NEW_ORDER_SOUND`) заданы в
-  `packages/core/device/push.ts` и обязаны совпадать с `NEW_ORDER` в `backend/apps/accounts/push.py`.
-  Файл звука лежит в `lib/assets/sound/beep3.mp3` у courier и store и подключён плагином `expo-notifications`
-  в их `app.config.js`.
-- Id канала менять нельзя: Android замораживает звук канала при создании. Новый звук или важность —
-  это новый id канала, а старый остаётся у установленных приложений. Поэтому и сервер, и клиент меняются вместе.
-- Токен выдаётся только на физическом устройстве и при заданном `extra.eas.projectId`; иначе
-  `registerForPush` возвращает `null`.
+- The Android channel `new-order` (`NEW_ORDER_CHANNEL`) and the sound `beep3.mp3` (`NEW_ORDER_SOUND`) are set in
+  `packages/core/device/push.ts` and must match `NEW_ORDER` in `backend/apps/accounts/push.py`.
+  The sound file is in `lib/assets/sound/beep3.mp3` in courier and store and is connected by the `expo-notifications` plugin
+  in their `app.config.js`.
+- Never change the channel id: Android freezes a channel's sound at creation. A new sound or importance
+  means a new channel id, and the old one stays on installed apps. So the server and the client change together.
+- A token is issued only on a physical device and with `extra.eas.projectId` set; otherwise
+  `registerForPush` returns `null`.
 
-## 8. Конфигурация
+## 8. Configuration
 
-- `EXPO_PUBLIC_API_URL` — единственная настройка адреса. Читают `environment.config.js` и `environment.js`
-  (customer), `environment.ts` (courier, store, admin). Дописывается `/graphql`, для сокета `http` → `ws`.
-  Без значения dev-сборка идёт на `http://localhost:8000`.
-- Релизная сборка падает при старте, если адрес не `https://`. Исключение — `EXPO_PUBLIC_ALLOW_HTTP_API=1`
-  (только для локального релиза, в сторы не ставить). У customer проверка по `NODE_ENV === 'production'`, у
-  остальных по `!__DEV__`; `expo export` в CI идёт с `NODE_ENV=production`, поэтому ему нужен `https://`-адрес.
-- `.env.example` лежит в каждом приложении. Секреты и ключи — только в окружении (EAS).
-- Google Maps: `EXPO_PUBLIC_GOOGLE_MAPS_API_KEY_ANDROID` / `_IOS`. `app.config.js` customer, courier и admin
-  вызывает `packages/core/maps-config.js`: без ключа профили EAS `staging` и `production` падают, остальные
-  печатают предупреждение. Флаг `extra.googleMapsAndroid` читает `mapsAvailable()`: на Android без ключа карта
-  пустая, поэтому экраны проверяют его до показа карты. У store карт нет.
-- `eas.json` — профили `development`, `staging`, `production`; у courier и store в них задан
-  `EXPO_PUBLIC_VENDOR_MODE=MULTI`. Выпуск, профили и переменные EAS — в [docs/release.md](../release.md).
+- `EXPO_PUBLIC_API_URL` is the only address setting. `environment.config.js` and `environment.js`
+  (customer) and `environment.ts` (courier, store, admin) read it. `/graphql` is appended, for the socket `http` -> `ws`.
+  Without a value, a dev build goes to `http://localhost:8000`.
+- A release build fails at start if the address is not `https://`. The exception is `EXPO_PUBLIC_ALLOW_HTTP_API=1`
+  (for a local release only, never put it in the stores). Customer checks `NODE_ENV === 'production'`, the
+  others check `!__DEV__`; `expo export` in CI runs with `NODE_ENV=production`, so it needs an `https://` address.
+- `.env.example` is in every app. Secrets and keys go only in the environment (EAS).
+- Google Maps: `EXPO_PUBLIC_GOOGLE_MAPS_API_KEY_ANDROID` / `_IOS`. `app.config.js` of customer, courier and admin
+  calls `packages/core/maps-config.js`: without a key the EAS profiles `staging` and `production` fail, the others
+  print a warning. `mapsAvailable()` reads the flag `extra.googleMapsAndroid`: on Android without a key the map
+  is empty, so screens check it before showing a map. Store has no maps.
+- `eas.json` has the profiles `development`, `staging`, `production`; in courier and store they set
+  `EXPO_PUBLIC_VENDOR_MODE=MULTI`. Releases, profiles and EAS variables are in [docs/release.md](../release.md).
 
-## 9. Переводы
+## 9. Translations
 
-- Файлы: customer — `translations/{ru,tg,en}.js` и `support.js`; courier, store — `languages/{ru,tg,en}.js`;
-  admin — `languages/{ru,tg,en}.ts`. Нужны все три языка.
-- Стиль ключей разный. customer: идентификаторы camelCase (`dsNoConnection`, `sessionRefreshFailed`). courier и
-  store: английская фраза как ключ (`"No connection"`, `"New orders"`). admin: вложенные пространства (`common.save`).
-- Проверка: `node scripts/check-i18n.mjs` из корня сверяет ключи ru, tg и en во всех приложениях.
+- Files: customer - `translations/{ru,tg,en}.js` and `support.js`; courier, store - `languages/{ru,tg,en}.js`;
+  admin - `languages/{ru,tg,en}.ts`. All three languages are required.
+- The key style differs. customer: camelCase identifiers (`dsNoConnection`, `sessionRefreshFailed`). courier and
+  store: an English phrase as the key (`"No connection"`, `"New orders"`). admin: nested namespaces (`common.save`).
+- Check: `node scripts/check-i18n.mjs` from the root compares the ru, tg and en keys in all apps.
 
-## 10. Наследие Enatega: не трогать вслепую
+## 10. Enatega legacy: do not touch blindly
 
-| Что | Где | Почему осталось | Менять? |
+| What | Where | Why it stayed | Change it? |
 |---|---|---|---|
-| Имена `restaurant`, `rider` | GraphQL-типы и поля, `lib/context/global/restaurant.tsx` и `lib/mode/rider-mode.ts` | схема GraphQL заморожена, имена в операциях | нет |
-| Ключи хранилища с `enatega` | `enatega-language` (courier, customer), `@enatega/rider/…`, `enatega-rider-multi-*`, `enatega-store-multi-*`, `@enatega/store/server-mode`, `@enatega/multi/…` в `customer/src/mode/storage.js`, `enatega-live-activity-session-v2` | переименование разлогинит и сбросит настройки на установленных устройствах | нет; нужна миграция |
-| Нативные ресурсы `enatega_logo`, `enatega_rider`, схема `enategamultivendor` | `customer/app.config.js`, `customer/plugins/with-rider-call-handler.js`, `src/utils/liveActivityService.js` | имена ресурсов и схема связаны с нативной частью Live Activity | нет |
-| Режим single-vendor | `lib/mode/rider-mode.ts`, `store-mode.ts` (`SINGLE`, `EXPO_PUBLIC_VENDOR_MODE`), `EXPO_PUBLIC_SINGLE_VENDOR_*` в `environment.ts`; в customer следы в `themeColors.js` (`singleVendor*`) | режим всегда `MULTI`; код и миграции старых ключей живут | не удалять без проверки миграции ключей |
-| Экраны входа по email, паролю и Google/Apple в customer | `src/routes/index.js`: `Login`, `Register`, `ForgotPassword`, `EmailOtp`; `screens/CreateAccount/useCreateAccount.*.js` | экран `CreateAccount` показывает только вход по телефону; хук остаётся, `Login` открывает только `CustomerSupport` | можно удалять отдельным PR с проверкой маршрутов |
-| `patch-package` и `patches/` | `apps/customer/package.json` (`postinstall`), `customer/patches/` (`@twotalltotems+react-native-otp-input`, `activity-controller`, `react-native-modalize`) | правки сторонних библиотек, применяются при `npm ci` | не удалять; при обновлении библиотеки патч пересоздают |
-| `splash_claud_assets/`, `AnimatedSplash` | `customer`, `courier` | остатки оформления Enatega | не нужны для сборки; не копировать |
+| Names `restaurant`, `rider` | GraphQL types and fields, `lib/context/global/restaurant.tsx` and `lib/mode/rider-mode.ts` | the GraphQL schema is frozen, the names are in operations | no |
+| Storage keys with `enatega` | `enatega-language` (courier, customer), `@enatega/rider/...`, `enatega-rider-multi-*`, `enatega-store-multi-*`, `@enatega/store/server-mode`, `@enatega/multi/...` in `customer/src/mode/storage.js`, `enatega-live-activity-session-v2` | renaming signs people out and resets settings on installed devices | no; a migration is needed |
+| Native resources `enatega_logo`, `enatega_rider`, the scheme `enategamultivendor` | `customer/app.config.js`, `customer/plugins/with-rider-call-handler.js`, `src/utils/liveActivityService.js` | resource names and the scheme are tied to the native Live Activity part | no |
+| Single-vendor mode | `lib/mode/rider-mode.ts`, `store-mode.ts` (`SINGLE`, `EXPO_PUBLIC_VENDOR_MODE`), `EXPO_PUBLIC_SINGLE_VENDOR_*` in `environment.ts`; in customer traces in `themeColors.js` (`singleVendor*`) | the mode is always `MULTI`; the code and the migrations of old keys live on | do not delete without checking the key migration |
+| Email, password and Google/Apple sign-in screens in customer | `src/routes/index.js`: `Login`, `Register`, `ForgotPassword`, `EmailOtp`; `screens/CreateAccount/useCreateAccount.*.js` | the `CreateAccount` screen shows phone sign-in only; the hook stays, `Login` opens only `CustomerSupport` | can be deleted in a separate PR after checking the routes |
+| `patch-package` and `patches/` | `apps/customer/package.json` (`postinstall`), `customer/patches/` (`@twotalltotems+react-native-otp-input`, `activity-controller`, `react-native-modalize`) | fixes to third-party libraries, applied on `npm ci` | do not delete; when a library is updated, recreate the patch |
+| `splash_claud_assets/`, `AnimatedSplash` | `customer`, `courier` | leftovers of the Enatega design | not needed for the build; do not copy |
 
-## 11. Дублирование между courier и store
+## 11. Duplication between courier and store
 
-Эти приложения выросли из одного кода Enatega и остались двумя копиями. Из 154 одноимённых `.ts`/`.tsx` файлов
-в `lib/` 41 совпадает байт в байт (в основном `ui/useable-components/svg`, типы, интерфейсы, enum). Остальные
-разошлись: `apollo/index.ts`, контексты (`auth`, `user`, `configuration`, `sound`, `theme`), сервисы
-(`secure-storage.ts`, `public-access-token.service.ts`), `hooks/useLogin.ts`, слой `ui/`. `lib/mode/rider-mode.ts` и
-`store-mode.ts` построены одинаково. Это известный долг, не образец.
+These apps grew from one Enatega codebase and stayed as two copies. Of 154 same-named `.ts`/`.tsx` files
+in `lib/`, 41 match byte for byte (mostly `ui/useable-components/svg`, types, interfaces, enums). The rest
+diverged: `apollo/index.ts`, contexts (`auth`, `user`, `configuration`, `sound`, `theme`), services
+(`secure-storage.ts`, `public-access-token.service.ts`), `hooks/useLogin.ts`, the `ui/` layer. `lib/mode/rider-mode.ts` and
+`store-mode.ts` are built the same way. This is known debt, not an example.
 
-Правило: новая общая логика идёт в `@dastras/core`, общий UI — в `@dastras/kit`. Не делай третью копию (в admin
-или в новом приложении) и не расширяй расхождение копий без причины.
+The rule: new shared logic goes in `@dastras/core`, shared UI goes in `@dastras/kit`. Do not make a third copy (in admin
+or in a new app) and do not widen the divergence of the copies without a reason.

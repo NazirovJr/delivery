@@ -1,216 +1,216 @@
-# Безопасность: вход, роли, приватные поля, лимиты, персональные данные
+# Security: sign-in, roles, private fields, limits, personal data
 
-Читай, когда трогаешь вход, токены, роли и права, сериализаторы, подписки, загрузку файлов, лимиты,
-настройки или данные пользователя. Общие принципы (P7, P10, P11) — в [`principles.md`](principles.md).
-Токены и сессии описаны в [`backend/docs/auth.md`](../../backend/docs/auth.md) и здесь не повторяются.
-Деплой, прокси и хранение данных — в [`backend/docs/deploy.md`](../../backend/docs/deploy.md).
-Оплата в проекте только наличными: платёжных данных система не хранит. Команды `pytest` запускаются из `backend/`.
+Read this when you touch sign-in, tokens, roles and permissions, serializers, subscriptions, file upload, limits,
+settings or user data. The general principles (P7, P10, P11) are in [`principles.md`](principles.md).
+Tokens and sessions are described in [`backend/docs/auth.md`](../../backend/docs/auth.md) and are not repeated here.
+Deploy, proxy and data storage are in [`backend/docs/deploy.md`](../../backend/docs/deploy.md).
+Payment in the project is cash only: the system stores no payment data. Run `pytest` commands from `backend/`.
 
-## 1. Вход
+## 1. Sign-in
 
-| Роль | Способ | Мутация | Где |
+| Role | Method | Mutation | Where |
 |---|---|---|---|
-| Клиент | SMS-код на телефон. Паролей у клиента нет | `sendOtpToPhoneNumber`, `verifyOtp` | `api/resolvers/customer.py`, `accounts/otp.py` |
-| Курьер | логин и пароль; у `Rider` должна быть запись и `is_active` | `riderLogin` | `api/resolvers/rider.py` |
-| Заведение | логин и пароль; у пользователя есть заведение | `restaurantLogin` | `api/resolvers/store.py` |
-| Офис | логин и пароль; нужен `is_staff` | `officeLogin` | `api/resolvers/office.py` |
+| Customer | SMS code to the phone. A customer has no password | `sendOtpToPhoneNumber`, `verifyOtp` | `api/resolvers/customer.py`, `accounts/otp.py` |
+| Courier | login and password; the user must have a `Rider` record and `is_active` | `riderLogin` | `api/resolvers/rider.py` |
+| Store | login and password; the user has a store | `restaurantLogin` | `api/resolvers/store.py` |
+| Office | login and password; `is_staff` is required | `officeLogin` | `api/resolvers/office.py` |
 
-Пути ниже — от `backend/apps/`. Каждый вход возвращает пару токенов (`auth.py: issue_session`).
+Paths below are relative to `backend/apps/`. Every sign-in returns a token pair (`auth.py: issue_session`).
 
-**Клиент.** `verifyOtp` создаёт аккаунт или входит в существующий (`User.objects.create_customer`).
-Мутации `login`, `createUser`, `sendOtpToEmail`, `forgotPassword`, `resetPassword` отвечают отказом.
-Номер, который никто не подтверждал, при первом SMS-входе повышает `token_version`: старые токены
-того, кто его зарегистрировал, перестают работать. Смена номера в `updateUser` требует свежего
-подтверждения кодом (`recently_verified`).
+**Customer.** `verifyOtp` creates an account or signs in to an existing one (`User.objects.create_customer`).
+The mutations `login`, `createUser`, `sendOtpToEmail`, `forgotPassword`, `resetPassword` answer with a refusal.
+A number nobody has confirmed raises `token_version` on the first SMS sign-in: the old tokens
+of whoever registered it stop working. Changing the number in `updateUser` requires a fresh
+confirmation by code (`recently_verified`).
 
-**Код.** Хранится как HMAC-SHA256 от `phone:code` с `SECRET_KEY`, сверка через `hmac.compare_digest`
-(`accounts/otp.py: _hash`, `verify_code`). Длина, срок и число попыток — настройки `OTP_*` в `config/settings.py`.
-Номера из `OTP_TEST_NUMBERS` (фиксированный код) принимаются только при `DEBUG` или `DASTRAS_DEMO`, иначе старт падает.
+**Code.** Stored as an HMAC-SHA256 of `phone:code` with `SECRET_KEY`, compared with `hmac.compare_digest`
+(`accounts/otp.py: _hash`, `verify_code`). The length, lifetime and number of attempts are the `OTP_*` settings in `config/settings.py`.
+Numbers from `OTP_TEST_NUMBERS` (a fixed code) are accepted only with `DEBUG` or `DASTRAS_DEMO`, otherwise startup fails.
 
-**Лимиты.** Все счётчики лежат в кэше (Redis) и считаются по `ctx.ip`, то есть по `REMOTE_ADDR` (см. раздел 5).
+**Limits.** All counters live in the cache (Redis) and count by `ctx.ip`, that is by `REMOTE_ADDR` (see section 5).
 
-| Что | Предел | Где |
+| What | Limit | Where |
 |---|---|---|
-| Отправка кода | `OTP_MAX_SENDS_PER_WINDOW` на номер и в 5 раз больше на адрес за `OTP_SEND_WINDOW` (по строкам `OtpCode`) | `accounts/otp.py: send_code` |
-| Неверные попытки одного кода | `OTP_MAX_ATTEMPTS`, счётчик в строке кода | `accounts/otp.py: verify_code` |
-| `verifyOtp` | `OTP_VERIFY_LIMITS`: на номер и на адрес за 15 минут | `resolvers/common.py: rate_limit` |
-| `phoneExist`, `emailExist` | `EXIST_LIMIT_PER_IP` на адрес | `resolvers/common.py` |
-| Пароль курьера, заведения, офиса | `LOGIN_FAIL_LIMITS`: на пару (логин, адрес) и на адрес за 15 минут; успешный вход сбрасывает счётчик пары | `resolvers/common.py: authenticate_throttled` |
-| `refreshToken`, `revokeRefreshToken` | `THROTTLE_REFRESH_PER_15MIN` на адрес | `resolvers/customer.py` |
-| `POST /graphql` | `THROTTLE_GRAPHQL_PER_MINUTE` на адрес, ответ 429 | `api/middleware.py: ThrottleMiddleware` |
-| `POST /admin/login/` | `THROTTLE_ADMIN_LOGIN_PER_5MIN` на адрес | `api/middleware.py` |
-| Загрузка файлов офиса | 30 за 10 минут на пользователя | `api/upload.py: RATE_LIMIT` |
-| `/maps/*` | `RATE_LIMIT` в минуту на адрес | `core/maps.py: _rate_limited` |
+| Sending a code | `OTP_MAX_SENDS_PER_WINDOW` per number and 5 times more per address within `OTP_SEND_WINDOW` (by `OtpCode` rows) | `accounts/otp.py: send_code` |
+| Wrong attempts at one code | `OTP_MAX_ATTEMPTS`, a counter in the code row | `accounts/otp.py: verify_code` |
+| `verifyOtp` | `OTP_VERIFY_LIMITS`: per number and per address within 15 minutes | `resolvers/common.py: rate_limit` |
+| `phoneExist`, `emailExist` | `EXIST_LIMIT_PER_IP` per address | `resolvers/common.py` |
+| Courier, store, office password | `LOGIN_FAIL_LIMITS`: per (login, address) pair and per address within 15 minutes; a successful sign-in resets the pair counter | `resolvers/common.py: authenticate_throttled` |
+| `refreshToken`, `revokeRefreshToken` | `THROTTLE_REFRESH_PER_15MIN` per address | `resolvers/customer.py` |
+| `POST /graphql` | `THROTTLE_GRAPHQL_PER_MINUTE` per address, response 429 | `api/middleware.py: ThrottleMiddleware` |
+| `POST /admin/login/` | `THROTTLE_ADMIN_LOGIN_PER_5MIN` per address | `api/middleware.py` |
+| Office file upload | 30 per 10 minutes per user | `api/upload.py: RATE_LIMIT` |
+| `/maps/*` | `RATE_LIMIT` per minute per address | `core/maps.py: _rate_limited` |
 
-Счётчик, у которого нет общего хранилища, считает по процессу: без `REDIS_URL` кэш локальный (`config/settings.py: CACHES`).
-Ответ на неверный пароль не говорит, чей именно логин или пароль неверен.
+A counter with no shared storage counts per process: without `REDIS_URL` the cache is local (`config/settings.py: CACHES`).
+The response to a wrong password does not say whether the login or the password is wrong.
 
-## 2. Токены
+## 2. Tokens
 
-Время жизни, ротация, отзыв, `office`-claim и проверка в websocket — в [`backend/docs/auth.md`](../../backend/docs/auth.md).
-Из кода, что нужно знать при правке: токен подписывает `JWT_SECRET` алгоритмом HS256 (`api/auth.py: issue_token`);
-пользователя по токену ищет `user_from_authorization`, он же сверяет `tv` с `User.token_version`.
-Всё, что должно закрыть чужие сессии, повышает `token_version`: смену пароля и блокировку повышает сигнал
-`accounts/signals.py: revoke_tokens_on_credential_change`, подтверждение номера и удаление аккаунта — код резолвера и сервиса. Публичный токен (`typ: public`) пользователя не даёт.
+Lifetime, rotation, revocation, the `office` claim and the websocket check are in [`backend/docs/auth.md`](../../backend/docs/auth.md).
+From the code, what to know when you edit: the token is signed with `JWT_SECRET` using HS256 (`api/auth.py: issue_token`);
+`user_from_authorization` looks the user up by the token, and it also compares `tv` with `User.token_version`.
+Everything that must close other people's sessions raises `token_version`: a password change and a block are raised by the signal
+`accounts/signals.py: revoke_tokens_on_credential_change`, number confirmation and account deletion by resolver and service code. A public token (`typ: public`) does not identify a user.
 
-## 3. Роли и права
+## 3. Roles and permissions
 
-Роль пользователя — `User.role`, права офиса — группы Django. Готовые группы заданы в `core/roles.py: ROLES`
-(Диспетчер, Бухгалтер, Поддержка, Контент-менеджер) и создаются после каждой миграции (`ensure_roles`,
-подключён в `core/apps.py: CoreConfig.ready`). Функция только добавляет права: то, что офис выдал вручную, остаётся.
-Суперпользователь имеет все права. Права на деньги: `REPORT_PERMISSION` открывает отчёт, `MONEY_PERMS` (`api/auth.py`)
-нужны персоналу для выплат заведения.
+A user's role is `User.role`, office permissions are Django groups. The ready-made groups are set in `core/roles.py: ROLES`
+(the group names in code are the Russian strings `Диспетчер` (Dispatcher), `Бухгалтер` (Accountant), `Поддержка` (Support), `Контент-менеджер` (Content manager)) and are created after every migration (`ensure_roles`,
+connected in `core/apps.py: CoreConfig.ready`). The function only adds permissions: what the office granted by hand stays.
+A superuser has all permissions. Money permissions: `REPORT_PERMISSION` opens the report, staff need `MONEY_PERMS` (`api/auth.py`)
+for store payouts.
 
-Проверка доступа в GraphQL — методы `Ctx` (`api/auth.py`):
+Access checks in GraphQL are the `Ctx` methods (`api/auth.py`):
 
-| Метод | Что требует |
+| Method | What it requires |
 |---|---|
-| `require_user` | токен пользователя, иначе `UNAUTHENTICATED` |
-| `require_rider` | у пользователя есть `Rider`, иначе `FORBIDDEN` |
-| `require_office(perm=None)` | `is_staff` и claim `office` в токене (его выдаёт только `officeLogin`), плюс право `perm`, если оно названо |
-| `require_restaurant(id, perms)` | владелец: свои заведения (`user.restaurants`, `rid` из токена). Офис: обязан назвать заведение и иметь все `perms` |
+| `require_user` | a user token, otherwise `UNAUTHENTICATED` |
+| `require_rider` | the user has a `Rider`, otherwise `FORBIDDEN` |
+| `require_office(perm=None)` | `is_staff` and the `office` claim in the token (only `officeLogin` issues it), plus the `perm` permission if one is named |
+| `require_restaurant(id, perms)` | owner: their own stores (`user.restaurants`, `rid` from the token). Office: must name the store and have all `perms` |
 
-В офисных резолверах права берутся из `resolvers/office.py: PERM` (`dispatch`, `couriers`, `merchants`, `settings`) через `_need`.
-Что открыто кому в приложении офиса — в [`docs/office.md`](../office.md).
+In office resolvers, permissions come from `resolvers/office.py: PERM` (`dispatch`, `couriers`, `merchants`, `settings`) through `_need`.
+What is open to whom in the office app is in [`docs/office.md`](../office.md).
 
-Админка Django (`/admin/`) работает по тем же группам. Правки модели с деньгами и пользователей проходят через
-методы `has_*_permission` и `admin.action(permissions=[...])` (`accounts/admin.py`, `orders/admin.py`, `delivery/admin.py`).
-Свои страницы админки проверяют право сами: `core/reports.py: money_report`, `core/courier_map.py`, `delivery/office_chat_admin.py: _check`.
-Поддержка не может выдать себе доступ и править аккаунты персонала: `accounts/admin.py` (`superuser_only_fields`, `_guarded`).
+The Django admin (`/admin/`) works on the same groups. Edits of money models and users go through the
+`has_*_permission` methods and `admin.action(permissions=[...])` (`accounts/admin.py`, `orders/admin.py`, `delivery/admin.py`).
+Custom admin pages check the permission themselves: `core/reports.py: money_report`, `core/courier_map.py`, `delivery/office_chat_admin.py: _check`.
+Support cannot grant itself access or edit staff accounts: `accounts/admin.py` (`superuser_only_fields`, `_guarded`).
 
-## 4. Публичные и приватные поля
+## 4. Public and private fields
 
-Сериализатор отдаёт приватное поле как ленивую функцию, которая считается только для допущенного зрителя
-(`api/serializers.py: _gated`); для остальных — `null`, и значение даже не вычисляется. Зритель берётся из `info.context.user`.
+A serializer returns a private field as a lazy function that is computed only for an allowed viewer
+(`api/serializers.py: _gated`); for everyone else it is `null`, and the value is not even computed. The viewer comes from `info.context.user`.
 
-| Данные | Кто видит | Проверка |
+| Data | Who sees it | Check |
 |---|---|---|
-| Токен уведомлений, банковские реквизиты, кошелёк заведения | сотрудники заведения и персонал с `catalog.change_restaurant` | `_sees_restaurant` |
-| Логин, почта, реквизиты, лицензия, транспорт, расписание, кошелёк курьера | сам курьер и персонал с `delivery.view_rider` | `_sees_rider` |
-| Клиент в чужом заказе: `_id` и имя | все, кто видит заказ | `_order_customer` |
-| Телефон клиента в заказе | сам клиент, персонал, курьер этого заказа, сотрудники заведения | `_order_customer: callers` |
-| Остальное в профиле клиента (почта, адреса, избранное, токен уведомлений) | только сам клиент | `_USER_PRIVATE` |
-| Заказы зоны до принятия заведением | не показываются курьеру | `resolvers/subscriptions.py: zone_resolve`, `_can_see_order` |
+| Notification token, bank details, store wallet | store staff and staff with `catalog.change_restaurant` | `_sees_restaurant` |
+| Login, email, details, license, vehicle, schedule, courier wallet | the courier themselves and staff with `delivery.view_rider` | `_sees_rider` |
+| The customer in someone else's order: `_id` and name | everyone who sees the order | `_order_customer` |
+| The customer's phone in an order | the customer, staff, the courier of this order, store staff | `_order_customer: callers` |
+| The rest of the customer profile (email, addresses, favorites, notification token) | the customer only | `_USER_PRIVATE` |
+| Zone orders before the store accepts them | not shown to a courier | `resolvers/subscriptions.py: zone_resolve`, `_can_see_order` |
 
-Публичные запросы каталога идут без входа и отдают только публичные поля заведения.
+Public catalog queries work without sign-in and return only the public store fields.
 
-## 5. Лимиты запроса, прокси, CORS
+## 5. Request limits, proxy, CORS
 
-- **Размер.** Тело запроса: Caddy режет по `max_size` (`backend/deploy/Caddyfile`), `/graphql` читает `request.body`
-  под лимитом Django `DATA_UPLOAD_MAX_MEMORY_SIZE` (значение по умолчанию, в проекте не меняется).
-- **Пакет.** В одном POST не больше `MAX_BATCH` операций, иначе 400 (`api/views.py: GraphQLView.post`).
-- **Страницы.** `MAX_PAGE_SIZE` и `MAX_FEED_SIZE` в настройках; разбор `page/limit/offset` — `resolvers/common.py: window`, `paginate`.
-- **Ввод.** Строки, списки и числа проверяет `api/inputs.py` (`text`, `items`, `pk`) до резолвера.
-- **Подписки.** Не больше `GRAPHQL_WS_MAX_SUBSCRIPTIONS` на соединение, очередь `GRAPHQL_WS_QUEUE_SIZE` на подписку (`api/pubsub.py`).
-- **Ошибки.** Ожидаемые ошибки отдаются с текстом, неожиданные скрываются за «Internal server error» и пишутся в лог (`views.py: error_formatter`).
-- **IP клиента** — только `client_ip(request)` из `api/views.py`: это `REMOTE_ADDR`. Заголовок `X-Forwarded-For` не читается:
-  Uvicorn подставляет его сам, но лишь от адресов из `FORWARDED_ALLOW_IPS` (`Dockerfile`: `--proxy-headers`,
-  значение в `docker-compose*.yml`). Порт 8000 наружу не публикуется.
-- **CORS.** Нативные приложения шлют запрос без `Origin`, список нужен только веб-сборкам: `CORS_ALLOWED_ORIGINS`.
-  Разрешить всё можно только явно (`CORS_ALLOW_ALL_ORIGINS`, по умолчанию включено лишь при `DEBUG`).
-- **Заголовки.** `X_FRAME_OPTIONS=DENY`, `nosniff`, `SECURE_REFERRER_POLICY`, куки только по HTTPS вне `DEBUG`.
-  HSTS и редирект на HTTPS в Django по умолчанию выключены, HSTS добавляет Caddy.
-- **CSRF.** `/graphql` освобождён от CSRF (`csrf_exempt`): аутентификация идёт заголовком `Authorization`, а не cookie.
+- **Size.** Request body: Caddy cuts by `max_size` (`backend/deploy/Caddyfile`), `/graphql` reads `request.body`
+  under Django's `DATA_UPLOAD_MAX_MEMORY_SIZE` limit (the default value, not changed in the project).
+- **Batch.** One POST holds at most `MAX_BATCH` operations, otherwise 400 (`api/views.py: GraphQLView.post`).
+- **Pages.** `MAX_PAGE_SIZE` and `MAX_FEED_SIZE` in settings; `page/limit/offset` are parsed by `resolvers/common.py: window`, `paginate`.
+- **Input.** Strings, lists and numbers are checked by `api/inputs.py` (`text`, `items`, `pk`) before the resolver.
+- **Subscriptions.** At most `GRAPHQL_WS_MAX_SUBSCRIPTIONS` per connection, the queue `GRAPHQL_WS_QUEUE_SIZE` per subscription (`api/pubsub.py`).
+- **Errors.** Expected errors are returned with their text, unexpected ones are hidden behind "Internal server error" and logged (`views.py: error_formatter`).
+- **Client IP** only comes from `client_ip(request)` in `api/views.py`: this is `REMOTE_ADDR`. The `X-Forwarded-For` header is not read:
+  Uvicorn sets it itself, but only from addresses in `FORWARDED_ALLOW_IPS` (`Dockerfile`: `--proxy-headers`,
+  the value in `docker-compose*.yml`). Port 8000 is not published outside.
+- **CORS.** Native apps send requests without `Origin`, the list is needed only for web builds: `CORS_ALLOWED_ORIGINS`.
+  Allowing everything is possible only explicitly (`CORS_ALLOW_ALL_ORIGINS`, on by default only with `DEBUG`).
+- **Headers.** `X_FRAME_OPTIONS=DENY`, `nosniff`, `SECURE_REFERRER_POLICY`, cookies over HTTPS only outside `DEBUG`.
+  HSTS and the HTTPS redirect are off in Django by default, Caddy adds HSTS.
+- **CSRF.** `/graphql` is exempt from CSRF (`csrf_exempt`): authentication uses the `Authorization` header, not a cookie.
 
-## 6. Секреты
+## 6. Secrets
 
-Секрет читает только `config/settings.py: _require_secret`: вне `DEBUG` значение короче 32 символов или с префиксом
-`change-me` / `dev-insecure` роняет старт. `JWT_SECRET` вне `DEBUG` не может совпадать с `DJANGO_SECRET_KEY`.
-Новая переменная — правка `config/settings.py` и `backend/.env.example` в одном PR. Sentry не получает персональных данных
+Only `config/settings.py: _require_secret` reads a secret: outside `DEBUG` a value shorter than 32 characters or with the prefix
+`change-me` / `dev-insecure` fails startup. Outside `DEBUG`, `JWT_SECRET` cannot equal `DJANGO_SECRET_KEY`.
+A new variable means a change to `config/settings.py` and `backend/.env.example` in one PR. Sentry gets no personal data
 (`config/observability.py: init_sentry`, `send_default_pii=False`).
 
-## 7. Загрузка файлов
+## 7. File upload
 
-Загружает только офис: `POST /office/upload` (`api/upload.py: office_upload`). Нужны `is_staff`, claim `office`
-и право `catalog.change_restaurant`. Порядок проверок, не меняй его:
+Only the office uploads: `POST /office/upload` (`api/upload.py: office_upload`). It needs `is_staff`, the `office` claim
+and the `catalog.change_restaurant` permission. The order of checks, do not change it:
 
-1. тип определяется по первым байтам (`_image_type`: JPEG, PNG, WebP), а не по имени и `Content-Type`;
-2. размер до `MAX_BYTES`, сторона до `MAX_SIDE`, площадь до `MAX_PIXELS`;
-3. картинка декодируется и сохраняется заново (`_clean`): метаданные и EXIF снимаются, ориентация применяется;
-4. имя файла — случайный `uuid4` в каталоге `UPLOAD_PREFIX`.
+1. the type is determined by the first bytes (`_image_type`: JPEG, PNG, WebP), not by the name or `Content-Type`;
+2. size up to `MAX_BYTES`, side up to `MAX_SIDE`, area up to `MAX_PIXELS`;
+3. the image is decoded and saved again (`_clean`): metadata and EXIF are stripped, the orientation is applied;
+4. the file name is a random `uuid4` in the `UPLOAD_PREFIX` directory.
 
-Привязать картинку к заведению или блюду можно только по адресу, который выдал этот эндпоинт
-(`resolvers/office.py`: проверка `UPLOAD_PREFIX`, `..` и `default_storage.exists`, ошибка «Upload the image first»).
+An image can be attached to a store or a dish only by the address this endpoint issued
+(`resolvers/office.py`: the check of `UPLOAD_PREFIX`, `..` and `default_storage.exists`, the error "Upload the image first").
 
-## 8. Подписки (websocket)
+## 8. Subscriptions (websocket)
 
-Каждый `source` в `api/resolvers/subscriptions.py` проверяет, кто слушает, до подписки на канал. Сообщение несёт id,
-данные читает `resolve` для зрителя (P9), поэтому приватные поля снова проходят через `_gated`.
+Every `source` in `api/resolvers/subscriptions.py` checks who is listening before subscribing to the channel. The message carries an id,
+`resolve` reads the data for the viewer (P9), so private fields pass through `_gated` again.
 
-| Подписка | Кто может |
+| Subscription | Who can |
 |---|---|
-| `subscriptionOrder`, `subscriptionOrderTracking`, `subscriptionNewMessage` | офис; клиент заказа; курьер заказа; курьер своей зоны, пока заказ принят заведением и свободен; сотрудник заведения (`_can_see_order`) |
-| `orderStatusChanged` | только пользователь с тем же `userId` |
-| `subscriptionRiderLocation` | офис; сам курьер; клиент, чей заказ курьер везёт сейчас (`_can_track_rider`). Право перепроверяется на каждом событии |
-| `subscribePlaceOrder` | сотрудник заведения; офис |
-| `subscriptionAssignRider` | курьер с тем же `riderId` |
-| `subscriptionZoneOrders` | активный курьер этой зоны |
-| `subscriptionOfficeOrders` | офис с `orders.change_order` |
-| `subscriptionOfficeChat` | офис с `delivery.view_rider`; курьер для своего `riderId` |
-| `subscriptionOfficeInbox` | офис с `delivery.view_rider` |
+| `subscriptionOrder`, `subscriptionOrderTracking`, `subscriptionNewMessage` | office; the order's customer; the order's courier; a courier of their own zone while the order is accepted by the store and free; store staff (`_can_see_order`) |
+| `orderStatusChanged` | only the user with the same `userId` |
+| `subscriptionRiderLocation` | office; the courier themselves; the customer whose order the courier is carrying now (`_can_track_rider`). The permission is re-checked on every event |
+| `subscribePlaceOrder` | store staff; office |
+| `subscriptionAssignRider` | the courier with the same `riderId` |
+| `subscriptionZoneOrders` | an active courier of this zone |
+| `subscriptionOfficeOrders` | office with `orders.change_order` |
+| `subscriptionOfficeChat` | office with `delivery.view_rider`; a courier for their own `riderId` |
+| `subscriptionOfficeInbox` | office with `delivery.view_rider` |
 
-Токен соединения проверяется при подключении и перед каждым событием (`api/ws.py: _Checked`, `auth.py: claims_still_valid`).
+The connection token is checked at connect and before every event (`api/ws.py: _Checked`, `auth.py: claims_still_valid`).
 
-## 9. Персональные данные
+## 9. Personal data
 
-Персональные данные: телефон, имя, почта, адреса и ориентир доставки, точка доставки, текст чата и отзывов, push-токен,
-координаты курьера, лицензия и транспорт курьера, банковские реквизиты курьера и заведения. SMS-коды и журнал push
-чистятся ежедневной задачей (`accounts/tasks.py: cleanup_task`); сроки и таблица хранения — в `backend/docs/deploy.md`,
-раздел «Background jobs and data retention».
+Personal data: phone, name, email, addresses and the delivery landmark, the delivery point, chat and review text, the push token,
+courier coordinates, the courier's license and vehicle, the courier's and the store's bank details. SMS codes and the push log
+are cleaned by a daily task (`accounts/tasks.py: cleanup_task`); retention periods and the table are in `backend/docs/deploy.md`,
+the section "Background jobs and data retention".
 
-**Удаление аккаунта** — мутация `Deactivate(isActive: false)` и `orders/services.py: deactivate_account`, одна транзакция.
-Клиент: открытые заказы отменяются, заказ в пути блокирует удаление; адреса, избранное, обращения, уведомления, коды,
-сообщения чата и текст отзывов стираются, точка доставки округляется до ~1 км; пользователь становится `deleted-<id>`,
-телефон освобождается, пароль неиспользуемый, `token_version` повышен. Заказы, кошелёк и записи курьера остаются для учёта.
-Курьер, заведение и персонал не стираются: аккаунт блокируется, push-токен очищается, сессии закрываются.
+**Account deletion** is the `Deactivate(isActive: false)` mutation and `orders/services.py: deactivate_account`, one transaction.
+Customer: open orders are cancelled, an order in transit blocks the deletion; addresses, favorites, tickets, notifications, codes,
+chat messages and review text are erased, the delivery point is rounded to ~1 km; the user becomes `deleted-<id>`,
+the phone is freed, the password is unusable, `token_version` is raised. Orders, the wallet and courier records stay for accounting.
+A courier, a store and staff are not erased: the account is blocked, the push token is cleared, sessions are closed.
 
-**История изменений.** `django-auditlog` пишет, кто и что поменял в `Configuration`, `Zone`, `Restaurant`, `Food`, `Variation`,
-`Coupon`, `Order`, `Rider`, `CashHandIn`, `WithdrawRequest`, `Refund` и `User` (без `password` и `last_login`, с группами и правами)
-— регистрация в `core/apps.py: CoreConfig.ready`. Новая модель с деньгами или правами регистрируется там же.
+**Change history.** `django-auditlog` records who changed what in `Configuration`, `Zone`, `Restaurant`, `Food`, `Variation`,
+`Coupon`, `Order`, `Rider`, `CashHandIn`, `WithdrawRequest`, `Refund` and `User` (without `password` and `last_login`, with groups and permissions)
+- the registration is in `core/apps.py: CoreConfig.ready`. A new model with money or permissions is registered there too.
 
-## 10. Правила для нового кода
+## 10. Rules for new code
 
-1. **Резолвер начинается с `require_*`.** Почему: GraphQL отдаёт любое запрошенное поле, без проверки закрыт только клиент.
-   Образец: `api/resolvers/office.py: _need`, `resolvers/store.py: _mine`. Проверка: `pytest tests/test_sec_staff_scope.py tests/test_sec_sessions.py`.
-   Без входа открыты только запросы каталога и конфигурации.
-2. **Права офиса — через `require_office(perm)`, а не через `is_staff`.** Почему: токен курьера или заведения у сотрудника
-   не должен открывать офисные операции. Образец: `PERM` в `resolvers/office.py`. Проверка: `pytest tests/test_sec_sessions.py -k office`.
-3. **Приватное поле — только через `_gated`.** Почему: значение, которое посчитано, может утечь через соседнее поле или кэш.
-   Образец: `serializers.py: restaurant`, `rider`. Проверка: `pytest tests/test_sec_private_fields.py`.
-4. **Действие админки проверяет право.** Почему: админка открыта всему персоналу, а группы различаются. Образец: `delivery/admin.py`
-   (`admin.action(permissions=["change"])`), `core/reports.py: money_report`. Проверка: `pytest tests/test_sec_user_admin.py`.
-5. **Новая мутация входа или подтверждения ограничивается по адресу и по цели.** Почему: код из шести цифр подбирается за часы.
-   Образец: `resolve_verify_otp` (`rate_limit` по адресу и номеру), `authenticate_throttled`. Проверка: `pytest tests/test_sec_otp.py tests/test_security.py -k guess`.
-6. **Адрес клиента берётся только из `client_ip`.** Почему: заголовок `X-Forwarded-For` подделывает любой клиент и обходит лимиты.
-   Образец: `api/views.py: client_ip`. Проверка: `pytest tests/test_security.py -k forwarded`.
-7. **Всё, что закрывает сессии, повышает `token_version`.** Почему: иначе выданные токены живут до конца срока. Образец:
-   `accounts/signals.py: revoke_tokens_on_credential_change`, `deactivate_account`. Проверка: `pytest tests/test_sec_sessions.py -k version`.
-8. **Файл принимается только после проверки по содержимому и перекодирования.** Почему: имя и тип файла выбирает клиент.
-   Образец: `api/upload.py: office_upload`. Проверка: `pytest tests/test_sec_upload.py`. Другого эндпоинта загрузки не добавляй без тех же шагов.
-9. **Подписка проверяет зрителя до подписки и отдаёт данные через сериализатор для зрителя.** Почему: канал открыт всем, кто знает id.
-   Образец: `subscriptions.py: order_source`, `rider_location_source` (перепроверка на каждом событии). Проверка:
+1. **A resolver starts with `require_*`.** Why: GraphQL returns any requested field, without a check only the customer is protected.
+   Example: `api/resolvers/office.py: _need`, `resolvers/store.py: _mine`. Check: `pytest tests/test_sec_staff_scope.py tests/test_sec_sessions.py`.
+   Only catalog and configuration queries are open without sign-in.
+2. **Office permissions go through `require_office(perm)`, not `is_staff`.** Why: a courier or store token of a staff member
+   must not open office operations. Example: `PERM` in `resolvers/office.py`. Check: `pytest tests/test_sec_sessions.py -k office`.
+3. **A private field only through `_gated`.** Why: a value that is computed can leak through a neighboring field or the cache.
+   Example: `serializers.py: restaurant`, `rider`. Check: `pytest tests/test_sec_private_fields.py`.
+4. **An admin action checks the permission.** Why: the admin is open to all staff, and the groups differ. Example: `delivery/admin.py`
+   (`admin.action(permissions=["change"])`), `core/reports.py: money_report`. Check: `pytest tests/test_sec_user_admin.py`.
+5. **A new sign-in or confirmation mutation is limited by address and by target.** Why: a six-digit code can be guessed in hours.
+   Example: `resolve_verify_otp` (`rate_limit` by address and number), `authenticate_throttled`. Check: `pytest tests/test_sec_otp.py tests/test_security.py -k guess`.
+6. **The customer's address comes only from `client_ip`.** Why: any client can forge the `X-Forwarded-For` header and bypass the limits.
+   Example: `api/views.py: client_ip`. Check: `pytest tests/test_security.py -k forwarded`.
+7. **Everything that closes sessions raises `token_version`.** Why: otherwise issued tokens live until they expire. Example:
+   `accounts/signals.py: revoke_tokens_on_credential_change`, `deactivate_account`. Check: `pytest tests/test_sec_sessions.py -k version`.
+8. **A file is accepted only after a content check and re-encoding.** Why: the client chooses the file name and type.
+   Example: `api/upload.py: office_upload`. Check: `pytest tests/test_sec_upload.py`. Do not add another upload endpoint without the same steps.
+9. **A subscription checks the viewer before subscribing and returns data through the serializer for the viewer.** Why: the channel is open to anyone who knows the id.
+   Example: `subscriptions.py: order_source`, `rider_location_source` (re-check on every event). Check:
    `pytest tests/test_security.py -k "track or stream"`.
-10. **Новая переменная окружения с секретом — через `_require_secret` и в `.env.example`.** Почему: значение по умолчанию в проде
-    равно открытому ключу. Образец: `JWT_SECRET`. Проверка: `pytest tests/test_sec_settings.py`.
-11. **Новое персональное поле учитывается в `deactivate_account` и в разделе 9.** Почему: «удалённый» аккаунт сохранит данные.
-    Образец: сброс полей в `deactivate_account`. Проверка: `pytest tests/test_arch_jobs.py -k deactivate`.
-12. **Новая модель с деньгами или правами регистрируется в `auditlog`.** Почему: без записи нельзя выяснить, кто изменил сумму.
-    Образец: `core/apps.py: CoreConfig.ready`. Проверка: на ревью.
-13. **В логи не пишутся телефон, токен и содержимое заказа.** Почему: логи читает больше людей, чем базу.
-    Образец: `views.py: error_formatter` (текст неожиданной ошибки клиенту не уходит). Проверка: на ревью.
+10. **A new environment variable with a secret goes through `_require_secret` and into `.env.example`.** Why: a default value in production
+    equals a public key. Example: `JWT_SECRET`. Check: `pytest tests/test_sec_settings.py`.
+11. **A new personal field is handled in `deactivate_account` and in section 9.** Why: a "deleted" account would keep the data.
+    Example: the field reset in `deactivate_account`. Check: `pytest tests/test_arch_jobs.py -k deactivate`.
+12. **A new model with money or permissions is registered in `auditlog`.** Why: without a record you cannot find out who changed an amount.
+    Example: `core/apps.py: CoreConfig.ready`. Check: in review.
+13. **Logs must not contain a phone, a token or order content.** Why: more people read logs than the database.
+    Example: `views.py: error_formatter` (the text of an unexpected error does not go to the client). Check: in review.
 
-## 11. Известные пробелы
+## 11. Known gaps
 
-Описывают текущее поведение; не берись за образец.
+They describe the current behavior; do not take them as an example.
 
-- Сериализаторы (`_sees_restaurant`, `_sees_rider`, `_order_customer: callers`) проверяют `is_staff` и право, а не claim `office`,
-  в отличие от `Ctx.require_office`. Токен сотрудника, полученный через вход курьера или заведения, видит приватные поля через них.
-- Права на подписку на заказ проверяются один раз при подписке; только `subscriptionRiderLocation` проверяет их на каждом событии.
-  Курьер, снятый с заказа, продолжает получать события этого заказа (данные идут через `_gated`).
-- Нет ограничения глубины и сложности GraphQL-запроса; интроспекция не отключена. Защищают лимит запросов в минуту, `MAX_BATCH` и размер тела.
-- Лимит `POST /graphql` относится только к пути `/graphql`; подключения websocket по адресу не ограничены.
-- Фото лицензии и транспорта курьера (`updateRiderLicenseDetails`, `updateRiderVehicleDetails`) — свободная строка с проверкой длины,
-  без привязки к `/office/upload`.
-- Запись истории изменений берёт автора из сессии Django (`AuditlogMiddleware`). Запросы GraphQL от офиса идут по JWT, и код не вызывает
-  `set_actor` — автор правки через приложение офиса в журнале может быть не указан.
-- Счётчики лимитов без `REDIS_URL` локальны для процесса (`CACHES`): с несколькими воркерами пределы умножаются.
+- Serializers (`_sees_restaurant`, `_sees_rider`, `_order_customer: callers`) check `is_staff` and the permission, not the `office` claim,
+  unlike `Ctx.require_office`. A staff token obtained through a courier or store sign-in sees private fields through them.
+- Order subscription permissions are checked once at subscribe time; only `subscriptionRiderLocation` checks them on every event.
+  A courier removed from an order keeps receiving that order's events (the data goes through `_gated`).
+- There is no limit on GraphQL query depth and complexity; introspection is not disabled. The requests-per-minute limit, `MAX_BATCH` and the body size protect it.
+- The `POST /graphql` limit applies only to the `/graphql` path; websocket connections are not limited by address.
+- The photo of the courier's license and vehicle (`updateRiderLicenseDetails`, `updateRiderVehicleDetails`) is a free string with a length check,
+  not tied to `/office/upload`.
+- The change history takes the author from the Django session (`AuditlogMiddleware`). GraphQL requests from the office go by JWT, and the code does not call
+  `set_actor` - the author of an edit made through the office app may be missing from the log.
+- Without `REDIS_URL`, limit counters are local to the process (`CACHES`): with several workers the limits multiply.
