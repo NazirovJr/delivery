@@ -3,6 +3,7 @@
 Usage: python tools/extract_enatega_ops.py [--check] <repo apps/ folder or enatega checkout> <out dir>
 
 In this repository: python tools/extract_enatega_ops.py ../apps contract
+(also walks ../packages/core next to apps/: the documents the shared client sends).
 --check extracts in memory, prints a diff against <out dir> and exits 1 if it is stale.
 
 Writes:
@@ -12,6 +13,7 @@ Writes:
 import argparse
 import difflib
 import json
+import os
 import re
 import sys
 from collections import defaultdict
@@ -29,19 +31,25 @@ from graphql.language import (
     VariableNode,
 )
 
-UPSTREAM_APPS = ["enatega-multivendor-app/src", "enatega-multivendor-rider", "enatega-multivendor-store"]
-REPO_APPS = ["customer/src", "courier", "store", "admin"]  # our copies in apps/
+# label in the contract: folder relative to <root>
+UPSTREAM_APPS = {
+    "enatega-multivendor-app": "enatega-multivendor-app/src",
+    "enatega-multivendor-rider": "enatega-multivendor-rider",
+    "enatega-multivendor-store": "enatega-multivendor-store",
+}
+# our copies in apps/, plus the package they share (its documents are sent by every app)
+REPO_APPS = {"customer": "customer/src", "courier": "courier", "store": "store", "admin": "admin", "core": "../packages/core"}
 TPL = re.compile(r"`([^`]*)`", re.S)
 OPSTART = re.compile(r"^\s*(query|mutation|subscription|fragment)\b", re.S)
 
 
 def iter_sources(root: Path):
     apps = REPO_APPS if (root / "customer").is_dir() else UPSTREAM_APPS
-    for app in apps:
-        for p in sorted((root / app).rglob("*")):
+    for app, folder in apps.items():
+        for p in sorted((root / folder).rglob("*")):
             if "node_modules" in p.parts or "__tests__" in p.parts or "singlevendor" in p.parts or not p.is_file() or p.suffix not in {".js", ".jsx", ".ts", ".tsx"}:
                 continue
-            yield app.split("/")[0], p
+            yield app, p
 
 
 def build(root: Path) -> tuple[dict[str, str], str]:
@@ -53,7 +61,7 @@ def build(root: Path) -> tuple[dict[str, str], str]:
             body = re.sub(r"\$\{[^}]*\}", "", m.group(1))
             if not OPSTART.match(body):
                 continue
-            docs.append((app, p.relative_to(root).as_posix(), body))
+            docs.append((app, Path(os.path.relpath(p, root)).as_posix(), body))  # relpath: core is outside root
 
     fragments = {}
     operations = []
