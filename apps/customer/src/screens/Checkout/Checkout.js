@@ -36,6 +36,7 @@ import { WrongAddressModal } from '../../components/Checkout/WrongAddressModal'
 import { calculateOrderPricing } from '../../utils/orderPricing'
 import { populateCart } from '../../utils/populateCart'
 import LiveActivityService from '../../utils/liveActivityService'
+import { DEFAULT_RECIPIENT_PHONE, isValidRecipientPhone, loadLastRecipient, normalizeRecipientPhone, saveLastRecipient } from '../../utils/recipient'
 
 import useNetworkStatus from '../../utils/useNetworkStatus'
 import ErrorView from '../../components/ErrorView/ErrorView'
@@ -89,6 +90,11 @@ function Checkout(props) {
 
   const { loading, data } = useRestaurant(cartRestaurant)
   const [loadingOrder, setLoadingOrder] = useState(false)
+  const [forOther, setForOther] = useState(false)
+  const [recipientName, setRecipientName] = useState('')
+  const [recipientPhone, setRecipientPhone] = useState(DEFAULT_RECIPIENT_PHONE)
+  const [recipientErrors, setRecipientErrors] = useState({})
+  const [lastRecipient, setLastRecipient] = useState(null)
   const restaurantCoordinates = data?.restaurant?.location?.coordinates
   const latOrigin = Number(restaurantCoordinates?.[1])
   const lonOrigin = Number(restaurantCoordinates?.[0])
@@ -406,7 +412,31 @@ function Checkout(props) {
     return (itemTotal + (delivery > 0 ? deliveryCharges : 0)).toFixed(2)
   }
 
+  useEffect(() => {
+    loadLastRecipient().then(setLastRecipient)
+  }, [])
+
+  function toggleForOther() {
+    setForOther((on) => !on)
+    setRecipientErrors({})
+  }
+
+  function applyLastRecipient() {
+    setRecipientName(lastRecipient.name)
+    setRecipientPhone(lastRecipient.phone)
+    setRecipientErrors({})
+  }
+
+  function validateRecipient() {
+    const errors = {}
+    if (!recipientName.trim()) errors.name = t('dsRecipientNameRequired')
+    if (!isValidRecipientPhone(recipientPhone)) errors.phone = t('dsRecipientPhoneInvalid')
+    setRecipientErrors(errors)
+    return !errors.name && !errors.phone
+  }
+
   function validateOrder() {
+    if (forOther && !validateRecipient()) return false
     if (!data?.restaurant?.isAvailable || !isOpen(data?.restaurant)) {
       showAvailablityMessage()
       return
@@ -479,6 +509,11 @@ function Checkout(props) {
         isPickedUp: isPickup,
         deliveryCharges: isPickup ? 0 : deliveryCharges,
         instructions
+      }
+
+      if (forOther) {
+        orderVariables.recipient = { name: recipientName.trim(), phone: normalizeRecipientPhone(recipientPhone) }
+        saveLastRecipient(orderVariables.recipient)
       }
 
       if (isPickup) {
@@ -704,6 +739,38 @@ function Checkout(props) {
                   />
 
                   <Instructions theme={currentTheme} title={t('orderComment')} message={instructions} />
+
+                  <View style={ds.block}>
+                    <OptionRow icon='user' title={t('dsOrderForOther')} multiple checked={forOther} hideControl={false} onPress={toggleForOther} />
+                    {forOther && (
+                      <>
+                        {!!lastRecipient && !recipientName && (
+                          <Button variant='ghost' size='sm' label={`${t('dsUseLastRecipient')}: ${lastRecipient.name}`} onPress={applyLastRecipient} />
+                        )}
+                        <DText variant='label' color='inkMuted'>{t('dsRecipientName')}</DText>
+                        <TextInput
+                          value={recipientName}
+                          onChangeText={setRecipientName}
+                          placeholder={t('dsRecipientName')}
+                          placeholderTextColor={c.inkMuted}
+                          autoComplete='name'
+                          style={[ds.input, { color: c.ink, borderColor: recipientErrors.name ? c.danger : c.line, backgroundColor: c.surface }]}
+                        />
+                        {!!recipientErrors.name && <DText variant='caption' style={{ color: c.danger }}>{recipientErrors.name}</DText>}
+                        <DText variant='label' color='inkMuted'>{t('dsRecipientPhone')}</DText>
+                        <TextInput
+                          value={recipientPhone}
+                          onChangeText={setRecipientPhone}
+                          keyboardType='phone-pad'
+                          placeholder='+992 ...'
+                          placeholderTextColor={c.inkMuted}
+                          style={[ds.input, { color: c.ink, borderColor: recipientErrors.phone ? c.danger : c.line, backgroundColor: c.surface }]}
+                        />
+                        {!!recipientErrors.phone && <DText variant='caption' style={{ color: c.danger }}>{recipientErrors.phone}</DText>}
+                        <DText variant='caption' color='inkMuted'>{t('dsRecipientHint')}</DText>
+                      </>
+                    )}
+                  </View>
 
                   {isLoggedIn && profile && (
                     <View style={ds.block}>

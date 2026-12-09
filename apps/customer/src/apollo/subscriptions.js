@@ -2,6 +2,11 @@ export const subscriptionOrder = `subscription SubscriptionOrder($id:String!){
     subscriptionOrder(id:$id){
         _id
         orderStatus
+        recipientName
+        recipientPhone
+        readyAt
+        arrivedAt
+        noAnswerAt
         rider{
             _id
         }
@@ -115,6 +120,11 @@ export const orderStatusChanged = `subscription OrderStatusChanged($userId:Strin
       orderDate
       expectedTime
       isPickedUp
+      recipientName
+      recipientPhone
+      readyAt
+      arrivedAt
+      noAnswerAt
       deliveryCharges
       acceptedAt
       pickedAt

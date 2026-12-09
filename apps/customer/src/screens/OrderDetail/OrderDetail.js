@@ -29,7 +29,8 @@ import { fmtTime, mapsAvailable } from '@dastras/core'
 import ErrorView from '../../components/ErrorView/ErrorView'
 import { useMultivendorTheme } from '../../ui/designSystem'
 import CourierContact from '../../components/CourierContact/CourierContact'
-import { AppBar, Button, Card, DText, IconButton, OptionRow, OrderTracker, SectionHead, SheetRibbon, StatusPill, formatPrice, radius, space, useDastras } from '../../ui/dastras'
+import { callNumber } from '../../utils/callNumber'
+import { AppBar, Button, Card, DText, Icon, IconButton, OptionRow, OrderTracker, SectionHead, SheetRibbon, StatusPill, formatPrice, radius, space, useDastras } from '../../ui/dastras'
 import { decodePolyline, trimPolylineToRider } from '../../utils/polyline'
 
 const CANCEL_ORDER = gql`
@@ -81,6 +82,20 @@ function mergeOrderState(current, incoming) {
 }
 
 const formatClockTime = fmtTime
+
+function Notice({ icon, tone, text, children }) {
+  const { c } = useDastras()
+  const bg = { blue: c.blueSoft, saffron: c.saffronSoft, danger: c.dangerSoft }[tone]
+  return (
+    <View style={[ds.notice, { backgroundColor: bg }]} accessibilityRole='alert'>
+      <View style={ds.noticeRow}>
+        <Icon name={icon} size={22} color={tone === 'danger' ? c.danger : c.ink} />
+        <DText variant='bodyStrong' style={{ flex: 1 }}>{text}</DText>
+      </View>
+      {children}
+    </View>
+  )
+}
 
 const getStatusMessage = (t, order, eta, riderLocation, now) => {
   const late = eta?.readyAt && now > new Date(eta.readyAt).getTime()
@@ -337,6 +352,10 @@ function OrderDetail(props) {
     { label: t('dsROnWay'), icon: 'scooter' },
     { label: t('dsRDelivered'), icon: 'pin' }
   ]
+  const inTransit = [ORDER_STATUS_ENUM.ASSIGNED, ORDER_STATUS_ENUM.PICKED].includes(status)
+  const pickupReady = order?.isPickedUp && order?.readyAt && !isDone && !isCancelled
+  const courierArrived = order?.arrivedAt && inTransit
+  const noAnswer = order?.noAnswerAt && !isDone && !isCancelled
   const itemsCount = items?.reduce((sum, item) => sum + item.quantity, 0) ?? 0
   const itemPrice = (item) => item.variation.price + (item.addons || []).reduce((sum, addon) => sum + addon.options.reduce((acc, option) => acc + (option.price || 0), 0), 0)
   const hasEta = !isCancelled && !isDone && status !== ORDER_STATUS_ENUM.PENDING
@@ -398,6 +417,14 @@ function OrderDetail(props) {
             {isCancelled ? <StatusPill tone='danger' label={t('dsRCancelled')} /> : hasEta ? <StatusPill tone='saffron' icon='scooter' label={t('estimatedDeliveryTime')} /> : null}
           </View>
 
+          {!!pickupReady && <Notice icon='bag' tone='blue' text={t('dsPickupReadyNotice')} />}
+          {!!courierArrived && <Notice icon='scooter' tone='saffron' text={t('dsCourierArrived')} />}
+          {!!noAnswer && (
+            <Notice icon='phone' tone='danger' text={t('dsCourierNoAnswer')}>
+              {!!order?.rider?.phone && <Button variant='primary' size='sm' icon='phone' label={t('dsRCallCourier')} onPress={() => callNumber(order.rider.phone)} />}
+            </Notice>
+          )}
+
           {!isDone && !isCancelled && (
             <CourierContact order={order} total={total} unread={hasUnreadMessage} onOpenChat={() => setHasUnreadMessage(false)} style={{ marginTop: space[4] }} />
           )}
@@ -431,6 +458,12 @@ function OrderDetail(props) {
           </Card>
         </View>
 
+        {!!order?.recipientPhone && (
+          <View style={ds.section}>
+            <OptionRow icon='user' title={`${t('dsRecipient')}: ${[order.recipientName, order.recipientPhone].filter(Boolean).join(', ')}`} checked hideControl />
+          </View>
+        )}
+
         <View style={ds.section}>
           <SectionHead title={t('dsRPayment')} />
           <OptionRow icon='cash' title={t('dsCashCourier')} checked hideControl />
@@ -451,6 +484,8 @@ function OrderDetail(props) {
 const ds = StyleSheet.create({
   map: { height: 270, marginHorizontal: space[4], borderRadius: radius.lg, overflow: 'hidden' },
   sheet: { borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl, borderRadius: radius.lg, padding: space[5], paddingTop: space[6], overflow: 'hidden' },
+  notice: { marginTop: space[4], padding: space[3], borderRadius: radius.md, gap: space[3] },
+  noticeRow: { flexDirection: 'row', alignItems: 'center', gap: space[2] },
   forecast: { flexDirection: 'row', alignItems: 'center', gap: space[3] },
   section: { paddingHorizontal: space[4], marginTop: space[5] },
   line: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space[3] },

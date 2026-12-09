@@ -62,6 +62,17 @@ Check key parity with `node scripts/check-i18n.mjs`.
 | `landmarkTitle` | Ориентир / как найти | Нишона / чӣ тавр ёфтан |
 | `landmarkPlaceholder` | Рядом с чем, этаж, цвет ворот, как пройти | Назди чӣ, ошёна, ранги дарвоза, чӣ тавр даромадан |
 | `restaurantClosed` (ru changed, tg kept: still says "restaurant", needs a generic "merchant") | Заведение сейчас закрыто | Тарабхона муваққатан баста аст |
+| `dsOrderForOther` | Заказ для другого человека | Фармоиш барои шахси дигар |
+| `dsRecipient` | Получатель | Гиранда |
+| `dsRecipientName` | Имя получателя | Номи гиранда |
+| `dsRecipientPhone` | Телефон получателя | Телефони гиранда |
+| `dsRecipientHint` | Курьер позвонит получателю. Оплата наличными при получении. | Курйер ба гиранда занг мезанад. Пардохт бо пули нақд ҳангоми гирифтан. |
+| `dsRecipientNameRequired` | Укажите имя получателя | Номи гирандаро ворид кунед |
+| `dsRecipientPhoneInvalid` | Укажите корректный номер телефона (7–15 цифр) | Рақами дурусти телефонро ворид кунед (7–15 рақам) |
+| `dsUseLastRecipient` | Подставить прошлого получателя | Гиранди охиринро истифода баред |
+| `dsPickupReadyNotice` | Заказ готов, можно забирать | Фармоиш омода аст, гирифтан мумкин аст |
+| `dsCourierArrived` | Курьер на месте | Курйер расид |
+| `dsCourierNoAnswer` | Курьер не может до вас дозвониться | Курйер ба шумо занг зада наметавонад |
 
 ## customer support (`apps/customer/translations/support.js`, new `tg` block; was falling back to ru)
 

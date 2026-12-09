@@ -273,6 +273,11 @@ export const restaurantFragment = gql`
           expectedTime
           preparationTime
           isPickedUp
+          recipientName
+          recipientPhone
+          readyAt
+          arrivedAt
+          noAnswerAt
           acceptedAt
           pickedAt
           deliveredAt
@@ -469,6 +474,11 @@ export const order = `query Order($id:String!){
     orderDate
     expectedTime
     isPickedUp
+    recipientName
+    recipientPhone
+    readyAt
+    arrivedAt
+    noAnswerAt
     deliveryCharges
     acceptedAt
     pickedAt
@@ -573,6 +583,11 @@ export const myOrders = `query Orders($offset:Int){
     orderDate
     expectedTime
     isPickedUp
+    recipientName
+    recipientPhone
+    readyAt
+    arrivedAt
+    noAnswerAt
     deliveryCharges
     acceptedAt
     pickedAt
@@ -665,6 +680,11 @@ const ordersFieldsBody = `
     orderDate
     expectedTime
     isPickedUp
+    recipientName
+    recipientPhone
+    readyAt
+    arrivedAt
+    noAnswerAt
     deliveryCharges
     acceptedAt
     pickedAt
@@ -1097,6 +1117,11 @@ export const orderFragment = `fragment NewOrder on Order {
   orderDate
   expectedTime
   isPickedUp
+  recipientName
+  recipientPhone
+  readyAt
+  arrivedAt
+  noAnswerAt
   tipping
   taxationAmount
   createdAt

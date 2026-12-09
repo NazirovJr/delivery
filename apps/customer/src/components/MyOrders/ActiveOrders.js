@@ -6,7 +6,7 @@ import { subscriptionOrder } from '../../apollo/subscriptions'
 import TextError from '../Text/TextError/TextError'
 import { useTranslation } from 'react-i18next'
 import OrdersContext from '../../context/Orders'
-import { calulateRemainingTime } from '../../utils/customFunctions'
+import { calulateRemainingTime, getOrderMarkKey } from '../../utils/customFunctions'
 import EmptyView from '../EmptyView/EmptyView'
 import CourierContact from '../CourierContact/CourierContact'
 import { Card, DText, Spinner, StatusPill, formatPrice, space, useDastras } from '../../ui/dastras'
@@ -56,7 +56,7 @@ const Item = ({ item, navigation }) => {
           <DText variant='caption' color='inkMuted'>{t('estimatedDeliveryTime')}</DText>
           <DText variant='h2'>{remainingTimeState}–{remainingTimeState + 5} {t('mins')}</DText>
         </View>
-        <StatusPill tone={item.orderStatus === 'PICKED' ? 'saffron' : 'blue'} icon={item.orderStatus === 'PICKED' ? 'scooter' : 'clock'} label={t(STATUS_LABEL[item.orderStatus] ?? 'dsRPlaced')} />
+        <StatusPill tone={item.orderStatus === 'PICKED' ? 'saffron' : 'blue'} icon={item.orderStatus === 'PICKED' ? 'scooter' : 'clock'} label={t(getOrderMarkKey(item) ?? STATUS_LABEL[item.orderStatus] ?? 'dsRPlaced')} />
       </View>
       <View style={[ds.divider, { backgroundColor: c.line }]} />
       <View style={ds.row}>

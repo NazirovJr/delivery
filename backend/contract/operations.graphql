@@ -24,7 +24,7 @@ mutation SendChatMessage($orderId: ID!, $messageInput: ChatMessageInput!) {
 }
 
 # customer: customer/src/apollo/mutations.js
-mutation PlaceOrder($restaurant: String!, $orderInput: [OrderInput!]!, $paymentMethod: String!, $couponCode: String, $tipping: Float!, $taxationAmount: Float!, $address: AddressInput!, $orderDate: String!, $isPickedUp: Boolean!, $deliveryCharges: Float!, $instructions: String, $idempotencyKey: String) {
+mutation PlaceOrder($restaurant: String!, $orderInput: [OrderInput!]!, $paymentMethod: String!, $couponCode: String, $tipping: Float!, $taxationAmount: Float!, $address: AddressInput!, $orderDate: String!, $isPickedUp: Boolean!, $deliveryCharges: Float!, $instructions: String, $idempotencyKey: String, $recipient: RecipientInput) {
   placeOrder(
     restaurant: $restaurant
     orderInput: $orderInput
@@ -38,6 +38,7 @@ mutation PlaceOrder($restaurant: String!, $orderInput: [OrderInput!]!, $paymentM
     deliveryCharges: $deliveryCharges
     instructions: $instructions
     idempotencyKey: $idempotencyKey
+    recipient: $recipient
   ) {
     _id
     orderId
@@ -103,6 +104,11 @@ mutation PlaceOrder($restaurant: String!, $orderInput: [OrderInput!]!, $paymentM
     orderDate
     expectedTime
     isPickedUp
+    recipientName
+    recipientPhone
+    readyAt
+    arrivedAt
+    noAnswerAt
     tipping
     taxationAmount
     createdAt
@@ -317,6 +323,11 @@ mutation ReviewOrder($order: String!, $rating: Int!, $description: String) {
     orderDate
     expectedTime
     isPickedUp
+    recipientName
+    recipientPhone
+    readyAt
+    arrivedAt
+    noAnswerAt
     deliveryCharges
     acceptedAt
     pickedAt
@@ -736,6 +747,11 @@ query Order($id: String!) {
     orderDate
     expectedTime
     isPickedUp
+    recipientName
+    recipientPhone
+    readyAt
+    arrivedAt
+    noAnswerAt
     deliveryCharges
     acceptedAt
     pickedAt
@@ -841,6 +857,11 @@ query Orders($offset: Int) {
     orderDate
     expectedTime
     isPickedUp
+    recipientName
+    recipientPhone
+    readyAt
+    arrivedAt
+    noAnswerAt
     deliveryCharges
     acceptedAt
     pickedAt
@@ -1463,6 +1484,11 @@ subscription SubscriptionOrder($id: String!) {
   subscriptionOrder(id: $id) {
     _id
     orderStatus
+    recipientName
+    recipientPhone
+    readyAt
+    arrivedAt
+    noAnswerAt
     rider {
       _id
     }
@@ -1610,6 +1636,11 @@ subscription OrderStatusChanged($userId: String!) {
       orderDate
       expectedTime
       isPickedUp
+      recipientName
+      recipientPhone
+      readyAt
+      arrivedAt
+      noAnswerAt
       deliveryCharges
       acceptedAt
       pickedAt
@@ -4015,6 +4046,11 @@ fragment RestaurantFields on Restaurant {
         expectedTime
         preparationTime
         isPickedUp
+        recipientName
+        recipientPhone
+        readyAt
+        arrivedAt
+        noAnswerAt
         acceptedAt
         pickedAt
         deliveredAt
@@ -4181,6 +4217,11 @@ fragment NewOrder on Order {
   orderDate
   expectedTime
   isPickedUp
+  recipientName
+  recipientPhone
+  readyAt
+  arrivedAt
+  noAnswerAt
   tipping
   taxationAmount
   createdAt

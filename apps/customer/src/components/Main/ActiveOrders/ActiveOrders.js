@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next'
 
 import ConfigurationContext from '../../../context/Configuration'
 import OrdersContext from '../../../context/Orders'
-import { calulateRemainingTime } from '../../../utils/customFunctions'
+import { calulateRemainingTime, getOrderMarkKey } from '../../../utils/customFunctions'
 import CourierContact from '../../CourierContact/CourierContact'
 import LiveDot from '../../LiveDot/LiveDot'
 import { Card, DText, Icon, radius, space, useDastras } from '../../../ui/dastras'
@@ -76,7 +76,7 @@ const ActiveOrders = ({ onActiveOrdersChange }) => {
   const progressCount = isPickup ? (status === 'PENDING' ? 1 : 2) : DELIVERY_PROGRESS[status] ?? 1
   const remainingTime = getRemainingTime(order, currentTime)
   const showEta = remainingTime > 0
-  const title = t(getTitleKey(status, isPickup))
+  const title = t(getOrderMarkKey(order) ?? getTitleKey(status, isPickup))
   const subtitle = showEta
     ? t(isPickup ? 'dsLiveReadyIn' : 'dsLiveEta')
     : order?.restaurant?.name || t('dsLiveTrack')
