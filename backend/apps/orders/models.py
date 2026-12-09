@@ -27,6 +27,7 @@ CLOSED_STATUSES = [OrderStatus.DELIVERED, OrderStatus.CANCELLED, OrderStatus.CAN
 
 class PaymentMethod(models.TextChoices):
     COD = "COD", _("Cash on delivery")
+    TRANSFER = "TRANSFER", _("Transfer")
 
 
 class PaymentStatus(models.TextChoices):
@@ -363,3 +364,31 @@ class Rating(models.Model):
 
     def __str__(self):
         return f"{self.order_id} {self.author_role}->{self.target}: {self.stars}"
+
+
+class TransferPayment(models.Model):
+    """Payment of an order by wallet transfer to the company: marked by the courier or the office, checked by the office."""
+
+    class Status(models.TextChoices):
+        PENDING = "PENDING", _("To check")
+        CONFIRMED = "CONFIRMED", _("Confirmed")
+        REJECTED = "REJECTED", _("Rejected")
+
+    order = models.OneToOneField(Order, on_delete=models.CASCADE, related_name="transfer", verbose_name=_("order"))
+    amount = models.DecimalField(_("amount, TJS"), max_digits=12, decimal_places=2)
+    status = models.CharField(_("status"), max_length=10, choices=Status.choices, default=Status.PENDING)
+    marked_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+    rider = models.ForeignKey("delivery.Rider", null=True, blank=True, on_delete=models.SET_NULL, related_name="transfers",
+                              verbose_name=_("courier"))
+    reviewed_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+    reviewed_at = models.DateTimeField(null=True, blank=True)
+    note = models.CharField(_("note"), max_length=255, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = _("transfer payment")
+        verbose_name_plural = _("transfer payments")
+        ordering = ["-created_at", "-pk"]
+
+    def __str__(self):
+        return f"{self.order_id} {self.amount} {self.status}"

@@ -517,6 +517,10 @@ def rider_take(order_id, rider, actor) -> Order:
         raise OrderError(_("This order is outside your zone"))
     if not rider.available:
         raise OrderError(_("Go online to take orders"))
+    from apps.delivery.wallet import rider_cash_held, riders_over_cash_limit
+
+    if rider.pk in riders_over_cash_limit():
+        raise OrderError(_("Hand your cash over to the office: you hold %(amount)s") % {"amount": rider_cash_held(rider)})
     _guard(order.assign, rider)
     order.is_rider_ringed = False
     order.save()

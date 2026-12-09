@@ -161,6 +161,19 @@ def courier_marked(order, mark):
     transaction.on_commit(send, robust=True)
 
 
+def transfer_marked(order, rider):
+    """A courier marked an order as paid by transfer: the office has to check it."""
+    transaction.on_commit(lambda: _push_office(order, "Перевод на проверку", f"{order.order_id}: {order.order_amount} "
+                                               f"сомони, курьер {rider.user.name}"), robust=True)
+
+
+def cash_accepted(rider, amount, left):
+    from apps.accounts.push import notify_user
+
+    transaction.on_commit(lambda: notify_user(rider.user, "Офис принял наличные",
+                                              f"{amount} сомони. Осталось сдать {left}", {"type": "cash"}), robust=True)
+
+
 def _sms_customer(order, text):
     from apps.accounts.sms import get_sender
 

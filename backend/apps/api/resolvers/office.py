@@ -3,6 +3,7 @@
 Everything here needs a staff user; what a person may do comes from Django permissions.
 """
 from datetime import timedelta
+from decimal import Decimal
 from urllib.parse import urlparse
 
 from django.conf import settings
@@ -14,6 +15,7 @@ from django.utils.translation import gettext as _
 
 from apps.accounts import otp
 from apps.accounts.models import User
+from apps.api import inputs
 from apps.api import serializers as S
 from apps.api.auth import issue_session
 from apps.api.upload import UPLOAD_PREFIX
@@ -24,8 +26,18 @@ from apps.core.models import Configuration, ShopType, Zone
 from apps.core.validators import is_id
 from apps.delivery import office_chat
 from apps.delivery.models import Rider
-from apps.orders import dispatch, ratings, services
-from apps.orders.models import ACTIVE_STATUSES, CLOSED_STATUSES, Order, OrderSource, OrderStatus, Rating
+from apps.delivery.services import accept_cash
+from apps.delivery.wallet import cash_held_by_rider, rider_cash
+from apps.orders import dispatch, ratings, services, transfers
+from apps.orders.models import (
+    ACTIVE_STATUSES,
+    CLOSED_STATUSES,
+    Order,
+    OrderSource,
+    OrderStatus,
+    Rating,
+    TransferPayment,
+)
 
 from .common import UserError, as_dict, authenticate_throttled, ctx, guarded, paginate, parse_scheduled
 from .config import mutation, query
@@ -253,8 +265,9 @@ def _riders():
     return ratings.annotate(qs, Rating.Target.RIDER, "rating")
 
 
-def _office_rider(rd):
-    return S.office_rider(rd, active_orders=rd.load, unread=rd.unread_n)
+def _office_rider(rd, cash=None):
+    return S.office_rider(rd, active_orders=rd.load, unread=rd.unread_n,
+                          cash_held=None if cash is None else cash.get(rd.pk, Decimal(0)))
 
 
 @query.field("officeRiders")
@@ -269,7 +282,8 @@ def resolve_office_riders(obj, info, search=None, onlineOnly=None, limit=None, o
         qs = qs.filter(Q(user__name__icontains=s) | Q(user__username__icontains=s) | Q(user__phone__icontains=s))
     rows = paginate(qs.order_by("-available", "user__name", "pk"), limit=limit, offset=offset,
                     default=settings.OFFICE_LIST_CAP, maximum=settings.OFFICE_LIST_CAP)
-    return [_office_rider(rd) for rd in rows]
+    cash = cash_held_by_rider()
+    return [_office_rider(rd, cash) for rd in rows]
 
 
 @query.field("officeRider")
@@ -278,6 +292,61 @@ def resolve_office_rider(obj, info, id):
     _need(info, "couriers")
     rd = _riders().filter(pk=id).first() if is_id(id) else None
     return _office_rider(rd) if rd else None
+
+
+@query.field("officeRiderCash")
+@guarded
+def resolve_office_rider_cash(obj, info, riderId):
+    _need(info, "couriers")
+    return S.rider_cash(rider_cash(get_object(Rider, riderId, _("Courier"))))
+
+
+@mutation.field("officeAcceptCash")
+@guarded
+def resolve_office_accept_cash(obj, info, riderId, amount, note=None):
+    user = _need(info, perm="delivery.add_cashhandin")
+    rider = get_object(Rider.objects.select_related("user"), riderId, _("Courier"))
+    return S.cash_handin(accept_cash(rider, inputs.money(amount, _("The amount")), user, (note or "").strip()))
+
+
+# ---------------- transfers ----------------
+
+@query.field("officeTransfers")
+@guarded
+def resolve_office_transfers(obj, info, status=None, limit=None, offset=None):
+    _need(info, "dispatch")
+    status = (status or TransferPayment.Status.PENDING).upper()
+    if status not in TransferPayment.Status.values:
+        raise UserError(_("Unknown list"))
+    qs = TransferPayment.objects.filter(status=status).select_related("rider__user").order_by("-created_at", "-pk")
+    rows = paginate(qs, limit=limit, offset=offset, default=ORDER_LIMIT, maximum=ORDER_LIMIT)
+    orders = S.orders_qs(Order.objects.filter(pk__in=[t.order_id for t in rows])).in_bulk()
+    for t in rows:
+        t.order = orders[t.order_id]
+    return [S.transfer_payment(t) for t in rows]
+
+
+@mutation.field("officeMarkTransfer")
+@guarded
+def resolve_office_mark_transfer(obj, info, orderId, note=None):
+    user = _need(info, "dispatch")
+    return S.order(transfers.office_mark(_order_id(orderId), user, (note or "").strip()))
+
+
+@mutation.field("officeUnmarkTransfer")
+@guarded
+def resolve_office_unmark_transfer(obj, info, orderId):
+    user = _need(info, "dispatch")
+    return S.order(transfers.office_unmark(_order_id(orderId), user))
+
+
+@mutation.field("officeReviewTransfer")
+@guarded
+def resolve_office_review_transfer(obj, info, id, confirm, note=None):
+    user = _need(info, "dispatch")
+    t = transfers.review(id if is_id(id) else 0, user, confirm, (note or "").strip())
+    t.order = S.orders_qs(Order.objects.filter(pk=t.order_id)).get()
+    return S.transfer_payment(t)
 
 
 @query.field("officeChat")

@@ -9,7 +9,7 @@ from django.db.models.functions import Coalesce
 from django.utils import timezone
 
 from apps.core.utils import haversine_km
-from apps.orders import ratings
+from apps.orders import ratings, transfers
 from apps.orders.models import ACTIVE_STATUSES, Rating
 
 from . import compat
@@ -308,7 +308,8 @@ def orders_qs(qs):
     """Orders with everything order() reads, so a list costs a constant number of queries."""
     qs = ratings.annotate(ratings.annotate(qs, Rating.Target.RIDER, "rider_rating", "rider_id"),
                           Rating.Target.CUSTOMER, "customer_rating", "user_id")
-    return qs.select_related("user", "zone", "delivery_area", "rider__user", "rider__zone", "review__restaurant").prefetch_related(
+    return qs.select_related("user", "zone", "delivery_area", "rider__user", "rider__zone", "review__restaurant",
+                             "transfer").prefetch_related(
         "items", "ratings", Prefetch("restaurant", queryset=restaurant_qs()))
 
 
@@ -545,6 +546,7 @@ def order(o):
         "review": get_review,
         "zone": lambda *_a, **_k: zone(o.zone),
         "paymentMethod": o.payment_method,
+        "transferStatus": lambda *_a, **_k: transfers.status_of(o),
         "paymentStatus": o.payment_status,
         "paidAmount": money(o.paid_amount),
         "orderAmount": money(o.order_amount),
@@ -708,8 +710,31 @@ def office_message(m):
     }
 
 
-def office_rider(rd, active_orders=None, unread=None, last=None):
+def transfer_payment(t):
+    return {
+        "_id": str(t.pk), "order": order(t.order), "amount": money(t.amount), "status": t.status,
+        "riderName": (t.rider.user.name or t.rider.user.username) if t.rider_id else None,
+        "note": t.note, "createdAt": iso(t.created_at),
+    }
+
+
+def cash_handin(h):
+    return {"_id": str(h.pk), "amount": money(h.amount), "note": h.note, "createdAt": iso(h.created_at),
+            "receivedByName": h.received_by.name or h.received_by.username}
+
+
+def rider_cash(c):
+    return {
+        "cashHeld": money(c["cash_held"]), "cashCollectedToday": money(c["cash_collected_today"]),
+        "pendingTransfers": money(c["pending_transfers"]), "cashLimit": money(c["cash_limit"]),
+        "handIns": [cash_handin(h) for h in c["hand_ins"]], "recentOrders": [order(o) for o in c["recent_orders"]],
+    }
+
+
+def office_rider(rd, active_orders=None, unread=None, last=None, cash_held=None):
     """A courier as the office sees them. Counts come from annotations when the caller has them."""
+    from apps.delivery.wallet import rider_cash_held
+
     u = rd.user
     if active_orders is None:
         active_orders = rd.orders.filter(order_status__in=["ASSIGNED", "PICKED"]).count()
@@ -731,6 +756,7 @@ def office_rider(rd, active_orders=None, unread=None, last=None):
         "unread": unread,
         "lastMessage": office_message(last) if last else None,
         "rating": ratings.summary(rd, Rating.Target.RIDER, "rating", rd.pk),
+        "cashHeld": money(cash_held) if cash_held is not None else (lambda *_a, **_k: money(rider_cash_held(rd))),
     }
 
 

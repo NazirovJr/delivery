@@ -14,8 +14,8 @@ from apps.core.models import Configuration
 from apps.core.validators import is_id
 from apps.delivery import services as wallet_services
 from apps.delivery.models import Rider, WithdrawRequest
-from apps.delivery.wallet import earning_days
-from apps.orders import services
+from apps.delivery.wallet import earning_days, rider_cash
+from apps.orders import services, transfers
 from apps.orders.models import ACTIVE_STATUSES, HELD, Order, OrderStatus
 
 from .common import UserError, as_dict, authenticate_throttled, ctx, guarded, paginate, window
@@ -113,6 +113,26 @@ def resolve_rider_mark(obj, info, id, mark):
 def resolve_rider_release(obj, info, id, reason):
     rider = ctx(info).require_rider()
     return S.order(services.rider_release(id, rider, ctx(info).user, reason))
+
+
+@mutation.field("riderMarkTransfer")
+@guarded
+def resolve_rider_mark_transfer(obj, info, id):
+    rider = ctx(info).require_rider()
+    return S.order(transfers.rider_mark(id, rider, ctx(info).user))
+
+
+@mutation.field("riderUnmarkTransfer")
+@guarded
+def resolve_rider_unmark_transfer(obj, info, id):
+    rider = ctx(info).require_rider()
+    return S.order(transfers.rider_unmark(id, rider, ctx(info).user))
+
+
+@query.field("riderCash")
+@guarded
+def resolve_rider_cash(obj, info):
+    return S.rider_cash(rider_cash(ctx(info).require_rider()))
 
 
 @mutation.field("updateRiderLocation")

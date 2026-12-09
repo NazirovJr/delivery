@@ -1969,3 +1969,81 @@ msgstr "Вақти рейсҳо: рӯйхати мураттаби вақтҳо�
 #, python-format
 msgid "Delivery to this area runs at fixed times: %(times)s"
 msgstr "Расонидан ба ин ноҳия бо рейсҳо: %(times)s"
+
+msgid "accept payment by transfer"
+msgstr "қабули пардохт тавассути интиқол"
+
+msgid "company QR code"
+msgstr "QR-коди ширкат"
+
+msgid "wallet / phone number"
+msgstr "рақами ҳамён / телефон"
+
+msgid "recipient name"
+msgstr "номи гиранда"
+
+msgid "hint for the customer"
+msgstr "маслиҳат ба муштарӣ"
+
+msgid "For example: Dushanbe City, Alif - by the single QR."
+msgstr "Масалан: Dushanbe City, Alif - бо QR-и ягона."
+
+msgid "courier cash limit"
+msgstr "ҳадди пули нақд дар дасти курер"
+
+msgid "A courier holding this much cash or more cannot take new orders until they hand it in. Empty: off."
+msgstr "Курере, ки дар дасташ ин қадар пули нақд ё бештар аст, то супоридани он фармоиши нав гирифта наметавонад. Холӣ: хомӯш."
+
+msgid "Transfer"
+msgstr "Интиқол"
+
+msgid "To check"
+msgstr "Барои санҷиш"
+
+msgid "Confirmed"
+msgstr "Тасдиқ шуд"
+
+msgid "Rejected"
+msgstr "Рад шуд"
+
+msgid "status"
+msgstr "ҳолат"
+
+msgid "note"
+msgstr "эзоҳ"
+
+msgid "transfer payment"
+msgstr "пардохт тавассути интиқол"
+
+msgid "transfer payments"
+msgstr "пардохтҳо тавассути интиқол"
+
+msgid "Payment by transfer is not available"
+msgstr "Пардохт тавассути интиқол дастнорас аст"
+
+msgid "The office has confirmed this transfer"
+msgstr "Идора ин интиқолро аллакай тасдиқ кардааст"
+
+msgid "Transfer not found"
+msgstr "Интиқол ёфт нашуд"
+
+msgid "This transfer has already been checked"
+msgstr "Ин интиқол аллакай санҷида шудааст"
+
+#, python-format
+msgid "Hand your cash over to the office: you hold %(amount)s"
+msgstr "Пули нақдро ба идора супоред: дар дастатон %(amount)s"
+
+#, python-format
+msgid "The courier holds only %(amount)s"
+msgstr "Дар дасти курер танҳо %(amount)s аст"
+
+#, python-format
+msgid "%(n)s transfers checked"
+msgstr "Интиқолҳои санҷидашуда: %(n)s"
+
+msgid "Confirm: the money arrived"
+msgstr "Тасдиқ: пул омад"
+
+msgid "Reject: the courier took cash"
+msgstr "Рад: курер пули нақд гирифт"

@@ -71,6 +71,18 @@ class Configuration(models.Model):
         _("Orders a courier can carry at once"), default=2,
         help_text=_("Automatic assignment skips couriers with this many orders or more."),
     )
+    transfer_enabled = models.BooleanField(_("accept payment by transfer"), default=False)
+    transfer_qr = models.ImageField(_("company QR code"), upload_to="config/", blank=True)
+    transfer_account = models.CharField(_("wallet / phone number"), max_length=64, blank=True)
+    transfer_recipient = models.CharField(_("recipient name"), max_length=120, blank=True)
+    transfer_note = models.CharField(
+        _("hint for the customer"), max_length=255, blank=True,
+        help_text=_("For example: Dushanbe City, Alif - by the single QR."),
+    )
+    rider_cash_limit = models.DecimalField(
+        _("courier cash limit"), max_digits=10, decimal_places=2, null=True, blank=True, validators=non_negative,
+        help_text=_("A courier holding this much cash or more cannot take new orders until they hand it in. Empty: off."),
+    )
 
     class Meta:
         verbose_name = _("platform settings")

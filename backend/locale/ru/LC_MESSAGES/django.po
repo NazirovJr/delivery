@@ -1967,3 +1967,81 @@ msgstr "Время рейсов: отсортированный список у�
 #, python-format
 msgid "Delivery to this area runs at fixed times: %(times)s"
 msgstr "Доставка в эту область идёт по рейсам: %(times)s"
+
+msgid "accept payment by transfer"
+msgstr "принимать оплату переводом"
+
+msgid "company QR code"
+msgstr "QR-код компании"
+
+msgid "wallet / phone number"
+msgstr "номер кошелька / телефона"
+
+msgid "recipient name"
+msgstr "имя получателя"
+
+msgid "hint for the customer"
+msgstr "подсказка клиенту"
+
+msgid "For example: Dushanbe City, Alif - by the single QR."
+msgstr "Например: Dushanbe City, Alif - по единому QR."
+
+msgid "courier cash limit"
+msgstr "лимит наличных у курьера"
+
+msgid "A courier holding this much cash or more cannot take new orders until they hand it in. Empty: off."
+msgstr "Курьер, у которого на руках столько наличных или больше, не может брать новые заказы, пока не сдаст их. Пусто: выключено."
+
+msgid "Transfer"
+msgstr "Перевод"
+
+msgid "To check"
+msgstr "На проверке"
+
+msgid "Confirmed"
+msgstr "Подтверждён"
+
+msgid "Rejected"
+msgstr "Отклонён"
+
+msgid "status"
+msgstr "статус"
+
+msgid "note"
+msgstr "заметка"
+
+msgid "transfer payment"
+msgstr "оплата переводом"
+
+msgid "transfer payments"
+msgstr "оплаты переводом"
+
+msgid "Payment by transfer is not available"
+msgstr "Оплата переводом недоступна"
+
+msgid "The office has confirmed this transfer"
+msgstr "Офис уже подтвердил этот перевод"
+
+msgid "Transfer not found"
+msgstr "Перевод не найден"
+
+msgid "This transfer has already been checked"
+msgstr "Этот перевод уже проверен"
+
+#, python-format
+msgid "Hand your cash over to the office: you hold %(amount)s"
+msgstr "Сдайте наличные в офис: на руках %(amount)s"
+
+#, python-format
+msgid "The courier holds only %(amount)s"
+msgstr "У курьера на руках только %(amount)s"
+
+#, python-format
+msgid "%(n)s transfers checked"
+msgstr "Проверено переводов: %(n)s"
+
+msgid "Confirm: the money arrived"
+msgstr "Подтвердить: деньги пришли"
+
+msgid "Reject: the courier took cash"
+msgstr "Отклонить: курьер взял наличные"

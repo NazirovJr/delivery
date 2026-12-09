@@ -35,6 +35,11 @@ def resolve_configuration(*_):
         "privacyPolicy": c.privacy_policy or _site_url("privacy"),
         **compat.CONFIGURATION,
         "officePhone": c.office_phone or c.dispatcher_phone or None,
+        "transferEnabled": c.transfer_enabled,
+        "transferQr": S.media(c.transfer_qr) or None,
+        "transferAccount": c.transfer_account,
+        "transferRecipient": c.transfer_recipient,
+        "transferNote": c.transfer_note,
     }
 
 

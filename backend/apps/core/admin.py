@@ -29,7 +29,9 @@ class ConfigurationAdmin(ModelAdmin):
         ("Sign-in", {"fields": ["skip_mobile_verification", "skip_email_verification"]}),
         ("Merchants", {"fields": ["merchant_sms_fallback_minutes", "unaccepted_alert_minutes"]}),
         ("Dispatch", {"fields": ["dispatch_mode", "max_rider_load", "office_phone", "unassigned_alert_minutes",
-                                 "dispatcher_phone"]}),
+                                 "dispatcher_phone", "rider_cash_limit"]}),
+        ("Payment by transfer", {"fields": ["transfer_enabled", "transfer_qr", "transfer_account", "transfer_recipient",
+                                            "transfer_note"]}),
         ("Apps", {"fields": ["customer_app_version_android", "customer_app_version_ios", "rider_app_version",
                              "restaurant_app_version", "terms_and_conditions", "privacy_policy", "support_phone"]}),
     ]

@@ -7,8 +7,8 @@ from unfold.admin import ModelAdmin, TabularInline
 
 from apps.core.admin import call_link
 
-from . import dispatch, services
-from .models import ACTIVE_STATUSES, ChatMessage, Order, OrderEvent, OrderItem, Rating, Refund
+from . import dispatch, services, transfers
+from .models import ACTIVE_STATUSES, ChatMessage, Order, OrderEvent, OrderItem, Rating, Refund, TransferPayment
 
 
 class ItemInline(TabularInline):
@@ -245,3 +245,41 @@ class RatingAdmin(ModelAdmin):
 
     def has_add_permission(self, request, obj=None):
         return False
+
+
+@admin.register(TransferPayment)
+class TransferPaymentAdmin(ModelAdmin):
+    """Payments by transfer to check against the wallet statement; read-only, decided with the actions."""
+
+    list_display = ["created_at", "order", "amount", "status", "rider", "reviewed_by", "note"]
+    list_filter = ["status", "created_at"]
+    search_fields = ["order__order_id", "rider__user__name"]
+    date_hierarchy = "created_at"
+    actions = ["confirm", "reject"]
+
+    def get_readonly_fields(self, request, obj=None):
+        return [f.name for f in self.model._meta.fields]
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+    def _review(self, request, queryset, confirm):
+        done = 0
+        for t in queryset.filter(status=TransferPayment.Status.PENDING):
+            try:
+                transfers.review(t.pk, request.user, confirm)
+                done += 1
+            except services.OrderError as e:
+                messages.warning(request, f"{t.order.order_id}: {e}")
+        messages.success(request, _("%(n)s transfers checked") % {"n": done})
+
+    @admin.action(description=_("Confirm: the money arrived"), permissions=["change"])
+    def confirm(self, request, queryset):
+        self._review(request, queryset, True)
+
+    @admin.action(description=_("Reject: the courier took cash"), permissions=["change"])
+    def reject(self, request, queryset):
+        self._review(request, queryset, False)

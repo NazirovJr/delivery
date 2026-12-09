@@ -281,6 +281,12 @@ type Configuration {
   customerDemoZoneId: String
   "Office phone for the courier app (empty: none)"
   officePhone: String
+  "payment by transfer to the company wallet (otherwise cash only)"
+  transferEnabled: Boolean
+  transferQr: String
+  transferAccount: String
+  transferRecipient: String
+  transferNote: String
 }
 
 type Versions {
@@ -672,6 +678,8 @@ type Order {
   review: Review
   zone: Zone
   paymentMethod: String
+  "null | PENDING | CONFIRMED | REJECTED: the check of a payment by transfer"
+  transferStatus: String
   paymentStatus: String
   paidAmount: Float
   orderAmount: Float
@@ -1080,6 +1088,41 @@ type OfficeRider {
   unread: Int!
   lastMessage: OfficeMessage
   rating: RatingSummary
+  "cash the courier holds and has not handed in"
+  cashHeld: Float
+}
+
+type TransferPayment {
+  _id: ID!
+  order: Order!
+  amount: Float!
+  "PENDING | CONFIRMED | REJECTED"
+  status: String!
+  riderName: String
+  note: String
+  createdAt: String!
+}
+
+type CashHandIn {
+  _id: ID!
+  amount: Float!
+  note: String
+  createdAt: String!
+  receivedByName: String
+}
+
+type RiderCash {
+  "cash to hand in at the office"
+  cashHeld: Float!
+  cashCollectedToday: Float!
+  "transfers marked by the courier and not yet checked"
+  pendingTransfers: Float!
+  "null: no limit"
+  cashLimit: Float
+  "last 20"
+  handIns: [CashHandIn!]!
+  "last 20 delivered"
+  recentOrders: [Order!]!
 }
 
 type RiderSuggestion {
@@ -1271,6 +1314,12 @@ extend type Query {
 
   "courier app"
   riderOfficeChat: [OfficeMessage!]!
+  "courier app: cash on hand, hand-ins, recent deliveries"
+  riderCash: RiderCash!
+  "needs delivery.view_rider"
+  officeRiderCash(riderId: ID!): RiderCash!
+  "newest first; status defaults to PENDING. Needs orders.change_order"
+  officeTransfers(status: String, limit: Int, offset: Int): [TransferPayment!]!
 }
 
 extend type Mutation {
@@ -1298,6 +1347,16 @@ extend type Mutation {
   "courier app"
   riderSendOfficeMessage(message: String!): OfficeMessage!
   riderMarkOfficeChatRead: Boolean!
+  "courier app: the customer paid this picked-up order by transfer (needs transferEnabled)"
+  riderMarkTransfer(id: String!): Order!
+  riderUnmarkTransfer(id: String!): Order!
+  "paid in advance by transfer: confirmed at once; needs orders.change_order"
+  officeMarkTransfer(orderId: ID!, note: String): Order!
+  officeUnmarkTransfer(orderId: ID!): Order!
+  "reject: before delivery back to cash, after it the courier holds the cash; needs orders.change_order"
+  officeReviewTransfer(id: ID!, confirm: Boolean!, note: String): TransferPayment!
+  "needs delivery.add_cashhandin; amount up to the courier's cash on hand"
+  officeAcceptCash(riderId: ID!, amount: Float!, note: String): CashHandIn!
 }
 
 extend type Subscription {
