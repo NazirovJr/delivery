@@ -25,8 +25,8 @@ export const sendChatMessage = `mutation SendChatMessage($orderId: ID!, $message
   `
 
 export const placeOrder = `
-  mutation PlaceOrder($restaurant:String!,$orderInput:[OrderInput!]!,$paymentMethod:String!,$couponCode:String,$tipping:Float!, $taxationAmount: Float!,$address:AddressInput!, $orderDate: String!,$isPickedUp: Boolean!, $deliveryCharges: Float!, $instructions: String){
-    placeOrder(restaurant:$restaurant,orderInput: $orderInput,paymentMethod:$paymentMethod,couponCode:$couponCode,tipping:$tipping, taxationAmount: $taxationAmount, address:$address, orderDate: $orderDate,isPickedUp: $isPickedUp, deliveryCharges:$deliveryCharges, instructions: $instructions) {
+  mutation PlaceOrder($restaurant:String!,$orderInput:[OrderInput!]!,$paymentMethod:String!,$couponCode:String,$tipping:Float!, $taxationAmount: Float!,$address:AddressInput!, $orderDate: String!,$isPickedUp: Boolean!, $deliveryCharges: Float!, $instructions: String, $idempotencyKey: String){
+    placeOrder(restaurant:$restaurant,orderInput: $orderInput,paymentMethod:$paymentMethod,couponCode:$couponCode,tipping:$tipping, taxationAmount: $taxationAmount, address:$address, orderDate: $orderDate,isPickedUp: $isPickedUp, deliveryCharges:$deliveryCharges, instructions: $instructions, idempotencyKey: $idempotencyKey) {
       _id
       orderId
       restaurant{
@@ -342,6 +342,8 @@ export const login = `
      userId
      token
      tokenExpiration
+     refreshToken
+     refreshTokenExpiration
      isActive
      name
      email
@@ -365,6 +367,8 @@ export const createUser = `
             userId
             token
             tokenExpiration
+            refreshToken
+            refreshTokenExpiration
             name
             email
             phone
@@ -458,6 +462,8 @@ export const VERIFY_OTP = gql`
     verifyOtp(otp: $otp, email: $email, phone: $phone) {
         result
         token
+        refreshToken
+        refreshTokenExpiration
         userId
         name
         isNewUser

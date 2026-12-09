@@ -9,6 +9,9 @@ import { Alert, Linking, View } from "react-native";
 // Context
 import { AuthContext } from "@/lib/context/global/auth.context";
 
+// Hooks
+import { useOfficeChat } from "@/lib/hooks/useOfficeChat";
+
 // Drawer
 import CustomDrawerHeader from "@/lib/ui/screen-components/home/drawer/drawer-header";
 
@@ -33,11 +36,13 @@ function DrawerRow({
   icon,
   label,
   focused,
+  badge,
   onPress,
 }: {
   icon: IconName;
   label: string;
   focused?: boolean;
+  badge?: number;
   onPress: () => void;
 }) {
   const { c } = useDastras();
@@ -77,6 +82,23 @@ function DrawerRow({
       >
         {label}
       </DText>
+      {badge ? (
+        <View
+          style={{
+            minWidth: 22,
+            height: 22,
+            paddingHorizontal: 6,
+            borderRadius: radius.pill,
+            alignItems: "center",
+            justifyContent: "center",
+            backgroundColor: c.blue,
+          }}
+        >
+          <DText variant="label" style={{ color: c.onBlue }}>
+            {badge}
+          </DText>
+        </View>
+      ) : null}
       <Icon name="chevron-right" size={18} color={focused ? c.blue : c.inkMuted} />
     </Press>
   );
@@ -89,6 +111,7 @@ export default function CustomDrawerContent(
   const { c, scheme } = useDastras();
   const { t } = useTranslation();
   const { logout } = useContext(AuthContext);
+  const { unread } = useOfficeChat({ live: false });
 
   const handleLogoutConfirmation = () => {
     Alert.alert(
@@ -147,6 +170,7 @@ export default function CustomDrawerContent(
             icon={ROUTE_ICONS[route.name] ?? "document"}
             label={(options.drawerLabel as string) ?? route.name}
             focused={isFocused}
+            badge={route.name === "help" ? unread : undefined}
             onPress={() => props.navigation.navigate(route.name)}
           />
         );

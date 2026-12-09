@@ -117,6 +117,10 @@ type Mutation {
   # customer auth
   sendOtpToPhoneNumber(phone: String!): OtpResult
   verifyOtp(otp: String!, email: String, phone: String): VerifyOtpResult
+  "Trade a refresh token (any role) for a new access + refresh pair; throttled per address."
+  refreshToken(token: String!): TokenPair
+  "Logout: end the session a refresh token belongs to."
+  revokeRefreshToken(token: String!): Boolean
   phoneExist(phone: String!): Boolean
   emailExist(email: String!): Boolean
   login(
@@ -249,6 +253,8 @@ type Configuration {
   restaurantAppSentryUrl: String
   enableCustomerDemoMode: Boolean
   customerDemoZoneId: String
+  "Office phone for the courier app (empty: none)"
+  officePhone: String
 }
 
 type Versions {
@@ -364,6 +370,9 @@ type HomeSection {
 
 type Restaurant {
   _id: ID
+  "true when the merchant has no staff account (run by the office)"
+  officeRun: Boolean
+  createdByName: String
   orderId: Int
   orderPrefix: String
   name: String
@@ -551,6 +560,9 @@ type AuthData {
   userId: ID
   token: String
   tokenExpiration: Float
+  "Exchange it with refreshToken before `tokenExpiration`; null from servers that predate refresh tokens."
+  refreshToken: String
+  refreshTokenExpiration: Float
   isActive: Boolean
   name: String
   email: String
@@ -561,6 +573,18 @@ type AuthData {
 type StoreAuthData {
   token: String
   restaurantId: ID
+  tokenExpiration: Float
+  refreshToken: String
+  refreshTokenExpiration: Float
+}
+
+"A fresh session from refreshToken: the old refresh token no longer works, store this one."
+type TokenPair {
+  userId: ID
+  token: String
+  tokenExpiration: Float
+  refreshToken: String
+  refreshTokenExpiration: Float
 }
 
 type OtpResult {
@@ -573,6 +597,8 @@ type VerifyOtpResult {
   userId: ID
   token: String
   tokenExpiration: Float
+  refreshToken: String
+  refreshTokenExpiration: Float
   name: String
   phone: String
   isNewUser: Boolean
@@ -952,4 +978,219 @@ type StaffMember {
   username: String
   name: String
   isMe: Boolean
+}
+
+# ---------- office: dispatch, office-run merchants, courier chat, admin app (docs/office.md) ----------
+
+type OfficeMe {
+  _id: ID!
+  username: String!
+  name: String
+  "dispatch | couriers | merchants | settings"
+  capabilities: [String!]!
+}
+
+type OfficeLogin {
+  token: String!
+  tokenExpiry: String!
+  refreshToken: String
+  refreshTokenExpiration: Float
+  me: OfficeMe!
+}
+
+type DispatchSettings {
+  "SELF | RECOMMEND | AUTO"
+  mode: String!
+  officePhone: String
+  maxRiderLoad: Int!
+  unassignedAlertMinutes: Int!
+}
+
+type OfficeMessage {
+  _id: ID!
+  riderId: ID!
+  message: String!
+  fromOffice: Boolean!
+  senderName: String
+  isRead: Boolean!
+  createdAt: String!
+}
+
+type OfficeRider {
+  _id: ID!
+  name: String
+  phone: String
+  vehicleType: String
+  zone: Zone
+  available: Boolean!
+  isActive: Boolean!
+  location: LatLng
+  locationUpdatedAt: String
+  "orders in ASSIGNED or PICKED"
+  activeOrders: Int!
+  unread: Int!
+  lastMessage: OfficeMessage
+}
+
+type RiderSuggestion {
+  rider: OfficeRider!
+  "null when the courier's location is unknown or older than 10 minutes"
+  distanceKm: Float
+  activeOrders: Int!
+}
+
+type OfficeOrderEvent {
+  order: Order!
+  "new | update | remove"
+  origin: String!
+}
+
+type OfficeMerchant {
+  _id: ID!
+  name: String!
+  shopType: ShopType
+  address: String!
+  location: LatLng!
+  phone: String
+  zone: Zone
+  image: String
+  logo: String
+  deliveryTime: Int!
+  minimumOrder: Float!
+  isActive: Boolean!
+  isAvailable: Boolean!
+  openingTimes: [OpeningTimes]
+  "true when the merchant has no staff account"
+  officeRun: Boolean!
+  createdByName: String
+  staffCount: Int!
+  createdAt: String!
+}
+
+input OfficeMerchantInput {
+  "omit to create"
+  id: ID
+  name: String!
+  shopTypeId: ID
+  address: String!
+  latitude: Float!
+  longitude: Float!
+  phone: String
+  "omit: the zone that contains the point"
+  zoneId: ID
+  image: String
+  logo: String
+  deliveryTime: Int
+  minimumOrder: Float
+  isActive: Boolean
+  isAvailable: Boolean
+  openingTimes: [OfficeOpeningTimesInput!]
+}
+
+input OfficeOpeningTimesInput {
+  "MON..SUN"
+  day: String!
+  "each [\"HH\", \"MM\"]"
+  times: [OfficeTimingInput!]!
+}
+
+input OfficeTimingInput {
+  startTime: [String!]!
+  endTime: [String!]!
+}
+
+input OfficeFoodInput {
+  id: ID
+  restaurantId: ID!
+  categoryId: ID!
+  title: String!
+  description: String
+  image: String
+  isActive: Boolean
+  isOutOfStock: Boolean
+  "at least one; omitted ids are created, missing existing ones are deleted"
+  variations: [OfficeVariationInput!]!
+}
+
+input OfficeVariationInput {
+  id: ID
+  title: String!
+  price: Float!
+  discounted: Float
+  isOutOfStock: Boolean
+  addonIds: [ID!]
+}
+
+input OfficeAddonInput {
+  id: ID
+  restaurantId: ID!
+  title: String!
+  description: String
+  quantityMinimum: Int!
+  quantityMaximum: Int!
+  "omitted ids are created, missing existing ones are deleted"
+  options: [OfficeOptionInput!]!
+}
+
+input OfficeOptionInput {
+  id: ID
+  title: String!
+  description: String
+  price: Float!
+}
+
+extend type Query {
+  officeMe: OfficeMe
+  "queue: officeQueue (PENDING of office-run merchants) | pending (all PENDING) | unassigned (ACCEPTED, delivery, no courier) | active | done (closed in the last 24 h)"
+  officeOrders(queue: String!, limit: Int, offset: Int): [Order!]!
+  officeOrder(id: ID!): Order
+  riderSuggestions(orderId: ID!): [RiderSuggestion!]!
+  officeRiders(search: String, onlineOnly: Boolean, limit: Int, offset: Int): [OfficeRider!]!
+  officeRider(id: ID!): OfficeRider
+  officeChat(riderId: ID!): [OfficeMessage!]!
+  dispatchSettings: DispatchSettings!
+  officeMerchants(search: String, limit: Int, offset: Int): [OfficeMerchant!]!
+  officeMerchant(id: ID!): OfficeMerchant
+  officeZones: [Zone!]!
+  officeShopTypes: [ShopType!]!
+  "categories with foods (hidden ones too), as storeMenu"
+  officeMenu(restaurantId: ID!): [Category!]!
+  officeAddons(restaurantId: ID!): [Addon!]!
+  officeOptions(restaurantId: ID!): [Option!]!
+
+  "courier app"
+  riderOfficeChat: [OfficeMessage!]!
+}
+
+extend type Mutation {
+  officeLogin(username: String!, password: String!, notificationToken: String): OfficeLogin!
+  officeSaveToken(token: String): Boolean!
+  setDispatchSettings(mode: String, officePhone: String, maxRiderLoad: Int): DispatchSettings!
+  officeAssignRider(orderId: ID!, riderId: ID!): Order!
+  officeAcceptOrder(orderId: ID!, minutes: Int): Order!
+  officeRejectOrder(orderId: ID!, reason: String!): Order!
+  officeHandedOver(orderId: ID!): Order!
+  officeCancelOrder(orderId: ID!, reason: String!): Order!
+  officeSendMessage(riderId: ID!, message: String!): OfficeMessage!
+  officeMarkChatRead(riderId: ID!): Boolean!
+  officeSaveMerchant(input: OfficeMerchantInput!): OfficeMerchant!
+  officeSaveCategory(restaurantId: ID!, id: ID, title: String!): Category!
+  officeDeleteCategory(id: ID!): Boolean!
+  officeSaveFood(input: OfficeFoodInput!): Food!
+  officeDeleteFood(id: ID!): Boolean!
+  officeSaveAddon(input: OfficeAddonInput!): Addon!
+  officeDeleteAddon(id: ID!): Boolean!
+
+  "courier app"
+  riderSendOfficeMessage(message: String!): OfficeMessage!
+  riderMarkOfficeChatRead: Boolean!
+}
+
+extend type Subscription {
+  "staff: every order change; for the admin app's lists"
+  subscriptionOfficeOrders: OfficeOrderEvent
+  "staff: any riderId; a courier: only their own"
+  subscriptionOfficeChat(riderId: ID!): OfficeMessage
+  "staff: every new courier message, for unread badges"
+  subscriptionOfficeInbox: OfficeMessage
 }

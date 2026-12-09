@@ -1,7 +1,7 @@
 # Putting Dastras on a server
 
 One Linux server runs everything: the API and websockets, the background
-worker, PostgreSQL with PostGIS, Redis and Caddy (which gets the HTTPS
+worker, the Celery scheduler (`beat`), PostgreSQL with PostGIS, Redis and Caddy (which gets the HTTPS
 certificate by itself). This setup is tested by `tools/smoke_test.py` in CI.
 
 ## What you need
@@ -36,7 +36,13 @@ In `.env` change at least:
 | `DJANGO_CSRF_TRUSTED_ORIGINS`, `PUBLIC_BASE_URL` | `https://api.dastras.tj` |
 | `SMS_BACKEND` | `console` while testing; `osonsms` or `failover` once the SMS account works |
 | `PUSH_BACKEND` | `expo` once the apps are built in our Expo account |
-| `OTP_TEST_NUMBERS` | a number with a fixed code for testing and app-store review, e.g. `+992900000099:482915` |
+| `CORS_ALLOWED_ORIGINS` | only if a web build of an app is used: its origin(s), comma separated |
+| `SECURE_HSTS_SECONDS`, `SECURE_SSL_REDIRECT` | `31536000` and `1` once HTTPS works (HSTS is off by default) |
+
+Production refuses to start without strong, different `DJANGO_SECRET_KEY` and `JWT_SECRET`, with fixed OTP codes
+(`OTP_TEST_NUMBERS`) or with Celery running inline (no `REDIS_URL`). Do not keep fixed OTP numbers in production:
+anyone who knows the number and code can sign in as that user. App-store reviewers get a real account on a
+real phone number, or a separate staging server with `DASTRAS_DEMO=1`. `seed_demo` also needs `DASTRAS_DEMO=1`.
 
 ## 3. Start
 
@@ -45,10 +51,18 @@ docker compose up -d --build --wait
 docker compose exec web python manage.py createsuperuser
 ```
 
+This builds the image on the server, which is fine for the first start. For updates use the
+tagged-image flow below. Database migrations run in the one-shot `migrate` service; `web` and `worker`
+(and `beat`) start only after it exits with 0, so two web workers or a restart never race the migrations.
+`docker compose ps -a` shows `migrate` as `Exited (0)`; if it failed, `web` does not start and
+`docker compose logs migrate` says why.
+
 Open `https://api.dastras.tj/admin/` and sign in.
 
-Do not publish port 8000 to the internet: `FORWARDED_ALLOW_IPS=*` in `docker-compose.yml` is safe only because
-Caddy is the sole way in; otherwise anyone could fake their address in `X-Forwarded-For` and dodge the sign-in and SMS limits.
+Do not publish port 8000 to the internet. The app trusts `X-Forwarded-For` only from the Caddy container
+(`FORWARDED_ALLOW_IPS`, fixed at `172.29.77.10` on the compose network), so the sign-in and SMS limits see the real
+client address and a faked header from anywhere else is ignored. Requests are also capped per address:
+600 per minute on `/graphql` and 10 per 5 minutes on the admin sign-in form.
 
 ## 4. Set up the business in the admin
 
@@ -76,23 +90,157 @@ python tools/smoke_test.py https://api.dastras.tj --phone +992900000099 --code 4
 It places a real cash order at the first open merchant near the town centre,
 accepts it, delivers it and checks that the customer saw every step live.
 Cancel or ignore that order afterwards in the admin. (On a test server,
-`docker compose exec web python manage.py seed_demo` creates a demo merchant
+`docker compose exec web python manage.py seed_demo` (needs `DASTRAS_DEMO=1`) creates a demo merchant
 and the default demo users.)
+
+## Logs, request ids, Sentry and health
+
+- Logs are JSON, one object per line (`ts`, `level`, `logger`, `msg`, `request_id`, `exc`) in `web`, `worker` and
+  `beat`; `LOG_FORMAT=text` gives a readable format for a terminal. Every HTTP response carries `X-Request-ID`
+  (the caller's own is kept if it is 8-64 letters, digits, `.`, `_` or `-`); tasks queued during a request log the
+  same id in the worker, so `docker compose logs | grep <id>` follows one request through both.
+- Sentry: set `SENTRY_DSN` in `.env` (optionally `SENTRY_ENVIRONMENT`, `SENTRY_RELEASE`,
+  `SENTRY_TRACES_SAMPLE_RATE`) and restart `web`, `worker` and `beat`. Empty means off. Personal data is not sent
+  (`send_default_pii` is off); events carry the `request_id` tag.
+- `GET /health` checks the database (`SELECT 1`) and, when `REDIS_URL` is set, Redis: `200 {"ok": true}` or
+  `503 {"ok": false, "failed": ["db"|"redis"]}` (point an uptime monitor here). `GET /livez` only says the process
+  answers; the container health check uses it, so a Redis outage does not mark `web` unhealthy.
 
 ## Every day
 
-- **Logs:** `docker compose logs -f web worker`
-- **Backups:** add `deploy/backup.sh` to cron (see the file). Copy the
-  `backups/` folder off the server regularly.
-- **Update to a new version:**
-  ```bash
-  git pull
-  docker compose up -d --build --wait
+- **Logs:** `docker compose logs -f web worker beat`
+- **Backups:** `deploy/backup.sh` dumps the database (`pg_dump -Fc`, checked with
+  `pg_restore --list`) and archives the media volume into `backups/`, keeps
+  `BACKUP_KEEP_DAYS` (14) days, and fails loudly: on any error nothing is left
+  under a final name and `BACKUP_ALERT_URL` gets a POST. Cron:
   ```
-  Database changes are applied automatically when the web container starts.
+  30 3 * * * /srv/delivery/backend/deploy/backup.sh >> /var/log/dastras-backup.log 2>&1
+  ```
+  Settings (environment of the cron job, all optional):
+  - `BACKUP_RCLONE_REMOTE` - off-site copy, e.g. `s3:bucket/dastras`. Without it the
+    script warns that backups are local only. Set it up once with `rclone config`
+    (any provider; <https://rclone.org/docs/>) and test with `rclone lsd <remote>:`.
+    The same retention is applied on the remote.
+  - `BACKUP_ALERT_URL` - POSTed on failure; `BACKUP_PING_URL` - requested on success
+    (healthchecks.io: ping URL, and ping URL + `/fail`; it also alarms when the ping stops).
+  - `BACKUP_DIR`, `BACKUP_KEEP_DAYS`, `COMPOSE` (compose command, default `docker compose`).
+- **Monthly:** `deploy/restore_check.sh backups/dastras-db-<latest>.dump` restores the dump
+  into a throwaway database, counts users and orders, and drops it. Non-zero exit = the
+  backup is not usable.
+- **Update to a new version:** see "Releases" below.
+
+## Background jobs and data retention
+
+`worker` runs the queued jobs (push, SMS, courier reminders). They retry with backoff, are acknowledged only after
+they ran, and are cut off after 90 s, so a crashed worker hands its task back. Run exactly **one** `beat`
+(`docker compose up -d` starts it; never scale it): it follows the static schedule in `CELERY_BEAT_SCHEDULE`
+(`config/settings.py`):
+
+- every minute: re-queues merchant-SMS and "no courier" reminders whose timer was lost (Redis restart). The "no
+  courier" reminder repeats every `unassigned_alert_minutes` until a courier is assigned or `UNASSIGNED_ALERT_MAX`
+  (default 6) reminders were sent.
+- daily 03:30: cleanup of the rows below and expired admin sessions.
+
+| Data | Kept | Why |
+|---|---|---|
+| SMS codes (`OtpCode`) | `OTP_RETENTION_DAYS`, default 7 | abuse investigation; useless after the code expires |
+| Push log (`Notification`) | `NOTIFICATION_RETENTION_DAYS`, default 90 | shown in the app's list |
+| Orders, order events, refunds, courier wallet, cash hand-ins | forever | financial records |
+
+**Account deletion** (the app's "delete account", GraphQL `Deactivate`): open orders that are not yet picked up
+are cancelled; if an order is already on its way the request is refused until it is delivered. Then the customer's
+name, phone, email, push token, addresses, favourites, support tickets, notifications and SMS codes are removed, the
+sign-in is blocked and old tokens stop working, and the phone number and email become free for a new sign-up. Orders
+stay (the courier and merchant ledgers need them) with the delivery address text, notes, chat messages and review
+text scrubbed and the delivery point rounded to about 1 km; the user row remains as `deleted-<id>` without personal data. Courier, merchant and staff accounts are
+only blocked, not anonymised.
+
+## Releases: images, staging, production
+
+CI builds the backend image on every push to `main` (and on `v*` tags) and pushes it to GitHub Container
+Registry as `ghcr.io/<owner>/dastras-backend:<full commit sha>` (plus `:main`, and the tag name for tags).
+Servers pull a tag instead of building. The compose files use
+`image: ${DASTRAS_IMAGE:-dastras-backend:local}`; without `DASTRAS_IMAGE` they build from the checkout
+as before (local work, the demo, CI).
+
+One-time on each server: make the image pullable. Either make the package public, or sign in with a
+read-only token (`read:packages`) of a deploy user:
+
+```bash
+echo "$GHCR_READ_TOKEN" | docker login ghcr.io -u <github user> --password-stdin
+```
+
+The checkout on the server (`git pull`) is only for `docker-compose.yml`, `deploy/` and the scripts.
+Pick the matching commit first, then the image with the same sha.
+
+### Staging
+
+Staging is a second compose project with its own `.env` and its own data, on the same server
+(different directory, different ports) or on another one. A separate server is better: it is also
+where app-store reviewers and rehearsals of risky migrations go.
+
+```bash
+git clone https://github.com/NazirovJr/delivery.git /srv/delivery-staging
+cd /srv/delivery-staging/backend
+cp .env.example .env     # own secrets and POSTGRES_PASSWORD, API_DOMAIN=<staging domain>, DASTRAS_DEMO=1 if demo data is wanted
+```
+
+Same server as production: use `docker compose -p dastras-staging` and give it its own network in staging's `.env`
+(`DASTRAS_SUBNET=172.29.78.0/24`, `DASTRAS_PROXY_IP=172.29.78.10`, `FORWARDED_ALLOW_IPS=172.29.78.10`), and publish other ports (or put staging behind the production Caddy as a
+second site). Staging sends no real SMS or push: `SMS_BACKEND=console`, `PUSH_BACKEND=console`.
+
+### Deploy a tag (staging first, then production)
+
+`SHA` is the full commit sha of a green `main` run (the image exists only after CI passed).
+
+```bash
+# 1. staging
+cd /srv/delivery-staging/backend
+git fetch && git checkout <SHA>
+export DASTRAS_IMAGE=ghcr.io/<owner>/dastras-backend:<SHA>
+deploy/backup.sh && deploy/restore_check.sh "$(ls -t backups/dastras-db-*.dump | head -1)"
+docker compose pull
+docker compose up -d --wait         # migrate runs once, then web and worker
+python tools/smoke_test.py https://<staging domain> --phone <test number> --code <code> --insecure
+
+# 2. production: the same tag, only after staging is green
+cd /srv/delivery/backend
+git fetch && git checkout <SHA>
+export DASTRAS_IMAGE=ghcr.io/<owner>/dastras-backend:<SHA>
+deploy/backup.sh && deploy/restore_check.sh "$(ls -t backups/dastras-db-*.dump | head -1)"
+docker compose pull
+docker compose up -d --wait
+docker compose ps -a                # migrate: Exited (0); web: healthy
+```
+
+Take the backup and run `restore_check.sh` before every deploy: some migrations delete or cancel rows and
+cannot be undone. Keep `DASTRAS_IMAGE` in the server's `.env` (or `export` it as above) so a later
+`docker compose up -d` or a reboot starts the same tag, not `dastras-backend:local`.
+
+The first update that brings the fixed compose network (`172.29.77.0/24`) needs the containers recreated
+once: `docker compose down && docker compose up -d --wait` (data volumes are kept).
+
+### Rollback
+
+1. Set `DASTRAS_IMAGE` back to the previous tag (see `docker compose images` or the deploy log) and
+   `git checkout` its commit, then `docker compose up -d --wait`.
+2. Migrations only go forward. If the failed release applied migrations, the old code runs against the
+   new schema: that works only when the migrations were additive. Otherwise restore the backup taken
+   just before the deploy (next section), start the previous tag, and expect to lose the orders placed
+   since the backup.
+3. `migrate` runs on every `up`; for the old tag it applies nothing and exits 0.
 
 ## Restore a backup
 
+Stop the app, restore, start again (the dump is a custom-format archive, not SQL):
+
 ```bash
-gunzip -c backups/dastras-YYYYMMDD-HHMM.sql.gz | docker compose exec -T db psql -U dastras -d dastras
+docker compose stop web worker beat
+docker compose exec -T db psql -U dastras -d postgres -c "DROP DATABASE dastras" -c "CREATE DATABASE dastras"
+docker compose exec -T db pg_restore -U dastras -d dastras --no-owner --exit-on-error < backups/dastras-db-YYYYMMDD-HHMM.dump
+# media (uploaded photos and documents)
+docker compose run --rm --no-deps -T web sh -c 'cd /app/media && tar xzf -' < backups/dastras-media-YYYYMMDD-HHMM.tar.gz
+docker compose up -d --wait   # with the previous DASTRAS_IMAGE tag when rolling back
 ```
+
+Pull a file back from off-site first with `rclone copy <remote>/dastras-db-....dump backups/`.

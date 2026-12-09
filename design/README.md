@@ -6,7 +6,11 @@
 - `kit/` — UI-кит на React Native: `tokens.ts` (те же токены), `DText`, `Icon` (линейный набор 24px), `Atlas` (абровый и хан-атлас), `Button`, `IconButton`, `AppBar`, `SearchField`, `Chip`, `StatusPill`, `QuantityStepper`, `Card`, `CategoryTile`, `PromoCard`, `PhotoSlot`, `ProductCard`, `CartBar`, `OptionRow`, `OrderTracker`, `BottomNav`, `formatPrice`.
 - `kit/fonts/` — Onest (интерфейс: Regular, Medium, SemiBold, Bold) и Exo 2 Black Italic (только знак DASTRAS и заголовок промо). Собраны из вариативных шрифтов дизайн-системы: латиница, кириллица и расширенная кириллица, буквы ҳ ӯ қ ғ ҷ ӣ есть. Лицензия обоих — SIL OFL 1.1.
 
-Кит копируется в приложения командой `node design/sync.mjs` (в `apps/customer/src/ui/dastras`, `apps/courier/lib/ui/dastras`, `apps/store/lib/ui/dastras`). Правьте только `design/kit`, потом синхронизируйте; CI проверяет, что копии совпадают (`node design/sync.mjs --check`).
+Кит — локальный пакет `@dastras/kit` (`design/kit`). Каждое приложение подключает его как `"@dastras/kit": "file:../../design/kit"` (npm делает симлинк, у каждого приложения свой `package-lock.json`); в `lib/ui/dastras` (у клиента `src/ui/dastras`) лежит только реэкспорт `export * from "@dastras/kit"`. Metro подхватывает кит через `@dastras/kit/metro` (`metro.config.js`), `tsc` — через `preserveSymlinks`. React и react-native — peerDependencies, берутся из приложения.
+
+`kit/tokens.ts` генерируется из `tokens.json`: `node design/gen-tokens.mjs` (CI проверяет `--check`). Руками его не правят; отличия RN от веб-дизайна (размер `promo`) — в `rnOverrides` генератора.
+
+Подписи и тексты в компонентах кита (`addLabel`, `backLabel`, `clearLabel`, подписи степпера, `placeholder` и `accessibilityLabel` поиска) — обязательные пропсы: приложение передаёт `t(...)`, русских значений по умолчанию нет.
 
 ## Как подключено
 

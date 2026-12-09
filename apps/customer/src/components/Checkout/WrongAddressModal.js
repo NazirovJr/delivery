@@ -1,58 +1,36 @@
 import React from 'react'
-import { View, Modal, Pressable } from 'react-native'
-import TextDefault from '../Text/TextDefault/TextDefault'
-import Button from '../Button/Button'
-import { useStyles } from './styles'
-import { alignment } from '../../utils/alignment'
+import { View, Modal, Pressable, StyleSheet } from 'react-native'
 import { useTranslation } from 'react-i18next'
+import { Button, DText, radius, space, useDastras } from '../../ui/dastras'
 
 export const WrongAddressModal = ({
-  theme,
   modalVisible,
   setModalVisible,
   handleNavigation
 }) => {
   const { t } = useTranslation()
-  const styles = useStyles(theme)
+  const { c, shadow } = useDastras()
 
   return (
-    <Modal animationType="slide" visible={modalVisible} transparent={true}>
-      {/* <View style={styles.layout}> */}
-      <Pressable style={styles.backdrop} onPress={setModalVisible}>
-          <View style={styles.modalContainer}>
-            <View style={{ ...alignment.MBsmall }}>
-              <TextDefault H4 bolder textColor={theme.gray900}>
-                {t("Can't deliver to this address")}
-              </TextDefault>
-            </View>
-            <View>
-              <TextDefault H5 textColor={theme.gray500}>
-                {t('This restaurant doesn’t deliver to your location. Please explore restaurants available in your delivery area')}{'.'}
-              </TextDefault>
-            </View>
-
-              <View style={{ alignItems: 'center', justifyContent: 'center' }}>
-                <View style={{ ...alignment.MTlarge }}>
-              <Button
-                    text={t('Select another one')}
-                    buttonProps={{ onPress: handleNavigation }}
-                    buttonStyles={styles.navigateButtonContainer}
-                    textStyles={{ ...alignment.Pmedium, color: theme.newIconColor }}
-                  />
-                </View>
-                <View style={{ ...alignment.MTsmall }}>
-                  <Button
-                    text={t('close')}
-                    buttonProps={{ onPress: setModalVisible }}
-                    buttonStyles={styles.dismissButtonContainer}
-                    textStyles={{ ...alignment.Pmedium, color: theme.newIconColor }}
-                  />
-                </View>
-              </View>
-
+    <Modal animationType="slide" visible={modalVisible} transparent={true} onRequestClose={setModalVisible}>
+      <Pressable style={ds.backdrop} onPress={setModalVisible}>
+        <Pressable style={[ds.card, { backgroundColor: c.surfaceRaised }, shadow.float]}>
+          <DText variant='h3' align='center'>{t("Can't deliver to this address")}</DText>
+          <DText color='inkMuted' align='center'>
+            {t('This restaurant doesn’t deliver to your location. Please explore restaurants available in your delivery area')}{'.'}
+          </DText>
+          <View style={ds.actions}>
+            <Button variant='primary' size='lg' block label={t('Select another one')} onPress={handleNavigation} />
+            <Button variant='quiet' size='lg' block label={t('close')} onPress={setModalVisible} />
           </View>
+        </Pressable>
       </Pressable>
-      {/* </View> */}
     </Modal>
   )
 }
+
+const ds = StyleSheet.create({
+  backdrop: { flex: 1, backgroundColor: 'rgba(14,22,51,0.45)', justifyContent: 'center', alignItems: 'center' },
+  card: { width: '90%', padding: space[5], gap: space[3], borderRadius: radius.lg },
+  actions: { gap: space[2], marginTop: space[2] }
+})

@@ -4,12 +4,12 @@ import { useTranslation } from 'react-i18next'
 
 import { SectionHead, useDastras } from '../../../ui/dastras'
 import { scale } from '../../../utils/scaling'
-import { DISCOVERY_GUTTER } from '../../../singlevendor/components/Home/discoveryLayout'
 import { discoverySpacing } from '../../../ui/designSystem/tokens'
+
+const DISCOVERY_GUTTER = scale(12)
 
 // Framed tile: a rounded-square photo inset in a softly tinted card, with the
 // name underneath. Uses only the app's brand and neutral surface colours.
-// Exported so single-vendor Home and its skeleton share the exact geometry.
 export const TILE_WIDTH = scale(84)
 const TILE_PADDING = scale(4)
 export const IMAGE_HEIGHT = scale(64)

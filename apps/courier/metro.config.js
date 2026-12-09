@@ -10,4 +10,8 @@ const config = getSentryExpoConfig(__dirname);
 
 // config.resolver.disableHierarchicalLookup = true;
 
-module.exports = withNativeWind(config, { input: "./global.css" });
+const withDastrasKit = require("@dastras/kit/metro");
+
+const withDastrasCore = require("@dastras/core/metro");
+
+module.exports = withNativeWind(withDastrasCore(withDastrasKit(config, __dirname), __dirname), { input: "./global.css" });

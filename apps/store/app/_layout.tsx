@@ -6,7 +6,7 @@ import { useEffect, useMemo, useState } from "react";
 import FlashMessage from "react-native-flash-message";
 import "react-native-reanimated";
 
-import "@/i18next";
+import { i18nReady } from "@/i18next";
 import setupApollo, { disposeApollo } from "@/lib/apollo";
 import { AuthProvider } from "@/lib/context/global/auth.context";
 import { ConfigurationProvider } from "@/lib/context/global/configuration.context";
@@ -16,33 +16,45 @@ import {
   useStoreMode,
 } from "@/lib/context/global/store-mode.context";
 import { UserProvider } from "@/lib/context/global/user.context";
-import AppThemeProvidor, { useApptheme } from "@/lib/context/theme.context";
+import AppThemeProvidor from "@/lib/context/theme.context";
 import PublicAccessTokenService from "@/lib/services/public-access-token.service";
 import AnimatedSplashScreen from "@/lib/ui/useable-components/splash/AnimatedSplashScreen";
 import UnavailableStatus from "@/lib/ui/useable-components/unavailable-status";
 import { useFonts } from "expo-font";
-import { dastrasFonts } from "@/lib/ui/dastras";
+import { dastrasFonts, useDastras } from "@/lib/ui/dastras";
 
 import "../global.css";
 
 function ModeAwareRootLayout() {
-  const { currentTheme, appTheme } = useApptheme();
-  const { environment, isModeReady, mode, storeIdKey, tokenKey } =
-    useStoreMode();
+  const { c, scheme } = useDastras();
+  const {
+    environment,
+    isModeReady,
+    mode,
+    refreshTokenKey,
+    storeIdKey,
+    tokenKey,
+  } = useStoreMode();
   const [loaded] = useFonts({
     SpaceMono: require("../lib/assets/fonts/SpaceMono-Regular.ttf"),
     ...dastrasFonts,
   });
   const [isTokenReady, setIsTokenReady] = useState(false);
+  const [i18nLoaded, setI18nLoaded] = useState(false);
+
+  useEffect(() => {
+    void i18nReady.then(() => setI18nLoaded(true));
+  }, []);
 
   const client = useMemo(
     () =>
       setupApollo({
         environment,
         tokenKey,
+        refreshTokenKey,
         storeIdKey,
       }),
-    [environment, storeIdKey, tokenKey],
+    [environment, refreshTokenKey, storeIdKey, tokenKey],
   );
 
   useEffect(() => {
@@ -78,7 +90,7 @@ function ModeAwareRootLayout() {
     mode,
   ]);
 
-  const appReady = loaded && isModeReady && isTokenReady;
+  const appReady = loaded && i18nLoaded && isModeReady && isTokenReady;
 
   return (
     <AnimatedSplashScreen ready={appReady}>
@@ -88,8 +100,8 @@ function ModeAwareRootLayout() {
             <AuthProvider client={client}>
               <ConfigurationProvider>
                 <StatusBar
-                  style={currentTheme === "dark" ? "light" : "dark"}
-                  backgroundColor={appTheme.themeBackground ?? ""}
+                  style={scheme === "dark" ? "light" : "dark"}
+                  backgroundColor={c.surface ?? ""}
                 />
                 <UserProvider>
                   <UnavailableStatus />

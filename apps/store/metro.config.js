@@ -6,30 +6,12 @@ const { withNativeWind } = require("nativewind/metro");
 // eslint-disable-next-line no-undef
 const config = getDefaultConfig(__dirname);
 
-// Add Node.js polyfills for React Native
-config.resolver.alias = {
-  ...config.resolver.alias,
-  assert: require.resolve('assert'),
-  events: require.resolve('events'),
-  stream: require.resolve('stream'),
-  util: require.resolve('util'),
-  buffer: require.resolve('buffer'),
-  process: require.resolve('process'),
-};
-
-// Add fallbacks for Node.js modules
-config.resolver.fallback = {
-  ...config.resolver.fallback,
-  assert: require.resolve('assert'),
-  events: require.resolve('events'),
-  stream: require.resolve('stream'),
-  util: require.resolve('util'),
-  buffer: require.resolve('buffer'),
-  process: require.resolve('process'),
-};
-
 // config.resolver.disableHierarchicalLookup = true;
 
-module.exports = withNativeWind(config, { input: "./global.css" });
+const withDastrasKit = require("@dastras/kit/metro");
+
+const withDastrasCore = require("@dastras/core/metro");
+
+module.exports = withNativeWind(withDastrasCore(withDastrasKit(config, __dirname), __dirname), { input: "./global.css" });
 
 

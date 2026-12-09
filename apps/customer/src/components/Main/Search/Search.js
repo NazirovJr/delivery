@@ -7,6 +7,7 @@ function Search({ search, setSearch, placeHolder }) {
   return (
     <SearchField
       placeholder={placeHolder}
+      accessibilityLabel={placeHolder}
       value={search}
       onChangeText={setSearch}
       onClear={search ? () => setSearch('') : undefined}

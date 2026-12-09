@@ -1,9 +1,8 @@
-import { useDastras } from "@/lib/ui/dastras";
-import { useApptheme } from "@/lib/context/theme.context";
+import { DText, useDastras } from "@/lib/ui/dastras";
 import { IOrder } from "@/lib/utils/interfaces/order.interface";
 import { linkToMapsApp } from "@/lib/utils/methods";
-import { parseTimestamp } from "@/lib/utils/methods/date-time";
-import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { fmtDateTimeLong, parseTimestamp } from "@dastras/core";
+import { StyleSheet, TouchableOpacity, View } from "react-native";
 import { useTranslation } from "react-i18next";
 
 interface IOrderFactProps {
@@ -13,44 +12,21 @@ interface IOrderFactProps {
 }
 
 const OrderFact = ({ label, value, isRTL }: IOrderFactProps) => {
-  const { appTheme } = useApptheme();
-
   return (
     <View style={{ flex: 1, minWidth: "45%" }}>
-      <Text
-        style={{
-          color: appTheme.fontSecondColor,
-          fontSize: 12,
-          textAlign: isRTL ? "right" : "left",
-        }}
-      >
+      <DText variant="caption" color="inkMuted" align={isRTL ? "right" : "left"}>
         {label}
-      </Text>
-      <Text
-        style={{
-          color: appTheme.fontMainColor,
-          fontSize: 14,
-          fontWeight: "600",
-          marginTop: 2,
-          textAlign: isRTL ? "right" : "left",
-        }}
-      >
+      </DText>
+      <DText variant="bodyStrong" align={isRTL ? "right" : "left"} style={{ marginTop: 2 }}>
         {value}
-      </Text>
+      </DText>
     </View>
   );
 };
 
-const formatDateTime = (value: unknown) =>
-  parseTimestamp(value)?.toLocaleString(undefined, {
-    day: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
-    month: "short",
-  }) ?? "—";
+const formatDateTime = (value: unknown) => fmtDateTimeLong(value, { withYear: false }) || "—";
 
 const NewOrderOverview = ({ order }: { order: IOrder }) => {
-  const { appTheme } = useApptheme();
   const { c } = useDastras();
   const { i18n, t } = useTranslation();
   const isRTL = i18n.dir() === "rtl";
@@ -88,7 +64,7 @@ const NewOrderOverview = ({ order }: { order: IOrder }) => {
   return (
     <View
       style={{
-        borderColor: appTheme.borderLineColor,
+        borderColor: c.line,
         borderBottomWidth: StyleSheet.hairlineWidth,
         borderTopWidth: StyleSheet.hairlineWidth,
         gap: 12,
@@ -141,20 +117,14 @@ const NewOrderOverview = ({ order }: { order: IOrder }) => {
       {!order.isPickedUp && (
         <View
           style={{
-            borderColor: appTheme.borderLineColor,
+            borderColor: c.line,
             borderTopWidth: 1,
             paddingTop: 10,
           }}
         >
-          <Text
-            style={{
-              color: appTheme.fontSecondColor,
-              fontSize: 12,
-              textAlign: isRTL ? "right" : "left",
-            }}
-          >
+          <DText variant="caption" color="inkMuted" align={isRTL ? "right" : "left"}>
             {t("Address")}
-          </Text>
+          </DText>
           <View
             style={{
               alignItems: "center",
@@ -164,57 +134,29 @@ const NewOrderOverview = ({ order }: { order: IOrder }) => {
               marginTop: 3,
             }}
           >
-            <Text
-              style={{
-                color: appTheme.fontMainColor,
-                flex: 1,
-                fontSize: 14,
-                lineHeight: 20,
-                textAlign: isRTL ? "right" : "left",
-              }}
-            >
+            <DText align={isRTL ? "right" : "left"} style={{ flex: 1 }}>
               {address}
-            </Text>
+            </DText>
             {canOpenMap && (
               <TouchableOpacity
                 accessibilityRole="link"
                 onPress={openMap}
                 style={{ paddingHorizontal: 6, paddingVertical: 8 }}
               >
-                <Text
-                  style={{
-                    color: c.blue,
-                    fontSize: 13,
-                    fontWeight: "600",
-                  }}
-                >
+                <DText variant="label" color="blue">
                   {t("View Map")}
-                </Text>
+                </DText>
               </TouchableOpacity>
             )}
           </View>
           {deliveryInstructions && deliveryInstructions !== address && (
             <View style={{ marginTop: 8 }}>
-              <Text
-                style={{
-                  color: appTheme.fontSecondColor,
-                  fontSize: 12,
-                  textAlign: isRTL ? "right" : "left",
-                }}
-              >
+              <DText variant="caption" color="inkMuted" align={isRTL ? "right" : "left"}>
                 {t("Delivery instructions")}
-              </Text>
-              <Text
-                style={{
-                  color: appTheme.fontMainColor,
-                  fontSize: 14,
-                  lineHeight: 20,
-                  marginTop: 2,
-                  textAlign: isRTL ? "right" : "left",
-                }}
-              >
+              </DText>
+              <DText align={isRTL ? "right" : "left"} style={{ marginTop: 2 }}>
                 {deliveryInstructions}
-              </Text>
+              </DText>
             </View>
           )}
         </View>

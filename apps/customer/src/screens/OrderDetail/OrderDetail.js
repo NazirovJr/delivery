@@ -25,10 +25,11 @@ import { FlashMessage } from '../../ui/FlashMessage/FlashMessage'
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake'
 
 import useNetworkStatus from '../../utils/useNetworkStatus'
+import { mapsAvailable } from '@dastras/core'
 import ErrorView from '../../components/ErrorView/ErrorView'
 import { useMultivendorTheme } from '../../ui/designSystem'
-import { callNumber } from '../../utils/callNumber'
-import { AppBar, Button, Card, DText, Icon, IconButton, OptionRow, OrderTracker, SectionHead, SheetRibbon, StatusPill, formatPrice, radius, space, useDastras } from '../../ui/dastras'
+import CourierContact from '../../components/CourierContact/CourierContact'
+import { AppBar, Button, Card, DText, IconButton, OptionRow, OrderTracker, SectionHead, SheetRibbon, StatusPill, formatPrice, radius, space, useDastras } from '../../ui/dastras'
 import { decodePolyline, trimPolylineToRider } from '../../utils/polyline'
 
 const CANCEL_ORDER = gql`
@@ -83,7 +84,7 @@ const formatClockTime = (value) => {
   if (!value) return ''
   const date = new Date(value)
   if (Number.isNaN(date.getTime())) return ''
-  return date.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
+  return `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`
 }
 
 const getStatusMessage = (t, order, eta, riderLocation, now) => {
@@ -110,13 +111,11 @@ const getStatusMessage = (t, order, eta, riderLocation, now) => {
 }
 
 function OrderDetail(props) {
-  // console.log("propsdata",props?.route.params)
   const [cancelModalVisible, setCancelModalVisible] = useState(false)
   // const Analytics = analytics()
   const { t, i18n } = useTranslation()
   const id = props?.route.params ? props?.route.params?._id || props?.route.params?.id : null
   const orderData = props?.route.params ? props?.route.params?.order : null
-  // console.log('orderData',orderData)
   const { loadingOrders, errorOrders, orders, reFetchOrders } = useContext(OrdersContext)
   const themeContext = useContext(ThemeContext)
   const { tokens } = useMultivendorTheme()
@@ -335,7 +334,7 @@ function OrderDetail(props) {
   const status = order?.orderStatus
   const isCancelled = [ORDER_STATUS_ENUM.CANCELLED, ORDER_STATUS_ENUM.CANCELLEDBYREST].includes(status)
   const isDone = [ORDER_STATUS_ENUM.DELIVERED, ORDER_STATUS_ENUM.COMPLETED].includes(status)
-  const showMap = !!order?.rider && [ORDER_STATUS_ENUM.ASSIGNED, ORDER_STATUS_ENUM.PICKED].includes(status)
+  const showMap = mapsAvailable() && !!order?.rider && [ORDER_STATUS_ENUM.ASSIGNED, ORDER_STATUS_ENUM.PICKED].includes(status)
   const trackerCurrent = isDone ? 4 : status === ORDER_STATUS_ENUM.PICKED ? 2 : status === ORDER_STATUS_ENUM.PENDING ? 0 : 1
   const steps = [
     { label: t('dsRPlaced'), icon: 'check' },
@@ -343,8 +342,6 @@ function OrderDetail(props) {
     { label: t('dsROnWay'), icon: 'scooter' },
     { label: t('dsRDelivered'), icon: 'pin' }
   ]
-  const rider = order?.rider
-  const riderPhone = rider?.phone
   const itemsCount = items?.reduce((sum, item) => sum + item.quantity, 0) ?? 0
   const itemPrice = (item) => item.variation.price + (item.addons || []).reduce((sum, addon) => sum + addon.options.reduce((acc, option) => acc + (option.price || 0), 0), 0)
   const hasEta = !isCancelled && !isDone && status !== ORDER_STATUS_ENUM.PENDING
@@ -401,23 +398,13 @@ function OrderDetail(props) {
           <View style={ds.forecast}>
             <View style={{ flex: 1 }}>
               <DText variant='caption' color='inkMuted'>{isCancelled ? t('dsRCancelled') : getStatusMessage(t, order, eta, riderLocation, now)}</DText>
-              {hasEta ? <DText variant='h1'>{etaText}</DText> : null}
+              {hasEta ? <DText variant='h1' numberOfLines={1} adjustsFontSizeToFit>{etaText}</DText> : null}
             </View>
             {isCancelled ? <StatusPill tone='danger' label={t('dsRCancelled')} /> : hasEta ? <StatusPill tone='saffron' icon='scooter' label={t('estimatedDeliveryTime')} /> : null}
           </View>
 
-          {rider && !isDone && !isCancelled && (
-            <View style={[ds.courier, { backgroundColor: c.saffronSoft }]}>
-              <View style={[ds.avatar, { backgroundColor: c.saffron }]}>
-                <Icon name='user' size={22} color={c.onSaffron} />
-              </View>
-              <View style={{ flex: 1 }}>
-                <DText variant='h3' numberOfLines={1}>{rider.name}</DText>
-                <DText variant='caption' color='inkMuted'>{t('dsRCourier')}</DText>
-              </View>
-              <IconButton icon='chat' label={t('dsRCourier')} badge={hasUnreadMessage ? 1 : undefined} onPress={() => { setHasUnreadMessage(false); navigation.navigate('ChatWithRider', { id, orderNo: order.orderId, total, riderPhone }) }} />
-              {riderPhone ? <IconButton icon='phone' variant='blue' label={t('dsRCallCourier')} onPress={() => callNumber(riderPhone)} /> : null}
-            </View>
+          {!isDone && !isCancelled && (
+            <CourierContact order={order} total={total} unread={hasUnreadMessage} onOpenChat={() => setHasUnreadMessage(false)} style={{ marginTop: space[4] }} />
           )}
 
           {!isCancelled && <View style={{ marginTop: space[5] }}><OrderTracker steps={steps} current={trackerCurrent} /></View>}
@@ -451,7 +438,7 @@ function OrderDetail(props) {
 
         <View style={ds.section}>
           <SectionHead title={t('dsRPayment')} />
-          <OptionRow icon='cash' title={t('dsCashCourier')} sub={t('dsPrepareChange')} checked hideControl />
+          <OptionRow icon='cash' title={t('dsCashCourier')} checked hideControl />
           {order?.instructions ? <Card style={{ marginTop: space[3] }}><DText variant='caption' color='inkMuted'>{order.instructions}</DText></Card> : null}
         </View>
 
@@ -470,8 +457,6 @@ const ds = StyleSheet.create({
   map: { height: 270, marginHorizontal: space[4], borderRadius: radius.lg, overflow: 'hidden' },
   sheet: { borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl, borderRadius: radius.lg, padding: space[5], paddingTop: space[6], overflow: 'hidden' },
   forecast: { flexDirection: 'row', alignItems: 'center', gap: space[3] },
-  courier: { flexDirection: 'row', alignItems: 'center', gap: space[3], borderRadius: radius.md, padding: space[3], marginTop: space[4] },
-  avatar: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   section: { paddingHorizontal: space[4], marginTop: space[5] },
   line: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space[3] },
   divider: { height: 1 }

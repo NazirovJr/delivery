@@ -11,8 +11,8 @@ import { useTranslation } from "react-i18next";
 // Core
 import { View } from "react-native";
 
-// React Native Modal
-import ReactNativeModal from "react-native-modal";
+// Components
+import { BottomSheetModal } from "@/lib/ui/dastras";
 
 // Kit
 import {
@@ -53,14 +53,7 @@ export default function EarningBottomBar({
   }
 
   return (
-    <ReactNativeModal
-      animationIn={"slideInUp"}
-      animationOut={"slideOutDown"}
-      isVisible={modalVisible.bool}
-      onBackdropPress={closeModal}
-      useNativeDriver
-      style={{ margin: 0, justifyContent: "flex-end" }}
-    >
+    <BottomSheetModal isVisible={modalVisible.bool} onClose={closeModal}>
       <View
         style={{
           width: "100%",
@@ -129,6 +122,6 @@ export default function EarningBottomBar({
           </View>
         </Press>
       </View>
-    </ReactNativeModal>
+    </BottomSheetModal>
   );
 }

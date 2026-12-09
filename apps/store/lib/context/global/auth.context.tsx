@@ -2,7 +2,7 @@
 import { loadDevMessages, loadErrorMessages } from "@apollo/client/dev";
 
 // Core
-import AsyncStorage from "@react-native-async-storage/async-storage";
+import { getAuthSession } from "@dastras/core";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 
 // Constants
@@ -13,12 +13,11 @@ import { useStoreMode } from "@/lib/context/global/store-mode.context";
 import { IAuthContext, IAuthProviderProps } from "@/lib/utils/interfaces";
 
 // Expo
-import * as Localization from "expo-localization";
 import { router } from "expo-router";
 import * as SecureStore from "expo-secure-store";
 
 // I18n
-import { setAppLanguage } from "@/i18next";
+import i18next, { i18nReady } from "@/i18next";
 
 export const AuthContext = React.createContext<IAuthContext>(
   {} as IAuthContext,
@@ -35,48 +34,29 @@ export const AuthProvider: React.FC<IAuthProviderProps> = ({
   const { storeIdKey, tokenKey } = useStoreMode();
 
   const setTokenAsync = useCallback(
-    async (token: string) => {
-      await SecureStore.setItemAsync(tokenKey, token);
+    async (token: string, refreshToken?: string | null) => {
+      await getAuthSession(client).saveTokens({
+        accessToken: token,
+        refreshToken,
+      });
       await client.clearStore();
       setToken(token);
     },
-    [client, tokenKey],
+    [client],
   );
 
   // Handlers
+  // The language is chosen in i18next.ts (stored, else ru/tg by system locale); just mirror it.
   const handleSetCurrentLanguage = async () => {
-    try {
-      const lng = await AsyncStorage.getItem("lang");
-
-      // Safe handling of Localization
-      let systemLanguage = "en"; // default fallback
-
-      const locales = Localization.getLocales();
-      if (locales && locales.length > 0 && locales[0].languageCode) {
-        systemLanguage = locales[0].languageCode;
-      }
-
-      // Use stored language preference or fall back to system language
-      const selectedLanguage = lng || systemLanguage;
-
-      const appliedLanguage = await setAppLanguage(selectedLanguage);
-      setIsSelected(appliedLanguage);
-    } catch {
-      // Ultimate fallback
-      try {
-        const appliedLanguage = await setAppLanguage("en");
-        setIsSelected(appliedLanguage);
-      } catch {
-        setIsSelected("en");
-      }
-    }
+    await i18nReady;
+    setIsSelected(i18next.language);
   };
 
   const logout = useCallback(async () => {
     try {
       await Promise.all([
         client.clearStore(),
-        SecureStore.deleteItemAsync(tokenKey),
+        getAuthSession(client).logout(),
         removeItem(storeIdKey),
       ]);
 

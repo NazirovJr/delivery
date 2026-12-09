@@ -7,10 +7,9 @@ import {
   useState,
 } from "react";
 import { requestForegroundPermissionsAsync } from "expo-location";
-import { QueryResult, useQuery } from "@apollo/client";
+import { useQuery } from "@apollo/client";
 // Interface
 import {
-  IStoreProfileResponse,
   IUserContextProps,
   IUserProviderProps,
 } from "@/lib/utils/interfaces";
@@ -28,6 +27,10 @@ import {
 // Services
 import { getStoreId, storageEmitter } from "@/lib/services";
 import { useStoreMode } from "@/lib/context/global/store-mode.context";
+import type { SingleVendorStoreProfileQuery } from "@/lib/gql/graphql";
+import type { Strict } from "@/lib/gql/strict";
+
+type SingleVendorProfile = NonNullable<Strict<SingleVendorStoreProfileQuery>["restaurant"]>;
 
 const UserContext = createContext<IUserContextProps>({} as IUserContextProps);
 
@@ -60,10 +63,7 @@ export const UserProvider = ({ children }: IUserProviderProps) => {
     variables: {
       restaurantId: userId,
     },
-  }) as QueryResult<
-    IStoreProfileResponse | undefined,
-    { restaurantId: string }
-  >;
+  });
 
   const getUserId = useCallback(async () => {
     const id = await getStoreId(storeIdKey);
@@ -100,7 +100,7 @@ export const UserProvider = ({ children }: IUserProviderProps) => {
     if (!profile) return null;
     if (!isSingleVendor) return profile;
 
-    const details = profile.bussinessDetails;
+    const details = (profile as SingleVendorProfile).bussinessDetails;
     return {
       ...profile,
       hasBusinessDetails: Boolean(

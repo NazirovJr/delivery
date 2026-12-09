@@ -19,6 +19,7 @@ import {
   View,
 } from "react-native";
 import { showMessage } from "react-native-flash-message";
+import { logger } from "@dastras/core";
 
 export default function BankManagementMain() {
   // Hooks
@@ -47,7 +48,7 @@ export default function BankManagementMain() {
           message: t("Failed to update bank details"),
           type: "danger",
         });
-        console.log("Failed to update bank details", error);
+        logger.error("Failed to update bank details", error);
       },
       onCompleted: () => {
         setFormData({
@@ -124,7 +125,7 @@ export default function BankManagementMain() {
         t("Your bank details have been updated successfully"),
       );
     } catch (error) {
-      console.log(error);
+      logger.error("Bank details request failed", error);
     }
   };
 

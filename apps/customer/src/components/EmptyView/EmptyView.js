@@ -15,7 +15,7 @@ const EmptyView = ({ title, description, buttonText, navigateTo = 'Main' }) => {
       </View>
       <DText variant='h3' align='center'>{t(title)}</DText>
       <DText color='inkMuted' align='center'>{t(description)}</DText>
-      <Button variant='primary' label={t(buttonText)} onPress={() => navigation.navigate({ name: navigateTo, merge: true })} />
+      <Button variant='primary' label={t(buttonText)} onPress={() => navigation.navigate({ name: navigateTo, merge: true, pop: true })} />
     </View>
   )
 }

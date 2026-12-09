@@ -1,15 +1,18 @@
 import React from 'react'
 import { View, StyleSheet, Dimensions } from 'react-native'
-import TextDefault from '../../Text/TextDefault/TextDefault'
+import { DText, radius, space, useDastras } from '../../../ui/dastras'
 const { height: HEIGHT } = Dimensions.get('window')
 const MESSAGE_TOP = HEIGHT / 2
-export const MessageComponent = props => (
-  <View style={styles.flashMessage}>
-    <TextDefault textColor={'#fff'} numberOfLines={3}>
-      {props?.message.message}
-    </TextDefault>
-  </View>
-)
+export const MessageComponent = props => {
+  const { c, shadow } = useDastras()
+  return (
+    <View style={[styles.flashMessage, { backgroundColor: c.navy }, shadow.float]}>
+      <DText variant='bodyStrong' align='center' numberOfLines={3} style={{ color: c.onNavy }}>
+        {props?.message.message}
+      </DText>
+    </View>
+  )
+}
 
 const styles = StyleSheet.create({
   flashMessage: {
@@ -17,9 +20,9 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignSelf: 'center',
     top: MESSAGE_TOP,
-    borderRadius: 15,
-    backgroundColor: 'rgba(52, 52, 52, .9)',
-    marginHorizontal: 20,
-    padding: 10
+    borderRadius: radius.md,
+    marginHorizontal: space[5],
+    paddingHorizontal: space[4],
+    paddingVertical: space[3]
   }
 })

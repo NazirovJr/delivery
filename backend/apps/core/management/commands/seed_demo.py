@@ -8,8 +8,10 @@ one courier, one merchant login and an admin. Safe to run twice.
 import random
 from datetime import timedelta
 
+from django.conf import settings
+from django.contrib.auth.models import Group
 from django.contrib.gis.geos import Point, Polygon
-from django.core.management.base import BaseCommand
+from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 from django.utils import timezone
 
@@ -17,6 +19,7 @@ from apps.accounts.models import User
 from apps.catalog.models import Addon, Category, Coupon, Food, Option, Restaurant, Review, Variation
 from apps.core import demo_data as D
 from apps.core.models import Configuration, Cuisine, Section, ShopType, Tipping, Zone
+from apps.core.roles import ensure_roles
 from apps.delivery.models import CashHandIn, Rider
 from apps.orders import services
 from apps.orders.models import Order, OrderStatus
@@ -24,6 +27,13 @@ from apps.orders.models import Order, OrderStatus
 CENTER = (67.6093, 39.4952)  # Panjakent, lng/lat
 # Rough box around the town; redraw the real zone in the admin map.
 BOX = ((67.565, 39.470), (67.655, 39.470), (67.655, 39.520), (67.565, 39.520), (67.565, 39.470))
+
+
+def _init_password(user, password):
+    """Set the demo password only on a freshly created account, so a re-run never resets a changed one."""
+    if not user.password:
+        user.set_password(password)
+        user.save()
 
 
 class Command(BaseCommand):
@@ -34,6 +44,8 @@ class Command(BaseCommand):
                             help="Also add sample merchants, couriers, customers and two weeks of orders")
 
     def handle(self, *args, **opts):
+        if not (settings.DEBUG or settings.DEMO_MODE):
+            raise CommandError("seed_demo creates accounts with well-known passwords: set DASTRAS_DEMO=1 to run it")
         cfg = Configuration.get()
         Tipping.get()
         zone, _ = Zone.objects.get_or_create(
@@ -42,6 +54,7 @@ class Command(BaseCommand):
         )
         food_type, _ = ShopType.objects.get_or_create(slug="restaurant", defaults={"name": "Рестораны", "name_tg": "Тарабхонаҳо"})
         ShopType.objects.get_or_create(slug="grocery", defaults={"name": "Продукты", "name_tg": "Хӯрокворӣ"})
+        ShopType.objects.get_or_create(slug="pharmacy", defaults={"name": "Аптеки", "name_tg": "Дорухонаҳо"})
         national, _ = Cuisine.objects.get_or_create(name="Национальная", defaults={"name_tg": "Миллӣ", "shop_type": food_type})
 
         r, created = Restaurant.objects.get_or_create(
@@ -67,21 +80,19 @@ class Command(BaseCommand):
                 v.addons.add(salad)
 
         store, _ = User.objects.get_or_create(username="demo-store", defaults={"role": User.Role.STORE, "name": "Демо ошхона"})
-        store.set_password("demo-store-123")
-        store.save()
+        _init_password(store, "demo-store-123")
         r.staff.add(store)
 
         ru, _ = User.objects.get_or_create(username="demo-rider", defaults={"role": User.Role.RIDER, "name": "Демо курьер",
                                                                             "phone": "+992900000020"})
-        ru.set_password("demo-rider-123")
-        ru.save()
+        _init_password(ru, "demo-rider-123")
         Rider.objects.get_or_create(user=ru, defaults={"zone": zone})
 
         if not User.objects.filter(username="admin").exists():
             User.objects.create_superuser("admin", password="admin-change-me", role=User.Role.STAFF, name="Admin")
+        self.office_side(zone)
         if opts["full"]:
             self.full(zone, r)
-
 
         full = opts["full"]
         self.stdout.write(self.style.SUCCESS("\n".join([
@@ -89,9 +100,37 @@ class Command(BaseCommand):
             "Store app: demo-store / demo-store-123"
             + (" (other merchants: their slug, e.g. pizza-zarafshon, same password)" if full else ""),
             "Rider app: demo-rider / demo-rider-123" + (" (also demo-rider-2, demo-rider-3)" if full else ""),
-            "Admin: /admin/ admin / admin-change-me (change it)",
+            "Admin: /admin/ admin / admin-change-me (change it); the same login works in the office app",
+            "Dispatcher (role Диспетчер): dispatcher / dispatcher-change-me",
+            "Office-run merchant (no store account): Аптека «Здоровье», orders go to the office queue",
             "Customer app: any +992 number; with SMS_BACKEND=console the code is printed in this server's log.",
         ])))
+
+    def office_side(self, zone):
+        """A dispatcher login and a merchant without a store account (its orders go to the office)."""
+        ensure_roles()
+        dispatcher, created = User.objects.get_or_create(
+            username="dispatcher", defaults={"role": User.Role.STAFF, "name": "Диспетчер", "is_staff": True})
+        if created:
+            dispatcher.set_password("dispatcher-change-me")
+            dispatcher.save()
+        dispatcher.groups.add(Group.objects.get(name="Диспетчер"))
+
+        slug, name, name_tg, addr, addr_tg, point, phone, cats = D.OFFICE_RUN
+        m, created = Restaurant.objects.get_or_create(slug=slug, defaults=dict(
+            name=name, name_tg=name_tg, address=addr, address_tg=addr_tg, location=Point(*point, srid=4326),
+            zone=zone, shop_type=ShopType.objects.get(slug="pharmacy"), is_active=True, delivery_time=25,
+            minimum_order=10, phone=phone, opening_times=_hours("00-24"), created_by=User.objects.get(username="admin"),
+        ))
+        if not created:
+            return
+        for n, (c_ru, c_tg, items) in enumerate(cats):
+            cat = Category.objects.create(restaurant=m, title=c_ru, title_tg=c_tg, sort_order=n)
+            for i, (f_ru, f_tg, d_ru, d_tg, variations, _addon, popular) in enumerate(items):
+                f = Food.objects.create(category=cat, title=f_ru, title_tg=f_tg, description=d_ru,
+                                        description_tg=d_tg, is_popular=popular, sort_order=i)
+                for v_ru, v_tg, price in variations:
+                    Variation.objects.create(food=f, title=v_ru, title_tg=v_tg, price=price)
 
     # --- --full -------------------------------------------------------------
 
@@ -111,8 +150,7 @@ class Command(BaseCommand):
             ))
             merchants.append(m)
             login, _ = User.objects.get_or_create(username=slug, defaults={"role": User.Role.STORE, "name": name})
-            login.set_password("demo-store-123")
-            login.save()
+            _init_password(login, "demo-store-123")
             m.staff.add(login)
             if not created:
                 continue
@@ -138,8 +176,7 @@ class Command(BaseCommand):
         riders = list(Rider.objects.filter(user__username="demo-rider"))
         for username, name, phone in D.RIDERS:
             u, _ = User.objects.get_or_create(username=username, defaults={"role": User.Role.RIDER, "name": name, "phone": phone})
-            u.set_password("demo-rider-123")
-            u.save()
+            _init_password(u, "demo-rider-123")
             riders.append(Rider.objects.get_or_create(user=u, defaults={"zone": zone, "available": True})[0])
 
         customers = []
@@ -163,9 +200,9 @@ class Command(BaseCommand):
 
     def history(self, merchants, riders, customers, days=14, seed=5):
         """Two weeks of orders: mostly delivered, some cancelled, some reviewed, part of the cash handed in."""
-        rnd = random.Random(seed)
+        rnd = random.Random(seed)  # noqa: S311 - deterministic demo data, not security
         now = timezone.now()
-        for n in range(days * 4):
+        for _ in range(days * 4):
             m = rnd.choice(merchants)
             user, address = rnd.choice(customers)
             foods = list(Food.objects.filter(category__restaurant=m).prefetch_related("variations"))
@@ -185,7 +222,7 @@ class Command(BaseCommand):
                 continue
             rider = rnd.choice(riders)
             services.merchant_accept(o.pk, m, None, 15)
-            services.rider_take(o.pk, rider, rider.user)
+            services.staff_assign(o.pk, rider, None)
             services.rider_set_status(o.pk, rider, rider.user, "PICKED")
             services.rider_set_status(o.pk, rider, rider.user, "DELIVERED")
             Order.objects.filter(pk=o.pk).update(

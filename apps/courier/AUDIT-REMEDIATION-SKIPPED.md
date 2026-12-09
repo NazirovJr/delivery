@@ -19,7 +19,7 @@ that is not safe to apply in isolation. See
 | SEC-005 | High | Production GraphQL URLs hardcoded | Move to `EXPO_PUBLIC_GRAPHQL_URL` / `_WS_` env vars (secrets/CI). |
 | SEC-006 | High | Auth token falls back to plaintext AsyncStorage | Security-sensitive storage refactor; needs device testing. |
 | SEC-008 | High | `useContext` at module level in `environment.ts` | Tied to the env-var/Sentry rework (SEC-004/005); larger refactor. |
-| SEC-009 | High | Deprecated `subscriptions-transport-ws` | **Package migration** to `graphql-ws`; requires server protocol confirmation. |
+| SEC-009 | High | Deprecated `subscriptions-transport-ws` | Done in APP-11: apps use `graphql-ws`; the server still serves the legacy protocol for old builds (deprecated). |
 
 ## Medium / Low Security — deferred (coordination required)
 

@@ -1,45 +1,24 @@
-// Expo
-import { useApptheme } from "@/lib/context/global/theme.context";
 import { Stack } from "expo-router";
-
-// Hooks
 import { useTranslation } from "react-i18next";
 
-// Core
-import { Platform } from "react-native";
+import { fontFamily, useDastras } from "@/lib/ui/dastras";
 
-export default function LoginLayour() {
-  // Hooks
-  const { appTheme } = useApptheme();
+export default function ChatLayout() {
   const { t } = useTranslation();
+  const { c } = useDastras();
+
   return (
     <Stack
       screenOptions={{
-        headerStyle: Platform.select({
-          ios: {
-            position: "absolute",
-          },
-
-          default: {
-            position: "absolute",
-            backgroundColor: appTheme.white,
-            elevation: 0, // Shadow for Android
-            shadowColor: "white", // Shadow for iOS
-            shadowOpacity: 0,
-            shadowRadius: 0,
-          },
-        }),
+        headerShadowVisible: false,
+        headerTitleAlign: "center",
+        headerTintColor: c.ink,
+        headerTitleStyle: { color: c.ink, fontFamily: fontFamily.semibold, fontSize: 17 },
+        headerStyle: { backgroundColor: c.surface },
+        contentStyle: { backgroundColor: c.surface },
       }}
     >
-      <Stack.Screen
-        name="index"
-        options={{
-          headerShown: false,
-          title: t("Chat"),
-          headerTitleAlign: "center",
-          headerShadowVisible: false,
-        }}
-      />
+      <Stack.Screen name="index" options={{ headerShown: false, title: t("Chat") }} />
     </Stack>
   );
 }

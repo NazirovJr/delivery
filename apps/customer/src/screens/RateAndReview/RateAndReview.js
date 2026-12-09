@@ -13,6 +13,7 @@ import { resolveRestaurantImage } from '../../utils/resolveImageUrl'
 import useNetworkStatus from '../../utils/useNetworkStatus'
 import ErrorView from '../../components/ErrorView/ErrorView'
 import { AppBar, Button, DText, Icon, PhotoSlot, Press, radius, space, useDastras } from '../../ui/dastras'
+import { logger } from '@dastras/core'
 
 // constants
 const REVIEWORDER = gql`
@@ -64,7 +65,7 @@ function RateAndReview(props) {
   }
 
   function onError(error) {
-    console.log(JSON.stringify(error))
+    logger.error('RateAndReview: request failed', error)
     FlashMessage({
       message: error.networkError.result.errors[0].message
     })

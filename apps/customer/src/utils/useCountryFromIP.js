@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import * as Localization from 'expo-localization'
 import countryCallingCodes from '../screens/PhoneNumber/countryCodes'
+import { logger } from '@dastras/core'
 
 // Dastras: customers are in Tajikistan, so the phone field always starts with
 // +992 whatever the phone's region setting says. They can still pick another.
@@ -66,7 +67,7 @@ export const useCountryFromIP = () => {
         setCountry(buildCountryFromRegion(code))
       }
     } catch (err) {
-      console.error('Error determining country from device locale:', err)
+      logger.error('Error determining country from device locale', err)
       setError('Failed to determine country from device locale.')
     } finally {
       setIsLoading(false)

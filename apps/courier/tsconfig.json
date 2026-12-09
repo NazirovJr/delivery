@@ -5,8 +5,8 @@
       "ESNext"
     ],
     "jsx": "react-jsx",
-    "module": "commonjs",
     "strict": true,
+    "preserveSymlinks": true,
     "paths": {
       "@/*": [
         "./*"

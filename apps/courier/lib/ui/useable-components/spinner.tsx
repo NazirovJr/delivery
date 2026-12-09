@@ -5,14 +5,14 @@ import { ActivityIndicator } from "react-native";
 import { ISpinnerComponentProps } from "@/lib/utils/interfaces";
 
 // Hooks
-import { useApptheme } from "@/lib/context/global/theme.context";
+import { useDastras } from "@/lib/ui/dastras";
 function SpinnerComponent(props: ISpinnerComponentProps) {
   // Hooks
-  const { appTheme } = useApptheme();
+  const { c } = useDastras();
   return (
     <ActivityIndicator
       size={props.size ?? "small"}
-      color={props.color ? props.color : appTheme.spinnerColor}
+      color={props.color ? props.color : c.blue}
       style={{
         flex: 1,
         justifyContent: "center",

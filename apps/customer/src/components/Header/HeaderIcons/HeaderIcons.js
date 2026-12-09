@@ -6,6 +6,7 @@ import { FlashMessage } from '../../../ui/FlashMessage/FlashMessage'
 import navigationService from '../../../routes/navigationService'
 import UserContext from '../../../context/User'
 import { DText, Icon, Press, radius, space, useDastras } from '../../../ui/dastras'
+import { logger } from '@dastras/core'
 
 // Icons are called as plain functions from screenOptions, so hooks must run in a fixed order.
 function BackButton(props) {
@@ -17,8 +18,8 @@ function BackButton(props) {
         accessibilityRole='button'
         style={ds.leftPad}
         onPress={() => {
-          if (props?.prevScreen) navigation.navigate(props?.prevScreen)
-          else console.warn('No prevScreen prop provided')
+          if (props?.prevScreen) navigation.navigate({ name: props?.prevScreen, pop: true })
+          else logger.warn('No prevScreen prop provided')
         }}
       >
         <Icon name='chevron-left' size={24} color={c.ink} />
@@ -63,8 +64,8 @@ function LeftButton(props) {
     return (
       <HeaderBackButton
         truncatedLabel=''
-        pressColorAndroid={c.blue}
-        labelVisible={false}
+        pressColor={c.blue}
+        displayMode='minimal'
         backImage={() => BackButton({ icon: 'close' })}
         onPress={() => {
           navigation.dispatch((state) => {
@@ -78,7 +79,7 @@ function LeftButton(props) {
     return (
       <HeaderBackButton
         truncatedLabel=''
-        labelVisible={false}
+        displayMode='minimal'
         backImage={() => BackButton({ icon: props?.toggleValue ? 'leftArrow' : 'close' })}
         onPress={() => (props?.toggleValue ? navigation.goBack() : props?.toggleView((prev) => !prev))}
       />
@@ -87,8 +88,8 @@ function LeftButton(props) {
   return (
     <HeaderBackButton
       truncatedLabel=''
-      pressColorAndroid={c.blue}
-      labelVisible={false}
+      pressColor={c.blue}
+      displayMode='minimal'
       backImage={() => BackButton({ icon: 'menu' })}
       onPress={() => navigation.toggleDrawer()}
     />
@@ -144,7 +145,7 @@ function RightButton(props) {
           : (
           <HeaderBackButton
             truncatedLabel=''
-            labelVisible={false}
+            displayMode='minimal'
             backImage={() => <View style={ds.right}>{BackButton({ icon: 'dots' })}</View>}
             onPress={showPasswordButton}
           />
@@ -157,8 +158,8 @@ function RightButton(props) {
         {cartCount >= 0 && (
           <HeaderBackButton
             truncatedLabel=''
-            pressColorAndroid={route.name === 'Main' ? c.blue : undefined}
-            labelVisible={false}
+            pressColor={route.name === 'Main' ? c.blue : undefined}
+            displayMode='minimal'
             backImage={cartIcon}
             onPress={navigateCart}
           />
@@ -169,8 +170,8 @@ function RightButton(props) {
     return (
       <HeaderBackButton
         truncatedLabel=''
-        pressColorAndroid={c.blue}
-        labelVisible={false}
+        pressColor={c.blue}
+        displayMode='minimal'
         backImage={() => <View style={ds.right}>{BackButton({ icon: 'target' })}</View>}
         onPress={props?.onPressRight}
       />

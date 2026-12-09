@@ -1,6 +1,6 @@
 import React from 'react'
 import { useTranslation } from 'react-i18next'
-import { ProductCard, StatusPill } from '../../../ui/dastras'
+import { ProductCard, StatusPill, stepperLabels } from '../../../ui/dastras'
 import { calculateDiscountedPrice } from '../../../utils/calculateDiscountedPrice'
 
 const FoodItem = ({ item, quantity = 0, onPress }) => {
@@ -24,6 +24,7 @@ const FoodItem = ({ item, quantity = 0, onPress }) => {
       image={item?.image && String(item.image).trim() !== '' ? item.image : null}
       badge={badge}
       addLabel={t('dsAdd')}
+      stepperLabels={stepperLabels(t)}
       style={isOutOfStock ? { opacity: 0.5 } : null}
       onPress={isOutOfStock ? undefined : onPress}
       onAdd={isOutOfStock ? undefined : onPress}

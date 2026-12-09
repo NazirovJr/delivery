@@ -26,6 +26,7 @@ import { showMessage } from "react-native-flash-message";
 
 // React Native Gesture
 import { GestureHandlerRootView } from "react-native-gesture-handler";
+import { logger } from "@dastras/core";
 
 export default function EarningDetailsMain({
   dateFilter,
@@ -49,7 +50,7 @@ export default function EarningDetailsMain({
     refetch: fetchRiderEarnings,
   } = useQuery(RIDER_EARNINGS_GRAPH, {
     onError: (err) => {
-      console.log(err);
+      logger.error("Earnings load failed", err);
       showMessage({
         message:
           err.graphQLErrors[0].message ||
@@ -122,7 +123,7 @@ export default function EarningDetailsMain({
       setIsFiltering(false);
       setIsDateFilterVisible(false);
     } catch (error) {
-      console.log("an error occurred while filtering eanrings", { error });
+      logger.error("an error occurred while filtering eanrings", error);
       return setIsFiltering(false);
     } finally {
       setIsFiltering(false);

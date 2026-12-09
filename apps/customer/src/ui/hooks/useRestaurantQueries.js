@@ -6,6 +6,7 @@ import {
   restaurantListPreview,
   topRatedVendorsInfo
 } from '../../apollo/queries'
+import { logger } from '@dastras/core'
 
 const RESTAURANTS = gql`
   ${restaurantListPreview}
@@ -184,14 +185,10 @@ export const useRestaurantQueries = (queryType, location, selectedType) => {
           } else {
             getResult(queryType, data, setRestaurantData, setAllData, selectedType)
           }
-        } else {
-          console.log('Refetch returned no data')
         }
       }).catch((error) => {
-        console.error('Refetch error:', error)
+        logger.error('Refetch error', error)
       })
-    } else {
-      console.log('Network status is not 7, current status:', networkStatus)
     }
   }
 
@@ -222,7 +219,7 @@ export const useRestaurantQueries = (queryType, location, selectedType) => {
       setAllData((prev) => mergeRestaurantsById(prev, incomingRestaurants))
       setRestaurantData((prev) => mergeRestaurantsById(prev, incomingRestaurants))
     } catch (fetchMoreError) {
-      console.error('Fetch more restaurants error:', fetchMoreError)
+      logger.error('Fetch more restaurants error', fetchMoreError)
     } finally {
       setIsFetchingMore(false)
     }

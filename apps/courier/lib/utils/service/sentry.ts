@@ -1,4 +1,8 @@
 import * as Sentry from "@sentry/react-native";
+import { createSentrySink, setLogSink } from "@dastras/core";
+
+// logger warn/error reach Sentry; captureMessage does nothing until init (no DSN: stays silent).
+setLogSink(createSentrySink(Sentry));
 
 // Sentry Handler
 // Note: initSentry runs at module load (before React mounts) so it can't read

@@ -2,10 +2,14 @@
 const fs = require("node:fs");
 const WebSocket = require("ws");
 
-const DEFAULT_GRAPHQL_URL =
-  "https://enatega-multivendor-api-production-9b09.up.railway.app/graphql";
-const DEFAULT_WS_URL =
-  "wss://enatega-multivendor-api-production-9b09.up.railway.app/graphql";
+const requireEnv = (name) => {
+  const value = process.env[name];
+  if (!value) {
+    console.error(`${name} must be set (the single-vendor schema lives on our own backend).`);
+    process.exit(1);
+  }
+  return value;
+};
 
 const readCredentials = () => {
   const envUsername = process.env.SINGLE_VENDOR_STORE_USERNAME;
@@ -152,8 +156,8 @@ const validateSubscription = async ({ wsUrl, token, restaurantId }) => {
 const main = async () => {
   const { username, password } = readCredentials();
   const graphqlUrl =
-    process.env.SINGLE_VENDOR_GRAPHQL_URL ?? DEFAULT_GRAPHQL_URL;
-  const wsUrl = process.env.SINGLE_VENDOR_WS_URL ?? DEFAULT_WS_URL;
+    requireEnv("SINGLE_VENDOR_GRAPHQL_URL");
+  const wsUrl = requireEnv("SINGLE_VENDOR_WS_URL");
 
   const loginData = await request({
     graphqlUrl,

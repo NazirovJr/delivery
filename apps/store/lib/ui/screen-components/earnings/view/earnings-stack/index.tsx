@@ -5,7 +5,7 @@ import { IEarningStackProps } from "@/lib/utils/interfaces/earning.interface";
 import { View } from "react-native";
 import { useTranslation } from "react-i18next";
 
-import { formatDayKey } from "@/lib/utils/methods/date-time";
+import { fmtDayKey } from "@dastras/core";
 
 // Kit
 import { DText, Icon, Press, formatPrice, useDastras } from "@/lib/ui/dastras";
@@ -71,7 +71,7 @@ export default function EarningStack({
         <Icon name="clock" size={21} color={c.blue} />
       </View>
       <View style={{ flex: 1 }}>
-        <DText variant="bodyStrong">{formatDayKey(String(date))}</DText>
+        <DText variant="bodyStrong">{fmtDayKey(String(date))}</DText>
         <DText variant="caption" color="inkMuted">
           {t("Total Earnings")}
         </DText>

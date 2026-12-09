@@ -3,6 +3,7 @@ import { DrawerActions } from "@react-navigation/native";
 import { memo } from "react";
 import { useTranslation } from "react-i18next";
 
+import { useOfficeChat } from "@/lib/hooks/useOfficeChat";
 import CustomDrawerContent from "@/lib/ui/screen-components/home/drawer/drawer-content";
 import { IconButton, fontFamily, space, useDastras } from "@/lib/ui/dastras";
 
@@ -19,6 +20,7 @@ const SCREENS = [
 const DrawerMain = () => {
   const { t } = useTranslation();
   const { c, scheme } = useDastras();
+  const { unread } = useOfficeChat();
 
   return (
     <Drawer
@@ -36,6 +38,7 @@ const DrawerMain = () => {
             icon="menu"
             label={t("Menu")}
             variant="ghost"
+            badge={unread || undefined}
             style={{ marginLeft: space[2] }}
             onPress={() => navigation.dispatch(DrawerActions.toggleDrawer())}
           />

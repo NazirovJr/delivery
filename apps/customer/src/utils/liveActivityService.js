@@ -9,6 +9,7 @@ import {
   PermissionsAndroid,
   Platform
 } from 'react-native'
+import { logger } from '@dastras/core'
 
 const REGISTER_SESSION = gql`
   mutation RegisterLiveActivitySession(
@@ -48,7 +49,7 @@ const RETRY_DELAYS_MS = [750, 2000, 5000]
 const defaultConfiguration = {
   appGroupId: 'group.tj.dastras.customer.shared',
   appScheme: 'enategamultivendor',
-  brandName: 'Enatega',
+  brandName: 'Dastras',
   primaryColor: '#90E36D',
   accentColor: '#FFA921',
   logoResourceName: 'enatega_logo',
@@ -67,8 +68,8 @@ const tokenFingerprint = (token) => {
   return `${value.slice(0, 6)}…${value.slice(-6)} length=${value.length}`
 }
 
-const liveActivityLog = (message, details) => {
-  console.log(`[LiveActivity] ${message}`, details)
+const liveActivityLog = (message) => {
+  logger.debug(`[LiveActivity] ${message}`)
 }
 
 const language = () =>

@@ -1,4 +1,3 @@
-import { useApptheme } from "@/lib/context/theme.context";
 import { Tabs } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { DText, useDastras } from "@/lib/ui/dastras";
@@ -7,7 +6,6 @@ import { Platform, Pressable, View } from "react-native";
 export default function Layout() {
   // Hooks
   const { t } = useTranslation();
-  const { appTheme } = useApptheme();
   const { c } = useDastras();
 
   return (
@@ -41,6 +39,7 @@ export default function Layout() {
 
         tabBarButton: (props) => {
           return (
+            // @ts-expect-error Pressable ref typing mismatch from tabBarButton props
             <Pressable
               {...props}
               android_ripple={{ color: "transparent" }}
@@ -59,8 +58,8 @@ export default function Layout() {
             position: "absolute",
             top: 0,
             height: 30,
-            backgroundColor: appTheme.themeBackground,
-            shadowColor: appTheme.themeBackground,
+            backgroundColor: c.surface,
+            shadowColor: c.surface,
             shadowOpacity: 0,
             paddingTop: 20,
           },
@@ -68,8 +67,8 @@ export default function Layout() {
             position: "absolute",
             top: 0,
             height: 50,
-            backgroundColor: appTheme.themeBackground,
-            shadowColor: appTheme.themeBackground,
+            backgroundColor: c.surface,
+            shadowColor: c.surface,
             shadowOpacity: 0,
             paddingTop: 20,
             elevation: 0,

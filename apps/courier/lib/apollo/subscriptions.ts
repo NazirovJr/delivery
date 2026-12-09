@@ -102,6 +102,7 @@ export const SUBSCRIPTION_ZONE_ORDERS = gql`
         tipping
         taxationAmount
         reason
+        instructions
         isRiderRinged
         preparationTime
         rider {
@@ -186,6 +187,7 @@ export const SINGLE_VENDOR_SUBSCRIPTION_ZONE_ORDERS = gql`
         tipping
         taxationAmount
         reason
+        instructions
         isRiderRinged
         preparationTime
         rider {
@@ -267,6 +269,7 @@ export const SUBSCRIPTION_ASSIGNED_RIDER = gql`
         tipping
         taxationAmount
         reason
+        instructions
         isRiderRinged
         preparationTime
         rider {
@@ -350,6 +353,7 @@ export const SINGLE_VENDOR_SUBSCRIPTION_ASSIGNED_RIDER = gql`
         tipping
         taxationAmount
         reason
+        instructions
         isRiderRinged
         preparationTime
         rider {
@@ -373,6 +377,20 @@ export const SUBSCRIPTION_ORDERS = gql`
       }
       completionTime
       preparationTime
+    }
+  }
+`;
+
+export const SUBSCRIPTION_OFFICE_CHAT = gql`
+  subscription SubscriptionOfficeChat($riderId: ID!) {
+    subscriptionOfficeChat(riderId: $riderId) {
+    _id
+    riderId
+    message
+    fromOffice
+    senderName
+    isRead
+    createdAt
     }
   }
 `;

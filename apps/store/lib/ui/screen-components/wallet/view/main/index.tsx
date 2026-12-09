@@ -161,7 +161,7 @@ export default function WalletMain() {
       storeProfileData?.restaurant?.currentWalletAmount || 0;
     if (withdrawAmount > (currentAmount || 0)) {
       return setAmountErrMsg(
-        `${t("Please enter a valid amount")}. ${t("You have")} $${currentAmount} ${"available"}.`
+        `${t("Please enter a valid amount")}. ${t("You have {{amount}} available", { amount: formatPrice(currentAmount) })}.`
       );
     } else if (withdrawAmount < 10) {
       return setAmountErrMsg(

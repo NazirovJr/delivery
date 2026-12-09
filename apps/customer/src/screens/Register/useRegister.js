@@ -11,9 +11,6 @@ import { phoneExist } from '../../apollo/mutations'
 import { FlashMessage } from '../../ui/FlashMessage/FlashMessage'
 import { Alert } from 'react-native'
 import { useCountryFromIP } from '../../utils/useCountryFromIP'
-import { useAppMode } from '../../mode/AppModeContext'
-import { APP_MODES } from '../../mode/constants'
-import { PHONE_EXIST_SINGLE_VENDOR } from '../../singlevendor/apollo/mutations'
 
 const PHONE = gql`
   ${phoneExist}
@@ -21,7 +18,6 @@ const PHONE = gql`
 
 const useRegister = () => {
   const navigation = useNavigation()
-  const { mode } = useAppMode()
   const { t, i18n } = useTranslation()
   const route = useRoute()
   const [firstname, setFirstname] = useState('')
@@ -47,10 +43,7 @@ const useRegister = () => {
     refetch
   } = useCountryFromIP()
 
-  const phoneExistDocument =
-    mode === APP_MODES.SINGLE ? PHONE_EXIST_SINGLE_VENDOR : PHONE
-
-  const [phoneExist, { loading }] = useMutation(phoneExistDocument, {
+  const [phoneExist, { loading }] = useMutation(PHONE, {
     onCompleted,
     onError
   })
@@ -124,7 +117,6 @@ const useRegister = () => {
   }
 
   function onCompleted({ phoneExist }) {
-    if (__DEV__) console.log('phoneExist', phoneExist)
     if (phoneExist) {
       // FlashMessage({
       //   message: t('phoneNumberExist')

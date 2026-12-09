@@ -1,22 +1,11 @@
-import {
-  ApolloQueryResult,
-  DocumentNode,
-  LazyQueryHookOptions,
-  OperationVariables,
-  QueryResult,
-} from "@apollo/client";
-
-export const retryQuery = async <
-  T extends DocumentNode,
-  V extends OperationVariables | LazyQueryHookOptions,
->(
-  queryFn: () => Promise<QueryResult<T, V> | ApolloQueryResult<T>>, // Function to execute the query
+export const retryQuery = async <R>(
+  queryFn: () => Promise<R>, // Function to execute the query
   retries: number, // Number of retries
   delayMs: number, // Delay between retries
-): Promise<QueryResult<T, V> | ApolloQueryResult<T>> => {
+): Promise<R> => {
   let attempt = 0;
 
-  const retry = async (): Promise<QueryResult<T, V> | ApolloQueryResult<T>> => {
+  const retry = async (): Promise<R> => {
     try {
       return await queryFn(); // Try executing the query
     } catch (error) {

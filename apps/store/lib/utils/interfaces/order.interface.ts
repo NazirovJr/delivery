@@ -105,6 +105,7 @@ export interface IOrder {
   status: boolean;
   paymentStatus: string;
   orderStatus?: string;
+  currencySymbol?: string;
   reason?: string;
   isActive: boolean;
   createdAt: string;

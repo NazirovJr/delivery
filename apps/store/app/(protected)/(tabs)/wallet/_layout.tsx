@@ -1,21 +1,25 @@
-import { useApptheme } from "@/lib/context/theme.context";
+import { fontFamily, useDastras } from "@/lib/ui/dastras";
 import { Stack } from "expo-router";
 import { useTranslation } from "react-i18next";
 
 export default function StackLayout() {
   // Hooks
   const { t } = useTranslation();
-  const { appTheme } = useApptheme();
+  const { c } = useDastras();
   return (
     <Stack
       screenOptions={{
         headerStyle: {
-          backgroundColor: appTheme.screenBackground,
+          backgroundColor: c.surface,
         },
         headerTitleStyle: {
-          color: appTheme.fontMainColor,
+          color: c.ink,
+          fontFamily: fontFamily.semibold,
+          fontSize: 17,
         },
         headerTitleAlign: "center",
+        headerShadowVisible: false,
+        contentStyle: { backgroundColor: c.surface },
       }}
     >
       <Stack.Screen

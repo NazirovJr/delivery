@@ -36,6 +36,7 @@ import useNetworkStatus from '../../utils/useNetworkStatus'
 import ModalDropdown from '../../components/Picker/ModalDropdown'
 import { useRestaurantQueries } from '../../ui/hooks/useRestaurantQueries'
 import DiscoveryCategoryRail from '../../components/Main/DiscoveryCategoryRail/DiscoveryCategoryRail'
+import { logger } from '@dastras/core'
 
 const RESTAURANTS = gql`
   ${restaurantListPreview}
@@ -174,7 +175,7 @@ function Main(props) {
   const { orderLoading, orderError, orderData } = useHomeRestaurants()
 
   function onError(error) {
-    console.log(error)
+    logger.error('Main: request failed', error)
   }
   const [mutate] = useMutation(SELECT_ADDRESS, {
     onError
@@ -246,7 +247,7 @@ function Main(props) {
     const { error, coords } = await getCurrentLocation()
 
     if (!coords || !coords.latitude || !coords.longitude) {
-      console.error('Invalid coordinates:', coords)
+      logger.error('Invalid coordinates')
       setBusy(false)
       return
     }
@@ -274,7 +275,7 @@ function Main(props) {
         setBusy(false)
       }
     } catch (fetchError) {
-      console.error('Error fetching address using Google Maps API:', fetchError.message)
+      logger.error('Error fetching address using Google Maps API', fetchError)
     }
   }
 

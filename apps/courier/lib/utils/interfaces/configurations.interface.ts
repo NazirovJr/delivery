@@ -6,6 +6,7 @@ export interface IConfigurationContextProps extends IGlobalProps {}
 export interface IConfiguration {
   _id: string;
   riderAppSentryUrl: string;
+  officePhone?: string | null;
   currency: string;
   currencySymbol: string;
 }

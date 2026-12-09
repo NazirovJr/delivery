@@ -1,7 +1,7 @@
 // Interfaces
 import { IRiderTransaction } from "@/lib/utils/interfaces/rider.interface";
 import { useTranslation } from "react-i18next";
-import { formatDate } from "@/lib/utils/methods/date-time";
+import { fmtDate } from "@dastras/core";
 
 // Core
 import { View } from "react-native";
@@ -19,7 +19,7 @@ export default function RecentTransaction({
   const { t } = useTranslation();
 
   // Constants
-  const date = new Date(transaction.createdAt);
+  const date = new Date(transaction.createdAt ?? "");
   const cancelled = transaction.status === "CANCELLED";
   const pending = transaction.status === "REQUESTED";
 
@@ -49,9 +49,9 @@ export default function RecentTransaction({
           />
         </View>
         <View style={{ flex: 1 }}>
-          <DText variant="bodyStrong">{t(transaction.status)}</DText>
+          <DText variant="bodyStrong">{t(transaction.status ?? "")}</DText>
           <DText variant="caption" color="inkMuted">
-            {formatDate(date)}
+            {fmtDate(date)}
           </DText>
         </View>
       </View>

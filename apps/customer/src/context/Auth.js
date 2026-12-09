@@ -1,23 +1,18 @@
 import React, { useEffect, useState } from 'react'
-import { getToken, setToken as persistToken } from '../utils/secureToken'
-import {
-  getJwtExpiryTime,
-  isJwtTokenExpired
-} from '../utils/decode-jwt'
+import { getToken, getRefreshToken, setToken as persistToken } from '../utils/secureToken'
+import { getJwtExpiryTime } from '@dastras/core'
 import {
   invalidateUserSession,
   subscribeToSessionInvalidation
 } from '../utils/session'
-import { useAppMode } from '../mode/AppModeContext'
 
 const AuthContext = React.createContext()
 
 export const AuthProvider = ({ children }) => {
-  const { mode } = useAppMode()
   const [token, setToken] = useState(null)
 
-  const setTokenAsync = async token => {
-    await persistToken(token, mode)
+  const setTokenAsync = async (token, refreshToken) => {
+    await persistToken(token, refreshToken)
     setToken(token)
   }
 
@@ -25,15 +20,16 @@ export const AuthProvider = ({ children }) => {
     let isSubscribed = true
     ;(async() => {
       setToken(null)
-      const storedToken = await getToken(mode)
+      const storedToken = await getToken()
 
       if (!storedToken) {
         isSubscribed && setToken(null)
         return
       }
 
-      if (isJwtTokenExpired(storedToken)) {
-        await invalidateUserSession({ reason: 'token_expired', mode })
+      // An expired access token is fine while a refresh token can renew it on the first request.
+      if (!((getJwtExpiryTime(storedToken) ?? 0) > Date.now()) && !(await getRefreshToken())) {
+        await invalidateUserSession({ reason: 'token_expired' })
         isSubscribed && setToken(null)
         return
       }
@@ -43,33 +39,33 @@ export const AuthProvider = ({ children }) => {
     return () => {
       isSubscribed = false
     }
-  }, [mode])
+  }, [])
 
   useEffect(() => {
-    const unsubscribe = subscribeToSessionInvalidation(payload => {
-      if (payload?.mode && payload.mode !== mode) return
+    const unsubscribe = subscribeToSessionInvalidation(() => {
       setToken(null)
     })
 
     return unsubscribe
-  }, [mode])
+  }, [])
 
   useEffect(() => {
     if (!token) return undefined
 
     const expiryTime = getJwtExpiryTime(token)
     if (!expiryTime) {
-      void invalidateUserSession({ reason: 'invalid_token', mode })
+      void invalidateUserSession({ reason: 'invalid_token' })
       return undefined
     }
 
     const timeoutMs = Math.max(expiryTime - Date.now(), 0)
-    const timeoutId = setTimeout(() => {
-      void invalidateUserSession({ reason: 'token_expired', mode })
+    const timeoutId = setTimeout(async() => {
+      if (await getRefreshToken()) return
+      void invalidateUserSession({ reason: 'token_expired' })
     }, timeoutMs)
 
     return () => clearTimeout(timeoutId)
-  }, [mode, token])
+  }, [token])
 
   return (
     <AuthContext.Provider value={{ token, setToken, setTokenAsync}}>

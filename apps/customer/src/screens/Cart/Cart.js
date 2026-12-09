@@ -21,8 +21,8 @@ import { SpecialInstructions } from '../../components/Cart/SpecialInstructions'
 import useNetworkStatus from '../../utils/useNetworkStatus'
 import ErrorView from '../../components/ErrorView/ErrorView'
 import { populateCart } from '../../utils/populateCart'
-import { PrimaryButton, SkeletonBlock, StateView, useMultivendorTheme } from '../../ui/designSystem'
-import { AppBar, Button, Card, DText, OptionRow, ProductCard, formatPrice, radius, space, useDastras } from '../../ui/dastras'
+import { SkeletonBlock, useMultivendorTheme } from '../../ui/designSystem'
+import { AppBar, Button, Card, DText, OptionRow, ProductCard, formatPrice, radius, space, useDastras, stepperLabels } from '../../ui/dastras'
 
 // Constants
 const TIPPING = gql`
@@ -106,15 +106,15 @@ function Cart(props) {
 
   const showAvailablityMessage = () => {
     Alert.alert(
-      '',
-      `${data?.restaurant.name} ${t('restaurantClosed')}`,
+      data?.restaurant?.name || '',
+      t('restaurantClosed'),
       [
         {
           text: t('backToRestaurants'),
           onPress: () => {
             props?.navigation.navigate({
               name: 'Main',
-              merge: true
+              merge: true, pop: true
             })
           },
           style: 'cancel'
@@ -146,20 +146,22 @@ function Cart(props) {
 
   function emptyCart() {
     return (
-      <StateView
-        visual={<EmptyCart width={scale(156)} height={scale(156)} />}
-        title={`${t('hungry')}?`}
-        description={t('emptyCart')}
-        action={<PrimaryButton
+      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: space[3], paddingHorizontal: space[6] }}>
+        <EmptyCart width={scale(156)} height={scale(156)} />
+        <DText variant='h2' align='center'>{`${t('hungry')}?`}</DText>
+        <DText color='inkMuted' align='center'>{t('emptyCart')}</DText>
+        <Button
+          variant='primary'
+          size='lg'
           label={t('emptyCartBtn')}
           onPress={() =>
             props?.navigation.navigate({
               name: 'Main',
-              merge: true
+              merge: true, pop: true
             })
           }
-        />}
-      />
+        />
+      </View>
     )
   }
   function loadginScreen() {
@@ -253,6 +255,8 @@ function Cart(props) {
                     if (n > food.quantity) addQuantity(food.key)
                     else removeQuantity(food.key)
                   }}
+                  addLabel={t('dsAdd')}
+                  stepperLabels={stepperLabels(t)}
                   onPress={() => openCartItem(food)}
                 />
               ))}
@@ -273,7 +277,7 @@ function Cart(props) {
 
             <View style={ds.block}>
               <DText variant='h3'>{t('titlePayment')}</DText>
-              <OptionRow icon='cash' title={t('dsCashCourier')} sub={t('dsPrepareChange')} checked />
+              <OptionRow icon='cash' title={t('dsCashCourier')} checked />
             </View>
 
             <Card style={[ds.totals, { borderColor: c.line }]}>
