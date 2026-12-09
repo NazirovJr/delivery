@@ -61,6 +61,7 @@ Check key parity with `node scripts/check-i18n.mjs`.
 | `addressPlaceholder` | Улица, дом, квартира | Кӯча, хона, манзил |
 | `landmarkTitle` | Ориентир / как найти | Нишона / чӣ тавр ёфтан |
 | `landmarkPlaceholder` | Рядом с чем, этаж, цвет ворот, как пройти | Назди чӣ, ошёна, ранги дарвоза, чӣ тавр даромадан |
+| `restaurantClosed` (ru changed, tg kept: still says "restaurant", needs a generic "merchant") | Заведение сейчас закрыто | Тарабхона муваққатан баста аст |
 
 ## customer support (`apps/customer/translations/support.js`, new `tg` block; was falling back to ru)
 

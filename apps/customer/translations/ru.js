@@ -625,7 +625,7 @@ export const ru ={
     away: 'вдали',
     placeOrder: 'Оформить заказ',
     continueAsGuest: 'Продолжить как гость',
-    restaurantClosed: 'Ресторан временно закрыт',
+    restaurantClosed: 'Заведение сейчас закрыто',
     backToRestaurants: 'Вернуться к ресторанам',
     seeMenu: 'Посмотреть меню',
     askContactlessDelivery: 'Запросить бесконтактную доставку',

@@ -106,8 +106,8 @@ function Cart(props) {
 
   const showAvailablityMessage = () => {
     Alert.alert(
-      '',
-      `${data?.restaurant.name} ${t('restaurantClosed')}`,
+      data?.restaurant?.name || '',
+      t('restaurantClosed'),
       [
         {
           text: t('backToRestaurants'),

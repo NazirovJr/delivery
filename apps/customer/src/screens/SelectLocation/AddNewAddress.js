@@ -58,6 +58,7 @@ export default function AddNewAddress(props) {
   })
   const { setLocation } = useContext(LocationContext)
   const mapRef = useRef()
+  const geocodeSeq = useRef(0)
   const { t } = useTranslation()
 
   const { c, scheme, shadow } = useDastras()
@@ -79,7 +80,9 @@ export default function AddNewAddress(props) {
         setInitialLocation(newLocation)
         
         // Update selected value with geocoded address
+        const seq = ++geocodeSeq.current
         const response = await resolveAddress(coords.latitude, coords.longitude)
+        if (seq !== geocodeSeq.current) return
         setSelectedValue({
           city: response.city,
           address: response.address,
@@ -132,9 +135,14 @@ export default function AddNewAddress(props) {
   }
 
   const onRegionChangeComplete = useCallback(async (coordinates) => {
+    // The point is taken at once, so Save never sends the previous pan's coordinates while geocoding
+    setSelectedValue(prev => ({ ...prev, latitude: coordinates.latitude, longitude: coordinates.longitude }))
+    const seq = ++geocodeSeq.current
     // Editing: while the pin stays on the saved point, keep the customer's own address text
     const onSavedPoint = savedAddress && Math.abs(coordinates.latitude - latitude) < 1e-4 && Math.abs(coordinates.longitude - longitude) < 1e-4
     const response = onSavedPoint ? { city: '', address: savedAddress } : await resolveAddress(coordinates.latitude, coordinates.longitude)
+    // A slower answer for an earlier pan must not overwrite the current point
+    if (seq !== geocodeSeq.current) return
     setSelectedValue({
       city: response.city,
       address: response.address,
