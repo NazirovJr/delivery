@@ -42,7 +42,8 @@ interface Envelope {
 }
 
 export const PERSIST_MAX_AGE_MS = 12 * 60 * 60 * 1000;
-export const PERSIST_MAX_BYTES = 1_500_000;
+// Counted in characters; Cyrillic takes two bytes each, so this stays under the limit either way.
+export const PERSIST_MAX_BYTES = 1_000_000;
 export const PERSIST_RESTORE_TIMEOUT_MS = 1000;
 export const PERSIST_SAVE_INTERVAL_MS = 60_000;
 

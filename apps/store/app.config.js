@@ -72,6 +72,8 @@ const config = {
     },
     "android": {
       "versionCode": 1,
+      // The persisted Apollo cache (orders, customer phones and addresses) must not go into cloud/ADB backups.
+      "allowBackup": false,
       "permissions": [
         "BLUETOOTH",
         "BLUETOOTH_CONNECT",
