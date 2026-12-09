@@ -68,7 +68,7 @@ Enatega — в [apps/README.md](../../apps/README.md).
 | `apollo/client.ts` | `createApolloClient`, `getAuthSession`, `wsBackoffMs`, типы `CreateApolloClientOptions`, `ApolloRuntime` | `lib/apollo/index.ts` у courier, store, admin; `src/apollo/index.js` у customer |
 | `apollo/session.ts` | `createAuthSession`, `isSessionErrorCode`, `getJwtExpiryTime`, типы `AuthSession`, `RefreshResult` | клиент Apollo внутри `createApolloClient`; напрямую — `courier/lib/services/background-location.ts`; `getJwtExpiryTime` — customer |
 | `apollo/tokens.ts` | `createSecureTokenStorage`, `secureKeyValueStore`, типы `TokenStorage`, `KeyValueStore`, `TokenPair` | admin, store; courier через `lib/services/rider-tokens.ts`; customer пишет в SecureStore сам (`src/utils/secureToken.js`) |
-| `apollo/operations.ts` | `REFRESH_TOKEN`, `REVOKE_REFRESH_TOKEN` (gql-документы) | `session.ts`; экстрактор контракта читает файл |
+| `apollo/operations.ts` | `REFRESH_TOKEN`, `REVOKE_REFRESH_TOKEN` (gql-документы) | `session.ts`; экстрактор контракта `packages/` не обходит, см. [`graphql-contract.md`](graphql-contract.md), раздел 4а |
 | `format` | деньги (`formatMoney`, `formatAmount`, `formatCompact`), даты в `Asia/Dushanbe` (`fmtDate`, `fmtTime`, `fmtDateTime`, `fmtWhen`, `fmtRelative`), `isOpenAt`, `businessClock`, `parseTimestamp`, `normalizeLang` | customer (`fmtRelative`, `isOpenAt`), `@dastras/kit` (`formatMoney`), тесты admin |
 | `device/push.ts` | `registerForPush`, `setupNotificationHandler`, `setupNewOrderChannel`, `NEW_ORDER_CHANNEL`, `NEW_ORDER_SOUND` | customer, admin, courier, store (см. раздел 7) |
 | `device/maps.ts` | `mapsAvailable`, `mapsUrls` | customer, courier (`mapsAvailable`, `mapsUrls`), admin |
@@ -84,7 +84,7 @@ Enatega — в [apps/README.md](../../apps/README.md).
 Подписки идут в `quietWsLink` (graphql-ws), остальное — `retryLink` → таймаут → `httpLink`.
 
 - Таймауты: запрос 15 с, мутация 30 с (`queryTimeoutMs`, `mutationTimeoutMs`), запрос на обновление токена 10 с.
-- Повтор: до 3 раз, только для запросов (`query`). Мутацию (заказ, платёж) не повторяют никогда; ответы 4xx не повторяются.
+- Повтор: до 3 раз, только для запросов (`query`). Мутацию (например, создание заказа) не повторяют никогда; ответы 4xx не повторяются.
 - 401 или код `UNAUTHENTICATED` / `TOKEN_EXPIRED` / `INVALID_TOKEN`: `errorLink` обновляет токен через сессию и один раз повторяет операцию. Если сессия кончилась, вызывается `onSessionExpired` (не чаще раза в секунду).
 - Сокет: ленивый, переподключение с экспоненциальной паузой, токен берётся заново при каждом подключении, после обновления токена сокет переоткрывается (`reconnectSocket`). `closeSocket` завершает подписки тихо (выход из аккаунта).
 - Приложение передаёт свои настройки: адреса, `tokens`, `cache`, `getLanguage`, `extraHeaders`, `isAnonymousOperation`, `isSessionError`, `onOtherError`, `onSessionExpired`, `lockKey`.

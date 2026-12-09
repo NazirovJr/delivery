@@ -17,6 +17,11 @@
 
 | Документ | О чём |
 |---|---|
+| [architecture/overview.md](architecture/overview.md) | Карта системы: компоненты, потоки данных, что где лежит. Читать первым |
+| [architecture/principles.md](architecture/principles.md) | Двенадцать принципов P1–P12: формулировка, причина, образец в коде, способ проверки |
+| [architecture/backend.md](architecture/backend.md) | Бэкенд: приложения Django, слои, жизненный цикл заказа, деньги, задачи Celery, подписки |
+| [architecture/graphql-contract.md](architecture/graphql-contract.md) | Контракт GraphQL: что заморожено, два конвейера проверки, порядок изменения API |
+| [architecture/apps.md](architecture/apps.md) | Четыре приложения, `@dastras/core` и `@dastras/kit`, сессия, push, конфигурация |
 | [office.md](office.md) | Распределение курьеров, заведения офиса, чат, GraphQL-операции офиса, приложение `apps/admin` |
 | [backend/docs/auth.md](../backend/docs/auth.md) | Токены доступа и обновления, правила на сервере и в приложении |
 | [backend/docs/sms-integration.md](../backend/docs/sms-integration.md) | SMS-провайдеры Таджикистана и как они подключены |
@@ -46,6 +51,7 @@
 
 ## Ещё не написано
 
-Архитектурные документы, правила разработки, правила инфраструктуры и ADR
-запланированы в [agent-docs-plan.md](agent-docs-plan.md), раздел 4. Каждый новый
-документ добавляется в это оглавление тем же PR.
+`architecture/security.md`, правила разработки (`development/`), правила
+инфраструктуры (`infrastructure/`), вложенные `CLAUDE.md` и ADR запланированы в
+[agent-docs-plan.md](agent-docs-plan.md), разделы 4 и 8. Каждый новый документ
+добавляется в это оглавление тем же PR.

@@ -94,9 +94,8 @@ python tools/extract_enatega_ops.py --check ../apps contract   # сверить;
 python tools/validate_contract.py                              # документы против schema.graphql
 ```
 
-Нужен пакет `graphql-core` (в CI — из `requirements-dev.txt`). `--check` и `validate_contract.py`
-запущены при написании документа и прошли: `contract is up to date (205 templates, 1 unparsed,
-195 operations, 154 root fields)`, `182 operations valid, 0 invalid, 5 skipped (not in v1)`.
+Нужен пакет `graphql-core` (в CI — из `requirements-dev.txt`). Обе проверки
+работают без базы данных: запускай их локально.
 
 Экстрактор (`backend/tools/extract_enatega_ops.py`) обходит `apps/customer/src`, `apps/courier`,
 `apps/store`, `apps/admin` (файлы `.js`, `.jsx`, `.ts`, `.tsx`, кроме `node_modules`, `__tests__`,
@@ -133,7 +132,7 @@ cd tools/codegen && npm ci && npm run generate   # пересоздать тип
 cd tools/codegen && npm run check                # сверить без записи (в CI вместо него generate + git diff)
 ```
 
-Не проверено локально, выполняется в CI. Результат — `apps/{admin,courier,store}/lib/gql/graphql.ts`
+Результат — `apps/{admin,courier,store}/lib/gql/graphql.ts`
 (руками не правится). У `apps/customer` типов нет: он на JavaScript и в `codegen.ts` не упомянут.
 
 Сканируются (`DOCUMENTS` в `codegen.ts`): `admin` и `store` — `lib/apollo/**/*.ts`; `courier` —
@@ -242,7 +241,7 @@ Smoke-тест гарантирует: ни один документ прило
 3. Напиши тест поведения: `from .contract import operation as op`, вызов через фикстуру `api`
    (образец — `test_order_flow.py`). Для подписок — `test_ws_transport.py`, `test_perf_subscriptions.py`.
 
-Полный `pytest` требует PostgreSQL с PostGIS в `DATABASE_URL`: не проверено локально, выполняется в CI.
+Полный `pytest` требует PostgreSQL с PostGIS в `DATABASE_URL`.
 
 ## 9. Операции офиса
 Операции «Dastras Офис» (`officeLogin`, `officeOrders`…), чат курьера с офисом и `storeMenu`,

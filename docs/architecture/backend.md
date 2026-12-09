@@ -48,7 +48,7 @@
   (`api/resolvers/common.py`). Сейчас там `CatalogError`, `OrderError`, `OtpError`, `UserError`
   и `ValidationError` Django. `ChatError` (`delivery/office_chat.py`) туда не входит:
   `resolvers/office.py` и `office_chat_admin.py` ловят его сами.
-- `ATOMIC_REQUESTS` выключен. Транзакцию открывает сервис через `@transaction.atomic`.
+- `ATOMIC_REQUESTS` не включён. Транзакцию открывает сервис через `@transaction.atomic`.
 
 ### Где слоя сервисов нет
 

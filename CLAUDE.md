@@ -27,8 +27,8 @@ Django и четыре мобильных приложения на Expo. При
    статусов (`CANCELLEDBYREST`), порядок координат `[lng, lat]` не меняются. Контракт
    меняется только добавлением. Иначе ломаются уже установленные приложения.
 2. **Статус заказа меняется только функциями `backend/apps/orders/services.py`.**
-   Они берут блокировку, проверяют переход, пишут событие и кошелёк. Прямое
-   присваивание `order_status` всё это пропускает.
+   Они берут блокировку, проверяют переход, пишут событие и кошелёк. Присваивание
+   `order_status` бросит ошибку (`protected=True`), а `.update()` всё это пропустит.
 3. **Деньги — `Decimal`, округление через `q()`** (`orders/services.py`). `float`
    появляется только в сериализаторе (`S.money`). Суммы из приложения игнорируются:
    цены считает сервер.
@@ -58,7 +58,10 @@ Django и четыре мобильных приложения на Expo. При
 
 | Что трогаешь | Документ |
 |---|---|
-| Схему GraphQL, резолверы, контракт | `backend/README.md`, раздел «GraphQL types» в `apps/README.md` |
+| Что угодно в первый раз | `docs/architecture/overview.md`, `docs/architecture/principles.md` |
+| Схему GraphQL, резолверы, контракт | `docs/architecture/graphql-contract.md` |
+| Модели, сервисы, заказы, деньги, Celery, подписки | `docs/architecture/backend.md` |
+| Код приложений, `packages/core`, сессию, push | `docs/architecture/apps.md` |
 | Операции офиса, `apps/admin`, распределение курьеров | `docs/office.md` |
 | Вход, токены, сессии | `backend/docs/auth.md` |
 | `Dockerfile`, `docker-compose*.yml`, `backend/deploy/`, `.github/` | `backend/docs/deploy.md` |
@@ -70,7 +73,7 @@ Django и четыре мобильных приложения на Expo. При
 
 | Файл | Источник | Команда |
 |---|---|---|
-| `backend/contract/*` | gql-документы в `apps/` и `packages/core/apollo/operations.ts` | из `backend/`: `python tools/extract_enatega_ops.py ../apps contract` |
+| `backend/contract/*` | gql-документы в `apps/` (`packages/` не сканируется) | из `backend/`: `python tools/extract_enatega_ops.py ../apps contract` |
 | `apps/{admin,courier,store}/lib/gql/graphql.ts` | `backend/apps/api/schema.graphql` | из `tools/codegen/`: `npm ci && npm run generate` |
 | `design/kit/tokens.ts` | `design/tokens.json` | из корня: `node design/gen-tokens.mjs` |
 | `backend/locale/*/LC_MESSAGES/django.po` | `backend/tools/translations.py` | из `backend/`: `python tools/translations.py` |
@@ -91,14 +94,12 @@ pytest --cov=apps --cov-fail-under=87
 npx tsc --noEmit            # кроме customer: там JavaScript
 npm run lint:console
 npm test -- --ci            # кроме customer: тестов нет
-npx expo export --platform android --output-dir .export-check
+EXPO_PUBLIC_API_URL=https://api.example.invalid npx expo export --platform android --output-dir .export-check
 
 # корень
 node design/gen-tokens.mjs --check
 node scripts/check-i18n.mjs
 ```
-
-`expo export` ждёт `EXPO_PUBLIC_API_URL` с `https://` (в CI — `https://api.example.invalid`).
 
 ## Договорённости
 

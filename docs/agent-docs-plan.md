@@ -162,8 +162,8 @@ worker и beat → Expo push, SMS, Google Maps), путь одного зака�
 | P8 | Доменные приложения не импортируют `apps.api` | Нарушено в 5 местах, см. раздел 6 |
 | P9 | В событии только id; данные подписчик читает сам, с проверкой прав | `api/pubsub.py`, `resolvers/subscriptions.py` |
 | P10 | Конфигурация из окружения; небезопасное значение вне `DEBUG` роняет старт | `config/settings.py: _require_secret` |
-| P11 | Общий код приложений — в пакете, а не копией | `packages/core`, `design/kit` |
-| P12 | Сгенерированное сверяется в CI | `ci.yml`: contract, codegen, tokens |
+| P11 | Доступ проверяет резолвер, приватное отдаётся через `_gated` | `api/auth.py: Ctx.require_*`, `api/serializers.py: _gated` |
+| P12 | Общий код приложений — в пакете, сгенерированное сверяется в CI | `packages/core`, `design/kit`; `ci.yml`: contract, codegen, tokens |
 
 ### 5.3 `docs/architecture/backend.md` и `backend/CLAUDE.md`
 
@@ -225,8 +225,8 @@ worker и beat → Expo push, SMS, Google Maps), путь одного зака�
 и Google зарегистрированы, но не используются; `Checkout.js` не разбит.
 
 `packages/core/CLAUDE.md`: в core нет UI-экранов и нет зависимости от конкретного
-приложения; GraphQL-операции core лежат в `apollo/operations.ts`, чтобы их видел
-экстрактор контракта; изменение публичного экспорта проверяется сборкой всех четырёх.
+приложения; GraphQL-операции core лежат в `apollo/operations.ts` (экстрактор контракта
+`packages/` пока не обходит, см. `architecture/graphql-contract.md`, раздел 4а); изменение публичного экспорта проверяется сборкой всех четырёх.
 
 `design/CLAUDE.md`: источник — `tokens.json`, `kit/tokens.ts` генерируется командой
 `node design/gen-tokens.mjs`; отличия для React Native — в `rnOverrides` генератора;
@@ -240,7 +240,7 @@ worker и beat → Expo push, SMS, Google Maps), путь одного зака�
 
 | Файл | Источник | Команда |
 |---|---|---|
-| `backend/contract/*` | gql-документы в `apps/` и `packages/core/apollo/operations.ts` | `cd backend && python tools/extract_enatega_ops.py ../apps contract` |
+| `backend/contract/*` | gql-документы в `apps/` (`packages/` экстрактор не обходит) | `cd backend && python tools/extract_enatega_ops.py ../apps contract` |
 | `apps/{admin,courier,store}/lib/gql/graphql.ts` | `backend/apps/api/schema.graphql` и документы приложений | `cd tools/codegen && npm ci && npm run generate` |
 | `design/kit/tokens.ts` | `design/tokens.json` | `node design/gen-tokens.mjs` |
 | `backend/locale/*/django.po` | `backend/tools/translations.py` | `python tools/translations.py && python manage.py compilemessages --ignore=.venv` |

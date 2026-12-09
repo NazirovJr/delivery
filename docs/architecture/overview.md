@@ -135,7 +135,7 @@ sequenceDiagram
 | `backend/tools/` | `extract_enatega_ops.py` и `validate_contract.py` (контракт), `translations.py` (словарь переводов и генерация `.po`), `smoke_test.py` (сквозная проверка стека) |
 | `backend/contract/` | Сгенерированный контракт: `operations.graphql`, `fields.json`, `v1-compact.txt`. Руками не правится |
 | `backend/deploy/` | `Caddyfile` и файлы деплоя ([`backend/docs/deploy.md`](../../backend/docs/deploy.md)) |
-| `backend/locale/` | Файлы `.po` для ru, tg, en; генерируются из `tools/translations.py` |
+| `backend/locale/` | Файлы `.po` для ru и tg (английский — исходник в коде); генерируются из `tools/translations.py` |
 
 ### Приложения и общий код
 
