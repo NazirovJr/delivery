@@ -100,6 +100,9 @@ const NewOrderOverview = ({ order }: { order: IOrder }) => {
           value={order.user?.name || "—"}
           isRTL={isRTL}
         />
+        {!!order.recipientName?.trim() && (
+          <OrderFact label={t("Recipient")} value={order.recipientName.trim()} isRTL={isRTL} />
+        )}
         <OrderFact
           label={t("Payment Method")}
           value={order.paymentMethod ? t(order.paymentMethod) : "—"}

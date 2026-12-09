@@ -55,6 +55,9 @@ fragment NewOrder on Order {
       _id
     }
     paymentMethod
+    recipientName
+    recipientPhone
+    source
     paidAmount
     orderAmount
     orderStatus

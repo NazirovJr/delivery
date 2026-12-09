@@ -98,6 +98,9 @@ export const SUBSCRIPTION_ZONE_ORDERS = gql`
           phone
         }
         paymentMethod
+        recipientName
+        recipientPhone
+        source
         paidAmount
         orderAmount
         paymentStatus
@@ -185,6 +188,9 @@ export const SINGLE_VENDOR_SUBSCRIPTION_ZONE_ORDERS = gql`
           phone
         }
         paymentMethod
+        recipientName
+        recipientPhone
+        source
         paidAmount
         orderAmount
         paymentStatus
@@ -271,6 +277,9 @@ export const SUBSCRIPTION_ASSIGNED_RIDER = gql`
           phone
         }
         paymentMethod
+        recipientName
+        recipientPhone
+        source
         paidAmount
         orderAmount
         paymentStatus
@@ -357,6 +366,9 @@ export const SINGLE_VENDOR_SUBSCRIPTION_ASSIGNED_RIDER = gql`
           phone
         }
         paymentMethod
+        recipientName
+        recipientPhone
+        source
         paidAmount
         orderAmount
         paymentStatus

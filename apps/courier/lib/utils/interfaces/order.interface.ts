@@ -18,6 +18,9 @@ export interface IOrderComponentProps extends IGlobalComponentProps {
   acceptedAt: IOrder['acceptedAt'];
   readyAt?: IOrder['readyAt'];
   user: IOrder['user'];
+  recipientName?: IOrder["recipientName"];
+  recipientPhone?: IOrder["recipientPhone"];
+  source?: IOrder["source"];
   eta?: IOrder['eta'];
 }
 
@@ -54,6 +57,9 @@ export interface IOrder {
   readyAt?: string | null;
   arrivedAt?: string | null;
   noAnswerAt?: string | null;
+  recipientName?: string | null;
+  recipientPhone?: string | null;
+  source?: string | null;
   instructions?: string;
   deliveryAddress: {
     deliveryAddress: string;

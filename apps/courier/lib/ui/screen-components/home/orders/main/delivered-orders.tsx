@@ -61,6 +61,9 @@ function HomeDeliveredOrdersMain(props: IOrderTabsComponentProps) {
         paymentStatus={item.paymentStatus}
         acceptedAt={item.acceptedAt}
         user={item.user}
+        recipientName={item.recipientName}
+        recipientPhone={item.recipientPhone}
+        source={item.source}
         eta={item.eta}
       />
     ),

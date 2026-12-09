@@ -100,6 +100,8 @@ export interface IOrder {
   items: Item[];
   user: User;
   paymentMethod?: string;
+  recipientName?: string | null;
+  source?: string | null;
   paidAmount?: number;
   orderAmount?: number;
   status: boolean;

@@ -67,6 +67,8 @@ export const SUBSCRIBE_PLACE_ORDER = gql`
           email
         }
         paymentMethod
+        recipientName
+        source
         paidAmount
         orderAmount
         orderStatus

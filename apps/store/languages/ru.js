@@ -369,4 +369,6 @@ export const ru = {
   "Share menu": "Поделиться меню",
   "Menu of {{name}}: {{url}}": "Меню {{name}}: {{url}}",
   "Share menu description": "Ссылка на публичную страницу меню вашего заведения",
+  "Recipient": "Получатель",
+  "By phone": "По звонку",
 };

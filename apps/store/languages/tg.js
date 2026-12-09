@@ -347,4 +347,6 @@ export const tg = {
   "Share menu": "Менюро мубодила кунед",
   "Menu of {{name}}: {{url}}": "Меню {{name}}: {{url}}",
   "Share menu description": "Истинод ба саҳифаи оммавии менюи муассисаи шумо",
+  "Recipient": "Гиранда",
+  "By phone": "Тавассути занг",
 };

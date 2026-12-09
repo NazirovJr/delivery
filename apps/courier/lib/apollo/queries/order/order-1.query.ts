@@ -42,6 +42,9 @@ query Order($id:String!){
         name
       }
       paymentMethod
+      recipientName
+      recipientPhone
+      source
       orderAmount
       orderDate
       expectedTime
@@ -123,6 +126,9 @@ export const myOrders = `#graphql
         rating
       }
       paymentMethod
+      recipientName
+      recipientPhone
+      source
       paidAmount
       orderAmount
       orderStatus

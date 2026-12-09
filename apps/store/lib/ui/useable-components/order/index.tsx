@@ -159,9 +159,19 @@ const Order = ({
                 .filter(Boolean)
                 .join(" · ")}
             </DText>
+            {!!order.recipientName?.trim() && (
+              <DText variant="caption" color="inkMuted" style={{ marginTop: 2 }}>
+                {t("Recipient")}: {order.recipientName.trim()}
+              </DText>
+            )}
           </View>
           <View accessibilityLabel={`${t("Status")}: ${t(order?.orderStatus ?? "")}`}>
             <StatusPill label={t(order?.orderStatus ?? "")} tone="blue" />
+            {order.source === "OFFICE" && (
+              <View style={{ marginTop: 6 }}>
+                <StatusPill label={t("By phone")} tone="saffron" />
+              </View>
+            )}
             {order.readyAt && (
               <View style={{ marginTop: 6 }}>
                 <StatusPill

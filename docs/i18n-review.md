@@ -159,6 +159,14 @@ Check key parity with `node scripts/check-i18n.mjs`.
 | `Too far` | Слишком далеко | Хеле дур аст |
 | `Cannot make it in time` | Не успеваю | Намерасам |
 | `Other` | Другое | Дигар |
+| `Recipient` | Получатель | Гиранда |
+| `Ordered by` | Заказал | Фармоишгар |
+| `Phone order` | Заказ по звонку | Фармоиш тавассути занг |
+| `The customer may not have the app, call them` | У клиента может не быть приложения — звоните | Мизоҷ шояд барнома надошта бошад, занг занед |
+| `Call recipient` | Позвонить получателю | Ба гиранда занг задан |
+| `The recipient pays` | Оплату принимает получатель | Пардохтро гиранда мекунад |
+| `By phone` | По звонку | Тавассути занг |
+| `For someone else` | Для другого человека | Барои каси дигар |
 
 ## store (`apps/store/languages/tg.js`)
 
@@ -171,6 +179,8 @@ Check key parity with `node scripts/check-i18n.mjs`.
 | `Failed to mark order ready` | Не удалось отметить заказ готовым | Тайёр шудани фармоиш муяссар нашуд |
 | `Share menu` | Поделиться меню | Менюро мубодила кунед |
 | `Share menu description` | Ссылка на публичную страницу меню вашего заведения | Истинод ба саҳифаи оммавии менюи муассисаи шумо |
+| `Recipient` | Получатель | Гиранда |
+| `By phone` | По звонку | Тавассути занг |
 
 ## admin (`apps/admin/languages/tg.ts`)
 

@@ -70,6 +70,8 @@ export const GET_ORDERS: TypedDocumentNode<G.OrdersQuery, G.OrdersQueryVariables
           email
         }
         paymentMethod
+        recipientName
+        source
         paidAmount
         orderAmount
         orderStatus
@@ -174,6 +176,8 @@ export const GET_ORDERS_SINGLE_VENDOR = gql`
         email
       }
       paymentMethod
+      recipientName
+      source
       paidAmount
       orderAmount
       orderStatus

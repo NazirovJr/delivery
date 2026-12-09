@@ -25,6 +25,7 @@ import {
 } from "@/lib/utils/interfaces/order.interface";
 import { calculateDistance } from "@/lib/utils/methods/custom-functions";
 import { orderLandmark } from "@/lib/utils/methods";
+import { getOrderContacts } from "@/lib/utils/order-contacts";
 import { fmtTime } from "@dastras/core";
 
 const AVERAGE_SPEED_KMH = 25;
@@ -105,10 +106,14 @@ const Order = ({
   acceptedAt,
   readyAt,
   user,
+  recipientName,
+  recipientPhone,
+  source,
   eta,
   tab,
 }: IOrderComponentProps) => {
   const { t } = useTranslation();
+  const contacts = getOrderContacts({ user, recipientName, recipientPhone, source });
   const { c } = useDastras();
   const { mutateAssignOrder, loadingAssignOrder } = useOrder({
     _id,
@@ -251,6 +256,8 @@ const Order = ({
         <View className="flex-row flex-wrap gap-2 mt-3">
           <StatusPill label={deliveryTimeLabel} icon="clock" />
           <StatusPill label={distanceLabel} icon="scooter" />
+          {contacts.isOffice && <StatusPill label={t("By phone")} tone="saffron" icon="phone" />}
+          {contacts.hasRecipient && <StatusPill label={t("For someone else")} />}
         </View>
 
         <View
@@ -323,7 +330,10 @@ const areOrderPropsEqual = (
     sameDeliveryLocation &&
     prevProps.user?._id === nextProps.user?._id &&
     prevProps.user?.name === nextProps.user?.name &&
-    prevProps.user?.phone === nextProps.user?.phone
+    prevProps.user?.phone === nextProps.user?.phone &&
+    prevProps.recipientName === nextProps.recipientName &&
+    prevProps.recipientPhone === nextProps.recipientPhone &&
+    prevProps.source === nextProps.source
   );
 };
 

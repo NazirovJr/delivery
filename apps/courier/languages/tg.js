@@ -403,4 +403,12 @@ export const tg = {
   "Too far": "Хеле дур аст",
   "Cannot make it in time": "Намерасам",
   "Other": "Дигар",
+  "Recipient": "Гиранда",
+  "Ordered by": "Фармоишгар",
+  "Phone order": "Фармоиш тавассути занг",
+  "The customer may not have the app, call them": "Мизоҷ шояд барнома надошта бошад, занг занед",
+  "Call recipient": "Ба гиранда занг задан",
+  "The recipient pays": "Пардохтро гиранда мекунад",
+  "By phone": "Тавассути занг",
+  "For someone else": "Барои каси дигар",
 };

@@ -439,4 +439,12 @@ export const en = {
   "Too far": "Too far",
   "Cannot make it in time": "Cannot make it in time",
   "Other": "Other",
+  "Recipient": "Recipient",
+  "Ordered by": "Ordered by",
+  "Phone order": "Phone order",
+  "The customer may not have the app, call them": "The customer may not have the app, call them",
+  "Call recipient": "Call recipient",
+  "The recipient pays": "The recipient pays",
+  "By phone": "By phone",
+  "For someone else": "For someone else",
 };

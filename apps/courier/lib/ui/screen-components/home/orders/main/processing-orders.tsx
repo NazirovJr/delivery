@@ -67,6 +67,9 @@ function HomeProcessingOrdersMain(props: IOrderTabsComponentProps) {
         acceptedAt={item.acceptedAt}
         readyAt={item.readyAt}
         user={item.user}
+        recipientName={item.recipientName}
+        recipientPhone={item.recipientPhone}
+        source={item.source}
         eta={item.eta}
       />
     ),

@@ -376,4 +376,6 @@ export const en = {
   "Share menu": "Share menu",
   "Menu of {{name}}: {{url}}": "Menu of {{name}}: {{url}}",
   "Share menu description": "Link to your venue's public menu page",
+  "Recipient": "Recipient",
+  "By phone": "By phone",
 };

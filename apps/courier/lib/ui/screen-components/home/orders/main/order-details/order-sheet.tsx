@@ -30,6 +30,7 @@ import {
 import { map_styles } from "@/lib/utils/constants/order-details";
 import { callNumber, linkToMapsApp, orderLandmark } from "@/lib/utils/methods";
 import { getOrderActions } from "@/lib/utils/order-actions";
+import { getOrderContacts } from "@/lib/utils/order-contacts";
 import { canDeliverOrderForMode, canPickupOrderForMode, isNewOrderForMode } from "@/lib/utils/order-state";
 
 import { isValidCoordinate } from "./coordinates";
@@ -72,6 +73,7 @@ export function OrderSheet({ order, tab, restaurantAddressPin, onDelivered }: Or
   const configuration = useConfiguration();
   const [releaseOpen, setReleaseOpen] = useState(false);
   const actions = getOrderActions(order);
+  const contacts = getOrderContacts(order);
   const busy = loadingOrderStatus || loadingMarkOrder || loadingReleaseOrder;
 
   const callOffice = () => {
@@ -212,18 +214,34 @@ export function OrderSheet({ order, tab, restaurantAddressPin, onDelivered }: Or
                       {t("Order comment")}: {order.instructions}
                     </DText>
                   )}
-                  {!!order?.user?.name && (
+                  {contacts.hasRecipient ? (
+                    <DText variant="bodyStrong">
+                      {t("Recipient")}: {[contacts.recipientName, contacts.recipientPhone].filter(Boolean).join(", ")}
+                    </DText>
+                  ) : (
+                    !!contacts.customerName && (
+                      <DText variant="caption" color="inkMuted">
+                        {contacts.customerName}
+                      </DText>
+                    )
+                  )}
+                  {contacts.isOffice && (
+                    <View className="flex-row mt-1">
+                      <StatusPill label={t("Phone order")} tone="saffron" icon="phone" />
+                    </View>
+                  )}
+                  {contacts.isOffice && (
                     <DText variant="caption" color="inkMuted">
-                      {order.user.name}
+                      {t("The customer may not have the app, call them")}
                     </DText>
                   )}
                 </View>
-                {!!order?.user?.phone && (
+                {!!contacts.callPhone && (
                   <IconButton
                     icon="phone"
-                    label={t("Contact Customer")}
+                    label={contacts.hasRecipient ? t("Call recipient") : t("Contact Customer")}
                     variant="blue"
-                    onPress={() => callNumber(order.user.phone)}
+                    onPress={() => callNumber(contacts.callPhone)}
                   />
                 )}
                 {tab === "processing" && (
@@ -253,6 +271,24 @@ export function OrderSheet({ order, tab, restaurantAddressPin, onDelivered }: Or
                 )}
               </View>
 
+              {contacts.hasRecipient && (
+                <View className="flex-row items-center gap-3">
+                  <View style={{ flex: 1 }}>
+                    <DText variant="caption" color="inkMuted">
+                      {t("Ordered by")}: {contacts.customerName || "-"}
+                    </DText>
+                  </View>
+                  {!!contacts.customerPhone && contacts.customerPhone !== contacts.callPhone && (
+                    <IconButton
+                      icon="phone"
+                      label={t("Contact Customer")}
+                      variant="ghost"
+                      onPress={() => callNumber(contacts.customerPhone)}
+                    />
+                  )}
+                </View>
+              )}
+
               {/* Payment: cash to the courier */}
               <View
                 className="flex-row items-center justify-between rounded-2xl p-3"
@@ -260,11 +296,18 @@ export function OrderSheet({ order, tab, restaurantAddressPin, onDelivered }: Or
               >
                 <View className="flex-row items-center gap-2" style={{ flex: 1 }}>
                   <Icon name="cash" size={20} color={c.inkMuted} />
-                  <DText variant="caption" color="inkMuted">
-                    {order?.paymentStatus === "PAID"
-                      ? t("Paid")
-                      : t("Collect cash")}
-                  </DText>
+                  <View style={{ flex: 1 }}>
+                    <DText variant="caption" color="inkMuted">
+                      {order?.paymentStatus === "PAID"
+                        ? t("Paid")
+                        : t("Collect cash")}
+                    </DText>
+                    {contacts.hasRecipient && order?.paymentStatus !== "PAID" && (
+                      <DText variant="caption" color="inkMuted">
+                        {t("The recipient pays")}
+                      </DText>
+                    )}
+                  </View>
                 </View>
                 <DText variant="price">
                   {formatPrice(Number(order?.orderAmount) || 0)}

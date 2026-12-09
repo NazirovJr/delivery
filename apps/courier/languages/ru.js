@@ -441,4 +441,12 @@ export const ru = {
   "Too far": "Слишком далеко",
   "Cannot make it in time": "Не успеваю",
   "Other": "Другое",
+  "Recipient": "Получатель",
+  "Ordered by": "Заказал",
+  "Phone order": "Заказ по звонку",
+  "The customer may not have the app, call them": "У клиента может не быть приложения — звоните",
+  "Call recipient": "Позвонить получателю",
+  "The recipient pays": "Оплату принимает получатель",
+  "By phone": "По звонку",
+  "For someone else": "Для другого человека",
 };

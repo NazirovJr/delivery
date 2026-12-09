@@ -2207,6 +2207,9 @@ query RiderOrders {
       phone
     }
     paymentMethod
+    recipientName
+    recipientPhone
+    source
     paidAmount
     orderAmount
     paymentStatus
@@ -2306,6 +2309,9 @@ query SingleVendorRiderOrders($limit: Int, $offset: Int) {
       phone
     }
     paymentMethod
+    recipientName
+    recipientPhone
+    source
     paidAmount
     orderAmount
     paymentStatus
@@ -2420,6 +2426,9 @@ subscription SubscriptionZoneOrders($zoneId: String!) {
         phone
       }
       paymentMethod
+      recipientName
+      recipientPhone
+      source
       paidAmount
       orderAmount
       paymentStatus
@@ -2506,6 +2515,9 @@ subscription SingleVendorSubscriptionZoneOrders($zoneId: String!) {
         phone
       }
       paymentMethod
+      recipientName
+      recipientPhone
+      source
       paidAmount
       orderAmount
       paymentStatus
@@ -2591,6 +2603,9 @@ subscription SubscriptionAssignRider($riderId: String!) {
         phone
       }
       paymentMethod
+      recipientName
+      recipientPhone
+      source
       paidAmount
       orderAmount
       paymentStatus
@@ -2676,6 +2691,9 @@ subscription SingleVendorSubscriptionAssignRider($riderId: String!) {
         phone
       }
       paymentMethod
+      recipientName
+      recipientPhone
+      source
       paidAmount
       orderAmount
       paymentStatus
@@ -3051,6 +3069,8 @@ query Orders {
       email
     }
     paymentMethod
+    recipientName
+    source
     paidAmount
     orderAmount
     orderStatus
@@ -3154,6 +3174,8 @@ query SingleVendorStoreOrders($offset: Int, $limit: Int) {
       email
     }
     paymentMethod
+    recipientName
+    source
     paidAmount
     orderAmount
     orderStatus
@@ -3440,6 +3462,8 @@ subscription SubscribePlaceOrder($restaurant: String!) {
         email
       }
       paymentMethod
+      recipientName
+      source
       paidAmount
       orderAmount
       orderStatus

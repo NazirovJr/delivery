@@ -165,6 +165,9 @@ export const RIDER_ORDERS = gql`
         phone
       }
       paymentMethod
+      recipientName
+      recipientPhone
+      source
       paidAmount
       orderAmount
       paymentStatus
@@ -268,6 +271,9 @@ export const SINGLE_VENDOR_RIDER_ORDERS: TypedDocumentNode<G.SingleVendorRiderOr
         phone
       }
       paymentMethod
+      recipientName
+      recipientPhone
+      source
       paidAmount
       orderAmount
       paymentStatus
