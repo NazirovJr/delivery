@@ -40,7 +40,9 @@ const setupApollo = ({
     persist: { storage: AsyncStorage, key: `apollo-cache:store:${tokenKey}` },
     extraHeaders: async ({ operation }) => {
       const headers: Record<string, string> = { "user-agent": STORE_PUBLIC_ACCESS_USER_AGENT };
-      if (PUBLIC_ACCESS_REQUIRED && !operation?.getContext().headers?.["x-skip-public-auth"]) {
+      // Without an operation these are the session refresh and socket headers. Waiting for the public
+      // token there deadlocks: its own request waits in the auth link for that very refresh.
+      if (PUBLIC_ACCESS_REQUIRED && operation && !operation.getContext().headers?.["x-skip-public-auth"]) {
         let publicToken: string | null = null;
         try {
           publicToken = await PublicAccessTokenService.getToken(runtime.client);

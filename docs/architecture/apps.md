@@ -88,6 +88,7 @@ Subscriptions go to `quietWsLink` (graphql-ws), everything else goes `retryLink`
 - 401 or the code `UNAUTHENTICATED` / `TOKEN_EXPIRED` / `INVALID_TOKEN`: `errorLink` refreshes the token through the session and retries the operation once. If the session is over, `onSessionExpired` is called (at most once a second).
 - Socket: lazy, reconnects with exponential backoff, the token is read again on every connect, after a token refresh the socket reopens (`reconnectSocket`). `closeSocket` ends subscriptions quietly (sign-out).
 - The app passes its own settings: URLs, `tokens`, `cache`, `getLanguage`, `extraHeaders`, `isAnonymousOperation`, `isSessionError`, `onOtherError`, `onSessionExpired`, `lockKey`.
+- `extraHeaders` without an `operation` builds the headers of the token refresh and of the socket. Do not wait there for anything that sends its own request through the client: in courier and store the public token request waits in `authLink` for that same refresh, and the app hung on the splash screen. So the public token goes only on operations.
 
 ## 4. `@dastras/kit`
 
