@@ -72,7 +72,7 @@ def resolve_rider_orders(obj, info, limit=None, offset=None):
     since = timezone.now() - timedelta(days=2)
     cond = Q(rider=rider) & (Q(order_status__in=ACTIVE_STATUSES) | Q(updated_at__gte=since))
     # RECOMMEND: the office assigns, couriers are not offered anything; AUTO: only what no courier fit is offered
-    if rider.available and Configuration.get().dispatch_mode != Configuration.DispatchMode.RECOMMEND:
+    if rider.available and rider.is_active and Configuration.get().dispatch_mode != Configuration.DispatchMode.RECOMMEND:
         cond |= Q(zone_id=rider.zone_id, order_status=OrderStatus.ACCEPTED, rider__isnull=True, is_picked_up=False)
     qs = S.orders_qs(Order.objects.filter(cond)).order_by("-created_at")
     return [S.order(o) for o in paginate(qs, limit=limit, offset=offset, default=100, maximum=settings.MAX_FEED_SIZE)]

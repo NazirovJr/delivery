@@ -25,6 +25,7 @@ import { FlashMessage } from '../../ui/FlashMessage/FlashMessage'
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake'
 
 import useNetworkStatus from '../../utils/useNetworkStatus'
+import { mapsAvailable } from '@dastras/core'
 import ErrorView from '../../components/ErrorView/ErrorView'
 import { useMultivendorTheme } from '../../ui/designSystem'
 import CourierContact from '../../components/CourierContact/CourierContact'
@@ -333,7 +334,7 @@ function OrderDetail(props) {
   const status = order?.orderStatus
   const isCancelled = [ORDER_STATUS_ENUM.CANCELLED, ORDER_STATUS_ENUM.CANCELLEDBYREST].includes(status)
   const isDone = [ORDER_STATUS_ENUM.DELIVERED, ORDER_STATUS_ENUM.COMPLETED].includes(status)
-  const showMap = !!order?.rider && [ORDER_STATUS_ENUM.ASSIGNED, ORDER_STATUS_ENUM.PICKED].includes(status)
+  const showMap = mapsAvailable() && !!order?.rider && [ORDER_STATUS_ENUM.ASSIGNED, ORDER_STATUS_ENUM.PICKED].includes(status)
   const trackerCurrent = isDone ? 4 : status === ORDER_STATUS_ENUM.PICKED ? 2 : status === ORDER_STATUS_ENUM.PENDING ? 0 : 1
   const steps = [
     { label: t('dsRPlaced'), icon: 'check' },

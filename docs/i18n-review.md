@@ -56,6 +56,12 @@ Check key parity with `node scripts/check-i18n.mjs`.
 | `billed` | выставлен счёт | ҳисоб пешниҳод шуд |
 | `thanksForUsing` | Спасибо, что пользуетесь приложением. | Ташаккур барои истифодаи барнома. |
 | `isRTL` | false | false |
+| `orderComment` | Комментарий к заказу | Шарҳ ба фармоиш |
+| `addressRequired` | Укажите адрес | Суроғаро ворид кунед |
+| `addressPlaceholder` | Улица, дом, квартира | Кӯча, хона, манзил |
+| `landmarkTitle` | Ориентир / как найти | Нишона / чӣ тавр ёфтан |
+| `landmarkPlaceholder` | Рядом с чем, этаж, цвет ворот, как пройти | Назди чӣ, ошёна, ранги дарвоза, чӣ тавр даромадан |
+| `restaurantClosed` (ru changed, tg kept: still says "restaurant", needs a generic "merchant") | Заведение сейчас закрыто | Тарабхона муваққатан баста аст |
 
 ## customer support (`apps/customer/translations/support.js`, new `tg` block; was falling back to ru)
 
@@ -104,6 +110,8 @@ Check key parity with `node scripts/check-i18n.mjs`.
 |---|---|---|
 | `Rider app logo` | Логотип приложения курьера | Логотипи барномаи курьер |
 | `View order details` | Посмотреть детали заказа | Дидани тафсилоти фармоиш |
+| `Landmark` | Ориентир | Нишона |
+| `Order comment` | Комментарий к заказу | Шарҳ ба фармоиш |
 
 ## store (`apps/store/languages/tg.js`)
 

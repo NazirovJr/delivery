@@ -123,6 +123,21 @@ def test_long_geocoded_address_is_cut_not_refused(api, customer):
     assert len(customer.addresses.get().delivery_address) == 255
 
 
+def test_landmark_is_kept_cut_at_255_and_can_be_cleared(api, customer):
+    tok = token_for(customer)
+    note = "gate" * 100
+    api(ADDRESS, {"v": {"latitude": 39.5, "longitude": 67.6, "label": "Home", "deliveryAddress": "Rudaki 1",
+                        "details": note[:200]}}, token=tok)
+    a = customer.addresses.get()
+    assert a.details == note[:200]
+    api(ADDRESS, {"v": {"latitude": 39.5, "longitude": 67.6, "label": "Home", "deliveryAddress": "Rudaki 2",
+                        "details": note * 2}}, token=tok)
+    assert max(len(x.details) for x in customer.addresses.all()) == 255
+    api(EDIT_ADDRESS, {"v": {"_id": str(a.pk), "details": ""}}, token=tok)
+    a.refresh_from_db()
+    assert a.details == ""
+
+
 # ---- ids, coordinates, amounts reaching resolvers as plain arguments ----
 
 @pytest.mark.parametrize("query", [

@@ -18,7 +18,7 @@ import { AppBar, Button, Icon, space, useDastras } from '../../ui/dastras'
 
 import useNetworkStatus from '../../utils/useNetworkStatus'
 import ErrorView from '../../components/ErrorView/ErrorView'
-import { logger } from '@dastras/core'
+import { logger, mapsAvailable } from '@dastras/core'
 
 const CREATE_ADDRESS = gql`
   ${createAddress}
@@ -162,7 +162,7 @@ function NewAddress(props) {
         <AppBar title={t('addAddress')} onBack={() => navigationService.goBack()} backLabel={t('dsBack')} />
       </View>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }} enabled={!modalVisible}>
-        <View style={ds.map}>
+        {mapsAvailable() && <View style={ds.map}>
           <MapView
             style={{ flex: 1 }}
             scrollEnabled={false}
@@ -191,7 +191,7 @@ function NewAddress(props) {
           <View style={ds.pin} pointerEvents='none'>
             <Icon name='pin' size={40} color={c.blue} />
           </View>
-        </View>
+        </View>}
         <ScrollView contentContainerStyle={ds.content} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps='handled'>
           <AddressForm
             address={deliveryAddress}

@@ -47,7 +47,8 @@ const config = {
       "expo-secure-store",
       "expo-web-browser",
       "expo-audio",
-      "expo-video"
+      "expo-video",
+      ["expo-notifications", { "sounds": ["./lib/assets/sound/beep3.mp3"] }]
     ],
     "platforms": [
       "ios",

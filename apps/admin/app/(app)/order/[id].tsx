@@ -161,7 +161,7 @@ function OrderScreen() {
           title={t("order.customer")}
           name={order.user?.name}
           phone={order.user?.phone}
-          sub={[order.deliveryAddress?.deliveryAddress, order.deliveryAddress?.details].filter(Boolean).join(", ")}
+          sub={[...new Set([order.deliveryAddress?.deliveryAddress, order.deliveryAddress?.details].filter(Boolean))].join(", ")}
           extra={order.instructions ? <DText variant="caption" style={{ marginTop: space[2] }}>{`${t("order.instructions")}: ${order.instructions}`}</DText> : null}
         />
         <Row title={t("order.merchant")} name={order.restaurant?.name} phone={order.restaurant?.phone} sub={order.restaurant?.address} />

@@ -4579,6 +4579,7 @@
    "tipping": {},
    "taxationAmount": {},
    "reason": {},
+   "instructions": {},
    "isRiderRinged": {},
    "preparationTime": {},
    "eta": {
@@ -5350,6 +5351,7 @@
     "tipping": {},
     "taxationAmount": {},
     "reason": {},
+    "instructions": {},
     "isRiderRinged": {},
     "preparationTime": {},
     "rider": {
@@ -5713,6 +5715,7 @@
     "tipping": {},
     "taxationAmount": {},
     "reason": {},
+    "instructions": {},
     "isRiderRinged": {},
     "preparationTime": {},
     "rider": {

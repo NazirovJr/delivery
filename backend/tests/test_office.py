@@ -144,6 +144,7 @@ def test_self_mode_offers_the_zone(api, zone, restaurant, customer, store_user):
     rd = make_rider(zone, "r1", token="ExponentPushToken[r1]")
     order = accepted(customer, restaurant, store_user)
     assert [m["to"] for m in pushes("zone_order")] == ["ExponentPushToken[r1]"]
+    assert pushes("zone_order")[0]["channel_id"] == "new-order"
     offers = api("{ riderOrders { _id } }", token=token_for(rd.user))["riderOrders"]
     assert [o["_id"] for o in offers] == [str(order.pk)]
 
@@ -166,6 +167,7 @@ def test_recommend_mode_does_not_offer_couriers(api, zone, restaurant, customer,
                {"o": str(order.pk), "r": str(rd.pk)}, token=token_for(dispatcher))["officeAssignRider"]
     assert done["orderStatus"] == "ASSIGNED" and done["rider"]["_id"] == str(rd.pk)
     assert pushes("assigned_order")[-1]["to"] == "ExponentPushToken[r1]"
+    assert pushes("assigned_order")[-1]["channel_id"] == "new-order"
 
 
 def test_auto_mode_assigns_the_best_courier(zone, restaurant, customer, store_user):

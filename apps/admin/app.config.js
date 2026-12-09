@@ -79,6 +79,9 @@ if (fs.existsSync(googleServicesFile)) {
   config.expo.android.googleServicesFile = './google-services.json'
 }
 if (process.env.EAS_OWNER) config.expo.owner = process.env.EAS_OWNER
-config.expo.extra = { eas: easProjectId ? { projectId: easProjectId } : {} }
+config.expo.extra = {
+  eas: easProjectId ? { projectId: easProjectId } : {},
+  ...require('../../packages/core/maps-config')(googleMapsApiKey)
+}
 
 module.exports = config

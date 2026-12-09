@@ -13,11 +13,11 @@ import { useLocation } from '../../ui/hooks'
 import UserContext from '../../context/User'
 import useGeocoding from '../../ui/hooks/useGeocoding'
 import { AppBar, Button, DText, Icon, IconButton, Press, SheetRibbon, radius, space, useDastras } from '../../ui/dastras'
-import { logger } from '@dastras/core'
+import { logger, mapsAvailable } from '@dastras/core'
 
 // Default location if current location can't be retrieved
-const DEFAULT_LATITUDE = 33.95
-const DEFAULT_LONGITUDE = 73.56
+const DEFAULT_LATITUDE = 39.496
+const DEFAULT_LONGITUDE = 67.61
 const LATITUDE_DELTA = 0.035
 const LONGITUDE_DELTA = 0.035
 
@@ -28,21 +28,37 @@ export default function AddNewAddress(props) {
   const [cityModalVisible, setCityModalVisible] = useState(false)
   const [mapReady, setMapReady] = useState(false)
 
-  const { longitude, latitude, id, prevScreen } = props?.route.params || {}
+  const params = props?.route.params || {}
+  const { longitude, latitude, id, prevScreen } = params
+  // Text and landmark belong to the address being edited; "add" screens spread the current location in too
+  const savedAddress = id ? params.deliveryAddress : undefined
+  const savedDetails = id ? params.details : undefined
 
   const [initialLocation, setInitialLocation] = useState({
     latitude: latitude || DEFAULT_LATITUDE,
     longitude: longitude || DEFAULT_LONGITUDE
   })
 
+  // Weak geocoding (ZERO_RESULTS, no network) must not block the pin: the address is typed on the next screen
+  const resolveAddress = async (lat, lng) => {
+    try {
+      const response = await getAddress(lat, lng)
+      return { city: response.city || '', address: response.formattedAddress || '' }
+    } catch (error) {
+      logger.error('Error fetching address', error)
+      return { city: '', address: '' }
+    }
+  }
+
   const [selectedValue, setSelectedValue] = useState({
     city: '',
-    address: '',
+    address: savedAddress || '',
     latitude: initialLocation.latitude,
     longitude: initialLocation.longitude
   })
   const { setLocation } = useContext(LocationContext)
   const mapRef = useRef()
+  const geocodeSeq = useRef(0)
   const { t } = useTranslation()
 
   const { c, scheme, shadow } = useDastras()
@@ -64,10 +80,12 @@ export default function AddNewAddress(props) {
         setInitialLocation(newLocation)
         
         // Update selected value with geocoded address
-        const response = await getAddress(coords.latitude, coords.longitude)
+        const seq = ++geocodeSeq.current
+        const response = await resolveAddress(coords.latitude, coords.longitude)
+        if (seq !== geocodeSeq.current) return
         setSelectedValue({
           city: response.city,
-          address: response.formattedAddress,
+          address: response.address,
           latitude: coords.latitude,
           longitude: coords.longitude
         })
@@ -103,9 +121,9 @@ export default function AddNewAddress(props) {
     navigation.setOptions({ headerShown: false })
   }, [navigation])
 
-  // Fetch current location on component mount
+  // A new address starts at the device location; an edited one stays on its saved point
   useEffect(() => {
-    setCurrentLocation()
+    if (!id) setCurrentLocation()
   }, [])
 
   const onSelectCity = (item) => {
@@ -117,20 +135,20 @@ export default function AddNewAddress(props) {
   }
 
   const onRegionChangeComplete = useCallback(async (coordinates) => {
-    try {
-      const response = await getAddress(
-        coordinates.latitude,
-        coordinates.longitude
-      )
-      setSelectedValue({
-        city: response.city,
-        address: response.formattedAddress,
-        latitude: coordinates.latitude,
-        longitude: coordinates.longitude
-      })
-    } catch (error) {
-      logger.error('Error fetching address', error)
-    }
+    // The point is taken at once, so Save never sends the previous pan's coordinates while geocoding
+    setSelectedValue(prev => ({ ...prev, latitude: coordinates.latitude, longitude: coordinates.longitude }))
+    const seq = ++geocodeSeq.current
+    // Editing: while the pin stays on the saved point, keep the customer's own address text
+    const onSavedPoint = savedAddress && Math.abs(coordinates.latitude - latitude) < 1e-4 && Math.abs(coordinates.longitude - longitude) < 1e-4
+    const response = onSavedPoint ? { city: '', address: savedAddress } : await resolveAddress(coordinates.latitude, coordinates.longitude)
+    // A slower answer for an earlier pan must not overwrite the current point
+    if (seq !== geocodeSeq.current) return
+    setSelectedValue({
+      city: response.city,
+      address: response.address,
+      latitude: coordinates.latitude,
+      longitude: coordinates.longitude
+    })
   }, [])
 
   const setCoordinates = useCallback((location, shouldTilt = false) => {
@@ -174,6 +192,7 @@ export default function AddNewAddress(props) {
           id,
           label: 'Location',
           deliveryAddress: selectedValue.address,
+          details: savedDetails || '',
           latitude: selectedValue.latitude,
           longitude: selectedValue.longitude,
           city: selectedValue.city,
@@ -217,6 +236,12 @@ export default function AddNewAddress(props) {
           actions={<IconButton icon='pin' variant='ghost' label={t('useCurrentLocation')} onPress={setCurrentLocation} />}
         />
       </View>
+      {!mapsAvailable() ? (
+        <View style={ds.noMap}>
+          <Icon name='pin' size={40} color={c.inkMuted} />
+          <DText variant='body' color='inkMuted' style={{ textAlign: 'center' }}>{t('mapUnavailable')}</DText>
+        </View>
+      ) : (
       <View style={{ flex: 1 }}>
         <MapView
           ref={mapRef}
@@ -257,6 +282,7 @@ export default function AddNewAddress(props) {
           <Button variant='quiet' size='sm' label='2D' onPress={() => tilt(0, 17)} />
         </View>
       </View>
+      )}
 
       <View style={[ds.sheet, shadow.float, { backgroundColor: c.surfaceRaised, paddingBottom: Math.max(inset.bottom, space[4]) }]}>
         <SheetRibbon />
@@ -283,7 +309,6 @@ export default function AddNewAddress(props) {
           size='lg'
           block
           label={t('saveBtn')}
-          disabled={!selectedValue.address || !selectedValue.city}
           onPress={onSelectLocation}
         />
         <SearchModal
@@ -342,6 +367,7 @@ const CityModal = React.memo(
 
 const ds = StyleSheet.create({
   pin: { ...StyleSheet.absoluteFillObject, alignItems: 'center', justifyContent: 'center', paddingBottom: 40 + space[6] },
+  noMap: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: space[3], padding: space[5], paddingBottom: space[8] },
   tilt: { position: 'absolute', top: space[3], left: space[3], gap: space[2] },
   sheet: { marginTop: -space[6], borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl, padding: space[5], paddingTop: space[6], gap: space[3] },
   field: { minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: space[2], borderWidth: 1, borderRadius: radius.md, paddingHorizontal: space[3], paddingVertical: space[2] }

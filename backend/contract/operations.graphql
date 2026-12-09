@@ -2162,6 +2162,7 @@ query RiderOrders {
     tipping
     taxationAmount
     reason
+    instructions
     isRiderRinged
     preparationTime
     eta {
@@ -2258,6 +2259,7 @@ query SingleVendorRiderOrders($limit: Int, $offset: Int) {
     tipping
     taxationAmount
     reason
+    instructions
     isRiderRinged
     preparationTime
     eta {
@@ -2367,6 +2369,7 @@ subscription SubscriptionZoneOrders($zoneId: String!) {
       tipping
       taxationAmount
       reason
+      instructions
       isRiderRinged
       preparationTime
       rider {
@@ -2450,6 +2453,7 @@ subscription SingleVendorSubscriptionZoneOrders($zoneId: String!) {
       tipping
       taxationAmount
       reason
+      instructions
       isRiderRinged
       preparationTime
       rider {
@@ -2530,6 +2534,7 @@ subscription SubscriptionAssignRider($riderId: String!) {
       tipping
       taxationAmount
       reason
+      instructions
       isRiderRinged
       preparationTime
       rider {
@@ -2612,6 +2617,7 @@ subscription SingleVendorSubscriptionAssignRider($riderId: String!) {
       tipping
       taxationAmount
       reason
+      instructions
       isRiderRinged
       preparationTime
       rider {

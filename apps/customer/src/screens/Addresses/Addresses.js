@@ -102,6 +102,8 @@ function Addresses() {
     setDeleteModalVisible(false)
     navigation.navigate('AddNewAddress', {
       id: address._id,
+      deliveryAddress: address.deliveryAddress,
+      details: address.details,
       longitude: +longitude, // Convert string to number
       latitude: +latitude,
       prevScreen: 'Addresses'

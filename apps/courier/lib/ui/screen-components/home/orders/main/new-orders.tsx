@@ -60,6 +60,7 @@ export default function HomeNewOrdersMain(props: IOrderTabsComponentProps) {
         orderStatus={item.orderStatus}
         restaurant={item.restaurant}
         deliveryAddress={item.deliveryAddress}
+        instructions={item.instructions}
         paymentMethod={item.paymentMethod}
         orderAmount={item.orderAmount}
         paymentStatus={item.paymentStatus}

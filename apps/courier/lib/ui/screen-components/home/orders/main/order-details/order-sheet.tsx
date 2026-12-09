@@ -26,7 +26,7 @@ import {
   useDastras,
 } from "@/lib/ui/dastras";
 import { map_styles } from "@/lib/utils/constants/order-details";
-import { callNumber, linkToMapsApp } from "@/lib/utils/methods";
+import { callNumber, linkToMapsApp, orderLandmark } from "@/lib/utils/methods";
 import { canDeliverOrderForMode, canPickupOrderForMode, isNewOrderForMode } from "@/lib/utils/order-state";
 
 import { isValidCoordinate } from "./coordinates";
@@ -54,6 +54,7 @@ export function OrderSheet({ order, tab, restaurantAddressPin, onDelivered }: Or
   const { userId } = useUserContext();
   const { markChatRead } = useChatNotifications();
   const unreadChat = useUnreadChat(order?._id ?? "");
+  const landmark = orderLandmark(order?.deliveryAddress);
   const { mutateAssignOrder, mutateOrderStatus, loadingAssignOrder, loadingOrderStatus } =
     useDetails(order);
 
@@ -155,6 +156,16 @@ export function OrderSheet({ order, tab, restaurantAddressPin, onDelivered }: Or
                   <DText variant="bodyStrong">
                     {order?.deliveryAddress?.deliveryAddress ?? "-"}
                   </DText>
+                  {!!landmark && (
+                    <DText variant="caption">
+                      {t("Landmark")}: {landmark}
+                    </DText>
+                  )}
+                  {!!order?.instructions?.trim() && (
+                    <DText variant="caption">
+                      {t("Order comment")}: {order.instructions}
+                    </DText>
+                  )}
                   {!!order?.user?.name && (
                     <DText variant="caption" color="inkMuted">
                       {order.user.name}
