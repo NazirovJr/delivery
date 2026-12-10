@@ -513,6 +513,7 @@ export const order = `query Order($id:String!){
     pickedAt
     deliveredAt
     cancelledAt
+    reason
     assignedAt
   }
 }
@@ -640,6 +641,7 @@ export const myOrders = `query Orders($offset:Int){
     pickedAt
     deliveredAt
     cancelledAt
+    reason
     assignedAt
     instructions
     discountAmount
@@ -749,6 +751,7 @@ const ordersFieldsBody = `
     pickedAt
     deliveredAt
     cancelledAt
+    reason
     assignedAt
     instructions
     discountAmount

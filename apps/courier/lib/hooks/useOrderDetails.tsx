@@ -7,6 +7,7 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { useLocationValue } from "../context/global/location.context";
 import { Icon, Press, useDastras } from "../ui/dastras";
 import { getPickupPoint, isErrand } from "../utils/errand";
+import { resolveDetailOrder } from "../utils/order-lookup";
 import UserContext from "../context/global/user.context";
 
 const useOrderDetail = () => {
@@ -48,9 +49,9 @@ const useOrderDetail = () => {
 
   useEffect(() => {
     if (!loadingAssigned) {
-      setOrder(assignedOrders?.find((o) => o._id === orderID));
+      setOrder((previous) => resolveDetailOrder(previous, assignedOrders, orderID));
     }
-  }, [loadingAssigned, assignedOrders]);
+  }, [loadingAssigned, assignedOrders, orderID]);
   const deliveryAddressPin = {
     label: "Delivery Address",
     location: {

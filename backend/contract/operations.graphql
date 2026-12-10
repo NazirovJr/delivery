@@ -956,6 +956,7 @@ query Order($id: String!) {
     pickedAt
     deliveredAt
     cancelledAt
+    reason
     assignedAt
   }
 }
@@ -1109,6 +1110,7 @@ query Orders($offset: Int) {
     pickedAt
     deliveredAt
     cancelledAt
+    reason
     assignedAt
     instructions
     discountAmount
@@ -1779,6 +1781,7 @@ subscription SubscriptionOrder($id: String!) {
   subscriptionOrder(id: $id) {
     _id
     orderStatus
+    reason
     kind
     errandDetails
     pickupAddress
@@ -4097,11 +4100,16 @@ subscription SubscribePlaceOrder($restaurant: String!) {
         phase
         source
         readyAt
+        baseArrivalAt
         estimatedArrivalAt
         windowStartAt
         windowEndAt
+        durationSeconds
+        distanceMeters
+        encodedPolyline
         calculatedAt
         lastLocationAt
+        version
       }
       rider {
         _id
@@ -4110,6 +4118,20 @@ subscription SubscribePlaceOrder($restaurant: String!) {
         available
       }
       discountAmount
+      canRate
+      myRatings {
+        target
+        stars
+        comment
+      }
+      riderRating {
+        average
+        count
+      }
+      customerRating {
+        average
+        count
+      }
     }
   }
 }
