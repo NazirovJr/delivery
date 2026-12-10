@@ -364,7 +364,7 @@ function OrderScreen() {
                 title={s.rider.name ?? t("common.unknown")}
                 sub={[
                   t("order.load", { n: s.activeOrders }),
-                  s.distanceKm == null ? t("order.distanceUnknown") : t("order.distance", { value: formatDistance(s.distanceKm, { m: t("common.m"), km: t("common.km") }) }),
+                  s.distanceKm == null ? t(s.rider.locationUpdatedAt ? "order.distanceStale" : "order.distanceNoLocation") : t("order.distance", { value: formatDistance(s.distanceKm, { m: t("common.m"), km: t("common.km") }) }),
                 ].join(" · ")}
                 trailing={i === 0 ? t("order.recommended") : undefined}
                 onPress={assigning.loading ? undefined : () => confirmAssign(s)}

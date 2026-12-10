@@ -225,7 +225,7 @@ export type RiderSuggestionsQueryVariables = Exact<{
 }>;
 
 
-export type RiderSuggestionsQuery = { __typename?: 'Query', riderSuggestions: Array<{ __typename?: 'RiderSuggestion', distanceKm?: number | null, activeOrders: number, rider: { __typename?: 'OfficeRider', _id: string, name?: string | null, phone?: string | null, vehicleType?: string | null } }> };
+export type RiderSuggestionsQuery = { __typename?: 'Query', riderSuggestions: Array<{ __typename?: 'RiderSuggestion', distanceKm?: number | null, activeOrders: number, rider: { __typename?: 'OfficeRider', _id: string, name?: string | null, phone?: string | null, vehicleType?: string | null, locationUpdatedAt?: string | null } }> };
 
 export type OfficeAssignRiderMutationVariables = Exact<{
   orderId: Scalars['ID']['input'];

@@ -4272,6 +4272,7 @@ query RiderSuggestions($orderId: ID!) {
       name
       phone
       vehicleType
+      locationUpdatedAt
     }
   }
 }

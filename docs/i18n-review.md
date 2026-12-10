@@ -461,6 +461,8 @@ Check key parity with `node scripts/check-i18n.mjs`.
 | `feedback.reviews` | Отзывы | Баҳогузориҳо |
 | `feedback.open` | Открытые | Кушода |
 | `feedback.closed` | Закрытые | Басташуда |
+| `feedback.statusOpen` | Открыта | Кушода |
+| `feedback.statusClosed` | Закрыта | Баста |
 | `feedback.emptyComplaints` | Жалоб нет | Шикоят нест |
 | `feedback.emptyReviews` | Отзывов нет | Баҳогузорӣ нест |
 | `feedback.complaint` | Жалоба | Шикоят |
@@ -679,3 +681,5 @@ Check key parity with `node scripts/check-i18n.mjs`.
 | `neworder.issue.pickupPin` (admin) | точка забора на карте | нуқтаи гирифтан дар харита |
 | `neworder.issue.budget` (admin) | сумма покупки | маблағи харид |
 | `neworder.issue.payer` (admin) | кто платит | кӣ пардохт мекунад |
+| `order.distanceNoLocation` (admin) | нет геопозиции | ҷойгиршавӣ нест |
+| `order.distanceStale` (admin) | геопозиция устарела | ҷойгиршавӣ кӯҳна шудааст |

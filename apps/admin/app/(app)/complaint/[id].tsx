@@ -66,7 +66,7 @@ function ComplaintScreen() {
       <ScrollView contentContainerStyle={{ padding: space[4], gap: space[3], paddingBottom: space[6] }} keyboardShouldPersistTaps="handled">
         <View style={{ flexDirection: "row", gap: space[2], flexWrap: "wrap" }}>
           <StatusPill label={t(`feedback.category.${categoryKey(item.category)}`)} tone="saffron" />
-          <StatusPill label={t(closed ? "feedback.closed" : "feedback.open")} tone={closed ? "neutral" : "danger"} />
+          <StatusPill label={t(closed ? "feedback.statusClosed" : "feedback.statusOpen")} tone={closed ? "neutral" : "danger"} />
         </View>
         <Card>
           <DText variant="body">{item.text}</DText>
