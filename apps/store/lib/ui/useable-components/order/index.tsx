@@ -1,15 +1,13 @@
 import { Button, Card, DText, Icon, StatusPill, formatPrice, useDastras } from "@/lib/ui/dastras";
 import { ConfigurationContext } from "@/lib/context/global/configuration.context";
-import { MAX_TIME } from "@/lib/utils/constants";
 import { IOrder } from "@/lib/utils/interfaces/order.interface";
 import { orderSubTotal } from "@/lib/utils/methods";
 import { fmtTime, parseTimestamp } from "@dastras/core";
-import { getIsAcceptButtonVisible } from "@/lib/utils/methods/gloabl";
 import { isWaitingForTime, ownDeliveryStep } from "@/lib/utils/methods/order-groups";
 import { fmtScheduledAt } from "@/lib/utils/methods/scheduled-time";
 import { ORDER_TYPE } from "@/lib/utils/types";
 import { OrderFeedback } from "@/lib/ui/ratings/OrderFeedback";
-import { memo, useContext, useEffect, useRef, useState } from "react";
+import { memo, useContext, useState } from "react";
 import { Alert, View } from "react-native";
 import CountdownTimer from "../custom-timer";
 import DeclineOrderDialog from "./decline-order-dialog";
@@ -64,26 +62,7 @@ const Order = ({
   const { markDelivered, loading: loadingDelivered } = useOrderDelivered();
   const [declineOpen, setDeclineOpen] = useState(false);
 
-  // Ref
-  const timer = useRef<ReturnType<typeof setInterval> | null>(null);
-
-  // States
-  const [isAcceptButtonVisible, setIsAcceptButtonVisible] = useState(
-    getIsAcceptButtonVisible(order?.orderDate ?? ""),
-  );
-
-  // Timer
   const timeNow = new Date();
-  const acceptanceTime = Math.floor(
-    ((order ? new Date(order.orderDate).getTime() : 0) - timeNow.getTime()) /
-      1000,
-  );
-  let remainingTime = Math.floor(
-    ((order ? new Date(order.createdAt).getTime() : 0) +
-      MAX_TIME * 1000 -
-      timeNow.getTime()) /
-      1000,
-  );
 
   // Preparation Time
   const prep = parseTimestamp(order.preparationTime);
@@ -93,16 +72,6 @@ const Order = ({
   const etaWindowEnd = fmtTime(order.eta?.windowEndAt);
   const etaWindow =
     etaWindowStart && etaWindowEnd ? `${etaWindowStart}–${etaWindowEnd}` : null;
-
-  const decision = !isAcceptButtonVisible
-    ? acceptanceTime
-    : remainingTime > 0
-      ? remainingTime
-      : 0;
-
-  if (decision === acceptanceTime) {
-    remainingTime = 0;
-  }
 
   // Handlers
   const onCancelOrderHandler = async (reason: string) => {
@@ -130,28 +99,6 @@ const Order = ({
       { text: t("Cancel"), style: "cancel" },
       { text: t("Confirm"), onPress: () => markDelivered(order._id) },
     ]);
-
-  // Use Effects
-  useEffect(() => {
-    if (!order) return;
-
-    let isSubscribed = true;
-    (() => {
-      timer.current = setInterval(() => {
-        const isAcceptButtonVisible = getIsAcceptButtonVisible(order.orderDate);
-        if (isSubscribed) {
-          setIsAcceptButtonVisible(isAcceptButtonVisible);
-        }
-        if (isAcceptButtonVisible) {
-          if (timer.current) clearInterval(timer.current);
-        }
-      }, 10000);
-    })();
-    return () => {
-      if (timer.current) clearInterval(timer.current);
-      isSubscribed = false;
-    };
-  }, [order.orderDate]);
 
   if (!order || !configuration) {
     return null;
@@ -342,14 +289,6 @@ const Order = ({
                 />
               )}
             </View>
-            {remainingTime > 0 && (
-              <View style={styles.autoDeclineRow}>
-                <DText variant="caption" color="inkMuted" style={{ marginBottom: 2 }}>
-                  {t("Auto decline in")}
-                </DText>
-                <CountdownTimer duration={remainingTime} />
-              </View>
-            )}
           </View>
         )}
 

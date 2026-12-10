@@ -102,10 +102,6 @@ export const styles = StyleSheet.create({
     marginTop: 8,
     paddingTop: 8,
   },
-  autoDeclineRow: {
-    alignItems: "center",
-    marginTop: 14,
-  },
   card: {
     marginHorizontal: 16,
     marginVertical: 8,

@@ -60,6 +60,11 @@ export function ratableTargets(
   return allowed.filter((target) => can.has(target));
 }
 
+// The "well done" modal leaves on its own only when there is nothing left to grade.
+export function shouldAutoLeaveAfterDelivery(canRate: readonly string[] | null | undefined): boolean {
+  return ratableTargets(canRate).length === 0;
+}
+
 export function ratedBy(myRatings: readonly MyRating[] | null | undefined, target: string): MyRating | null {
   return myRatings?.find((r) => r.target === target) ?? null;
 }

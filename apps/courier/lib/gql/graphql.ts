@@ -234,7 +234,7 @@ export type UpdateOrderStatusRiderMutationVariables = Exact<{
 }>;
 
 
-export type UpdateOrderStatusRiderMutation = { __typename?: 'Mutation', updateOrderStatusRider?: { __typename?: 'Order', _id?: string | null, orderStatus?: string | null } | null };
+export type UpdateOrderStatusRiderMutation = { __typename?: 'Mutation', updateOrderStatusRider?: { __typename?: 'Order', _id?: string | null, orderStatus?: string | null, canRate?: Array<string> | null } | null };
 
 export type RiderMarkOrderMutationVariables = Exact<{
   id: Scalars['String']['input'];

@@ -15,6 +15,12 @@ export const cashLimitState = (held: number, limit: number | null | undefined): 
   return share >= CASH_WARN_SHARE ? "warning" : "ok";
 };
 
+// While the limit blocks new orders the office can accept the cash at any moment; no push exists for it.
+export const CASH_BLOCKED_POLL_MS = 15000;
+
+export const cashPollInterval = (held: number | null | undefined, limit: number | null | undefined): number =>
+  held != null && cashLimitState(held, limit) === "blocked" ? CASH_BLOCKED_POLL_MS : 0;
+
 type TransferOrder = {
   orderStatus?: string | null;
   paymentStatus?: string | null;

@@ -40,6 +40,7 @@ import { canDeliverOrderForMode, canPickupOrderForMode, isNewOrderForMode } from
 
 import { isValidCoordinate } from "./coordinates";
 import { PurchaseBox } from "./purchase-box";
+import { ConfirmSheet } from "./confirm-sheet";
 import { ReleaseSheet } from "./release-sheet";
 import { TransferSheet } from "./transfer-sheet";
 
@@ -85,6 +86,7 @@ export function OrderSheet({ order, tab, restaurantAddressPin, onDelivered }: Or
   } = useDetails(order);
   const configuration = useConfiguration();
   const [releaseOpen, setReleaseOpen] = useState(false);
+  const [deliverOpen, setDeliverOpen] = useState(false);
   const [transferOpen, setTransferOpen] = useState(false);
   const actions = getOrderActions(order);
   const contacts = getOrderContacts(order);
@@ -520,30 +522,7 @@ export function OrderSheet({ order, tab, restaurantAddressPin, onDelivered }: Or
                   loading={loadingOrderStatus}
                   disabled={busy || awaitingPurchase}
                   onPress={() => {
-                    const amountNote = toCollect > 0
-                      ? `\n\n${t("Confirm you have collected")} ${formatPrice(toCollect)}.`
-                      : "";
-                    Alert.alert(
-                      t("Mark as Delivered?"),
-                      `${t("This completes the order and cannot be undone.")}${amountNote}`,
-                      [
-                        { text: t("Cancel"), style: "cancel" },
-                        {
-                          text: t("Mark as Delivered"),
-                          onPress: async () => {
-                            await mutateOrderStatus({
-                              variables: {
-                                id: order?._id,
-                                status: "DELIVERED",
-                              },
-                              onCompleted: () => {
-                                onDelivered(order?.orderId);
-                              },
-                            });
-                          },
-                        },
-                      ],
-                    );
+                    setDeliverOpen(true);
                   }}
                 />
               )}
@@ -592,6 +571,26 @@ export function OrderSheet({ order, tab, restaurantAddressPin, onDelivered }: Or
             onConfirm={async () => {
               const result = await mutateMarkTransfer({ variables: { id: order._id } });
               if (result?.data?.riderMarkTransfer) setTransferOpen(false);
+            }}
+          />
+          <ConfirmSheet
+            visible={deliverOpen}
+            loading={loadingOrderStatus}
+            title={t("Mark as Delivered?")}
+            message={`${t("This completes the order and cannot be undone.")}${
+              toCollect > 0 ? `\n\n${t("Confirm you have collected")} ${formatPrice(toCollect)}.` : ""
+            }`}
+            confirmLabel={t("Mark as Delivered")}
+            onClose={() => setDeliverOpen(false)}
+            onConfirm={async () => {
+              await mutateOrderStatus({
+                variables: { id: order?._id, status: "DELIVERED" },
+                onCompleted: () => {
+                  setDeliverOpen(false);
+                  onDelivered(order?.orderId);
+                },
+                onError: () => setDeliverOpen(false),
+              });
             }}
           />
           <ReleaseSheet

@@ -2,6 +2,8 @@ import {
   amountToCollect,
   cashLimitShare,
   cashLimitState,
+  cashPollInterval,
+  CASH_BLOCKED_POLL_MS,
   paymentLabel,
   transferActions,
   transferHint,
@@ -95,5 +97,14 @@ describe("paymentLabel", () => {
     expect(paymentLabel({ paymentMethod: "COD", transferStatus: "REJECTED" })).toBe("Paid by transfer");
     expect(paymentLabel({ paymentMethod: "COD" })).toBe("Paid in cash");
     expect(paymentLabel({})).toBe("Paid in cash");
+  });
+});
+
+describe("cashPollInterval", () => {
+  it("polls only while the limit blocks new orders", () => {
+    expect(cashPollInterval(1000, 1000)).toBe(CASH_BLOCKED_POLL_MS);
+    expect(cashPollInterval(500, 1000)).toBe(0);
+    expect(cashPollInterval(500, null)).toBe(0);
+    expect(cashPollInterval(undefined, 1000)).toBe(0);
   });
 });

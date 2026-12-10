@@ -3538,7 +3538,8 @@
   },
   "selection": {
    "_id": {},
-   "orderStatus": {}
+   "orderStatus": {},
+   "canRate": {}
   },
   "ops": [
    "UpdateOrderStatusRider"
@@ -7632,7 +7633,9 @@
    "arrivedAt": {},
    "noAnswerAt": {},
    "rider": {
-    "_id": {}
+    "_id": {},
+    "name": {},
+    "phone": {}
    },
    "completionTime": {},
    "preparationTime": {},

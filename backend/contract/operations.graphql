@@ -1799,6 +1799,8 @@ subscription SubscriptionOrder($id: String!) {
     noAnswerAt
     rider {
       _id
+      name
+      phone
     }
     completionTime
     preparationTime
@@ -2113,6 +2115,7 @@ mutation UpdateOrderStatusRider($id: String!, $status: String!) {
   updateOrderStatusRider(id: $id, status: $status) {
     _id
     orderStatus
+    canRate
   }
 }
 

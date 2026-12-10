@@ -20,6 +20,7 @@ export const UPDATE_ORDER_STATUS_RIDER: TypedDocumentNode<G.UpdateOrderStatusRid
     updateOrderStatusRider(id: $id, status: $status) {
       _id
       orderStatus
+      canRate
     }
   }
 `;
