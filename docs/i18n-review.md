@@ -699,3 +699,10 @@ Check key parity with `node scripts/check-i18n.mjs`.
 | `Order not found` (courier) | Заказ не найден | Фармоиш ёфт нашуд |
 | `Back to orders` (courier) | К заказам | Ба фармоишҳо |
 | `Try again` (courier) | Повторить | Дубора кӯшиш кунед |
+
+## store: payment method labels (`apps/store/languages/tg.js`)
+
+| Key | ru | tg |
+|---|---|---|
+| `Payment method: COD` | Наличными при получении | Нақд ҳангоми гирифтан |
+| `Payment method: TRANSFER` | Банковский перевод | Гузариш ба ҳисоб |
