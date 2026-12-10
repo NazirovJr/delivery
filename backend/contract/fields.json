@@ -5540,6 +5540,7 @@
    "pickedAt": {},
    "deliveredAt": {},
    "cancelledAt": {},
+   "reason": {},
    "assignedAt": {}
   },
   "ops": [
@@ -5702,6 +5703,7 @@
    "pickedAt": {},
    "deliveredAt": {},
    "cancelledAt": {},
+   "reason": {},
    "assignedAt": {},
    "instructions": {},
    "discountAmount": {}
@@ -7593,6 +7595,7 @@
   "selection": {
    "_id": {},
    "orderStatus": {},
+   "reason": {},
    "kind": {},
    "errandDetails": {},
    "pickupAddress": {},

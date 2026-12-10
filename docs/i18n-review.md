@@ -10,6 +10,7 @@ Check key parity with `node scripts/check-i18n.mjs`.
 |---|---|---|
 | `darkTheme` | Тёмная тема | Мавзӯи торик |
 | `hoursUnavailable` | Часы недоступны | Соатҳо дастнорасанд |
+| `dsCancelReason` | Причина: {{reason}} | Сабаб: {{reason}} |
 | `scheduleNotAvailable` | Расписание недоступно | Ҷадвал дастнорас аст |
 | `securityAndSettings` | Безопасность и настройки | Амният ва танзимот |
 | `managePasswordLanguagePreferences` | Управляйте паролем, языком и настройками конфиденциальности | Рамз, забон ва танзимоти махфиятро идора кунед |

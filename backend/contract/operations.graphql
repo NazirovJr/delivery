@@ -956,6 +956,7 @@ query Order($id: String!) {
     pickedAt
     deliveredAt
     cancelledAt
+    reason
     assignedAt
   }
 }
@@ -1109,6 +1110,7 @@ query Orders($offset: Int) {
     pickedAt
     deliveredAt
     cancelledAt
+    reason
     assignedAt
     instructions
     discountAmount
@@ -1779,6 +1781,7 @@ subscription SubscriptionOrder($id: String!) {
   subscriptionOrder(id: $id) {
     _id
     orderStatus
+    reason
     kind
     errandDetails
     pickupAddress
