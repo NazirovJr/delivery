@@ -34,6 +34,7 @@ export default function OrderDetailScreen() {
       <WelldoneComponent
         orderId={orderId}
         setOrderId={setOrderId}
+        canRate={order.canRate}
         status={order?.orderStatus === "DELIVERED" ? "Delivered" : ""}
       />
     </>

@@ -1,14 +1,23 @@
 import { useQuery } from "@apollo/client";
 import { useFocusEffect } from "expo-router";
-import { useCallback } from "react";
+import { useCallback, useEffect } from "react";
 
 import { RIDER_CASH } from "@/lib/apollo/queries/cash.query";
+import { cashPollInterval } from "@/lib/utils/cash";
 
-// Cash on hand; refetched whenever the screen comes back into focus.
+// Cash on hand; refetched on focus and polled while the limit blocks new orders.
 export const useRiderCash = () => {
-  const { data, loading, error, refetch } = useQuery(RIDER_CASH, {
+  const { data, loading, error, refetch, startPolling, stopPolling } = useQuery(RIDER_CASH, {
     fetchPolicy: "cache-and-network",
   });
+
+  const cash = data?.riderCash ?? null;
+  const pollMs = cashPollInterval(cash?.cashHeld, cash?.cashLimit);
+  useEffect(() => {
+    if (!pollMs) return;
+    startPolling(pollMs);
+    return () => stopPolling();
+  }, [pollMs, startPolling, stopPolling]);
 
   useFocusEffect(
     useCallback(() => {
@@ -16,5 +25,5 @@ export const useRiderCash = () => {
     }, [refetch]),
   );
 
-  return { cash: data?.riderCash ?? null, loading, error, refetch };
+  return { cash, loading, error, refetch };
 };
