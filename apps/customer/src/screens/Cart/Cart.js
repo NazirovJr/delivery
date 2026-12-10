@@ -299,7 +299,7 @@ function Cart(props) {
               </View>
             </Card>
 
-            {foods[0] && <WouldYouLikeToAddThese itemId={foods[0]._id} restaurantId={restaurant?._id} />}
+            {foods[0] && <WouldYouLikeToAddThese itemId={foods[0]._id} restaurantId={restaurant?._id} excludeIds={cart.map((item) => item._id)} />}
           </ScrollView>
 
           <View style={[ds.bottom, { backgroundColor: c.surfaceRaised, paddingBottom: Math.max(insets.bottom, space[3]) }, shadow.float]}>

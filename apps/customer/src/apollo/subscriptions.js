@@ -10,6 +10,8 @@ export const subscriptionOrder = `subscription SubscriptionOrder($id:String!){
         noAnswerAt
         rider{
             _id
+            name
+            phone
         }
         completionTime
         preparationTime
