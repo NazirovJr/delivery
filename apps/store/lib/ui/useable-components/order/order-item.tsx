@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 
 import { DText, formatPrice, space, useDastras } from "@/lib/ui/dastras";
 import { Item } from "@/lib/utils/interfaces/order.interface";
+import { itemLineTotal } from "@/lib/utils/methods/order-sub-total";
 import { InstructionCard, styles } from "./order-card-presentation";
 
 interface OrderItemProps {
@@ -22,7 +23,6 @@ const OrderItem = ({
   const { c } = useDastras();
   const { t } = useTranslation();
   const variation = item.variation || {};
-  const itemTotal = (variation.price ?? 0) * (item.quantity ?? 1);
   const hasDetails = Boolean(variation.title || item.addons?.length);
 
   return (
@@ -69,7 +69,7 @@ const OrderItem = ({
             variant="bodyStrong"
             style={{ fontVariant: ["tabular-nums"], marginStart: space[3] }}
           >
-            {formatPrice(itemTotal ?? 0)}
+            {formatPrice(itemLineTotal(item))}
           </DText>
         </View>
 

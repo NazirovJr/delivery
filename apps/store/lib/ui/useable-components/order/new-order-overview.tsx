@@ -1,6 +1,7 @@
 import { DText, useDastras } from "@/lib/ui/dastras";
 import { IOrder } from "@/lib/utils/interfaces/order.interface";
 import { linkToMapsApp } from "@/lib/utils/methods";
+import { paymentMethodLabel } from "@/lib/utils/methods/payment-method";
 import { fmtDateTimeLong, parseTimestamp } from "@dastras/core";
 import { StyleSheet, TouchableOpacity, View } from "react-native";
 import { useTranslation } from "react-i18next";
@@ -107,7 +108,7 @@ const NewOrderOverview = ({ order }: { order: IOrder }) => {
         )}
         <OrderFact
           label={t("Payment Method")}
-          value={order.paymentMethod ? t(order.paymentMethod) : "—"}
+          value={paymentMethodLabel(order.paymentMethod, t)}
           isRTL={isRTL}
         />
         <OrderFact

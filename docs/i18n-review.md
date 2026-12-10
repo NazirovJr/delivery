@@ -679,3 +679,10 @@ Check key parity with `node scripts/check-i18n.mjs`.
 | `neworder.issue.pickupPin` (admin) | точка забора на карте | нуқтаи гирифтан дар харита |
 | `neworder.issue.budget` (admin) | сумма покупки | маблағи харид |
 | `neworder.issue.payer` (admin) | кто платит | кӣ пардохт мекунад |
+
+## store: payment method labels (`apps/store/languages/tg.js`)
+
+| Key | ru | tg |
+|---|---|---|
+| `Payment method: COD` | Наличными при получении | Нақд ҳангоми гирифтан |
+| `Payment method: TRANSFER` | Банковский перевод | Гузариш ба ҳисоб |
