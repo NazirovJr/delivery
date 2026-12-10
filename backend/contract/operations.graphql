@@ -2110,6 +2110,7 @@ mutation UpdateOrderStatusRider($id: String!, $status: String!) {
   updateOrderStatusRider(id: $id, status: $status) {
     _id
     orderStatus
+    canRate
   }
 }
 
