@@ -10,6 +10,7 @@ Check key parity with `node scripts/check-i18n.mjs`.
 |---|---|---|
 | `darkTheme` | Тёмная тема | Мавзӯи торик |
 | `hoursUnavailable` | Часы недоступны | Соатҳо дастнорасанд |
+| `dsCancelReason` | Причина: {{reason}} | Сабаб: {{reason}} |
 | `scheduleNotAvailable` | Расписание недоступно | Ҷадвал дастнорас аст |
 | `securityAndSettings` | Безопасность и настройки | Амният ва танзимот |
 | `managePasswordLanguagePreferences` | Управляйте паролем, языком и настройками конфиденциальности | Рамз, забон ва танзимоти махфиятро идора кунед |
@@ -681,5 +682,8 @@ Check key parity with `node scripts/check-i18n.mjs`.
 | `neworder.issue.pickupPin` (admin) | точка забора на карте | нуқтаи гирифтан дар харита |
 | `neworder.issue.budget` (admin) | сумма покупки | маблағи харид |
 | `neworder.issue.payer` (admin) | кто платит | кӣ пардохт мекунад |
+| `Order not found` (courier) | Заказ не найден | Фармоиш ёфт нашуд |
+| `Back to orders` (courier) | К заказам | Ба фармоишҳо |
+| `Try again` (courier) | Повторить | Дубора кӯшиш кунед |
 | `order.distanceNoLocation` (admin) | нет геопозиции | ҷойгиршавӣ нест |
 | `order.distanceStale` (admin) | геопозиция устарела | ҷойгиршавӣ кӯҳна шудааст |

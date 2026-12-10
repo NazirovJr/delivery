@@ -47,12 +47,22 @@ export const NewOrderBeep = () => {
 
   // Audio player event listeners
   useEffect(() => {
-    const playingSubscription = player.addListener('playbackStatusUpdate', (status) => {
-      isPlayingRef.current = status.playing;
-    });
+    // Sound is non-critical: a released or unavailable player (no audio device) must not throw here.
+    let playingSubscription: { remove: () => void } | undefined;
+    try {
+      playingSubscription = player.addListener('playbackStatusUpdate', (status) => {
+        isPlayingRef.current = status.playing;
+      });
+    } catch (err) {
+      logger.error("Error subscribing to the sound player:", err);
+    }
 
     return () => {
-      playingSubscription?.remove();
+      try {
+        playingSubscription?.remove();
+      } catch {
+        // the player may already be released
+      }
     };
   }, [player]);
 
