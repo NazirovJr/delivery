@@ -12,14 +12,14 @@ const RELATED_ITEMS = gql`${relatedItemsQuery}`
 const RESTAURANT = gql`${restaurantQuery}`
 const FOOD = gql`${food}`
 
-const Section = ({ itemId, restaurantId, title }) => {
+const Section = ({ itemId, restaurantId, title, excludeIds = [] }) => {
   const { t } = useTranslation()
   const navigation = useNavigation()
   const client = useApolloClient()
   const { loading, error, data } = useQuery(RELATED_ITEMS, { variables: { itemId, restaurantId } })
   if (loading) return <View />
   if (error) return <View />
-  const { relatedItems } = data
+  const relatedItems = data.relatedItems.filter((id) => !excludeIds.includes(id))
   if (relatedItems.length < 1) return <View />
   const result = client.readQuery({ query: RESTAURANT, variables: { id: restaurantId } })
   const slicedItems = relatedItems.length > 3 ? relatedItems.slice(0, 3) : relatedItems

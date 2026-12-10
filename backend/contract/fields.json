@@ -7632,7 +7632,9 @@
    "arrivedAt": {},
    "noAnswerAt": {},
    "rider": {
-    "_id": {}
+    "_id": {},
+    "name": {},
+    "phone": {}
    },
    "completionTime": {},
    "preparationTime": {},

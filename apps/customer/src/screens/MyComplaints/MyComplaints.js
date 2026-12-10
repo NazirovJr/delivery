@@ -3,12 +3,11 @@ import { FlatList, StyleSheet, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { gql, useQuery } from '@apollo/client'
 import { useTranslation } from 'react-i18next'
+import { fmtDate } from '@dastras/core'
 import { myComplaints } from '../../apollo/queries'
 import { AppBar, Card, DText, Spinner, StatusPill, radius, space, useDastras } from '../../ui/dastras'
 
 const MY_COMPLAINTS = gql`${myComplaints}`
-
-const formatDay = (iso) => (iso ? new Date(iso).toLocaleDateString() : '')
 
 function MyComplaints({ navigation }) {
   const { t } = useTranslation()
@@ -39,7 +38,7 @@ function MyComplaints({ navigation }) {
                 <View style={ds.row}>
                   <View style={{ flex: 1 }}>
                     <DText variant='bodyStrong'>{`${t(`cmpAbout_${item.about}`)} · ${t(`cmpCat_${item.category}`)}`}</DText>
-                    <DText variant='caption' color='inkMuted'>{[item.orderId && t('cmpOrder', { id: item.orderId }), formatDay(item.createdAt)].filter(Boolean).join(' · ')}</DText>
+                    <DText variant='caption' color='inkMuted'>{[item.orderId && t('cmpOrder', { id: item.orderId }), fmtDate(item.createdAt)].filter(Boolean).join(' · ')}</DText>
                   </View>
                   <StatusPill tone={closed ? 'blue' : 'saffron'} label={t(closed ? 'cmpStatusClosed' : 'cmpStatusOpen')} />
                 </View>
