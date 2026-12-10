@@ -1,8 +1,9 @@
 import React from 'react'
 import { Image, Platform, StatusBar, StyleSheet, View } from 'react-native'
-import { GiftedChat, Bubble, Send, InputToolbar, Actions, Time } from 'react-native-gifted-chat'
+import { GiftedChat, Bubble, Send, InputToolbar, Actions } from 'react-native-gifted-chat'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useTranslation } from 'react-i18next'
+import { ChatTime } from '@dastras/core'
 import { useChatScreen } from './useChatScreen'
 import CachedImage from '../../components/CachedImage'
 import { AppBar, DText, IconButton, Icon, Press, Spinner, formatPrice, radius, space, type, useDastras } from '../../ui/dastras'
@@ -90,7 +91,7 @@ const ChatScreen = ({ navigation, route }) => {
   )
 
   const renderTime = (props) => (
-    <Time {...props} timeTextStyle={{ left: { ...type.caption, color: c.inkMuted }, right: { ...type.caption, color: c.onBlue } }} />
+    <ChatTime {...props} timeTextStyle={{ left: { ...type.caption, color: c.inkMuted }, right: { ...type.caption, color: c.onBlue } }} />
   )
 
   return (
@@ -136,7 +137,6 @@ const ChatScreen = ({ navigation, route }) => {
             autoFocus: true
           }}
           renderTime={renderTime}
-          timeFormat='HH:mm'
           dateFormat='DD.MM.YYYY'
           dateFormatCalendar={{ sameDay: `[${t('dsToday')}]` }}
           renderActions={renderActions}

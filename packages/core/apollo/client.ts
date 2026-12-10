@@ -18,6 +18,7 @@ import { AppState, Platform } from "react-native";
 import { createClient } from "graphql-ws";
 
 import { logger } from "../logger";
+import { configureReachability } from "../net/reachability";
 import { createCachePersistor, PersistOptions, startAutoSave } from "./persist";
 import { createReconnectRefetcher } from "./reconnect";
 import { AuthSession, createAuthSession, isSessionErrorCode } from "./session";
@@ -130,6 +131,7 @@ const statusOf = (error: unknown): number | undefined => {
 
 export const createApolloClient = (options: CreateApolloClientOptions): ApolloRuntime => {
   const { getLanguage, extraHeaders, isAnonymousOperation } = options;
+  configureReachability(options.httpUri);
   const doFetch = options.fetch ?? ((...args: Parameters<typeof fetch>) => fetch(...args));
 
   const baseHeaders = async (operation: Operation | undefined, anonymous: boolean): Promise<Headers> => ({

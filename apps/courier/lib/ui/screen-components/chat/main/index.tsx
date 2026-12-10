@@ -9,6 +9,7 @@ import {
   StyleSheet,
   View,
 } from "react-native";
+import { ChatTime } from "@dastras/core";
 import { useEffect, useRef } from "react";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -223,7 +224,7 @@ export default function ChatMain() {
         scrollToBottomComponent={scrollToBottomComponent}
         renderAvatar={null}
         renderUsernameOnMessage
-        timeFormat="HH:mm"
+        renderTime={(props) => <ChatTime {...props} />}
         dateFormat="DD.MM.YYYY"
         dateFormatCalendar={{ sameDay: `[${t("Today")}]` }}
         inverted={true}
