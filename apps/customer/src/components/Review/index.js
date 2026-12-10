@@ -10,7 +10,7 @@ import StarRating from '../StarRating/StarRating'
 import { FlashMessage } from '../../ui/FlashMessage/FlashMessage'
 import { useTranslation } from 'react-i18next'
 import CachedImage from '../CachedImage'
-import { logger } from '@dastras/core'
+import { fmtDateTime, logger } from '@dastras/core'
 
 const SCREEN_HEIGHT = Dimensions.get('screen').height
 const BASE_MODAL_HEIGHT = Math.min(Math.floor(SCREEN_HEIGHT * 0.38), 320)
@@ -119,8 +119,8 @@ function Review({ onOverlayPress, onClosed, onSubmitted, orderId, rating, review
       contentRef={contentRef}
       withHandle={false}
       adjustToContentHeight={false}
-      avoidKeyboardLikeIOS
-      keyboardAvoidingBehavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      avoidKeyboardLikeIOS={Platform.OS === 'ios'}
+      keyboardAvoidingBehavior='padding'
       scrollViewProps={{
         keyboardShouldPersistTaps: 'handled',
         showsVerticalScrollIndicator: false,
@@ -142,7 +142,7 @@ function Review({ onOverlayPress, onClosed, onSubmitted, orderId, rating, review
               <DText key={`${item.food}-${index}`} variant='bodyStrong' numberOfLines={1}>{item.title}</DText>
             ))}
             {order?.deliveredAt && (
-              <DText variant='caption' color='inkMuted' numberOfLines={1}>{new Date(order?.deliveredAt).toString()}</DText>
+              <DText variant='caption' color='inkMuted' numberOfLines={1}>{fmtDateTime(order?.deliveredAt)}</DText>
             )}
           </View>
           <CachedImage
