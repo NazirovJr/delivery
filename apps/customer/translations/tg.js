@@ -792,6 +792,7 @@ export const tg = {
   dsROnWay: 'Курьер дар роҳ',
   dsRDelivered: 'Расонида шуд',
   dsRCancelled: 'Фармоиш бекор шуд',
+  dsCancelReason: 'Сабаб: {{reason}}',
   dsRCourier: 'Курьер',
   dsRCallCourier: 'Занг задан ба курьер',
   dsRCourierSoon: 'Курьер ҳанӯз таъин нашудааст',
