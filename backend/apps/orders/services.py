@@ -582,6 +582,7 @@ def merchant_ready(order_id, restaurant, actor) -> Order:
         raise OrderError(_("This order can no longer be changed this way"))
     if order.ready_at is None:
         order.ready_at = timezone.now()
+        order.reestimate_arrival(order.ready_at)
         order.save()
         events.order_changed(order, "update", actor=actor, note="ready", skip=("customer", "dispatch"))
         events.order_ready(order)

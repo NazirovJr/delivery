@@ -1,3 +1,4 @@
+import math
 from datetime import timedelta
 
 from django.conf import settings
@@ -6,6 +7,8 @@ from django.core.validators import MaxValueValidator, MinValueValidator
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 from django_fsm import FSMField, FSMModelMixin, transition
+
+from apps.core.utils import haversine_km
 
 
 class OrderStatus(models.TextChoices):
@@ -21,6 +24,8 @@ class OrderStatus(models.TextChoices):
 
 ACTIVE_STATUSES = [OrderStatus.PENDING, OrderStatus.ACCEPTED, OrderStatus.ASSIGNED, OrderStatus.PICKED]
 RELEASE_MARGIN = timedelta(minutes=15)  # a scheduled order goes to couriers this long before the merchant's delivery time
+RIDE_KMH = 20  # average courier speed in the city, for the arrival estimate
+RIDE_BUFFER_MIN = 5  # handover at the store and at the door
 HELD = models.Q(scheduled_for__isnull=False, released_at__isnull=True)  # scheduled orders not yet offered to couriers
 CLOSED_STATUSES = [OrderStatus.DELIVERED, OrderStatus.CANCELLED, OrderStatus.CANCELLEDBYREST]
 
@@ -187,6 +192,19 @@ class Order(FSMModelMixin, models.Model):
         """A scheduled order that is not yet offered to couriers."""
         return self.scheduled_for is not None and self.released_at is None and self.release_at > timezone.now()
 
+    @property
+    def ride_time(self):
+        """Store-to-customer ride: straight-line distance at city speed plus a fixed handover buffer."""
+        if self.delivery_location is None or self.restaurant.location is None:
+            return timedelta(minutes=RIDE_BUFFER_MIN)
+        km = haversine_km(self.restaurant.location, self.delivery_location)
+        return timedelta(minutes=RIDE_BUFFER_MIN + math.ceil(km / RIDE_KMH * 60))
+
+    def reestimate_arrival(self, start):
+        """The courier leaves at `start` (ready or pickup): arrival is then start plus the ride. A scheduled order keeps its due time."""
+        if self.scheduled_for is None:
+            self.completion_time = start + self.ride_time
+
     # --- state machine (django-fsm-2). Callers save() and log the event. ---
     @transition(order_status, source=OrderStatus.PENDING, target=OrderStatus.ACCEPTED)
     def accept(self, minutes):
@@ -199,7 +217,7 @@ class Order(FSMModelMixin, models.Model):
                 self.released_at = now  # accepted late: dispatched like an ordinary order
         else:
             self.preparation_time = now + timezone.timedelta(minutes=minutes)
-            self.completion_time = self.preparation_time + timezone.timedelta(minutes=self.restaurant.delivery_time)
+            self.completion_time = self.preparation_time + self.ride_time
         self.expected_time = self.completion_time
 
     @transition(order_status, source=[OrderStatus.ACCEPTED], target=OrderStatus.ASSIGNED)
@@ -220,6 +238,7 @@ class Order(FSMModelMixin, models.Model):
     )
     def pick(self):
         self.picked_at = timezone.now()
+        self.reestimate_arrival(self.picked_at)
 
     @transition(order_status, source=[OrderStatus.PICKED, OrderStatus.ACCEPTED], target=OrderStatus.DELIVERED)
     def deliver(self):
