@@ -195,6 +195,8 @@ class Order(FSMModelMixin, models.Model):
     @property
     def ride_time(self):
         """Store-to-customer ride: straight-line distance at city speed plus a fixed handover buffer."""
+        if self.is_picked_up:
+            return timedelta(0)  # the customer collects: no ride
         if self.delivery_location is None or self.restaurant.location is None:
             return timedelta(minutes=RIDE_BUFFER_MIN)
         km = haversine_km(self.restaurant.location, self.delivery_location)

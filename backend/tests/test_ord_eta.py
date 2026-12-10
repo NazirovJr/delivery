@@ -57,3 +57,13 @@ def test_scheduled_order_keeps_due_time(zone, restaurant, customer, store_user):
     services.merchant_accept(order.pk, restaurant, store_user, 10)
     order = services.merchant_ready(order.pk, restaurant, store_user)
     assert order.completion_time == when
+
+
+def test_self_pickup_has_no_ride(zone, restaurant, customer, store_user):
+    order = place_at(customer, restaurant, None)
+    Order.objects.filter(pk=order.pk).update(is_picked_up=True)
+    services.merchant_accept(order.pk, restaurant, store_user, 20)
+    order = Order.objects.get(pk=order.pk)
+    assert order.ride_time == timedelta(0) and order.completion_time == order.preparation_time
+    order = services.merchant_ready(order.pk, restaurant, store_user)
+    assert order.completion_time == order.ready_at
