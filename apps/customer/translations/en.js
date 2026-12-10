@@ -884,6 +884,7 @@ export const en = {
   dsROnWay: 'Courier on the way',
   dsRDelivered: 'Delivered',
   dsRCancelled: 'Order cancelled',
+  dsCancelReason: 'Reason: {{reason}}',
   dsRCourier: 'Courier',
   dsRCallCourier: 'Call courier',
   dsRCourierSoon: 'No courier assigned yet',

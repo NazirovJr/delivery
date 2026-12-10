@@ -96,11 +96,16 @@ export const SUBSCRIBE_PLACE_ORDER = gql`
           phase
           source
           readyAt
+          baseArrivalAt
           estimatedArrivalAt
           windowStartAt
           windowEndAt
+          durationSeconds
+          distanceMeters
+          encodedPolyline
           calculatedAt
           lastLocationAt
+          version
         }
         rider {
           _id
@@ -109,6 +114,20 @@ export const SUBSCRIBE_PLACE_ORDER = gql`
           available
         }
         discountAmount
+        canRate
+        myRatings {
+          target
+          stars
+          comment
+        }
+        riderRating {
+          average
+          count
+        }
+        customerRating {
+          average
+          count
+        }
       }
     }
   }

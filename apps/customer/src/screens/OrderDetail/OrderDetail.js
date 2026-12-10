@@ -431,6 +431,7 @@ function OrderDetail(props) {
             {isCancelled ? <StatusPill tone='danger' label={t('dsRCancelled')} /> : hasEta ? <StatusPill tone='saffron' icon='scooter' label={t('estimatedDeliveryTime')} /> : null}
           </View>
 
+          {isCancelled && !!order?.reason && <Notice icon='close' tone='danger' text={t('dsCancelReason', { reason: order.reason })} />}
           {!!pickupReady && <Notice icon='bag' tone='blue' text={t('dsPickupReadyNotice')} />}
           {!!courierArrived && <Notice icon='scooter' tone='saffron' text={t('dsCourierArrived')} />}
           {!!noAnswer && (
