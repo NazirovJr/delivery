@@ -4098,11 +4098,16 @@ subscription SubscribePlaceOrder($restaurant: String!) {
         phase
         source
         readyAt
+        baseArrivalAt
         estimatedArrivalAt
         windowStartAt
         windowEndAt
+        durationSeconds
+        distanceMeters
+        encodedPolyline
         calculatedAt
         lastLocationAt
+        version
       }
       rider {
         _id
@@ -4111,6 +4116,20 @@ subscription SubscribePlaceOrder($restaurant: String!) {
         available
       }
       discountAmount
+      canRate
+      myRatings {
+        target
+        stars
+        comment
+      }
+      riderRating {
+        average
+        count
+      }
+      customerRating {
+        average
+        count
+      }
     }
   }
 }

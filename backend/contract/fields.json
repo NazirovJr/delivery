@@ -7260,11 +7260,16 @@
      "phase": {},
      "source": {},
      "readyAt": {},
+     "baseArrivalAt": {},
      "estimatedArrivalAt": {},
      "windowStartAt": {},
      "windowEndAt": {},
+     "durationSeconds": {},
+     "distanceMeters": {},
+     "encodedPolyline": {},
      "calculatedAt": {},
-     "lastLocationAt": {}
+     "lastLocationAt": {},
+     "version": {}
     },
     "rider": {
      "_id": {},
@@ -7272,7 +7277,21 @@
      "username": {},
      "available": {}
     },
-    "discountAmount": {}
+    "discountAmount": {},
+    "canRate": {},
+    "myRatings": {
+     "target": {},
+     "stars": {},
+     "comment": {}
+    },
+    "riderRating": {
+     "average": {},
+     "count": {}
+    },
+    "customerRating": {
+     "average": {},
+     "count": {}
+    }
    }
   },
   "ops": [
