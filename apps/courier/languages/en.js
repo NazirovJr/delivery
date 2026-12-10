@@ -174,6 +174,9 @@ export const en = {
   "DELIVERY TIME": "DELIVERY TIME",
   "NO ORDERS FOUND": "NO ORDERS FOUND",
   "Order Details": "Order Details",
+  "Order not found": "Order not found",
+  "Back to orders": "Back to orders",
+  "Try again": "Try again",
   "Store Name": "Store Name",
   "Pickup Order": "Pickup Order",
   "Delivery Order": "Delivery Order",
@@ -522,5 +525,4 @@ export const en = {
   "Enter an amount greater than zero": "Enter an amount greater than zero",
   "Enter the purchase amount first, then you can mark the order as delivered": "Enter the purchase amount first, then you can mark the order as delivered",
   "Rate": "Rate",
-  "Back to orders": "Back to orders",
 };

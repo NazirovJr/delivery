@@ -181,6 +181,9 @@ export const ru = {
   "DELIVERY TIME": "ВРЕМЯ ДОСТАВКИ",
   "NO ORDERS FOUND": "ЗАКАЗЫ НЕ НАЙДЕНЫ",
   "Order Details": "Детали заказа",
+  "Order not found": "Заказ не найден",
+  "Back to orders": "К заказам",
+  "Try again": "Повторить",
   "Store Name": "Название магазина",
   "Pickup Order": "Заказ на самовывоз",
   "Delivery Order": "Заказ на доставку",
@@ -524,5 +527,4 @@ export const ru = {
   "Enter an amount greater than zero": "Введите сумму больше нуля",
   "Enter the purchase amount first, then you can mark the order as delivered": "Сначала введите сумму покупки, потом можно отметить заказ доставленным",
   "Rate": "Оценить",
-  "Back to orders": "К заказам",
 };

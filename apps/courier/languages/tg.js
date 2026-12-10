@@ -167,6 +167,9 @@ export const tg = {
   "DELIVERY TIME": "ВАҚТИ РАСОНИДАН",
   "NO ORDERS FOUND": "ФАРМОИШ ЁФТ НАШУД",
   "Order Details": "Тафсилоти фармоиш",
+  "Order not found": "Фармоиш ёфт нашуд",
+  "Back to orders": "Ба фармоишҳо",
+  "Try again": "Дубора кӯшиш кунед",
   "Store Name": "Номи мағоза",
   "Pickup Order": "Фармоиш барои бурдан аз ҷой",
   "Delivery Order": "Фармоиш бо расонидан",
@@ -487,5 +490,4 @@ export const tg = {
   "Enter an amount greater than zero": "Маблағро аз сифр зиёд ворид кунед",
   "Enter the purchase amount first, then you can mark the order as delivered": "Аввал маблағи харидро ворид кунед, баъд фармоишро ҳамчун расонидашуда қайд кунед",
   "Rate": "Баҳо додан",
-  "Back to orders": "Ба фармоишҳо",
 };
