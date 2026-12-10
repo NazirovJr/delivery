@@ -29,6 +29,7 @@ import "@/i18next";
 // Style
 import AppThemeProvidor from "@/lib/context/global/theme.context";
 import RootStackLayout from "@/lib/ui/layouts/root-layout";
+import ErrorBoundary from "@/lib/ui/useable-components/error-boundary";
 import { LocationPermissionComp } from "@/lib/ui/useable-components";
 import AnimatedSplashScreen from "@/lib/ui/useable-components/splash/AnimatedSplashScreen";
 import UnavailableStatus from "@/lib/ui/useable-components/unavailable-status";
@@ -74,7 +75,10 @@ function ModeAwareApp({ fontsLoaded }: { fontsLoaded: boolean }) {
 
   useEffect(() => {
     setCacheReady(false);
-    runtime.restored.then(() => setCacheReady(true));
+    // A broken cache restore must not keep the app on the splash forever: start with a cold cache.
+    runtime.restored
+      .catch((error) => logger.error("Apollo cache restore failed:", error))
+      .then(() => setCacheReady(true));
   }, [runtime]);
 
   useEffect(() => {
@@ -114,10 +118,14 @@ function ModeAwareApp({ fontsLoaded }: { fontsLoaded: boolean }) {
               <ChatNotificationProvider>
                 <LocationProvider>
                   <LocationPermissionComp>
-                    <RootStackLayout />
+                    <ErrorBoundary scope="root">
+                      <RootStackLayout />
+                    </ErrorBoundary>
                     <UnavailableStatus />
                   </LocationPermissionComp>
-                  <NewOrderBeep />
+                  <ErrorBoundary scope="new-order-beep" fallback={null}>
+                    <NewOrderBeep />
+                  </ErrorBoundary>
                   <OfflineNotice />
                   <ThemedStatusBar />
                   <FlashMessage position="bottom" />
@@ -141,9 +149,7 @@ function RootLayout() {
   useEffect(() => {
     const previousHandler = ErrorUtils.getGlobalHandler?.();
     ErrorUtils.setGlobalHandler((error, isFatal) => {
-      if (__DEV__) {
-        logger.error("Global Error Caught:", error);
-      }
+      logger.error("Global Error Caught:", error);
       Sentry.captureException(error);
       previousHandler?.(error, isFatal);
     });
