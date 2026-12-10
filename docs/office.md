@@ -22,6 +22,7 @@ the admin app and the web admin order page):
 - candidates: `Rider` in the order's zone, `is_active`, `available` (online);
 - distance: from the courier's last location to the merchant, km (haversine);
   a location older than 10 minutes or missing counts as unknown;
+  the picker says why: "no location" when the courier never reported one, "location is stale" when the last fix is older;
 - load: the courier's orders in ASSIGNED or PICKED;
 - ordering: load ascending, then known distance ascending, unknown distance last;
   ties by the courier who has waited longest since their last assignment;

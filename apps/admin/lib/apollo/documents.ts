@@ -250,6 +250,7 @@ export const RIDER_SUGGESTIONS: TypedDocumentNode<Strict<G.RiderSuggestionsQuery
         name
         phone
         vehicleType
+        locationUpdatedAt
       }
     }
   }

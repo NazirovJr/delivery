@@ -462,6 +462,8 @@ Check key parity with `node scripts/check-i18n.mjs`.
 | `feedback.reviews` | Отзывы | Баҳогузориҳо |
 | `feedback.open` | Открытые | Кушода |
 | `feedback.closed` | Закрытые | Басташуда |
+| `feedback.statusOpen` | Открыта | Кушода |
+| `feedback.statusClosed` | Закрыта | Баста |
 | `feedback.emptyComplaints` | Жалоб нет | Шикоят нест |
 | `feedback.emptyReviews` | Отзывов нет | Баҳогузорӣ нест |
 | `feedback.complaint` | Жалоба | Шикоят |
@@ -699,6 +701,8 @@ Check key parity with `node scripts/check-i18n.mjs`.
 | `Order not found` (courier) | Заказ не найден | Фармоиш ёфт нашуд |
 | `Back to orders` (courier) | К заказам | Ба фармоишҳо |
 | `Try again` (courier) | Повторить | Дубора кӯшиш кунед |
+| `order.distanceNoLocation` (admin) | нет геопозиции | ҷойгиршавӣ нест |
+| `order.distanceStale` (admin) | геопозиция устарела | ҷойгиршавӣ кӯҳна шудааст |
 
 ## store: payment method labels (`apps/store/languages/tg.js`)
 

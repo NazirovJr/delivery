@@ -6589,7 +6589,8 @@
     "_id": {},
     "name": {},
     "phone": {},
-    "vehicleType": {}
+    "vehicleType": {},
+    "locationUpdatedAt": {}
    }
   },
   "ops": [
