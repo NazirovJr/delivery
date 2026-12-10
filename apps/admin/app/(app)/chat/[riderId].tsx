@@ -1,4 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
+import { ChatTime } from "@dastras/core";
 import { useMutation, useQuery, useSubscription } from "@apollo/client";
 import { router, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -161,7 +162,7 @@ function ChatScreen() {
           scrollToBottomComponent={() => <Icon name="chevron-down" size={22} color={c.blue} />}
           renderAvatar={null}
           renderUsernameOnMessage
-          timeFormat="HH:mm"
+          renderTime={(props) => <ChatTime {...props} />}
           dateFormat="DD.MM.YYYY"
           dateFormatCalendar={{ sameDay: `[${t("common.today")}]` }}
           inverted
