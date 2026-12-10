@@ -70,7 +70,7 @@ direct assignment raises an exception, change it only through transitions.
 
 | Transition (`Order` method) | From | Function in `orders/services.py` | Who calls it | What happens |
 |---|---|---|---|---|
-| `accept` | `PENDING` | `merchant_accept` | Store; office and the admin action (with `restaurant=None`) | Sets `accepted_at`, the ready time (1-240 minutes, default is the store's `delivery_time`), `is_ringed=False`. Event `update` |
+| `accept` | `PENDING` | `merchant_accept` | Store; office and the admin action (with `restaurant=None`) | Sets `accepted_at`, the ready time (1-240 minutes, default is the store's `delivery_time`), `is_ringed=False`, and the arrival `completion_time` = ready time + `Order.ride_time`. Event `update` |
 | `reject` | `PENDING` | `merchant_reject` | Store, office | Status `CANCELLEDBYREST`, reason, `cancelled_at`. Event `remove` |
 | `cancel` | `PENDING`, `ACCEPTED`, `ASSIGNED`, `PICKED` | `merchant_reject` on `ACCEPTED` (store) or on any active order (office) | Store, office | Status `CANCELLED`. A store cannot cancel an order that already has a courier |
 | `cancel` | same | `customer_cancel` | Customer, own order in `PENDING` only | Reason `cancelled by customer` |
@@ -85,6 +85,11 @@ direct assignment raises an exception, change it only through transitions.
 | `deliver` | same | `merchant_handed_to_customer` | Store, office, pickup order | Same, straight from `ACCEPTED` |
 
 Special cases:
+
+- **Arrival estimate** (`eta` in `api/serializers.py` shows `completion_time` +10 / -5 min): `Order.ride_time` is the straight-line
+  store-to-customer distance at `RIDE_KMH` (20) plus `RIDE_BUFFER_MIN` (5), not the store's `delivery_time` (that is the default
+  preparation time). `completion_time` is recalculated as `ready_at + ride_time` in `merchant_ready` and `picked_at + ride_time`
+  in `pick`. A scheduled order keeps `completion_time = scheduled_for`.
 
 - **Pickup** (`is_picked_up`): no courier, `deliver` goes from `ACCEPTED` through `merchant_handed_to_customer`.
   Delivery costs 0, the zone comes from the store.
