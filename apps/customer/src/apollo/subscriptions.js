@@ -2,6 +2,7 @@ export const subscriptionOrder = `subscription SubscriptionOrder($id:String!){
     subscriptionOrder(id:$id){
         _id
         orderStatus
+        reason
         kind errandDetails pickupAddress pickupLocation{coordinates} errandBudget purchaseAmount payer amountToCollect
         recipientName
         recipientPhone

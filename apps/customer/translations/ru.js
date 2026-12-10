@@ -960,6 +960,7 @@ export const ru ={
   dsROnWay: 'Курьер в пути',
   dsRDelivered: 'Доставлен',
   dsRCancelled: 'Заказ отменён',
+  dsCancelReason: 'Причина: {{reason}}',
   dsRCourier: 'Курьер',
   dsRCallCourier: 'Позвонить курьеру',
   dsRCourierSoon: 'Курьер ещё не назначен',
