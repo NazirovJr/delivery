@@ -75,9 +75,11 @@ const CustomDrawerHeader = () => {
           <DText variant="h3" color="onNavy" numberOfLines={1} ellipsizeMode="tail">
             {dataProfile?.name ?? t("rider name")}
           </DText>
-          <DText variant="caption" color="onNavy" style={{ opacity: 0.7 }} numberOfLines={1}>
-            {dataProfile?._id?.substring(0, 9).toUpperCase() ?? "rider id"}
-          </DText>
+          {dataProfile?.phone ? (
+            <DText variant="caption" color="onNavy" style={{ opacity: 0.7 }} numberOfLines={1}>
+              {dataProfile.phone}
+            </DText>
+          ) : null}
         </View>
       </View>
 

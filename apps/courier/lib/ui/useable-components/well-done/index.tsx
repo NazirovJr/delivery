@@ -6,12 +6,13 @@ import { BottomSheetModal } from "@/lib/ui/dastras";
 import { IWellDoneComponentProps } from "@/lib/utils/interfaces";
 
 // Hooks
-import { useEffect } from "react";
+import { useCallback, useEffect } from "react";
 import { useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
 
 // Kit
-import { DText, Icon, radius, space, useDastras } from "@/lib/ui/dastras";
+import { Button, DText, Icon, radius, space, useDastras } from "@/lib/ui/dastras";
+import { shouldAutoLeaveAfterDelivery } from "@/lib/utils/ratings";
 
 const DELIVERED_REDIRECT_DELAY_MS = 4500;
 
@@ -19,26 +20,30 @@ export default function WelldoneComponent({
   orderId = "",
   status = "Delivered",
   setOrderId,
+  canRate,
 }: IWellDoneComponentProps) {
   const router = useRouter();
+  const autoLeave = shouldAutoLeaveAfterDelivery(canRate);
+
+  const leave = useCallback(() => {
+    setOrderId("");
+    InteractionManager.runAfterInteractions(() => {
+      router.replace("/(tabs)/home/orders");
+    });
+  }, [router, setOrderId]);
 
   // Use Effect
   useEffect(() => {
-    if (!orderId) return;
-    const timeoutId = setTimeout(() => {
-      setOrderId("");
-      InteractionManager.runAfterInteractions(() => {
-        router.replace("/(tabs)/home/orders");
-      });
-    }, DELIVERED_REDIRECT_DELAY_MS);
+    if (!orderId || !autoLeave) return;
+    const timeoutId = setTimeout(leave, DELIVERED_REDIRECT_DELAY_MS);
     return () => clearTimeout(timeoutId);
-  }, [orderId, router, setOrderId]);
+  }, [orderId, autoLeave, leave]);
 
   // Hooks
   const { t } = useTranslation();
   const { c, shadow } = useDastras();
   return (
-    <BottomSheetModal isVisible={!!orderId} placement="center">
+    <BottomSheetModal isVisible={!!orderId} placement="center" onClose={autoLeave ? undefined : () => setOrderId("")}>
       <View
         style={[
           {
@@ -70,6 +75,12 @@ export default function WelldoneComponent({
         <DText variant="body" color="inkMuted" style={{ textAlign: "center" }}>
           {t("Order Number")} #{orderId} {status ? t(status) : ""}
         </DText>
+        {!autoLeave && (
+          <View style={{ alignSelf: "stretch", gap: space[2], marginTop: space[3] }}>
+            <Button label={t("Rate")} variant="primary" block onPress={() => setOrderId("")} />
+            <Button label={t("Back to orders")} variant="quiet" block onPress={leave} />
+          </View>
+        )}
       </View>
     </BottomSheetModal>
   );

@@ -4,6 +4,7 @@ import {
   isComplaintTextValid,
   ratableTargets,
   ratedBy,
+  shouldAutoLeaveAfterDelivery,
 } from "./ratings";
 
 describe("ratableTargets", () => {
@@ -54,5 +55,17 @@ describe("buildRatingComment", () => {
   it("returns null for an empty comment and trims otherwise", () => {
     expect(buildRatingComment("   ")).toBeNull();
     expect(buildRatingComment(" polite ")).toBe("polite");
+  });
+});
+
+describe("shouldAutoLeaveAfterDelivery", () => {
+  it("stays while the order can still be graded", () => {
+    expect(shouldAutoLeaveAfterDelivery(["CUSTOMER"])).toBe(false);
+  });
+
+  it("leaves when there is nothing to grade", () => {
+    expect(shouldAutoLeaveAfterDelivery([])).toBe(true);
+    expect(shouldAutoLeaveAfterDelivery(null)).toBe(true);
+    expect(shouldAutoLeaveAfterDelivery(["RIDER"])).toBe(true);
   });
 });

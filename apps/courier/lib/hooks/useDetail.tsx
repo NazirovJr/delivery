@@ -279,6 +279,9 @@ const useDetails = (orderData: IOrder) => {
         if (index > -1) {
           existingData.riderOrders[index].orderStatus =
             updated.orderStatus ?? existingData.riderOrders[index].orderStatus;
+          // Ratings open only on delivery; the delivered screen reads them from here.
+          existingData.riderOrders[index].canRate =
+            updated.canRate ?? existingData.riderOrders[index].canRate;
           cache.writeQuery({
             query: riderOrdersQuery,
             data: { riderOrders: [...existingData.riderOrders] },
