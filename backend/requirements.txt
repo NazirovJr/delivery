@@ -2,24 +2,24 @@ ariadne==1.1.1
 celery==5.7.0
 packaging==26.4  # kombu's Redis transport imports it
 Django==5.2.20
-django-auditlog==3.4.2
+django-auditlog==3.4.3
 django-cors-headers==4.9.0
 django-environ==0.14.0
 django-fsm-2==4.3.0
-django-import-export==4.4.6
+django-import-export==4.4.8
 django-leaflet==0.34.0
 django-modeltranslation==0.20.6
-django-phonenumber-field==9.0.0
+django-phonenumber-field==9.1.0
 django-unfold==0.110.1  # 0.111 needs Python 3.13; the image uses 3.12
 exponent_server_sdk==2.2.0
 graphql-core==3.3.2
 httpx==0.29.0
 phonenumbers==9.0.45
 pillow==13.0.0
-psycopg[binary]==3.3.9
+psycopg[binary]==3.3.10
 PyJWT==2.15.1
-redis==8.2.0
+redis==8.2.1
 requests==2.34.2
-sentry-sdk==2.77.0
-uvicorn[standard]==0.55.0
+sentry-sdk==2.78.0
+uvicorn[standard]==0.58.0
 whitenoise==6.12.0
