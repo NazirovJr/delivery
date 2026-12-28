@@ -22,6 +22,10 @@ assert.deepStrictEqual(
   routesAfterSignIn([{ name: 'Main' }, { name: 'Cart' }, { name: 'PhoneOtp' }], { name: 'EditName' }).map((route) => route.name),
   ['Main', 'Cart', 'EditName']
 )
+// from the cart: phone, code, name for a new person, then the checkout
+const toCheckout = routesAfterSignIn([{ name: 'Main' }, { name: 'Cart' }, { name: 'PhoneNumber', params: { then: 'Checkout' } }, { name: 'PhoneOtp' }], { name: 'EditName', params: { name: '' } })
+assert.deepStrictEqual(toCheckout[2], { name: 'EditName', params: { name: '', then: 'Checkout' } })
+assert.deepStrictEqual(routesAfterSignIn(toCheckout).map((route) => route.name), ['Main', 'Cart', 'Checkout'])
 
 const gql = (extensions, message = 'm') => ({ graphQLErrors: [{ message, extensions }] })
 assert.deepStrictEqual(otpErrorText(gql({ code: 'BAD_USER_INPUT', reason: 'OTP_EXPIRED' }), 'verify'), { key: 'dsOtpExpired' })

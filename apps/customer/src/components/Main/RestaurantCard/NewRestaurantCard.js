@@ -56,7 +56,7 @@ function NewRestaurantCard(props) {
       mutate({ variables: { id: props?._id } })
     } else if (!profile) {
       FlashMessage({ message: t('loginRequired') })
-      navigation.navigate('CreateAccount')
+      navigation.navigate('PhoneNumber', { signIn: true })
     }
   }
 

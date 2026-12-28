@@ -188,9 +188,8 @@ function Cart(props) {
   const removeProblems = () => (problems.keep.length ? updateCart(problems.keep) : clearCart())
 
   const openAddressPicker = () => {
-    if (!isLoggedIn) {
-      navigation.navigate('CreateAccount')
-    } else if (profile?.addresses && !profile.addresses.length) {
+    // A guest only chooses a place, without signing in
+    if (!isLoggedIn || (profile?.addresses && !profile.addresses.length)) {
       navigation.navigate('AddNewAddress', { latitude: location?.latitude, longitude: location?.longitude })
     } else {
       navigation.navigate('Addresses', { pick: true })
@@ -273,8 +272,8 @@ function Cart(props) {
                 variant='primary'
                 size='lg'
                 block
-                label={t('loginOrSignUp')}
-                onPress={() => props?.navigation.navigate({ name: 'CreateAccount' })}
+                label={t('dsToCheckout')}
+                onPress={() => navigation.navigate('PhoneNumber', { signIn: true, then: 'Checkout' })}
               />
             )}
           </View>

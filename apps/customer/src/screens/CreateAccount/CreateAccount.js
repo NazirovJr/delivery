@@ -45,7 +45,6 @@ const CreateAccount = (props) => {
         <DText variant='h1'>{t('dsRWelcomeTitle')}</DText>
         <DText variant='bodyLg' color='inkMuted' style={{ marginTop: space[2] }}>{t('dsRWelcomeText')}</DText>
         <View style={ds.pills}>
-          <StatusPill tone='blue' icon='clock' label={t('dsRPillTime')} />
           <StatusPill tone='blue' icon='cash' label={t('dsCashCourier')} />
         </View>
         <View style={{ marginTop: 'auto', gap: space[2] }}>
