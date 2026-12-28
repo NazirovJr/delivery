@@ -36,6 +36,7 @@ const useRegister = () => {
   } = useCountryFromIP()
 
   const onCountrySelect = country => {
+    setPhoneError(null)
     setCountryCode(country.cca2)
     setCountry(country)
   }
@@ -100,7 +101,7 @@ const useRegister = () => {
   }
 
   function registerAction() {
-    if (!validateCredentials()) return
+    if (!validateCredentials()) return false
 
     if (!token) {
       // Dastras: not signed in yet, so this is phone sign-in.

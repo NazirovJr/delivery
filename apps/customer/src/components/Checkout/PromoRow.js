@@ -7,7 +7,7 @@ import { applyCoupon } from '../../apollo/mutations'
 import { FlashMessage } from '../../ui/FlashMessage/FlashMessage'
 import { Button, OptionRow, formatPrice, space } from '../../ui/dastras'
 import { CodeInput } from './CodeInput'
-import { FieldError } from './FieldError'
+import { errorText } from '../../utils/errorText'
 
 const APPLY_COUPON = gql`
   ${applyCoupon}
@@ -28,8 +28,9 @@ export const PromoRow = ({ coupon, setCoupon, discount, restaurantId }) => {
       setCode('')
       setOpen(false)
     },
-    onError: () => setError(t('invalidCoupan'))
+    onError: (e) => (e.networkError ? FlashMessage({ message: errorText(e, t) }) : setError(t('invalidCoupan')))
   })
+  const apply = () => (code.trim() ? mutate({ variables: { coupon: code, restaurantId } }) : setError(t('dsPromoEmpty')))
 
   if (coupon) {
     return (
@@ -42,8 +43,7 @@ export const PromoRow = ({ coupon, setCoupon, discount, restaurantId }) => {
   return (
     <View style={ds.block}>
       <OptionRow icon='tag' title={t('applyVoucher')} hideControl onPress={() => setOpen((on) => !on)} />
-      {open && <CodeInput value={code} onChangeText={(text) => { setCode(text); setError('') }} placeholder={t('inputCode')} autoCapitalize='characters' autoCorrect={false} loading={loading} onApply={() => mutate({ variables: { coupon: code, restaurantId } })} />}
-      <FieldError message={error} />
+      {open && <CodeInput value={code} onChangeText={(text) => { setCode(text); setError('') }} placeholder={t('inputCode')} autoCapitalize='characters' autoCorrect={false} loading={loading} onApply={apply} error={error} />}
     </View>
   )
 }

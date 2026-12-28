@@ -68,6 +68,12 @@ them. What stops an order, the change-from-banknote line (first line of `instruc
 `placeOrder` address are in `utils/checkoutFlow.js` (`check:checkout`). A chosen time is sent as `scheduledFor`,
 for pickup too.
 
+## Form errors
+
+A wrong field is told next to it (`components/Checkout/FieldError`, read by TalkBack), not by a toast; toasts stay for
+network and server errors. A submit button is not disabled for an empty field: a press shows what is missing and
+`ui/hooks/useScrollToError` scrolls to the first one and focuses it. The message goes away once the field is right.
+
 ## Merchant screen
 
 A cafe and a shop use one screen, route `Restaurant`; never pick a route by `shopType`. A dish or product is drawn by

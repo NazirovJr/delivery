@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react'
 import { View, StyleSheet } from 'react-native'
 import { fmtTime } from '@dastras/core'
 import { Button, Chip, ChipRow, DText, space } from '../../ui/dastras'
+import { FieldError } from './FieldError'
 import { buildScheduleSlots, formatRunAt, formatScheduleDay } from '../../utils/schedule'
 
 export const ScheduleSheet = ({ openingTimes, value, onApply, hint, noAsap, t }) => {
@@ -10,8 +11,9 @@ export const ScheduleSheet = ({ openingTimes, value, onApply, hint, noAsap, t })
   const scheduled = noAsap || wanted
   const [picked, setPicked] = useState(value)
   const [dayIndex, setDayIndex] = useState(0)
+  const [tried, setTried] = useState(false)
   const day = days[Math.min(dayIndex, days.length - 1)]
-  const apply = () => onApply(scheduled && picked ? picked : null)
+  const apply = () => (scheduled && !picked ? setTried(true) : onApply(scheduled ? picked : null))
 
   return (
     <View style={ds.root}>
@@ -36,7 +38,8 @@ export const ScheduleSheet = ({ openingTimes, value, onApply, hint, noAsap, t })
           </>
           )
         : <DText variant='body' color='inkMuted'>{t('dsScheduleNone')}</DText>)}
-      <Button variant='primary' size='lg' block label={t('apply')} disabled={scheduled && !picked} onPress={apply} />
+      <FieldError message={tried && scheduled && !picked && day ? t('dsSchedulePickTime') : ''} />
+      <Button variant='primary' size='lg' block label={t('apply')} disabled={scheduled && !day} onPress={apply} />
     </View>
   )
 }

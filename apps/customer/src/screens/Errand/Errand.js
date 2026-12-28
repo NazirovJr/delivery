@@ -1,5 +1,5 @@
 import React, { useCallback, useContext, useEffect, useRef, useState } from 'react'
-import { View, ScrollView, TextInput, Dimensions, StyleSheet } from 'react-native'
+import { View, ScrollView, TextInput, Dimensions, StyleSheet, KeyboardAvoidingView } from 'react-native'
 import { useMutation, useQuery } from '@apollo/client'
 import gql from 'graphql-tag'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -21,6 +21,8 @@ import { DEFAULT_RECIPIENT_PHONE, isValidRecipientPhone, loadLastRecipient, norm
 import { ERRAND_PARCEL, ERRAND_SHOPPING, takePickedPoint } from '../../utils/errand'
 import useOrderSubmit from '../../utils/useOrderSubmit'
 import useErrandDraft from '../../components/Errand/useErrandDraft'
+import useScrollToError from '../../ui/hooks/useScrollToError'
+import { FieldError } from '../../components/Checkout/FieldError'
 import { joinPickup } from '../../utils/errandDraft'
 import { AppBar, Button, Chip, ChipRow, DText, Icon, OptionRow, SheetRibbon, formatPrice, radius, space, useDastras } from '../../ui/dastras'
 
@@ -75,11 +77,7 @@ export default function Errand({ navigation, route }) {
   const sentTime = useRef(null)
   const [runAt, setRunAt] = useState(null)
   const [fieldErrors, setFieldErrors] = useState({})
-  const scrollRef = useRef(null)
-  const landmarkRef = useRef(null)
-  const offsets = useRef({})
-  const mark = (key) => (event) => { offsets.current[key] = event.nativeEvent.layout.y }
-  const scrollTo = (key) => scrollRef.current?.scrollTo({ y: Math.max((offsets.current[key] || 0) - space[4], 0), animated: true })
+  const { scrollRef, mark, inputRef, scrollToError } = useScrollToError()
 
   const maxPurchase = Number(configuration?.errandMaxPurchase) || 0
   const latitude = Number(location?.latitude)
@@ -169,7 +167,7 @@ export default function Errand({ navigation, route }) {
 
   const pickOnMap = () => navigation.navigate('PickPoint', { latitude: pickupPoint?.latitude ?? latitude, longitude: pickupPoint?.longitude ?? longitude })
 
-  function validate() {
+  const findErrors = () => {
     const errors = {}
     if (details.trim().length < 3) errors.details = t('errandDetailsRequired')
     const amount = Number(String(budget).replace(',', '.'))
@@ -177,6 +175,15 @@ export default function Errand({ navigation, route }) {
     if (parcel && !pickupLandmark.trim()) errors.pickupLandmark = t('landmarkRequired')
     if (parcel && !pickupPoint) errors.pickup = t('errandPickupRequired')
     else if (parcel && hasLocation && Math.abs(pickupPoint.latitude - latitude) < 0.0003 && Math.abs(pickupPoint.longitude - longitude) < 0.0003) errors.pickup = t('errandSamePlace')  // ~30 m
+    return errors
+  }
+  const currentErrors = findErrors()
+  // An error stays next to its field until the field is right
+  const errorOf = (key) => (fieldErrors[key] ? currentErrors[key] : undefined)
+  const timeError = fieldErrors.time && (isRun ? !runAt && t('dsRunNone') : !scheduledFor && t('dsScheduleHint'))
+
+  function validate() {
+    const errors = findErrors()
     setFieldErrors(errors)
     let ok = !Object.keys(errors).length
     if (parcel || forOther) {
@@ -189,8 +196,8 @@ export default function Errand({ navigation, route }) {
     if (!ok) {
       // In the order of the screen
       const first = ['details', 'pickup', 'pickupLandmark', 'budget'].find((key) => errors[key]) || 'recipient'
-      scrollTo(first === 'pickupLandmark' ? 'pickup' : first)
-      if (first === 'pickupLandmark') landmarkRef.current?.focus()
+      const recipientInput = recipientName.trim() ? 'recipientPhone' : 'recipientName'
+      scrollToError(first === 'pickupLandmark' ? 'pickup' : first, first === 'recipient' ? recipientInput : first)
       return false
     }
     if (!hasLocation) {
@@ -202,12 +209,14 @@ export default function Errand({ navigation, route }) {
       return false
     }
     if (isRun && !runAt) {
-      FlashMessage({ message: t('dsRunNone') })
+      setFieldErrors({ time: true })
+      scrollToError('time')
       return false
     }
     if (isScheduled && !isRun && scheduledFor !== sentTime.current && scheduledFor < Date.now() + SCHEDULE_MIN_LEAD_MIN * 60000) {
       setScheduledFor(null)
-      FlashMessage({ message: t('dsScheduleHint') })
+      setFieldErrors({ time: true })
+      scrollToError('time')
       return false
     }
     // Asked only now; sign-in returns here with the form as it was
@@ -221,7 +230,7 @@ export default function Errand({ navigation, route }) {
     }
     if (location._id && !location.details?.trim()) {
       setFieldErrors({ address: true })
-      scrollTo('address')
+      scrollToError('address')
       saveAddress(true)
       return false
     }
@@ -253,7 +262,7 @@ export default function Errand({ navigation, route }) {
   const fee = quote?.available ? Number(quote.fee) : null
 
   return (
-    <View style={{ flex: 1, backgroundColor: c.surface }}>
+    <KeyboardAvoidingView behavior='padding' style={{ flex: 1, backgroundColor: c.surface }}>
       <View style={{ paddingTop: inset.top, backgroundColor: c.surface }}>
         <AppBar title={t(parcel ? 'errandParcel' : 'errandShopping')} onBack={() => navigation.goBack()} backLabel={t('dsBack')} />
       </View>
@@ -261,6 +270,7 @@ export default function Errand({ navigation, route }) {
         <View style={ds.block} onLayout={mark('details')}>
           <DText variant='h3'>{t(parcel ? 'errandWhatToSend' : 'errandWhatToBuy')}</DText>
           <TextInput
+            ref={inputRef('details')}
             value={details}
             onChangeText={setDetails}
             multiline
@@ -268,9 +278,9 @@ export default function Errand({ navigation, route }) {
             maxLength={2000}
             placeholder={t(parcel ? 'errandSendHint' : 'errandBuyHint')}
             placeholderTextColor={c.inkMuted}
-            style={input(fieldErrors.details, ds.multiline)}
+            style={input(errorOf('details'), ds.multiline)}
           />
-          {!!fieldErrors.details && <DText variant='caption' style={{ color: c.danger }}>{fieldErrors.details}</DText>}
+          <FieldError message={errorOf('details')} />
         </View>
 
         {parcel
@@ -279,10 +289,10 @@ export default function Errand({ navigation, route }) {
               <DText variant='h3'>{t('errandFrom')}</DText>
               <TextInput value={pickupAddress} onChangeText={setPickupAddress} placeholder={t('errandFromAddress')} placeholderTextColor={c.inkMuted} style={input()} />
               <OptionRow icon='pin' title={t(pickupPoint ? 'errandPointSet' : 'errandPointPick')} sub={t('dsChange')} hideControl onPress={pickOnMap} />
-              {!!fieldErrors.pickup && <DText variant='caption' style={{ color: c.danger }}>{fieldErrors.pickup}</DText>}
+              <FieldError message={errorOf('pickup')} />
               <DText variant='label' color='inkMuted'>{t('landmarkTitle')}</DText>
-              <TextInput ref={landmarkRef} value={pickupLandmark} onChangeText={setPickupLandmark} maxLength={200} placeholder={t('landmarkPlaceholder')} placeholderTextColor={c.inkMuted} accessibilityLabel={t('landmarkTitle')} style={input(fieldErrors.pickupLandmark && !pickupLandmark.trim())} />
-              {!!fieldErrors.pickupLandmark && !pickupLandmark.trim() && <DText variant='caption' style={{ color: c.danger }}>{fieldErrors.pickupLandmark}</DText>}
+              <TextInput ref={inputRef('pickupLandmark')} value={pickupLandmark} onChangeText={setPickupLandmark} maxLength={200} placeholder={t('landmarkPlaceholder')} placeholderTextColor={c.inkMuted} accessibilityLabel={t('landmarkTitle')} style={input(errorOf('pickupLandmark'))} />
+              <FieldError message={errorOf('pickupLandmark')} />
             </View>
             )
           : (
@@ -293,9 +303,9 @@ export default function Errand({ navigation, route }) {
               </View>
               <View style={ds.block} onLayout={mark('budget')}>
                 <DText variant='h3'>{t('errandBudget')}</DText>
-                <TextInput value={budget} onChangeText={setBudget} keyboardType='decimal-pad' placeholder='0' placeholderTextColor={c.inkMuted} style={input(fieldErrors.budget)} />
-                <DText variant='caption' style={fieldErrors.budget ? { color: c.danger } : { color: c.inkMuted }}>
-                  {fieldErrors.budget || (maxPurchase ? t('errandBudgetLimit', { max: formatPrice(maxPurchase) }) : '')}
+                <TextInput ref={inputRef('budget')} value={budget} onChangeText={setBudget} keyboardType='decimal-pad' placeholder='0' placeholderTextColor={c.inkMuted} style={input(errorOf('budget'))} />
+                <DText variant='caption' style={{ color: errorOf('budget') ? c.danger : c.inkMuted }} accessibilityLiveRegion='polite'>
+                  {errorOf('budget') || (maxPurchase ? t('errandBudgetLimit', { max: formatPrice(maxPurchase) }) : '')}
                 </DText>
               </View>
             </>
@@ -304,7 +314,7 @@ export default function Errand({ navigation, route }) {
         <View style={ds.block} onLayout={mark('address')}>
           <DText variant='h3'>{t(parcel ? 'errandTo' : 'dsWhere')}</DText>
           <OptionRow icon='pin' title={(hasLocation && addressLabel) || t('dsChooseAddress')} sub={t('dsChange')} hideControl onPress={openAddressPicker} />
-          {addressError && <DText variant='caption' style={{ color: c.danger }}>{t('landmarkRequired')}</DText>}
+          <FieldError message={addressError ? t('landmarkRequired') : ''} />
           {isLoggedIn && hasLocation && (!addressReady || addressError) && (
             <>
               {!addressReady && <DText variant='caption' color='inkMuted'>{t('errandSaveAddressHint')}</DText>}
@@ -324,6 +334,7 @@ export default function Errand({ navigation, route }) {
             setPhone={setRecipientPhone}
             errors={recipientErrors}
             last={lastRecipient}
+            inputRef={inputRef}
             onUseLast={() => { setRecipientName(lastRecipient.name); setRecipientPhone(lastRecipient.phone); setRecipientErrors({}) }}
             t={t}
           />
@@ -339,6 +350,7 @@ export default function Errand({ navigation, route }) {
           </View>
         )}
 
+        <View style={ds.block} onLayout={mark('time')}>
         <OptionRow
           icon='clock'
           title={isRun
@@ -348,6 +360,8 @@ export default function Errand({ navigation, route }) {
           hideControl
           onPress={() => scheduleRef.current?.open()}
         />
+        <FieldError message={timeError} />
+        </View>
 
         <View style={ds.block}>
           <DText variant='h3'>{t('orderComment')}</DText>
@@ -379,11 +393,11 @@ export default function Errand({ navigation, route }) {
         <View style={ds.sheet}>
           <SheetRibbon />
           {isRun
-            ? <RunSheet areaTitle={quote.areaTitle} runs={nextRuns} value={runAt} t={t} onApply={(value) => { setRunAt(value); scheduleRef.current.close() }} />
-            : <ScheduleSheet openingTimes={ALL_DAY} value={scheduledFor} t={t} onApply={(value) => { setScheduledFor(value); scheduleRef.current.close() }} />}
+            ? <RunSheet areaTitle={quote.areaTitle} runs={nextRuns} value={runAt} t={t} onApply={(value) => { setRunAt(value); setFieldErrors({}); scheduleRef.current.close() }} />
+            : <ScheduleSheet openingTimes={ALL_DAY} value={scheduledFor} t={t} onApply={(value) => { setScheduledFor(value); setFieldErrors({}); scheduleRef.current.close() }} />}
         </View>
       </Modalize>
-    </View>
+    </KeyboardAvoidingView>
   )
 }
 

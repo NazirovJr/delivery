@@ -9,6 +9,7 @@ import { DText, Icon, IconButton, Press, SheetRibbon, Spinner, radius, space, ty
 import { GET_SINGLE_SUPPORT_TICKET, GET_TICKET_MESSAGES } from '../../apollo/queries'
 import { createTicketMessage } from '../../apollo/mutations'
 import { ticketText, ticketTitle } from '../../utils/supportTicket'
+import { FieldError } from '../Checkout/FieldError'
 
 const SupportChatModal = ({ visible, ticket, onClose }) => {
   const { t } = useTranslation()
@@ -17,6 +18,8 @@ const SupportChatModal = ({ visible, ticket, onClose }) => {
   const [isSending, setIsSending] = useState(false)
   const [allowBackdropClose, setAllowBackdropClose] = useState(false)
   const scrollRef = useRef(null)
+  const inputRef = useRef(null)
+  const [emptyTried, setEmptyTried] = useState(false)
   const insets = useSafeAreaInsets()
 
   const ticketId = ticket?._id
@@ -78,6 +81,7 @@ const SupportChatModal = ({ visible, ticket, onClose }) => {
   useEffect(() => {
     if (!visible) {
       setMessage('')
+      setEmptyTried(false)
       setIsSending(false)
       setAllowBackdropClose(false)
       return
@@ -108,7 +112,12 @@ const SupportChatModal = ({ visible, ticket, onClose }) => {
   const isClosed = ['closed', 'Closed'].includes(ticketData?.status)
 
   const handleSend = () => {
-    if (!message.trim() || isSending || !ticketId) return
+    if (isSending || !ticketId) return
+    if (!message.trim()) {
+      setEmptyTried(true)
+      inputRef.current?.focus()
+      return
+    }
     setIsSending(true)
     sendMessage({
       variables: {
@@ -131,7 +140,7 @@ const SupportChatModal = ({ visible, ticket, onClose }) => {
     <Modal animationType='slide' transparent visible={visible} statusBarTranslucent presentationStyle='overFullScreen' onRequestClose={handleClose}>
       <View style={ds.modalRoot}>
         <Pressable style={ds.backdrop} onPress={allowBackdropClose ? handleClose : undefined} />
-        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={Platform.OS === 'ios' ? space[3] : 0} style={ds.sheetWrap}>
+        <KeyboardAvoidingView behavior='padding' keyboardVerticalOffset={Platform.OS === 'ios' ? space[3] : 0} style={ds.sheetWrap}>
           <View style={[ds.sheet, { backgroundColor: c.surfaceRaised }, shadow.float]}>
             <SheetRibbon />
             <View style={ds.header}>
@@ -207,10 +216,13 @@ const SupportChatModal = ({ visible, ticket, onClose }) => {
                 </DText>
                   )
                 : (
+                <View style={{ gap: space[1] }}>
+                <FieldError message={emptyTried && !message.trim() ? t('dsChatEmpty') : ''} />
                 <View style={ds.inputRow}>
                   <TextInput
+                    ref={inputRef}
                     value={message}
-                    onChangeText={setMessage}
+                    onChangeText={(value) => { setMessage(value); setEmptyTried(false) }}
                     placeholder={t('type_your_message_here_placeholder')}
                     placeholderTextColor={c.inkMuted}
                     multiline
@@ -227,11 +239,12 @@ const SupportChatModal = ({ visible, ticket, onClose }) => {
                     accessibilityRole='button'
                     accessibilityLabel={t('send_button')}
                     onPress={handleSend}
-                    disabled={!message.trim() || isSending}
+                    disabled={isSending}
                     style={[ds.send, { backgroundColor: c.saffron, opacity: !message.trim() || isSending ? 0.4 : 1 }]}
                   >
                     {isSending ? <Spinner size='small' /> : <Icon name='chevron-right' size={24} strokeWidth={2.4} color={c.onSaffron} />}
                   </Press>
+                </View>
                 </View>
                   )}
             </View>

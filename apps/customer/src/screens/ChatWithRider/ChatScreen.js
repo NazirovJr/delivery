@@ -1,10 +1,11 @@
-import React from 'react'
+import React, { useState } from 'react'
 import { Platform, StatusBar, StyleSheet, View } from 'react-native'
 import { GiftedChat, Bubble, Send, InputToolbar } from 'react-native-gifted-chat'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useTranslation } from 'react-i18next'
 import { ChatTime } from '@dastras/core'
 import { useChatScreen } from './useChatScreen'
+import { FieldError } from '../../components/Checkout/FieldError'
 import { AppBar, DText, IconButton, Icon, Press, formatPrice, radius, space, type, useDastras } from '../../ui/dastras'
 
 const ChatScreen = ({ navigation, route }) => {
@@ -13,6 +14,8 @@ const ChatScreen = ({ navigation, route }) => {
   const { c, scheme } = useDastras()
 
   const { messages, onSend, onRetry, inputMessage, setInputMessage, profile, orderNo, total, onCall, canCall } = useChatScreen({ navigation, route })
+
+  const [emptyTried, setEmptyTried] = useState(false)
 
   const renderInputToolbar = (props) => (
     <InputToolbar
@@ -25,7 +28,7 @@ const ChatScreen = ({ navigation, route }) => {
   const renderSend = (props) => {
     const empty = !inputMessage || inputMessage.trim().length === 0
     return (
-      <Send {...props} sendButtonProps={{ ...props, accessibilityLabel: t('send_button'), onPress: () => !empty && onSend() }}>
+      <Send {...props} sendButtonProps={{ ...props, accessibilityLabel: t('send_button'), onPress: () => (empty ? setEmptyTried(true) : onSend()) }}>
         <View style={[ds.send, { backgroundColor: c.saffron, opacity: empty ? 0.4 : 1 }]}>
           <Icon name='chevron-right' size={24} strokeWidth={2.4} color={c.onSaffron} />
         </View>
@@ -96,6 +99,7 @@ const ChatScreen = ({ navigation, route }) => {
           alwaysShowSend
           renderBubble={renderBubble}
           renderSend={renderSend}
+          renderChatFooter={() => emptyTried && !inputMessage?.trim() && <View style={ds.emptyHint}><FieldError message={t('dsChatEmpty')} /></View>}
           scrollToBottom
           scrollToBottomComponent={() => <Icon name='chevron-down' size={22} color={c.blue} />}
           renderAvatar={null}
@@ -116,7 +120,7 @@ const ChatScreen = ({ navigation, route }) => {
           dateFormatCalendar={{ sameDay: `[${t('dsToday')}]` }}
           renderInputToolbar={renderInputToolbar}
           text={inputMessage}
-          onInputTextChanged={setInputMessage}
+          onInputTextChanged={(value) => { setInputMessage(value); if (value) setEmptyTried(false) }}
           messagesContainerStyle={{ paddingBottom: space[4] + insets.bottom }}
         />
       </View>
@@ -130,6 +134,7 @@ const ds = StyleSheet.create({
   orderNo: { flexDirection: 'row', alignItems: 'center', gap: space[2] },
   orderPill: { paddingHorizontal: space[3], paddingVertical: space[1], borderRadius: radius.pill },
   name: { paddingLeft: space[2], marginBottom: 2 },
+  emptyHint: { paddingHorizontal: space[4], paddingBottom: space[1] },
   failed: { minHeight: 44, justifyContent: 'center' },
   toolbar: { borderTopWidth: StyleSheet.hairlineWidth, paddingVertical: space[2], paddingHorizontal: space[2] },
   send: { width: 44, height: 44, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', marginHorizontal: space[1] },

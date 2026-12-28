@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useContext, useRef, useCallback } from 'react'
-import { View, ScrollView, StatusBar, Platform, Alert, Dimensions, StyleSheet } from 'react-native'
+import { View, ScrollView, StatusBar, Platform, Alert, Dimensions, StyleSheet, KeyboardAvoidingView } from 'react-native'
+import useScrollToError from '../../ui/hooks/useScrollToError'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Modalize } from 'react-native-modalize'
 import { useFocusEffect } from '@react-navigation/native'
@@ -74,10 +75,8 @@ function Checkout({ navigation }) {
     onRefused: () => refetch().catch(() => {})
   })
 
-  const scrollRef = useRef(null)
+  const { scrollRef, mark, inputRef, scrollToError } = useScrollToError()
   const scheduleRef = useRef(null)
-  const offsets = useRef({})
-  const mark = (part) => (event) => { offsets.current[part] = event.nativeEvent.layout.y }
 
   const zoneBlocked = pricing.deliveryState === 'unavailable'
   // Demo mode: the order goes through with whatever place is active, without the address flow
@@ -194,7 +193,7 @@ function Checkout({ navigation }) {
       setRecipientErrors(next)
     }
     if (problem) {
-      if (PART[problem]) scrollRef.current?.scrollTo({ y: Math.max((offsets.current[PART[problem]] || 0) - space[3], 0), animated: true })
+      if (PART[problem]) scrollToError(PART[problem], problem === 'recipient' ? (recipientName.trim() ? 'recipientPhone' : 'recipientName') : PART[problem])
       if (problem === 'unavailable') showAvailablityMessage()
       if (problem === 'cart') FlashMessage({ message: t('validateItems') })
       if (problem === 'address') openAddressPicker()
@@ -258,8 +257,9 @@ function Checkout({ navigation }) {
   return (
     <View style={[ds.screen, { backgroundColor: c.surface }]}>
       {header}
+      {/* Android does not resize the window for the keyboard; iOS insets the list itself */}
       {!!cart.length && (
-        <>
+        <KeyboardAvoidingView behavior={Platform.OS === 'android' ? 'padding' : undefined} style={ds.screen}>
           <ScrollView ref={scrollRef} keyboardShouldPersistTaps='handled' automaticallyAdjustKeyboardInsets showsVerticalScrollIndicator={false} contentContainerStyle={ds.content}>
             <View onLayout={mark('where')}>
               <WhereSection
@@ -284,6 +284,7 @@ function Checkout({ navigation }) {
                 setPhone={setRecipientPhone}
                 errors={recipientErrors}
                 last={lastRecipient}
+                inputRef={inputRef}
                 onUseLast={() => { setRecipientName(lastRecipient.name); setRecipientPhone(lastRecipient.phone); setRecipientErrors({}) }}
                 t={t}
               />
@@ -322,7 +323,7 @@ function Checkout({ navigation }) {
               onPress={placeOrder}
             />
           </View>
-        </>
+        </KeyboardAvoidingView>
       )}
       <Modalize
         ref={scheduleRef}
