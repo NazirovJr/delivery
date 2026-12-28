@@ -172,6 +172,7 @@ class Ctx:
     claims: dict = field(default_factory=dict)
     ip: str | None = None
     language: str = "ru"
+    app_language: str = ""  # exactly what the app chose (ru, tg, en), empty if it did not say
     cache: dict = field(default_factory=dict)
 
     @property

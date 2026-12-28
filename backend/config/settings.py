@@ -196,6 +196,8 @@ PUBLIC_TOKEN_TTL = timedelta(hours=env.int("PUBLIC_TOKEN_TTL_HOURS", default=12)
 # --- SMS one-time codes ---
 SMS_BACKEND = env("SMS_BACKEND", default="console")  # console | osonsms | budgetsms | failover
 SMS_SENDER = env("SMS_SENDER", default="Dastras")
+# 11-character hash of the Android app, added as the last line of the code SMS (SMS Retriever); empty = no line
+SMS_ANDROID_APP_HASH = env("SMS_ANDROID_APP_HASH", default="")
 OSONSMS_LOGIN = env("OSONSMS_LOGIN", default="")
 OSONSMS_TOKEN = env("OSONSMS_TOKEN", default="")
 OSONSMS_BASE_URL = env("OSONSMS_BASE_URL", default="https://api.osonsms.com")

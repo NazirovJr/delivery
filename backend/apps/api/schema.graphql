@@ -147,6 +147,8 @@ type Mutation {
   changePassword(oldPassword: String!, newPassword: String!): Boolean
   Deactivate(isActive: Boolean!, email: String!): User
   pushToken(token: String): User
+  "Language of pushes and SMS to the signed-in user: ru, tg or en; other values are ignored."
+  updateLanguage(language: String!): Boolean!
   updateNotificationStatus(offerNotification: Boolean!, orderNotification: Boolean!): User
 
   # customer: addresses, favourites

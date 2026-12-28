@@ -239,6 +239,11 @@ mutation PlaceErrand($input: ErrandInput!) {
 }
 
 # customer: customer/src/apollo/mutations.js
+mutation UpdateLanguage($language: String!) {
+  updateLanguage(language: $language)
+}
+
+# customer: customer/src/apollo/mutations.js
 mutation PushToken($token: String) {
   pushToken(token: $token) {
     _id

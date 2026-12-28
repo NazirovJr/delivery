@@ -13,6 +13,8 @@ from django.views import View
 from django.views.decorators.csrf import csrf_exempt
 from graphql import GraphQLError
 
+from apps.accounts.models import APP_LANGUAGES
+
 from .auth import Ctx, user_from_authorization
 from .schema import schema
 
@@ -41,6 +43,12 @@ def pick_language(request):
     return language_from(request.headers.get("X-App-Language"), request.headers.get("Accept-Language"))
 
 
+def app_language(request):
+    """For pushes and SMS. Only an exact app code counts: the public-token call sends a fixed 'en-US'."""
+    value = request.headers.get("X-App-Language") or request.headers.get("Accept-Language") or ""
+    return value if value in APP_LANGUAGES else ""
+
+
 def error_formatter(error, debug=False):
     """Expected errors keep their message; unexpected ones are logged and hidden."""
     formatted = error.formatted
@@ -65,7 +73,8 @@ class GraphQLView(View):
         user, claims = user_from_authorization(request.headers.get("Authorization"))
         language = pick_language(request)
         translation.activate(language)
-        context = Ctx(user=user, claims=claims, ip=client_ip(request), language=language)
+        context = Ctx(user=user, claims=claims, ip=client_ip(request), language=language,
+                      app_language=app_language(request))
         if isinstance(data, list):  # batched
             if len(data) > MAX_BATCH:
                 return JsonResponse({"errors": [{"message": f"At most {MAX_BATCH} operations per request"}]},

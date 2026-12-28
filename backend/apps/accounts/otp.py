@@ -8,8 +8,9 @@ from django.conf import settings
 from django.db import transaction
 from django.utils import timezone
 from django.utils.translation import gettext as _
+from django.utils.translation import override
 
-from .models import OtpCode
+from .models import OtpCode, User
 from .sms import get_sender
 
 
@@ -36,7 +37,7 @@ def _hash(phone: str, code: str) -> str:
     return hmac.new(settings.SECRET_KEY.encode(), f"{phone}:{code}".encode(), hashlib.sha256).hexdigest()
 
 
-def send_code(raw_phone: str, ip: str | None = None) -> OtpCode:
+def send_code(raw_phone: str, ip: str | None = None, language: str = "") -> OtpCode:
     phone = normalize_phone(raw_phone)
     now = timezone.now()
     # Test numbers (store review, smoke test) send no SMS, so they are not rate limited.
@@ -56,8 +57,12 @@ def send_code(raw_phone: str, ip: str | None = None) -> OtpCode:
         otp.save(update_fields=["provider"])
         return otp
     sender = get_sender()
-    # Latin text keeps the message in one SMS segment (Cyrillic halves the length).
-    text = f"Dastras: {code} - your code"
+    language = language or User.objects.filter(phone=phone).values_list("language", flat=True).first() or "ru"
+    # Code first, and short: Cyrillic fits only 70 characters in one SMS segment.
+    with override(language):
+        text = _("%(code)s - your Dastras code") % {"code": code}
+    if settings.SMS_ANDROID_APP_HASH:  # lets Android hand the SMS to the app
+        text += f"\n{settings.SMS_ANDROID_APP_HASH}"
     msg_id = sender.send(phone, text, txn_id=f"otp{otp.pk}")
     otp.provider = getattr(sender, "last_used", None) or sender.name
     otp.provider_message_id = msg_id

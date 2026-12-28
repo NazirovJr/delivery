@@ -64,7 +64,7 @@ def recently_verified(phone, user, minutes=15):
 @mutation.field("sendOtpToPhoneNumber")
 @guarded
 def resolve_send_otp(obj, info, phone):
-    otp.send_code(phone, ip=ctx(info).ip)
+    otp.send_code(phone, ip=ctx(info).ip, language=ctx(info).app_language)
     return {"result": True}
 
 
@@ -114,6 +114,7 @@ def resolve_verify_otp(obj, info, otp: str, phone=None, email=None):
                 fields.append("password")
             if fields:
                 user.save(update_fields=fields)
+    user.remember_language(ctx(info).app_language)
     return {"result": True, **{k: v for k, v in auth_data(user, is_new).items() if k != "isActive" and k != "email"}}
 
 
@@ -222,7 +223,15 @@ def resolve_push_token(obj, info, token=None):
     user = ctx(info).require_user()
     user.notification_token = token or ""
     user.save(update_fields=["notification_token"])
+    user.remember_language(ctx(info).app_language)
     return S.user(user)
+
+
+@mutation.field("updateLanguage")
+@guarded
+def resolve_update_language(obj, info, language):
+    ctx(info).require_user().remember_language(language)
+    return True
 
 
 @mutation.field("updateNotificationStatus")
