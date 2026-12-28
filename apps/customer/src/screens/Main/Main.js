@@ -169,7 +169,7 @@ function Main(props) {
   )
 
   const stores = useMemo(() => (merchants || []).filter((r) => r.shopType === 'grocery').slice(0, SECTION_LIMIT), [merchants])
-  const cafes = useMemo(() => (merchants || []).filter((r) => r.shopType !== 'grocery').slice(0, SECTION_LIMIT), [merchants])
+  const cafes = useMemo(() => (merchants || []).filter((r) => !['grocery', 'pharmacy'].includes(r.shopType)).slice(0, SECTION_LIMIT), [merchants])
   const shopTypes = useMemo(() => [...new Set((merchants || []).map((r) => r.shopType))], [merchants])
   const isEmpty = merchants?.length === 0
   const sections = useMemo(() => {
