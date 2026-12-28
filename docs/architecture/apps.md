@@ -74,7 +74,7 @@ The package has no tests of its own: `apps/admin/__tests__/core-*.test.ts`, `log
 | `device/maps.ts` | `mapsAvailable`, `mapsUrls` | customer, courier (`mapsAvailable`, `mapsUrls`), admin |
 | `device/call-number.ts` | `callNumber(phone, keys)`: a call through `tel:`, the app passes the translation keys | customer, courier, admin |
 | `device/upload.ts` | `pickAndUploadImage`, `PermissionDenied` | admin |
-| `net/index.tsx` | `OfflineBanner`, `useIsOnline`, `useOnReconnect`, `subscribeReconnect`, `subscribeOnline`, `isOnlineState`. For "is our API reachable" use these, not `NetInfo.addEventListener`: on Android its `isInternetReachable` can stay `false` after a network switch | the banner: all four; `useOnReconnect`: admin, courier |
+| `net/index.tsx` | `OfflineBanner`, `useIsOnline`, `useOnReconnect`, `subscribeReconnect`, `subscribeOnline`, `isOnlineState`. For "is our API reachable" use these, not `NetInfo.addEventListener`: on Android its `isInternetReachable` can stay `false` after a network switch | the banner: all four; `useOnReconnect`: admin, courier, customer; `useIsOnline`: customer (`OfflineNote`) |
 | `net/reachability.ts` | `configureReachability`, `livezUrl`, `onApiAnswer`: NetInfo checks the internet with `GET /livez` on our API, not with Google; `useNativeReachability: false` is what makes Android use this check | `createApolloClient`, so all four |
 | `net/queue.ts` | `createBoundedQueue` | courier (`lib/services/location-queue.ts`) |
 | `net/location-throttle.ts` | `shouldSendFix`, `distanceMeters`, the `LOCATION_*` thresholds | courier: `location.context.tsx` and `background-location.ts` |
@@ -123,6 +123,9 @@ in [design/README.md](../../design/README.md).
   [apps/README.md](../../apps/README.md); they are not duplicated here.
 - Cache: customer has an `InMemoryCache` with policies in `src/apollo/index.js`; courier has `createCache()`; store has
   `new InMemoryCache()` without policies; admin has `createCache()` with page-by-page merging of office lists.
+- Offline in customer: the cache is kept on disk for 7 days (12 hours by default) and erased on logout. Cart, the cafe
+  screens, MyOrders, OrderDetail and Checkout show the saved data with `OfflineNote` (time of the last fetch,
+  `src/apollo/dataTimes.js`) instead of the app-wide banner; `ErrorView` replaces a screen only when nothing is saved.
 
 ## 6. Session and background processes
 
@@ -153,13 +156,15 @@ in [design/README.md](../../design/README.md).
 - Customer sign-in screens are pushed over the screen the person came from. After sign-in `leaveSignIn`
   (`src/utils/leaveSignIn.js`) removes them, so no screen passes a return address. The navigator is remounted only on
   sign-out (`src/routes/index.js`): signing in keeps the open screens and the text typed on them.
+- The customer errand form (`screens/Errand`) is filled without an account; its draft is kept per kind on the device
+  (`utils/errandDraft.js`) until the order is placed or the person signs out.
 - Sign-in errors are worded by `otpErrorText` (`src/utils/signInFlow.js`) from `extensions.reason`.
 
 ## 7. Push
 
 | App | Token registration |
 |---|---|
-| customer | `src/mode/ModeNotificationRegistration.js`: `registerForPush({ askPermission: false, androidChannel: false })`, the token goes out with the `pushToken` mutation; the sign-in screens and `Settings.js` call `getExpoPushTokenAsync` themselves |
+| customer | `src/mode/ModeNotificationRegistration.js`: `registerForPush({ askPermission: false, androidChannel: false })`, the token goes out with the `pushToken` mutation; `screens/Settings/useOrderStatusPush.js` asks for the permission when the person turns the order status on; the sign-in screens call `getExpoPushTokenAsync` themselves |
 | courier | `lib/utils/methods/permission.ts` (`getNotificationToken` -> `registerForPush`); the channel is created by `lib/context/global/chat-notification.context.tsx` through `setupNewOrderChannel` |
 | store | its own code in `lib/hooks/useNotification.ts` and `useLogin.ts` (not `registerForPush`); the channel is `setupNewOrderChannel` |
 | admin | `lib/utils/push.ts` (`setupNotificationHandler`, `registerForPush`), called from `lib/context/auth.tsx` and `app/login.tsx` |
@@ -207,7 +212,7 @@ in [design/README.md](../../design/README.md).
 | Storage keys with `enatega` | `enatega-language` (courier, customer), `@enatega/rider/...`, `enatega-rider-multi-*`, `enatega-store-multi-*`, `@enatega/store/server-mode`, `@enatega/multi/...` in `customer/src/mode/storage.js`, `enatega-live-activity-session-v2` | renaming signs people out and resets settings on installed devices | no; a migration is needed |
 | Native resources `enatega_logo`, `enatega_rider`, the scheme `enategamultivendor` | `customer/app.config.js`, `customer/plugins/with-rider-call-handler.js`, `src/utils/liveActivityService.js` | resource names and the scheme are tied to the native Live Activity part | no |
 | Single-vendor mode | `lib/mode/rider-mode.ts`, `store-mode.ts` (`SINGLE`, `EXPO_PUBLIC_VENDOR_MODE`), `EXPO_PUBLIC_SINGLE_VENDOR_*` in `environment.ts`; in customer traces in `themeColors.js` (`singleVendor*`) | the mode is always `MULTI`; the code and the migrations of old keys live on | do not delete without checking the key migration |
-| Email, password and Google/Apple sign-in screens in customer | `src/routes/index.js`: `Login`, `Register`, `ForgotPassword`, `EmailOtp`; `screens/CreateAccount/useCreateAccount.*.js` | the `CreateAccount` screen shows phone sign-in only; the hook stays, `Login` opens only `CustomerSupport` | can be deleted in a separate PR after checking the routes |
+| Email, password and Google/Apple sign-in screens in customer | `src/routes/index.js`: `Login`, `Register`, `ForgotPassword`, `EmailOtp`; `screens/CreateAccount/useCreateAccount.*.js` | the `CreateAccount` screen shows phone sign-in only; the hook stays, nothing opens `Login` | can be deleted in a separate PR after checking the routes |
 | `patch-package` and `patches/` | `apps/customer/package.json` (`postinstall`), `customer/patches/` (`@twotalltotems+react-native-otp-input`, `activity-controller`, `react-native-modalize`) | fixes to third-party libraries, applied on `npm ci` | do not delete; when a library is updated, recreate the patch |
 | `splash_claud_assets/`, `AnimatedSplash` | `customer`, `courier` | leftovers of the Enatega design | not needed for the build; do not copy |
 

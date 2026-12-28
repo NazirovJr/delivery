@@ -306,7 +306,7 @@ function ItemDetail(props) {
     )
   }
 
-  if (!connect) return <ErrorView />
+  if (!connect && !restaurantData?.restaurant) return <ErrorView />
   return (
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1, backgroundColor: c.surface }}>
       <Animated.ScrollView

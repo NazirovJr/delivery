@@ -25,8 +25,10 @@ import { FlashMessage } from '../../ui/FlashMessage/FlashMessage'
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake'
 
 import useNetworkStatus from '../../utils/useNetworkStatus'
-import { fmtTime, mapsAvailable } from '@dastras/core'
+import { fmtTime, mapsAvailable, useOnReconnect } from '@dastras/core'
 import ErrorView from '../../components/ErrorView/ErrorView'
+import OfflineNote from '../../components/OfflineNote/OfflineNote'
+import errorText from '../../utils/errorText'
 import { useMultivendorTheme } from '../../ui/designSystem'
 import CourierContact from '../../components/CourierContact/CourierContact'
 import CallUs from '../../components/CallUs/CallUs'
@@ -177,7 +179,7 @@ function OrderDetail(props) {
   function onError(error) {
     setCancelModalVisible(false)
     FlashMessage({
-      message: error.message
+      message: errorText(error, t)
     })
   }
   let order = orders?.find((o) => {
@@ -192,7 +194,11 @@ function OrderDetail(props) {
   const { data: singleData, error: singleError, refetch: refetchSingle } = useQuery(ORDER, {
     variables: { id },
     skip: !id || !!order,
-    fetchPolicy: 'network-only'
+    fetchPolicy: 'cache-and-network',
+    returnPartialData: false
+  })
+  useOnReconnect(() => {
+    if (singleError) refetchSingle().catch(() => {})
   })
   if (!order) {
     order = singleData?.order
@@ -351,8 +357,8 @@ function OrderDetail(props) {
       </View>
     )
   }
-  if (!order && singleError) {
-    return <ErrorView refetchFunctions={[refetchSingle, reFetchOrders]} errorMessage={t('orderLoadError')} />
+  if (!order && (singleError || !connect)) {
+    return <ErrorView refetchFunctions={[refetchSingle, reFetchOrders]} errorMessage={connect ? t('orderLoadError') : undefined} />
   }
 
   // Order still resolving (e.g. mid-refetch after status change) — show the
@@ -369,8 +375,6 @@ function OrderDetail(props) {
 
   const isOrderPending = order?.orderStatus === ORDER_STATUS_ENUM.PENDING
   const isOrderCancelable = isOrderPending || (order?.orderStatus === ORDER_STATUS_ENUM.ACCEPTED && isWaitingScheduled(order))
-
-  if (!connect) return <ErrorView refetchFunctions={[]} />
 
   const status = order?.orderStatus
   const isCancelled = [ORDER_STATUS_ENUM.CANCELLED, ORDER_STATUS_ENUM.CANCELLEDBYREST].includes(status)
@@ -399,8 +403,9 @@ function OrderDetail(props) {
         subtitle={errand ? errandTitle(order, t) : `${restaurant?.name ?? ''} · ${itemsCount}`}
         onBack={() => navigation.goBack()}
         backLabel={t('dsBack')}
-        actions={<IconButton icon='chat' label={t('help')} onPress={() => navigation.navigate('Help')} />}
+        actions={<IconButton icon='chat' label={t('help')} onPress={() => navigation.navigate('Help', { order })} />}
       />
+      <OfflineNote keys={[`Order:${id}`, 'GetUsersActiveOrders', 'GetUsersPastOrders']} />
       <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + space[6] }} showsVerticalScrollIndicator={false} overScrollMode='never'>
         {showMap && (
           <View style={ds.map}>
@@ -525,7 +530,8 @@ function OrderDetail(props) {
 
         {isOrderCancelable && (
           <View style={ds.section}>
-            <Button variant='danger' block label={t('cancelOrder')} onPress={cancelModalToggle} />
+            <Button variant='danger' block label={t('cancelOrder')} disabled={!connect} onPress={cancelModalToggle} />
+            {!connect && <DText variant='caption' color='inkMuted' align='center'>{t('networkError')}</DText>}
           </View>
         )}
         <View style={ds.section}>

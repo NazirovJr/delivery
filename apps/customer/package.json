@@ -12,6 +12,8 @@
     "lint:console": "eslint --no-inline-config --no-eslintrc -c .eslintrc.no-console.json --ext .js,.jsx src App.js i18next.js index.js",
     "check:order-pricing": "node scripts/check-order-pricing.js",
     "check:order-key": "node scripts/check-order-key.js",
+    "check:errand-draft": "node scripts/check-errand-draft.js",
+    "check:data-time": "node scripts/check-data-time.js",
     "check:reorder": "node scripts/check-reorder.js",
     "check:sign-in": "node scripts/check-sign-in.js",
     "check:call-us": "node scripts/check-call-us.js",

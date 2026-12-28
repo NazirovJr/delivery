@@ -18,6 +18,7 @@ import CustomOtherIcon from '../../assets/SVG/imageComponents/CustomOtherIcon'
 import CustomWorkIcon from '../../assets/SVG/imageComponents/CustomWorkIcon'
 import CustomApartmentIcon from '../../assets/SVG/imageComponents/CustomApartmentIcon'
 import ErrorView from '../../components/ErrorView/ErrorView'
+import OfflineNote from '../../components/OfflineNote/OfflineNote'
 import { useRestaurantQueries } from '../../ui/hooks/useRestaurantQueries'
 import MainModalize from '../../components/Main/Modalize/MainModalize'
 import { useMemo } from 'react'
@@ -617,7 +618,7 @@ function Menu({ route, props }) {
     setFilters(appliedFilters) // Reset filters to the last applied state
   }
 
-  if (!connect) return <ErrorView refetchFunctions={[refetch]} />
+  if (!connect && !data) return <ErrorView refetchFunctions={[refetch]} />
 
   if (isInitialLoading || mutationLoading || loadingOrders || (restaurantData === null && !error)) return loadingScreen()
 
@@ -694,6 +695,7 @@ function Menu({ route, props }) {
           </>
         }
       />
+      <OfflineNote />
       <Animated.FlatList
         style={[ds.flex, { backgroundColor: c.surface }]}
         ListHeaderComponent={menuHeader}
@@ -710,7 +712,7 @@ function Menu({ route, props }) {
             colors={[c.saffron]}
             refreshing={isRefreshing && !isFetchingMore}
             onRefresh={() => {
-              if (networkStatus === 7) {
+              if (networkStatus >= 7) {
                 refetch()
               }
             }}

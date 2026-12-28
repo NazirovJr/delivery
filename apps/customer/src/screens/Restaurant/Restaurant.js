@@ -8,6 +8,10 @@ import { useTranslation } from 'react-i18next'
 import ImageHeader, { CategoryTabsRow } from '../../components/Restaurant/ImageHeader'
 import RestaurantHero from '../../components/Restaurant/RestaurantHero'
 import TextError from '../../components/Text/TextError/TextError'
+import ErrorView from '../../components/ErrorView/ErrorView'
+import OfflineNote from '../../components/OfflineNote/OfflineNote'
+import errorText from '../../utils/errorText'
+import { useIsOnline } from '@dastras/core'
 import ConfigurationContext from '../../context/Configuration'
 import UserContext from '../../context/User'
 import { useRestaurant } from '../../ui/hooks'
@@ -23,7 +27,7 @@ import { isOpen } from '../../utils/customFunctions'
 import { resolveRestaurantImage as resolveResolvedRestaurantImage } from '../../utils/resolveImageUrl'
 import OutOfStockModal from '../../components/OutOfStockModal/OutOfStockModal'
 import { SkeletonBlock, useMultivendorTheme } from '../../ui/designSystem'
-import { CartBar, DText, ProductCard, StatusPill, space, useDastras, stepperLabels } from '../../ui/dastras'
+import { AppBar, CartBar, DText, ProductCard, StatusPill, space, useDastras, stepperLabels } from '../../ui/dastras'
 import { populateCart } from '../../utils/populateCart'
 
 const { height } = Dimensions.get('screen')
@@ -57,6 +61,9 @@ function Restaurant(props) {
   const Analytics = analytics()
   const { t, i18n } = useTranslation()
   const insets = useSafeAreaInsets()
+  const online = useIsOnline()
+  // Offline the note above the photo takes the status bar space
+  const headerInset = online ? insets.top : 0
   const scrollRef = useRef(null)
   const pendingCategoryRef = useRef(null)
   const pendingCategoryTimerRef = useRef(null)
@@ -466,7 +473,7 @@ function Restaurant(props) {
     [renderFoodPress, tagCart]
   )
 
-  if (loading) {
+  if (loading && !restaurant) {
     return (
       <SafeAreaView edges={['left', 'right', 'bottom']} style={[styles(currentTheme).flex, { backgroundColor: c.surface }]}>
         <View style={styles(currentTheme).flex}>
@@ -489,7 +496,7 @@ function Restaurant(props) {
             searchHandler={() => {}}
             searchPopupHandler={() => {}}
             scrollY={scrollY}
-            insetTop={insets.top}
+            insetTop={headerInset}
             collapseDistance={HERO_FADE_DISTANCE}
             displayedDeliveryMinutes='...'
             showCategories={false}
@@ -517,11 +524,19 @@ function Restaurant(props) {
     )
   }
 
-  if (error) return <TextError text={JSON.stringify(error)} />
+  if (error && !restaurant) {
+    return (
+      <View style={{ flex: 1, backgroundColor: c.surface, paddingTop: insets.top }}>
+        <AppBar title={propsData?.name ?? ''} onBack={() => navigation.goBack()} backLabel={t('dsBack')} />
+        <ErrorView refetchFunctions={[refetch]} errorMessage={online ? errorText(error, t) : undefined} />
+      </View>
+    )
+  }
 
   return (
     <SafeAreaView edges={['left', 'right', 'bottom']} style={[styles(currentTheme).flex, { backgroundColor: c.surface }]}>
       <View style={styles(currentTheme).flex}>
+        <OfflineNote keys={[`Restaurant:${restaurantId}`]} style={{ paddingTop: insets.top + space[2] }} />
         {searchOpen
           ? (
           <View style={styles(currentTheme).flex}>
@@ -536,7 +551,7 @@ function Restaurant(props) {
               searchHandler={openSearch}
               searchPopupHandler={closeSearch}
               scrollY={scrollY}
-              insetTop={insets.top}
+              insetTop={headerInset}
               collapseDistance={HERO_FADE_DISTANCE}
               displayedDeliveryMinutes={displayedDeliveryMinutes}
               showCategories={false}
@@ -571,7 +586,7 @@ function Restaurant(props) {
               searchHandler={openSearch}
               searchPopupHandler={closeSearch}
               scrollY={scrollY}
-              insetTop={insets.top}
+              insetTop={headerInset}
               collapseDistance={HERO_FADE_DISTANCE}
               displayedDeliveryMinutes={displayedDeliveryMinutes}
               showCategories={false}
@@ -587,7 +602,7 @@ function Restaurant(props) {
               showsVerticalScrollIndicator={false}
               keyboardShouldPersistTaps='handled'
               refreshing={networkStatus === 4}
-              onRefresh={() => networkStatus === 7 && refetch()}
+              onRefresh={() => networkStatus >= 7 && refetch()}
               onScroll={scrollHandler}
               scrollEventThrottle={16}
               onViewableItemsChanged={onViewableItemsChanged}
