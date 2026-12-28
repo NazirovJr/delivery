@@ -96,7 +96,7 @@ function NewRestaurantDetailDesign(props) {
     />
   )
 
-  if (loading) {
+  if (loading && !restaurantData?.restaurant) {
     return (
       <SafeAreaView style={[styles.flex, { backgroundColor: c.surface }]} edges={['right', 'left', 'bottom']}>
         {statusBar}

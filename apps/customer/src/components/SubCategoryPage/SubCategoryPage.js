@@ -747,7 +747,7 @@ const CategoryPage = ({ route, navigation }) => {
   )
 
   // Show skeleton components until data is preloaded
-  if (!isDataLoaded || restaurantLoading || subcategoriesLoading) {
+  if (!isDataLoaded || (restaurantLoading && !restaurantData?.restaurant) || (subcategoriesLoading && !subcategoriesData)) {
     return (
       <View style={[styles.flex, { backgroundColor: c.surface }]}>
         {statusBar}

@@ -2,7 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage'
 import { InMemoryCache, Observable } from '@apollo/client'
 import { offsetLimitPagination } from '@apollo/client/utilities'
 import { Platform } from 'react-native'
-import { createApolloClient } from '@dastras/core'
+import { createApolloClient, withoutOldMenus } from '@dastras/core'
 import { getToken, getRefreshToken, setToken, deleteToken } from '../utils/secureToken'
 import { calculateDistance } from '../utils/customFunctions'
 import { getValidPublicToken, fetchPublicAccessToken } from '../services/publicAcccessService'
@@ -14,6 +14,9 @@ import { dataTimeLink, dataTimes } from './dataTimes'
 
 // A courier may be at the door after days without internet: the order and the menu stay
 const CACHE_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000
+
+// Over the size limit the menus seen longest ago are forgotten first
+const menuVisitedAt = id => dataTimes.latest([`Restaurant:${id}`]) ?? 0
 
 const PUBLIC_OPERATIONS = new Set(['ForgotPassword', 'ResetPassword'])
 
@@ -120,7 +123,7 @@ const setupApollo = ({
     wsUri: WS_GRAPHQL_URL,
     tokens,
     cache,
-    persist: { storage: AsyncStorage, key: 'apollo-cache:customer', maxAgeMs: CACHE_MAX_AGE_MS },
+    persist: { storage: AsyncStorage, key: 'apollo-cache:customer', maxAgeMs: CACHE_MAX_AGE_MS, shrink: withoutOldMenus(menuVisitedAt) },
     getLanguage: () => i18n.language || 'ru',
     isAnonymousOperation: operation => PUBLIC_OPERATIONS.has(operation.operationName),
     extraHeaders: async({ operation }) => {

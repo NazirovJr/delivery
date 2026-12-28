@@ -15,9 +15,16 @@ export default function useOpenDish() {
     if (busy.current) return
     busy.current = true
     let menu = null
-    try {
-      const { data } = await client.query({ query: RESTAURANT, variables: { id: restaurant._id }, fetchPolicy: 'network-only' })
+    let dish = null
+    const findDish = async(fetchPolicy) => {
+      const { data } = await client.query({ query: RESTAURANT, variables: { id: restaurant._id }, fetchPolicy })
       menu = data?.restaurant
+      dish = menu?.categories?.flatMap((category) => category.foods ?? []).find((item) => item._id === food._id)
+    }
+    try {
+      // A saved menu opens at once (the screen refreshes it); a dish it lacks is asked from the server
+      await findDish('cache-first')
+      if (!dish) await findDish('network-only')
     } catch (error) {
       logger.warn('Menu for a found dish did not load', error)
     }
@@ -27,7 +34,6 @@ export default function useOpenDish() {
     const screen = restaurant.shopType === 'grocery' ? 'NewRestaurantDetailDesign' : 'Restaurant'
     navigation.navigate(screen, { ...restaurant, isOpen: isOpen(restaurant) })
 
-    const dish = menu?.categories?.flatMap((category) => category.foods ?? []).find((item) => item._id === food._id)
     if (!dish) return
     navigation.navigate('ItemDetail', {
       food: { ...dish, restaurant: restaurant._id, restaurantName: restaurant.name },

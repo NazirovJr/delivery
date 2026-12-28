@@ -9,13 +9,17 @@ const loaded = new Module(filename)
 loaded.filename = filename
 loaded.paths = module.paths
 loaded._compile(code, filename)
-const { createDataTimes, dataTimeKey } = loaded.exports
+const { createDataTimes, dataTimeKey, menuFetchPolicy } = loaded.exports
 
 async function main() {
   assert.strictEqual(dataTimeKey('Restaurant', { id: 'r1' }), 'Restaurant:r1')
   assert.strictEqual(dataTimeKey('Order', {}), null)
   assert.strictEqual(dataTimeKey('GetUsersActiveOrders', { page: 2 }), 'GetUsersActiveOrders')
   assert.strictEqual(dataTimeKey('Profile'), null)
+
+  assert.strictEqual(menuFetchPolicy(null, 100000), 'cache-and-network')
+  assert.strictEqual(menuFetchPolicy(90000, 100000), 'cache-first')
+  assert.strictEqual(menuFetchPolicy(30000, 100000), 'cache-and-network')
 
   const items = new Map()
   const storage = {

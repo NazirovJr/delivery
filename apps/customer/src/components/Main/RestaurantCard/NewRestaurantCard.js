@@ -1,18 +1,16 @@
 import { useNavigation } from '@react-navigation/native'
-import React, { useCallback, useContext } from 'react'
+import React, { useContext } from 'react'
 import { Pressable, View } from 'react-native'
 import { useTranslation } from 'react-i18next'
 import { addFavouriteRestaurant } from '../../../apollo/mutations'
 import UserContext from '../../../context/User'
-import { useApolloClient, useMutation } from '@apollo/client'
+import { useMutation } from '@apollo/client'
 import gql from 'graphql-tag'
 import { profile, FavouriteRestaurant } from '../../../apollo/queries'
 import { FlashMessage } from '../../../ui/FlashMessage/FlashMessage'
 import { storeSearch } from '../../../utils/recentSearch'
 import { closedText } from '../../../utils/availability'
-import { useCachedMediaUri } from '../../../utils/mediaCache'
 import { resolveRestaurantImage } from '../../../utils/resolveImageUrl'
-import { RESTAURANT } from '../../../ui/hooks/useRestaurant'
 import { Card, DText, formatRating, IconButton, PhotoSlot, space, StatusPill } from '../../../ui/dastras'
 import { RESTAURANT_CARD_WIDTH } from './styles'
 
@@ -28,7 +26,6 @@ const FAVOURITERESTAURANTS = gql`
 
 function NewRestaurantCard(props) {
   const { t } = useTranslation()
-  const client = useApolloClient()
   const navigation = useNavigation()
 
   const { profile } = useContext(UserContext)
@@ -47,18 +44,8 @@ function NewRestaurantCard(props) {
     : props?.tags?.join(' • ')
 
   const isRestaurantClosed = !isRestaurantOpen || !isAvailable
-  const imageUri = useCachedMediaUri(resolveRestaurantImage(props), 'image')
-  const restaurantId = props?._id
+  const imageUri = resolveRestaurantImage(props)
   const rating = Number(props?.reviewAverage)
-
-  const prefetchRestaurant = useCallback(() => {
-    if (!restaurantId) return
-    client.query({
-      query: RESTAURANT,
-      variables: { id: restaurantId },
-      fetchPolicy: 'network-only'
-    }).catch(() => {})
-  }, [client, restaurantId])
 
   function onCompleted() {
     FlashMessage({ message: t('favouritelistUpdated') })
@@ -102,7 +89,7 @@ function NewRestaurantCard(props) {
 
   return (
     <View style={[widthStyle, { marginBottom: space[2] }]}>
-      <Pressable accessibilityRole='button' accessibilityLabel={props?.name} onPressIn={prefetchRestaurant} onPress={handleRestaurantClick}>
+      <Pressable accessibilityRole='button' accessibilityLabel={props?.name} onPress={handleRestaurantClick}>
         <Card padded={false} style={isRestaurantClosed ? { opacity: 0.7 } : null}>
           <View style={{ padding: space[2] }}>
             <PhotoSlot uri={imageUri} ratio={4 / 3} icon={props?.shopType === 'grocery' ? 'basket' : 'bowl'} />

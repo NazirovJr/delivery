@@ -27,7 +27,7 @@ async function ensureCacheDir() {
 }
 
 export async function getCachedMediaUri(remoteUrl, type = 'file') {
-  if (!remoteUrl || remoteUrl.startsWith('file://')) return remoteUrl
+  if (!remoteUrl || !/^https?:/i.test(remoteUrl)) return remoteUrl
 
   const normalized = stripQueryAndHash(remoteUrl)
   const memoized = resolvedUriCache.get(normalized)
@@ -74,16 +74,18 @@ export async function getCachedMediaUri(remoteUrl, type = 'file') {
 
   const downloadPromise = (async () => {
     try {
-      const result = await FileSystem.downloadAsync(remoteUrl, localUri)
+      // Written aside first: a download cut off halfway must not pass for the picture
+      const result = await FileSystem.downloadAsync(remoteUrl, `${localUri}.part`)
       if (result.status === 200) {
-        setResolvedUri(normalized, result.uri, 'local')
-        return result.uri
+        await FileSystem.moveAsync({ from: result.uri, to: localUri })
+        setResolvedUri(normalized, localUri, 'local')
+        return localUri
       }
-      await FileSystem.deleteAsync(localUri, { idempotent: true })
+      await FileSystem.deleteAsync(`${localUri}.part`, { idempotent: true })
       setResolvedUri(normalized, remoteUrl, 'remote')
       return remoteUrl
     } catch (_e) {
-      await FileSystem.deleteAsync(localUri, { idempotent: true })
+      await FileSystem.deleteAsync(`${localUri}.part`, { idempotent: true })
       setResolvedUri(normalized, remoteUrl, 'remote')
       return remoteUrl
     } finally {
@@ -97,35 +99,27 @@ export async function getCachedMediaUri(remoteUrl, type = 'file') {
 
 export function useCachedMediaUri(remoteUrl, type = 'image') {
   const key = useMemo(() => stripQueryAndHash(remoteUrl || ''), [remoteUrl])
-  const [source, setSource] = useState({
-    key,
-    uri: resolvedUriCache.get(key)?.uri || remoteUrl
-  })
+  const [source, setSource] = useState({ key, uri: null })
 
   useEffect(() => {
     let isMounted = true
+    if (!remoteUrl) return
 
-    if (!remoteUrl) {
-      setSource({ key, uri: remoteUrl })
-      return
-    }
-
-    setSource((current) => {
-      const preferredUri = resolvedUriCache.get(key)?.uri || remoteUrl
-      if (current.key !== key) return { key, uri: preferredUri }
-      return current.uri?.startsWith('file://') ? current : { key, uri: preferredUri }
-    })
-
-    getCachedMediaUri(remoteUrl, type).then((uri) => {
-      if (!isMounted) return
-
-      setSource({ key, uri })
-    })
+    getCachedMediaUri(remoteUrl, type)
+      .catch(() => remoteUrl)
+      .then((uri) => {
+        if (isMounted) setSource({ key, uri })
+      })
 
     return () => {
       isMounted = false
     }
   }, [remoteUrl, type, key])
 
-  return source.uri
+  if (!remoteUrl) return remoteUrl
+  if (source.key === key && source.uri) return source.uri
+  const memoized = resolvedUriCache.get(key)
+  if (memoized?.kind === 'local') return memoized.uri
+  // A picture waits for the cache: showing the address meanwhile would download it twice
+  return type === 'image' ? undefined : remoteUrl
 }

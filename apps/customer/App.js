@@ -49,7 +49,8 @@ import LiveActivityService from './src/utils/liveActivityService'
 import { registerLiveActivityForegroundHandler } from './src/utils/liveActivityMessaging'
 import ModeNotificationRegistration from './src/mode/ModeNotificationRegistration'
 import { getGoogleAuthConfigurationErrors } from './src/utils/googleAuthConfig'
-import { DastrasThemeProvider, dastrasFonts } from './src/ui/dastras'
+import { DastrasThemeProvider, PhotoUriContext, dastrasFonts } from './src/ui/dastras'
+import { useCachedMediaUri } from './src/utils/mediaCache'
 import { logger } from '@dastras/core'
 
 Notifications.setNotificationHandler({
@@ -336,7 +337,7 @@ export default function App() {
                       <UserProvider>
                         <ModeNotificationRegistration />
                         <OrdersProvider onOrderDelivered={handleOrderDelivered}>
-                          <AppContainer />
+                          <PhotoUriContext.Provider value={useCachedMediaUri}><AppContainer /></PhotoUriContext.Provider>
                           <ReviewModal ref={reviewModalRef} onOverlayPress={onOverlayPress} onClosed={() => setOrderId(undefined)} theme={Theme[theme]} orderId={orderId} />
                           <SessionExpiredModal
                             visible={sessionExpiredVisible}
