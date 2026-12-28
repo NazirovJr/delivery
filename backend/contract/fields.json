@@ -3499,6 +3499,23 @@
    "store/lib/apollo/mutations/store.mutation.ts"
   ]
  },
+ "mutation.updateLanguage": {
+  "apps": [
+   "customer"
+  ],
+  "args": {
+   "language": [
+    "\"String!\""
+   ]
+  },
+  "selection": {},
+  "ops": [
+   "UpdateLanguage"
+  ],
+  "files": [
+   "customer/src/apollo/mutations.js"
+  ]
+ },
  "mutation.updateNotificationStatus": {
   "apps": [
    "customer"

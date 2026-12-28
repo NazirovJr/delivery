@@ -7,7 +7,7 @@ from .contract import operation as op
 
 
 def sms_code():
-    return ConsoleSender.sent[-1][1].split()[1]
+    return ConsoleSender.sent[-1][1].split()[0]
 
 
 def test_full_order_flow(api, restaurant, menu, rider, store_user, settings):

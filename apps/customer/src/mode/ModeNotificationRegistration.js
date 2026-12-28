@@ -3,6 +3,7 @@ import { useContext, useEffect } from 'react'
 
 import { pushToken } from '../apollo/mutations'
 import UserContext from '../context/User'
+import useLanguageSync from './useLanguageSync'
 import { logger, registerForPush } from '@dastras/core'
 
 const PUSH_TOKEN = gql`
@@ -12,6 +13,7 @@ const PUSH_TOKEN = gql`
 const ModeNotificationRegistration = () => {
   const { profile } = useContext(UserContext)
   const [registerToken] = useMutation(PUSH_TOKEN)
+  useLanguageSync(profile?._id)
 
   useEffect(() => {
     if (!profile?._id) return
