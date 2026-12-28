@@ -20,7 +20,7 @@ from apps.core.models import Configuration, DeliveryArea, Zone
 from apps.core.utils import TWO, haversine_km  # noqa: F401  (haversine_km is re-exported to dispatch)
 from apps.core.validators import is_id, parse_point
 
-from . import events
+from . import events, voice
 from .models import (
     ACTIVE_STATUSES,
     ChatMessage,
@@ -391,6 +391,7 @@ def place_order(user, *, restaurant_id, order_input, payment_method, address, is
         delivery_details=str(address.get("details") or "")[:255],
         delivery_label=str(address.get("label") or "")[:60],
         delivery_location=dest,
+        delivery_voice_id=None if is_picked_up else voice.for_order(user, address),
         payment_method="COD",
         items_total=items_total,
         discount_amount=discount,
@@ -503,6 +504,7 @@ def place_errand(user, *, kind, details, address, pickup=None, budget=None, reci
         delivery_details=str(address.get("details") or "")[:255],
         delivery_label=str(address.get("label") or "")[:60],
         delivery_location=dest,
+        delivery_voice_id=voice.for_order(user, address),
         payment_method="COD",
         items_total=0,
         delivery_charges=fee,
@@ -669,7 +671,7 @@ def deactivate_account(user):
     Orders not yet picked up are cancelled; one already on its way blocks the deletion until it is delivered.
     Order, courier and wallet rows stay for the books, with the person's details scrubbed.
     """
-    from apps.accounts.models import Notification, OtpCode, User
+    from apps.accounts.models import Notification, OtpCode, User, VoiceNote
     from apps.catalog.models import Review
     from apps.support.models import SupportTicket
 
@@ -702,6 +704,7 @@ def deactivate_account(user):
     SupportTicket.objects.filter(user=user).delete()
     Notification.objects.filter(user=user).delete()
     user.addresses.all().delete()
+    VoiceNote.objects.filter(user=user).delete()
     user.favourites.clear()
     user.username = f"deleted-{user.pk}"  # frees the phone number for a new sign-up
     user.phone = None

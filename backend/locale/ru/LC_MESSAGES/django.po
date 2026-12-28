@@ -873,6 +873,28 @@ msgstr ""
 "По нему звонят курьеры и клиенты. Пусто — берётся телефон для оповещений "
 "выше."
 
+msgid "voice note"
+msgstr "голосовая запись"
+
+msgid "voice notes"
+msgstr "голосовые записи"
+
+msgid "voice note about the house"
+msgstr "голосом: как найти дом"
+
+msgid ""
+"Customers may record how to find their house; the courier of the order plays"
+" it."
+msgstr ""
+"Клиенты могут записать голосом, как найти дом; курьер заказа прослушает "
+"запись."
+
+msgid "voice note: how to find the house"
+msgstr "запись: как найти дом"
+
+msgid "The voice note was not found. Record it again."
+msgstr "Запись не найдена. Запишите ещё раз."
+
 msgid "Office working hours"
 msgstr "Часы работы офиса"
 

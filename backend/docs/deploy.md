@@ -188,6 +188,7 @@ they ran, and are cut off after 90 s, so a crashed worker hands its task back. R
 |---|---|---|
 | SMS codes (`OtpCode`) | `OTP_RETENTION_DAYS`, default 7 | abuse investigation; useless after the code expires |
 | Push log (`Notification`) | `NOTIFICATION_RETENTION_DAYS`, default 90 | shown in the app's list |
+| Voice notes about the house (`VoiceNote`, in the database) | until the address or the account is deleted; with an order `VOICE_RETENTION_DAYS`, default 30, after it ended; never attached: 1 day (task `purge-voice-notes`, 03:45) | the courier plays it on the way; database backups contain them |
 | Orders, order events, refunds, courier wallet, cash hand-ins | forever | financial records |
 
 **Account deletion** (the app's "delete account", GraphQL `Deactivate`): open orders that are not yet picked up

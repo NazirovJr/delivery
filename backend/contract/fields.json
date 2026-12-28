@@ -324,6 +324,7 @@
     "label": {},
     "deliveryAddress": {},
     "details": {},
+    "voiceUrl": {},
     "location": {
      "coordinates": {}
     },
@@ -516,6 +517,7 @@
     "label": {},
     "deliveryAddress": {},
     "details": {},
+    "voiceUrl": {},
     "location": {
      "coordinates": {}
     },
@@ -4012,6 +4014,7 @@
    "transferNote": {},
    "errandEnabled": {},
    "errandMaxPurchase": {},
+   "voiceLandmarkEnabled": {},
    "officePhone": {},
    "officeHours": {},
    "riderAppSentryUrl": {},
@@ -5819,6 +5822,7 @@
     "label": {},
     "deliveryAddress": {},
     "details": {},
+    "voiceUrl": {},
     "location": {
      "coordinates": {}
     },
@@ -6503,7 +6507,8 @@
     },
     "deliveryAddress": {},
     "label": {},
-    "details": {}
+    "details": {},
+    "voiceUrl": {}
    },
    "items": {
     "_id": {},
@@ -7478,7 +7483,8 @@
      },
      "deliveryAddress": {},
      "label": {},
-     "details": {}
+     "details": {},
+     "voiceUrl": {}
     },
     "items": {
      "_id": {},
@@ -7965,7 +7971,8 @@
      },
      "deliveryAddress": {},
      "label": {},
-     "details": {}
+     "details": {},
+     "voiceUrl": {}
     },
     "items": {
      "_id": {},

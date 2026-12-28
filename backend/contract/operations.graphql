@@ -325,6 +325,7 @@ mutation CreateAddress($addressInput: AddressInput!) {
       label
       deliveryAddress
       details
+      voiceUrl
       location {
         coordinates
       }
@@ -342,6 +343,7 @@ mutation EditAddress($addressInput: AddressInput!) {
       label
       deliveryAddress
       details
+      voiceUrl
       location {
         coordinates
       }
@@ -859,6 +861,7 @@ query GetTicketMessages($input: TicketMessagesInput!) {
       label
       deliveryAddress
       details
+      voiceUrl
       location {
         coordinates
       }
@@ -1079,6 +1082,7 @@ query Configuration {
     transferNote
     errandEnabled
     errandMaxPurchase
+    voiceLandmarkEnabled
     officePhone
     officeHours
   }
@@ -2636,6 +2640,7 @@ query RiderOrders {
       deliveryAddress
       label
       details
+      voiceUrl
     }
     items {
       _id
@@ -2945,6 +2950,7 @@ subscription SubscriptionZoneOrders($zoneId: String!) {
         deliveryAddress
         label
         details
+        voiceUrl
       }
       items {
         _id
@@ -3162,6 +3168,7 @@ subscription SubscriptionAssignRider($riderId: String!) {
         deliveryAddress
         label
         details
+        voiceUrl
       }
       items {
         _id

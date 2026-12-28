@@ -876,6 +876,28 @@ msgstr ""
 "Хаткашонҳо ва мизоҷон ба ин занг мезананд. Холӣ — телефони огоҳиҳо истифода "
 "мешавад."
 
+msgid "voice note"
+msgstr "паёми овозӣ"
+
+msgid "voice notes"
+msgstr "паёмҳои овозӣ"
+
+msgid "voice note about the house"
+msgstr "бо овоз: хонаро чӣ тавр ёфтан"
+
+msgid ""
+"Customers may record how to find their house; the courier of the order plays"
+" it."
+msgstr ""
+"Мизоҷон метавонанд бо овоз гӯянд, ки хонаро чӣ тавр ёфтан мумкин; хаткашони "
+"фармоиш онро мешунавад."
+
+msgid "voice note: how to find the house"
+msgstr "сабт: хонаро чӣ тавр ёфтан"
+
+msgid "The voice note was not found. Record it again."
+msgstr "Сабт ёфт нашуд. Аз нав сабт кунед."
+
 msgid "Office working hours"
 msgstr "Соатҳои кории идора"
 

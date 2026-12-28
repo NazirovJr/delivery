@@ -43,6 +43,7 @@ def resolve_configuration(*_):
         "transferNote": c.transfer_note,
         "errandEnabled": services.errand_merchant(c) is not None,
         "errandMaxPurchase": float(c.errand_max_purchase),
+        "voiceLandmarkEnabled": c.voice_landmark_enabled,
     }
 
 

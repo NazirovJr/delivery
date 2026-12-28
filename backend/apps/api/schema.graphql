@@ -313,6 +313,8 @@ type Configuration {
   errandEnabled: Boolean
   "the most a courier pays for one purchase"
   errandMaxPurchase: Float
+  "the customer may record a voice note how to find the house"
+  voiceLandmarkEnabled: Boolean
 }
 
 type Versions {
@@ -703,6 +705,8 @@ type Address {
   label: String
   deliveryAddress: String
   details: String
+  "voice note how to find the house: a short-lived signed link, null when there is none"
+  voiceUrl: String
   location: Location
   selected: Boolean
 }
@@ -824,6 +828,8 @@ type OrderAddress {
   location: Location
   deliveryAddress: String
   details: String
+  "voice note how to find the house: for the customer, the office and the courier of a running order"
+  voiceUrl: String
   label: String
 }
 
