@@ -102,13 +102,13 @@ export function ChangeBox({ order }: { order: IOrder }) {
         onChangeText={setSum}
         keyboardType="decimal-pad"
         maxLength={8}
-        placeholder={lineId ? t("Price of the replacement") : t("Extra sum")}
+        placeholder={lineId ? t("Price of the replacement in all") : t("Extra sum")}
         placeholderTextColor={c.inkMuted}
         style={inputStyle}
       />
       {!!lineId && (
         <DText variant="caption" color="inkMuted">
-          {t("Leave the sum empty to remove the item")}
+          {t("Leave both fields empty to remove the item")}
         </DText>
       )}
       <Button label={t("Ask the customer")} variant="primary" block loading={proposing} disabled={proposing || !request} onPress={send} />

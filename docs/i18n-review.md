@@ -789,9 +789,9 @@ Check key parity with `node scripts/check-i18n.mjs`.
 | `Which item is missing` | Чего нет | Чӣ нест |
 | `Extra cost only` | Только доплата | Танҳо пардохти иловагӣ |
 | `What you offer` | Что предлагаете | Чӣ пешниҳод мекунед |
-| `Price of the replacement` | Цена замены | Нархи моли ивазӣ |
+| `Price of the replacement in all` | Цена замены за всё | Нархи умумии моли ивазӣ |
 | `Extra sum` | Сумма доплаты | Маблағи иловагӣ |
-| `Leave the sum empty to remove the item` | Без цены — позиция просто убирается | Агар нархро холӣ монед, мол аз фармоиш хориҷ мешавад |
+| `Leave both fields empty to remove the item` | Чтобы просто убрать позицию, оставьте оба поля пустыми | Барои танҳо хориҷ кардани мол ҳарду майдонро холӣ монед |
 | `Ask the customer` | Спросить клиента | Аз мизоҷ пурсидан |
 | `Parcel details` | Описание посылки | Тавсифи баста |
 | `Approximate amount` | Примерная сумма | Маблағи тахминӣ |

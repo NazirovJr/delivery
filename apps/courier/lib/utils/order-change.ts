@@ -16,10 +16,10 @@ export type ChangeDraft = { lineId: string | null; text: string; sum: string };
 
 export type ChangeRequest = { kind: string; text?: string; amount?: number; lineId?: string };
 
-// With an item chosen, an empty sum means "remove it"; without one the sum is an extra cost.
+// With an item chosen and nothing typed it is "remove it"; without one the sum is an extra cost.
 export const buildChange = ({ lineId, text, sum }: ChangeDraft): ChangeRequest | null => {
   const offered = text.trim();
-  if (lineId && !sum.trim()) return { kind: "REMOVE", lineId };
+  if (lineId && !offered && !sum.trim()) return { kind: "REMOVE", lineId };
   const amount = Number(sum.trim().replace(",", "."));
   if (offered.length < 2 || !Number.isFinite(amount) || amount <= 0) return null;
   return lineId ? { kind: "REPLACE", lineId, text: offered, amount } : { kind: "EXTRA_COST", text: offered, amount };

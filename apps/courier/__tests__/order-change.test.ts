@@ -13,6 +13,7 @@ describe("order change", () => {
     expect(buildChange({ lineId: null, text: " Bag ", sum: "2,5" })).toEqual({ kind: "EXTRA_COST", text: "Bag", amount: 2.5 });
     expect(buildChange({ lineId: "7", text: "Fanta", sum: "8" })).toEqual({ kind: "REPLACE", lineId: "7", text: "Fanta", amount: 8 });
     expect(buildChange({ lineId: "7", text: "", sum: " " })).toEqual({ kind: "REMOVE", lineId: "7" });
+    expect(buildChange({ lineId: "7", text: "Fanta", sum: "" })).toBeNull(); // a forgotten price is not a removal
     expect(buildChange({ lineId: null, text: "Bag", sum: "" })).toBeNull();
     expect(buildChange({ lineId: "7", text: "", sum: "8" })).toBeNull();
     expect(buildChange({ lineId: null, text: "Bag", sum: "abc" })).toBeNull();
