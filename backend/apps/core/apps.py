@@ -27,12 +27,12 @@ class CoreConfig(AppConfig):
 
         from apps.catalog.models import Coupon, Food, Restaurant, Variation
         from apps.delivery.models import CashHandIn, Rider, WithdrawRequest
-        from apps.orders.models import Order, Refund
+        from apps.orders.models import Order, OrderChange, Refund
 
         from .models import Configuration, Zone
 
         for model in (Configuration, Zone, Restaurant, Food, Variation, Coupon, Order, Rider, CashHandIn,
-                      WithdrawRequest, Refund):
+                      WithdrawRequest, Refund, OrderChange):
             auditlog.register(model)
 
         from apps.accounts.models import User

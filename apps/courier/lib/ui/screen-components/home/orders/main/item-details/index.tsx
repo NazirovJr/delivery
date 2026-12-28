@@ -27,7 +27,6 @@ const ItemDetails = ({
 
       <View style={{ marginTop: 8, gap: 12 }}>
         {order?.items?.map((item, index) => (
-          // @ts-expect-error _id is not declared on order items
           <View key={item._id ?? `${item.title}-${index}`} style={{ flexDirection: "row", alignItems: "flex-start", gap: 12 }}>
             <View style={{ width: 48, height: 48, borderRadius: 12, alignItems: "center", justifyContent: "center", backgroundColor: c.blueSoft }}>
               <Icon name="bowl" size={22} color={c.blue} />

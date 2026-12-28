@@ -2356,3 +2356,128 @@ msgstr "фармоиш доданд"
 
 msgid "orders per 100 visits"
 msgstr "фармоиш ба 100 кушодан"
+
+msgid "Replacement"
+msgstr "Иваз кардан"
+
+msgid "Removal"
+msgstr "Хориҷ кардани мол"
+
+msgid "Extra cost"
+msgstr "Пардохти иловагӣ"
+
+msgid "Waiting for the customer"
+msgstr "Ҷавоби мизоҷро интизорем"
+
+msgid "Accepted by the customer"
+msgstr "Мизоҷ розӣ шуд"
+
+msgid "Declined by the customer"
+msgstr "Мизоҷ рад кард"
+
+msgid "Withdrawn"
+msgstr "Бозпас гирифта шуд"
+
+msgid "change"
+msgstr "тағйирот"
+
+msgid "item"
+msgstr "мол"
+
+msgid "what is offered"
+msgstr "чӣ пешниҳод мекунем"
+
+msgid "price or extra, TJS"
+msgstr "нарх ё пардохти иловагӣ, сомонӣ"
+
+msgid "offered by"
+msgstr "кӣ пешниҳод кард"
+
+msgid "change to confirm"
+msgstr "тағйирот барои розигӣ"
+
+msgid "changes to confirm"
+msgstr "тағйирот барои розигӣ"
+
+msgid "Withdraw the offer waiting for the customer"
+msgstr "Бозпас гирифтани пешниҳоде, ки ҷавоби мизоҷро интизор аст"
+
+msgid "Done"
+msgstr "Тайёр"
+
+msgid "The order is already paid by transfer: its sum cannot change"
+msgstr ""
+"Фармоиш аллакай бо интиқол пардохт шудааст: маблағро иваз кардан мумкин нест"
+
+msgid ""
+"The prices of this order can no longer be recalculated. Call the customer "
+"and the office"
+msgstr ""
+"Маблағи ин фармоишро дигар аз нав ҳисоб кардан намешавад. Ба мизоҷ ва идора "
+"занг занед"
+
+msgid "For this order only an extra cost of a purchase can be offered"
+msgstr ""
+"Барои ин фармоиш танҳо пардохти иловагии харидро пешниҳод кардан мумкин аст"
+
+msgid "Unknown kind of change"
+msgstr "Намуди тағйирот номаълум аст"
+
+msgid "Say what you offer"
+msgstr "Нависед, ки чӣ пешниҳод мекунед"
+
+#, python-format
+msgid "The sum must be more than 0 and at most %(max)s"
+msgstr "Маблағ бояд аз 0 зиёд ва на беш аз %(max)s бошад"
+
+msgid "Choose the item of the order"
+msgstr "Молро аз фармоиш интихоб кунед"
+
+msgid "This is the only item: cancel the order instead"
+msgstr "Ин ягона мол аст: беҳтараш фармоишро бекор кунед"
+
+msgid "The customer has not answered the previous offer yet"
+msgstr "Мизоҷ ҳанӯз ба пешниҳоди пештара ҷавоб надодааст"
+
+msgid "Offer not found"
+msgstr "Пешниҳод ёфт нашуд"
+
+msgid "This offer is already closed"
+msgstr "Ин пешниҳод аллакай пӯшида шудааст"
+
+msgid "The merchant offers a replacement"
+msgstr "Қаҳвахона ивазкуниро пешниҳод мекунад"
+
+msgid "An item is not available"
+msgstr "Як мол нест"
+
+msgid "Extra cost: your answer is needed"
+msgstr "Пардохти иловагӣ лозим: лутфан ҷавоб диҳед"
+
+#, python-format
+msgid "Order %(order)s: instead of %(line)s: %(text)s, %(amount)s somoni."
+msgstr "Фармоиши %(order)s: ба ҷои %(line)s — %(text)s, %(amount)s сомонӣ."
+
+#, python-format
+msgid "Order %(order)s: remove %(line)s."
+msgstr "Фармоиши %(order)s: %(line)s хориҷ карда шавад."
+
+#, python-format
+msgid "Order %(order)s: %(text)s, extra %(amount)s somoni."
+msgstr "Фармоиши %(order)s: %(text)s, пардохти иловагӣ %(amount)s сомонӣ."
+
+#, python-format
+msgid "To pay in all: %(total)s somoni."
+msgstr "Ҳамагӣ барои пардохт: %(total)s сомонӣ."
+
+msgid "Open the order and answer."
+msgstr "Фармоишро кушоед ва ҷавоб диҳед."
+
+msgid "The customer agreed"
+msgstr "Мизоҷ розӣ шуд"
+
+msgid "The customer declined"
+msgstr "Мизоҷ рад кард"
+
+msgid "Office"
+msgstr "Идора"

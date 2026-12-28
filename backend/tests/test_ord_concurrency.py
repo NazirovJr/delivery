@@ -116,3 +116,16 @@ def test_concurrent_orders_get_unique_numbers(zone, restaurant, customer):
     assert not errors(res)
     ids = list(Order.objects.filter(restaurant=restaurant).values_list("order_id", flat=True))
     assert len(ids) == n and len(set(ids)) == n
+
+
+def test_double_offer_and_double_answer_apply_once(zone, restaurant, customer, store_user):
+    order = place(customer, restaurant)
+    offer = lambda: services.propose_change(order.pk, store_user, restaurant=restaurant, kind="EXTRA_COST",  # noqa: E731
+                                            text="Sauce", amount=3)
+    res = race(offer, offer)
+    assert len(wins(res)) == 1 and all(isinstance(e, services.OrderError) for e in errors(res))
+    change = wins(res)[0]
+    res = race(*[lambda: services.answer_change(change.pk, customer, True)] * 2)
+    assert not errors(res)
+    assert Order.objects.get(pk=order.pk).order_amount == order.order_amount + 3
+    assert order.items.count() == 2
