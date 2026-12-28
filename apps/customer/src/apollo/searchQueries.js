@@ -44,6 +44,7 @@ export const SEARCH_CATALOG = gql`
             _id
             price
             discounted
+            addons
             isOutOfStock
           }
         }

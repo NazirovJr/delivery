@@ -74,11 +74,7 @@ function NewRestaurantCard(props) {
   }
 
   const openRestaurant = () => {
-    if (props?.shopType === 'grocery') {
-      navigation.navigate('NewRestaurantDetailDesign', { ...props })
-    } else {
-      navigation.navigate('Restaurant', { ...props })
-    }
+    navigation.navigate('Restaurant', { ...props })
   }
 
   const handleRestaurantClick = () => {

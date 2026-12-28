@@ -43,7 +43,6 @@ of this chain: neither `package.json` nor `app.config.js` refers to it. Change t
 ## Do not copy
 
 - Large files: `src/screens/Menu/Menu.js`,
-  `src/components/SubCategoryPage/SubCategoryPage.js`, `src/screens/Restaurant/Restaurant.js`,
   `src/apollo/queries.js`. Do not grow them: move new logic to a hook or a separate component next to them.
 - `splash_claud_assets/`, `AnimatedSplash`.
 
@@ -68,6 +67,12 @@ Three parts, one button: `components/Checkout/{WhereSection,WhenSection,PaySecti
 them. What stops an order, the change-from-banknote line (first line of `instructions`, always Russian) and the
 `placeOrder` address are in `utils/checkoutFlow.js` (`check:checkout`). A chosen time is sent as `scheduledFor`,
 for pickup too.
+
+## Merchant screen
+
+A cafe and a shop use one screen, route `Restaurant`; never pick a route by `shopType`. A dish or product is drawn by
+`components/Restaurant/DishCard` (menu, its search, global search): it owns − 1 + and the question about another
+cart. The list, subcategory headings and «popular» rules are in `utils/menu.js` (`check:menu`).
 
 ## Money in the cart
 

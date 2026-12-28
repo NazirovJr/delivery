@@ -188,22 +188,6 @@ function MainNavigator() {
       />
       <NavigationStack.Screen name='Menu' component={Menu} options={SLIDE_RIGHT_WITH_CURVE_ANIM} />
       <NavigationStack.Screen
-        name='NewRestaurantDetailDesign'
-        getComponent={() => require('../components/NewRestaurantDetailDesign/RestaurantDetailDesign').default}
-        options={{
-          header: () => null,
-          ...AIMATE_FROM_CENTER
-        }}
-      />
-      <NavigationStack.Screen
-        name='CategoryPage'
-        getComponent={() => require('../components/SubCategoryPage/SubCategoryPage').default}
-        options={{
-          header: () => null,
-          ...SLIDE_RIGHT_WITH_CURVE_ANIM
-        }}
-      />
-      <NavigationStack.Screen
         name='Restaurant'
         component={Restaurant}
         options={{

@@ -24,8 +24,7 @@ export default function useOpenDish() {
     busy.current = false
     if (!navigation.isFocused()) return
 
-    const screen = restaurant.shopType === 'grocery' ? 'NewRestaurantDetailDesign' : 'Restaurant'
-    navigation.navigate(screen, { ...restaurant, isOpen: isOpen(restaurant) })
+    navigation.navigate('Restaurant', { ...restaurant, isOpen: isOpen(restaurant) })
 
     const dish = menu?.categories?.flatMap((category) => category.foods ?? []).find((item) => item._id === food._id)
     if (!dish) return

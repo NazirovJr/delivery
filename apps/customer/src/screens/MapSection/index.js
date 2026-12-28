@@ -74,11 +74,7 @@ export default function MapSection() {
   }, [visibleMarkerIndex])
 
   const openRestaurant = (rest) => {
-    if (rest.shopType === 'grocery' || rest.shopType === 'store') {
-      navigation.navigate('NewRestaurantDetailDesign', { ...rest })
-    } else {
-      navigation.navigate('Restaurant', { ...rest })
-    }
+    navigation.navigate('Restaurant', { ...rest })
   }
 
   return (

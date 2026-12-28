@@ -1709,6 +1709,7 @@ query SearchCatalog($text: String!, $latitude: Float, $longitude: Float) {
           _id
           price
           discounted
+          addons
           isOutOfStock
         }
       }
