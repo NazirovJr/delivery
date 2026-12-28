@@ -189,6 +189,12 @@ export default function AddNewAddress({ navigation, route }) {
       leave()
       return
     }
+    // The city centre shown at the start is nobody's address
+    if (maps && !known) {
+      setNotice(t('moveMapInstead'))
+      scrollRef.current?.scrollTo({ y: 0, animated: true })
+      return
+    }
     if (!landmark.trim()) {
       setAsked(true)
       scrollRef.current?.scrollTo({ y: fieldY.current, animated: true })
