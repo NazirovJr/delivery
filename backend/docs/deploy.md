@@ -176,7 +176,9 @@ they ran, and are cut off after 90 s, so a crashed worker hands its task back. R
 (`docker compose up -d` starts it; never scale it): it follows the static schedule in `CELERY_BEAT_SCHEDULE`
 (`config/settings.py`):
 
-- every minute: re-queues merchant-SMS and "no courier" reminders whose timer was lost (Redis restart). The "no
+- every minute: re-queues merchant-SMS, "not accepted" and "no courier" reminders whose timer was lost (Redis restart).
+  An order only the office can accept rings it (push and SMS) every `unaccepted_alert_minutes`, up to
+  `OFFICE_REMINDER_MAX` (default 6) times. The "no
   courier" reminder repeats every `unassigned_alert_minutes` until a courier is assigned or `UNASSIGNED_ALERT_MAX`
   (default 6) reminders were sent.
 - every 5 minutes: the monitoring heartbeat (see Monitoring).
