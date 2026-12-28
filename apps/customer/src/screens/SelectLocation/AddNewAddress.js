@@ -190,30 +190,32 @@ export default function AddNewAddress(props) {
   }, [])
 
   const onSelectLocation = () => {
-    setLocation({
-      label: 'Location',
-      // A guest only browses, so a point without geocoding text still needs a readable label
-      deliveryAddress: selectedValue.address || (isLoggedIn ? '' : t('errandPickTitle')),
-      latitude: selectedValue.latitude,
-      longitude: selectedValue.longitude,
-      city: selectedValue.city
-    })
-    if (isLoggedIn) {
+    // Signed in, the place changes once the address is saved: leaving the next screen must not move the delivery
+    if (!isLoggedIn) {
+      setLocation({
+        label: 'Location',
+        // A guest only browses, so a point without geocoding text still needs a readable label
+        deliveryAddress: selectedValue.address || t('errandPickTitle'),
+        latitude: selectedValue.latitude,
+        longitude: selectedValue.longitude,
+        city: selectedValue.city
+      })
+    } else {
       navigation.navigate('SaveAddress', {
         locationData: {
           id,
-          label: 'Location',
+          label: id ? params.label : undefined,
           deliveryAddress: selectedValue.address,
           details: savedDetails || '',
           latitude: selectedValue.latitude,
           longitude: selectedValue.longitude,
           city: selectedValue.city,
-          prevScreen: props?.route.params.prevScreen
-            ? props?.route.params.prevScreen
-            : null
+          prevScreen: prevScreen || null
         }
       })
-    } else if (navigation.canGoBack()) {
+      return
+    }
+    if (navigation.canGoBack()) {
       navigation.goBack()
     } else {
       navigation.navigate('Main')
@@ -244,7 +246,7 @@ export default function AddNewAddress(props) {
       <StatusBar barStyle='dark-content' />
       <View style={{ paddingTop: inset.top }}>
         <AppBar
-          title={t('addAddress')}
+          title={t(id ? 'editAddress' : 'addAddress')}
           onBack={goBack}
           backLabel={t('dsBack')}
           actions={<IconButton icon='pin' variant='ghost' label={t('useCurrentLocation')} onPress={() => setCurrentLocation(false)} />}
@@ -297,7 +299,7 @@ export default function AddNewAddress(props) {
 
       <View style={[ds.sheet, shadow.float, { backgroundColor: c.surfaceRaised, paddingBottom: Math.max(inset.bottom, space[4]) }]}>
         <SheetRibbon />
-        <DText variant='h2'>{t('addAddress')}</DText>
+        <DText variant='h2'>{t(id ? 'editAddress' : 'addAddress')}</DText>
         <CityModal
           setCityModalVisible={setCityModalVisible}
           selectedValue={selectedValue.city}

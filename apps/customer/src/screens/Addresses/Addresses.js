@@ -102,6 +102,7 @@ function Addresses() {
     setDeleteModalVisible(false)
     navigation.navigate('AddNewAddress', {
       id: address._id,
+      label: address.label,
       deliveryAddress: address.deliveryAddress,
       details: address.details,
       longitude: +longitude, // Convert string to number

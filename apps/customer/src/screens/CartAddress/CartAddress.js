@@ -42,22 +42,11 @@ function CartAddresses(props) {
   }, [])
 
   useEffect(() => {
-    if (profile?.addresses) {
-      // Find the last saved address
-      const lastSavedAddress = profile?.addresses?.slice().reverse().find(address => address.selected)
-      if (lastSavedAddress) {
-        setTempSelectedAddress(lastSavedAddress)
-        setLocation({
-          _id: lastSavedAddress._id,
-          label: lastSavedAddress.label,
-          latitude: Number(lastSavedAddress.location.coordinates[1]),
-          longitude: Number(lastSavedAddress.location.coordinates[0]),
-          deliveryAddress: lastSavedAddress.deliveryAddress,
-          details: lastSavedAddress.details
-        })
-      }
-    }
-  }, [profile, setLocation])
+    // Only marks the row: the delivery place changes on "Done", not by opening this list
+    const addresses = profile?.addresses ?? []
+    const current = addresses.find(address => address._id === location?._id) || addresses.findLast(address => address.selected)
+    if (current) setTempSelectedAddress(current)
+  }, [profile?.addresses, location?._id])
 
   function onError(error) {
     logger.error('CartAddress: request failed', error)
@@ -72,8 +61,8 @@ function CartAddresses(props) {
 
   const addAddress = () => {
     props.navigation.navigate('AddNewAddress', {
-      longitude: +location.longitude,
-      latitude: +location.latitude,
+      longitude: +location?.longitude,
+      latitude: +location?.latitude,
       prevScreen: 'CartAddress'
     })
   }
@@ -90,23 +79,15 @@ function CartAddresses(props) {
       details: tempSelectedAddress.details
     })
     mutate({ variables: { id: tempSelectedAddress._id } })
-    if (props.route?.params?.returnTo) {
-      props.navigation.goBack()
-      return
-    }
-    // pop: back to the open checkout with everything entered in it, not a second empty one
-    props.navigation.navigate({
-      name: 'Checkout',
-      params: { longitude: +location.longitude, latitude: +location.latitude, prevScreen: 'CartAddress' },
-      merge: true,
-      pop: true
-    })
+    // Back to the screen that asked, with everything entered in it
+    props.navigation.goBack()
   }
 
   const editAddress = (address) => {
     const [longitude, latitude] = address.location.coordinates
     props.navigation.navigate('AddNewAddress', {
       id: address._id,
+      label: address.label,
       deliveryAddress: address.deliveryAddress,
       details: address.details,
       longitude: +longitude,
@@ -124,7 +105,7 @@ function CartAddresses(props) {
         contentContainerStyle={ds.list}
         showsVerticalScrollIndicator={false}
         renderItem={({ item: address }) => {
-          const isSelected = address._id === (tempSelectedAddress ? tempSelectedAddress._id : location._id)
+          const isSelected = address._id === (tempSelectedAddress ? tempSelectedAddress._id : location?._id)
           return (
             <View style={ds.row}>
               <View style={{ flex: 1 }}>

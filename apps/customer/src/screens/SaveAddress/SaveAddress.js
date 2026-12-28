@@ -33,7 +33,7 @@ function SaveAddress(props) {
   const { locationData } = props?.route.params
   const { setLocation } = useContext(LocationContext)
   const { c, shadow } = useDastras()
-  const [selectedLabel, setSelectedLabel] = useState('')
+  const [selectedLabel, setSelectedLabel] = useState(locationData.label || '')
   const [addressText, setAddressText] = useState(locationData.deliveryAddress || '')
   const [landmark, setLandmark] = useState(locationData.details || '')
   const inset = useSafeAreaInsets()
@@ -75,12 +75,12 @@ function SaveAddress(props) {
 
   const onSelectLocation = () => {
     if (!selectedLabel) {
-      Alert.alert('Alert', t('alertLocation'))
+      Alert.alert(t('alertLocation'))
       return
     }
 
     if (!addressText.trim()) {
-      Alert.alert('Alert', t('addressRequired'))
+      Alert.alert(t('addressRequired'))
       return
     }
 
