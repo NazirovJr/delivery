@@ -2,7 +2,6 @@ import React, { useCallback, useContext, useEffect, useRef, useState } from 'rea
 import { View, ScrollView, TextInput, Dimensions, StyleSheet } from 'react-native'
 import { useMutation, useQuery } from '@apollo/client'
 import gql from 'graphql-tag'
-import * as Crypto from 'expo-crypto'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Modalize } from 'react-native-modalize'
 import { useFocusEffect, StackActions } from '@react-navigation/native'
@@ -20,8 +19,7 @@ import { RunSheet, ScheduleSheet } from '../../components/Checkout/ScheduleSheet
 import { SCHEDULE_MIN_LEAD_MIN, formatRunAt, formatScheduledAt } from '../../utils/schedule'
 import { DEFAULT_RECIPIENT_PHONE, isValidRecipientPhone, loadLastRecipient, normalizeRecipientPhone, saveLastRecipient } from '../../utils/recipient'
 import { ERRAND_PARCEL, ERRAND_SHOPPING, takePickedPoint } from '../../utils/errand'
-import useNetworkStatus from '../../utils/useNetworkStatus'
-import ErrorView from '../../components/ErrorView/ErrorView'
+import useOrderSubmit from '../../utils/useOrderSubmit'
 import { AppBar, Button, Chip, ChipRow, DText, Icon, OptionRow, SheetRibbon, formatPrice, radius, space, useDastras } from '../../ui/dastras'
 
 const PLACE_ERRAND = gql`
@@ -54,8 +52,7 @@ export default function Errand({ navigation, route }) {
   const { location } = useContext(LocationContext)
   const askPushPermission = usePushPermission()
   const scheduleRef = useRef(null)
-  const idempotencyRef = useRef(null)
-  const { isConnected } = useNetworkStatus()
+  const { submit: sendOrder, confirmed, showError } = useOrderSubmit('errand')
 
   const [details, setDetails] = useState('')
   const [where, setWhere] = useState('')
@@ -118,13 +115,13 @@ export default function Errand({ navigation, route }) {
 
   const [mutate, { loading }] = useMutation(PLACE_ERRAND, {
     onCompleted: (data) => {
-      idempotencyRef.current = null
+      confirmed()
       askPushPermission(PUSH_MOMENT.FIRST_ORDER)
       reFetchOrders()
       navigation.dispatch(StackActions.popToTop())
       navigation.navigate('OrderDetail', { _id: data?.placeErrand?._id, order: data?.placeErrand })
     },
-    onError: (error) => FlashMessage({ message: error?.graphQLErrors?.[0]?.message || t('networkError'), duration: 4000 })
+    onError: showError
   })
 
   const openAddressPicker = () => {
@@ -190,13 +187,8 @@ export default function Errand({ navigation, route }) {
       input.recipient = { name: recipientName.trim(), phone: normalizeRecipientPhone(recipientPhone) }
       saveLastRecipient(input.recipient)
     }
-    const fingerprint = JSON.stringify(input)
-    if (idempotencyRef.current?.fingerprint !== fingerprint) idempotencyRef.current = { fingerprint, key: Crypto.randomUUID() }
-    input.idempotencyKey = idempotencyRef.current.key
-    mutate({ variables: { input } })
+    sendOrder(input, (idempotencyKey) => mutate({ variables: { input: { ...input, idempotencyKey } } }))
   }
-
-  if (!isConnected) return <ErrorView refetchFunctions={[]} />
 
   const addressLabel = location?.deliveryAddress === 'Current Location' ? t('currentLocation') : location?.deliveryAddress
   const input = (error, extra) => [ds.input, extra, { color: c.ink, borderColor: error ? c.danger : c.line, backgroundColor: c.surface }]

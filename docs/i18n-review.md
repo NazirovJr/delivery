@@ -710,3 +710,9 @@ Check key parity with `node scripts/check-i18n.mjs`.
 |---|---|---|
 | `Payment method: COD` | Наличными при получении | Нақд ҳангоми гирифтан |
 | `Payment method: TRANSFER` | Банковский перевод | Гузариш ба ҳисоб |
+
+## customer: order retry after a lost connection (`apps/customer/translations/tg.js`)
+
+| Key | ru | tg |
+|---|---|---|
+| `orderConnectionLost` | Связь прервалась. Нажмите кнопку ещё раз, ничего не меняя — второго заказа не будет. | Алоқа қатъ шуд. Чизеро тағйир надода, тугмаро боз пахш кунед — фармоиши дуюм намешавад. |

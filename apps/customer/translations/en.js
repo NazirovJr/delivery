@@ -976,6 +976,7 @@ export const en = {
   errandCommentHint: 'A note for the courier',
   errandFee: 'Delivery {{fee}}',
   errandSend: 'Send request',
+  orderConnectionLost: 'Connection lost. Tap the button again without changing anything — there will be no second order.',
   errandCashNote: 'The courier buys with their own money. You pay cash on receipt: the purchases by receipt plus delivery.',
   errandCashParcel: 'Delivery is paid in cash to the courier.',
   errandForbidden: 'We do not carry prescription medicines, alcohol or tobacco.',
