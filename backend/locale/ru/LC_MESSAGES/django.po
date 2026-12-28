@@ -160,15 +160,15 @@ msgstr "Неверный номер телефона"
 
 #: apps/accounts/otp.py:42 apps/accounts/otp.py:44
 msgid "Too many codes requested. Try again in a few minutes."
-msgstr "Слишком много запросов кода. Попробуйте через несколько минут."
+msgstr "Кодов отправлено слишком много. Попробуйте через несколько минут."
 
 #: apps/accounts/otp.py:78
 msgid "The code has expired. Request a new one."
-msgstr "Срок действия кода истёк. Запросите новый."
+msgstr "Этот код уже не действует. Получите новый."
 
 #: apps/accounts/otp.py:80
 msgid "Too many wrong attempts. Request a new code."
-msgstr "Слишком много неверных попыток. Запросите новый код."
+msgstr "Слишком много неверных попыток. Получите новый код."
 
 #: apps/accounts/otp.py:84
 msgid "Wrong code"
@@ -192,7 +192,7 @@ msgstr "Этот номер привязан к другому аккаунту"
 
 #: apps/api/resolvers/customer.py:90
 msgid "This account is blocked. Contact support."
-msgstr "Аккаунт заблокирован. Обратитесь в поддержку."
+msgstr "Аккаунт заблокирован. Позвоните нам."
 
 #: apps/api/resolvers/customer.py:123
 msgid "Sign in with your phone number"
@@ -228,11 +228,11 @@ msgstr "Адрес не найден"
 
 #: apps/api/resolvers/customer.py:307
 msgid "This coupon is not valid"
-msgstr "Купон недействителен"
+msgstr "Этот промокод не действует"
 
 #: apps/api/resolvers/customer.py:309
 msgid "Coupon applied"
-msgstr "Купон применён"
+msgstr "Промокод применён"
 
 #: apps/api/resolvers/customer.py:330
 msgid "Invalid request key"
@@ -262,11 +262,11 @@ msgstr "Пустое сообщение"
 
 #: apps/api/resolvers/customer.py:469
 msgid "Support request"
-msgstr "Обращение в поддержку"
+msgstr "Вопрос или жалоба"
 
 #: apps/api/resolvers/customer.py:497
 msgid "Ticket not found"
-msgstr "Обращение не найдено"
+msgstr "Вопрос не найден"
 
 #: apps/api/resolvers/office.py:62
 #, python-format
@@ -1441,11 +1441,11 @@ msgstr "Выберите хотя бы %(min)s: %(addon)s"
 
 #: apps/orders/services.py:159
 msgid "This merchant is not available"
-msgstr "Это заведение недоступно"
+msgstr "Это кафе или магазин сейчас недоступны"
 
 #: apps/orders/services.py:161
 msgid "The merchant is closed now"
-msgstr "Заведение сейчас закрыто"
+msgstr "Кафе или магазин сейчас закрыты"
 
 #: apps/orders/services.py:163
 msgid "Only cash on delivery is available"
@@ -1471,7 +1471,7 @@ msgstr "Этот заказ уже нельзя так изменить"
 #: apps/orders/services.py:304
 msgid ""
 "The merchant has already accepted this order. Contact support to cancel."
-msgstr "Заведение уже приняло заказ. Для отмены обратитесь в поддержку."
+msgstr "Заказ уже приняли. Чтобы отменить, позвоните нам."
 
 #: apps/orders/services.py:316
 msgid "Your account is not active"
@@ -1863,7 +1863,7 @@ msgstr ""
 "Выберите время не раньше чем через 45 минут и не позже чем через 7 дней"
 
 msgid "The merchant is closed at this time"
-msgstr "В это время заведение закрыто"
+msgstr "В это время кафе или магазин не работают"
 
 #, python-format
 msgid "Time to prepare order %(order)s for %(time)s"
@@ -2126,7 +2126,7 @@ msgid "Food"
 msgstr "Еда"
 
 msgid "Buy and deliver"
-msgstr "Купи и привези"
+msgstr "Купим и привезём"
 
 msgid "Parcel"
 msgstr "Посылка"
@@ -2242,11 +2242,11 @@ msgid "Order %(order)s has been cancelled."
 msgstr "Заказ %(order)s отменён."
 
 msgid "Request accepted"
-msgstr "Заявка принята"
+msgstr "Заказ принят"
 
 #, python-format
 msgid "Request %(order)s is accepted, we are looking for a courier."
-msgstr "Заявка %(order)s принята, ищем курьера."
+msgstr "Заказ %(order)s принят, ищем курьера."
 
 msgid "Order on the way"
 msgstr "Заказ в пути"

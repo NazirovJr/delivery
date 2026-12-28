@@ -10,6 +10,7 @@ import UserContext from '../../context/User'
 import ConfigurationContext from '../../context/Configuration'
 import { useTranslation } from 'react-i18next'
 import { useCountryFromIP } from '../../utils/useCountryFromIP'
+import { errorText } from '../../utils/errorText'
 import { getPhoneExample, isValidPhoneNumber, toE164 } from '../../utils/phone'
 import { leaveSignIn } from '../../utils/leaveSignIn'
 import AuthContext from '../../context/Auth'
@@ -76,13 +77,7 @@ const useRegister = () => {
     leaveSignIn(navigation)
   }
   function onError(error) {
-    const message =
-      error?.graphQLErrors?.[0]?.message ||
-      error?.networkError?.result?.errors?.[0]?.message ||
-      error?.networkError?.message ||
-      t('somethingWentWrong')
-
-    FlashMessage({ message })
+    FlashMessage({ message: errorText(error, t) })
   }
 
   async function mutateRegister() {

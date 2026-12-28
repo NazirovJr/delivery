@@ -6,6 +6,7 @@ import { mapsAvailable } from '@dastras/core'
 import RestaurantMarker from '../../assets/SVG/restaurant-marker'
 import { customMapStyle } from '../../utils/customMapStyles'
 import { callNumber } from '../../utils/callNumber'
+import { storeCall } from '../../utils/storeCall'
 import { linkToMapsApp } from '../../utils/links'
 import { Button, DText, OptionRow, radius, space, useDastras } from '../../ui/dastras'
 import { FieldError } from './FieldError'
@@ -43,6 +44,7 @@ export const WhereSection = ({ isPickup, onTogglePickup, canPickup, location, re
 }
 
 const PickupPlace = ({ restaurant, readyWhen }) => {
+  const call = storeCall({ restaurant })
   const { t } = useTranslation()
   const { c } = useDastras()
   const [longitude, latitude] = (restaurant?.location?.coordinates ?? []).map(Number)
@@ -71,7 +73,7 @@ const PickupPlace = ({ restaurant, readyWhen }) => {
         </View>
       )}
       {hasPoint && <Button variant='quiet' size='sm' label={t('dsOpenMap')} onPress={() => linkToMapsApp({ latitude, longitude }, restaurant.name)} />}
-      {!!restaurant?.phone && <Button variant='ghost' size='sm' label={`${t('dsCallVenue')}: ${restaurant.phone}`} onPress={() => callNumber(restaurant.phone)} />}
+      {!!call && <Button variant='ghost' size='sm' label={`${t(call.labelKey)}: ${call.phone}`} onPress={() => callNumber(call.phone)} />}
       {!!readyWhen && <DText variant='bodyStrong'>{t('dsReadyWhen', { when: readyWhen })}</DText>}
     </View>
   )

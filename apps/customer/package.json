@@ -28,6 +28,7 @@
     "check:order-cancel": "node scripts/check-order-cancel.js",
     "check:ios-privacy": "node scripts/check-ios-privacy.js",
     "check:touch": "node scripts/check-touch.js",
+    "check:words": "node scripts/check-words.js",
     "check:multivendor-design": "node scripts/check-multivendor-design.js",
     "update:multivendor-design-baseline": "node scripts/check-multivendor-design.js --update-baseline",
     "postinstall": "patch-package",

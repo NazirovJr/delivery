@@ -151,9 +151,9 @@ const Reviews = ({ navigation, route }) => {
           {sorted.length === 0 && (
             <Card style={ds.empty}>
               <Icon name='star' size={36} color={c.inkMuted} />
-              <DText variant='h3' align='center'>{t('noReviewsYet', 'No Reviews Yet')}</DText>
+              <DText variant='h3' align='center'>{t('dsNoReviews')}</DText>
               <DText variant='body' color='inkMuted' align='center'>
-                {t('noReviewsYetDescription', 'Once reviews are shared, they will appear here.')}
+                {t('dsNoReviewsText')}
               </DText>
             </Card>
           )}
