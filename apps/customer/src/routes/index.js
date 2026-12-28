@@ -16,7 +16,6 @@ import CreateAccount from '../screens/CreateAccount/CreateAccount'
 import ItemDetail from '../screens/ItemDetail/ItemDetail'
 import MyOrders from '../screens/MyOrders/MyOrders'
 import Cart from '../screens/Cart/Cart'
-import SaveAddress from '../screens/SaveAddress/SaveAddress'
 import RateAndReview from '../screens/RateAndReview/RateAndReview'
 import Complaint from '../screens/Complaint/Complaint'
 import MyComplaints from '../screens/MyComplaints/MyComplaints'
@@ -24,16 +23,11 @@ import Help from '../screens/Help/Help'
 import { useOrderStatusReminder } from '../utils/useOrderStatusReminder'
 import Profile from '../screens/Profile/Profile'
 import Addresses from '../screens/Addresses/Addresses'
-import NewAddress from '../screens/NewAddress/NewAddress'
-import EditAddress from '../screens/EditAddress/EditAddress'
-import CartAddress from '../screens/CartAddress/CartAddress'
 import Settings from '../screens/Settings/Settings'
 import Main from '../screens/Main/Main'
 import Restaurant from '../screens/Restaurant/Restaurant'
 import About from '../screens/About'
-import SelectLocation from '../screens/SelectLocation'
-import AddNewAddress from '../screens/SelectLocation/AddNewAddress'
-import CurrentLocation from '../screens/CurrentLocation'
+import AddNewAddress from '../screens/AddNewAddress/AddNewAddress'
 import ThemeContext from '../ui/ThemeContext/ThemeContext'
 import { theme } from '../utils/themeColors'
 import screenOptions from './screenOptions'
@@ -130,15 +124,6 @@ function MainNavigator() {
     <>
       <NavigationStack.Screen name='Profile' component={Profile} options={SLIDE_RIGHT_WITH_CURVE_ANIM} />
       <NavigationStack.Screen name='Addresses' component={Addresses} options={SLIDE_RIGHT_WITH_CURVE_ANIM} />
-      <NavigationStack.Screen name='NewAddress' component={NewAddress} />
-      <NavigationStack.Screen name='EditAddress' component={EditAddress} />
-      <NavigationStack.Screen
-        name='FullMap'
-        getComponent={() => require('../screens/FullMap/FullMap').default}
-        options={SLIDE_UP_RIGHT_ANIMATION}
-      />
-      <NavigationStack.Screen name='CartAddress' component={CartAddress} options={SLIDE_RIGHT_WITH_CURVE_ANIM} />
-      <NavigationStack.Screen name='SaveAddress' component={SaveAddress} />
       <NavigationStack.Screen
         name='OrderDetail'
         getId={({ params }) => params?._id ?? params?.id}
@@ -260,7 +245,6 @@ function MainNavigator() {
       <NavigationStack.Screen name='EmailOtp' component={EmailOtp} />
       <NavigationStack.Screen name='PhoneOtp' component={PhoneOtp} />
       <NavigationStack.Screen name='ForgotPasswordOtp' component={ForgotPasswordOtp} />
-      <NavigationStack.Screen name='SelectLocation' component={SelectLocation} options={SLIDE_RIGHT_WITH_CURVE_ANIM} />
       {/* Guests place a pin to browse */}
       <NavigationStack.Screen name='AddNewAddress' component={AddNewAddress} />
       {protectedScreens}
@@ -271,7 +255,7 @@ function MainNavigator() {
 function LocationStack() {
   return (
     <Location.Navigator>
-      <Location.Screen name='CurrentLocation' component={CurrentLocation} options={{ header: () => null }} />
+      <Location.Screen name='AddNewAddress' component={AddNewAddress} options={{ header: () => null }} />
     </Location.Navigator>
   )
 }

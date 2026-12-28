@@ -155,29 +155,16 @@ export default function Errand({ navigation, route }) {
   // A guest only pins a point: saved addresses need an account
   const openAddressPicker = () => {
     if (!isLoggedIn || (profile?.addresses && !profile.addresses.length)) {
-      navigation.navigate('AddNewAddress', { prevScreen: route.name, latitude: location?.latitude, longitude: location?.longitude })
+      navigation.navigate('AddNewAddress', { latitude: location?.latitude, longitude: location?.longitude })
     } else {
-      navigation.navigate('CartAddress', { address: location })
+      navigation.navigate('Addresses', { pick: true })
     }
   }
 
-  // The chosen point goes straight to "how to find you": nothing already given is asked again
+  // Words for a saved address, or a point to be saved
   const saveAddress = (askLandmark) => {
-    // A city picked from the list is not a place yet: the pin goes first
-    if (!location._id && location.city && location.deliveryAddress === location.city) return openAddressPicker()
-    navigation.navigate('SaveAddress', {
-      locationData: {
-        id: location._id,
-        label: location.label,
-        deliveryAddress: addressLabel,
-        details: location.details || '',
-        latitude,
-        longitude,
-        city: location.city,
-        prevScreen: route.name,
-        askLandmark
-      }
-    })
+    const saved = location?._id ? { id: location._id, label: location.label, deliveryAddress: location.deliveryAddress, details: location.details, latitude, longitude } : {}
+    navigation.navigate('AddNewAddress', { ...saved, askLandmark })
   }
 
   const pickOnMap = () => navigation.navigate('PickPoint', { latitude: pickupPoint?.latitude ?? latitude, longitude: pickupPoint?.longitude ?? longitude })

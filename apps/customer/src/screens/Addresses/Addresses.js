@@ -5,51 +5,52 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import gql from 'graphql-tag'
 
-import { deleteAddress, deleteBulkAddresses } from '../../apollo/mutations'
+import { deleteAddress, selectAddress } from '../../apollo/mutations'
 import UserContext from '../../context/User'
-import { useNavigation, useFocusEffect } from '@react-navigation/native'
+import { LocationContext } from '../../context/Location'
+import { useFocusEffect } from '@react-navigation/native'
 import analytics from '../../utils/analytics'
 import { FlashMessage } from '../../ui/FlashMessage/FlashMessage'
 import { useTranslation } from 'react-i18next'
 import DeleteEditModal from '../../components/DeleteEditModal/DeleteEditModal'
-import { AppBar, Button, DText, IconButton, OptionRow, PhotoSlot, space, useDastras } from '../../ui/dastras'
+import { AppBar, Button, DText, OptionRow, PhotoSlot, space, useDastras } from '../../ui/dastras'
 
 import useNetworkStatus from '../../utils/useNetworkStatus'
 import ErrorView from '../../components/ErrorView/ErrorView'
+import { errorText } from '../../utils/errorText'
+import { addressSummary, editParams } from '../../utils/address'
+import { checkLocationInCities } from '../../utils/locationUtil'
 import { logger } from '@dastras/core'
 
 const DELETE_ADDRESS = gql`
   ${deleteAddress}
 `
-const DELETE_BULK_ADDRESSES = gql`
-  ${deleteBulkAddresses}
+const SELECT_ADDRESS = gql`
+  ${selectAddress}
 `
 
-function Addresses() {
+// Saved addresses, both from the profile and as the picker (`pick`): a tap means "deliver here".
+function Addresses({ navigation }) {
   const { t } = useTranslation()
   const Analytics = analytics()
-
-  const navigation = useNavigation()
-  const [mutate, { loading: loadingAddressMutation }] = useMutation(DELETE_ADDRESS, {
-    onCompleted
-  })
-  const [mutateBulkDelete, { loading: loadingDeleteBulk }] = useMutation(DELETE_BULK_ADDRESSES, {
-    onCompleted
-  })
   const { profile, refetchProfile, networkStatus } = useContext(UserContext)
+  const { location, setLocation, cities } = useContext(LocationContext)
   const { c, scheme } = useDastras()
   const insets = useSafeAreaInsets()
-  const [isEditMode, setIsEditMode] = useState(false)
-  const [selectedAddresses, setSelectedAddresses] = useState([])
-  const [deleteModalVisible, setDeleteModalVisible] = useState(false)
-  const [selectedAddressId, setSelectedAddressId] = useState(null)
-  const [deleteAllModalVisible, setdeleteAllModalVisible] = useState(false)
-
-  function onCompleted() {
-    setdeleteAllModalVisible(false)
-    setDeleteModalVisible(false)
-    FlashMessage({ message: t('addressDeletedMessage') })
-  }
+  const [toDelete, setToDelete] = useState(null)
+  const [select] = useMutation(SELECT_ADDRESS, { onError: (error) => logger.error('Addresses: select failed', error) })
+  const [remove, { loading: deleting }] = useMutation(DELETE_ADDRESS, {
+    onCompleted: () => {
+      // The deleted address must not stay the saved delivery place
+      if (location?._id === toDelete?._id) setLocation({ ...location, _id: undefined })
+      setToDelete(null)
+      FlashMessage({ message: t('addressDeletedMessage') })
+    },
+    onError: (error) => {
+      setToDelete(null)
+      FlashMessage({ message: errorText(error, t) })
+    }
+  })
 
   useFocusEffect(() => {
     if (Platform.OS === 'android') {
@@ -68,6 +69,18 @@ function Addresses() {
     navigation.setOptions({ headerShown: false })
   }, [navigation])
 
+  const edit = (address, askLandmark) => navigation.navigate('AddNewAddress', { ...editParams(address), askLandmark })
+
+  const deliverTo = (address) => {
+    // Without the words the courier cannot find the door: ask for them first
+    if (!address.details?.trim()) return edit(address, true)
+    const { id, ...place } = editParams(address)
+    if (cities.length && !checkLocationInCities(place, cities)) return FlashMessage({ message: t('dsNoDelivery') })
+    setLocation({ _id: id, ...place })
+    select({ variables: { id } })
+    navigation.goBack()
+  }
+
   function emptyView() {
     return (
       <View style={ds.empty}>
@@ -82,140 +95,51 @@ function Addresses() {
     )
   }
 
-  const handleAddressSelection = (addressId) => {
-    setSelectedAddresses((prevSelected) => {
-      const updatedAddresses = prevSelected.includes(addressId) ? prevSelected?.filter((id) => id !== addressId) : [...prevSelected, addressId]
-      return updatedAddresses
-    })
-  }
-
-  const confirmBulkDelete = async() => {
-    mutateBulkDelete({
-      variables: { ids: selectedAddresses }
-    })
-    setSelectedAddresses([])
-    setdeleteAllModalVisible(false)
-  }
-
-  const editMyAddress = (address) => {
-    const [longitude, latitude] = address.location.coordinates
-    setDeleteModalVisible(false)
-    navigation.navigate('AddNewAddress', {
-      id: address._id,
-      label: address.label,
-      deliveryAddress: address.deliveryAddress,
-      details: address.details,
-      longitude: +longitude, // Convert string to number
-      latitude: +latitude,
-      prevScreen: 'Addresses'
-    })
-  }
-
-  const confirmSingleDelete = async() => {
-    await mutate({ variables: { id: selectedAddressId._id } })
-      .then((response) => {
-      })
-      .catch((error) => {
-        logger.error('Mutation error', error)
-      })
-    setSelectedAddressId(null)
-    setDeleteModalVisible(false)
-  }
-
   const { isConnected: connect } = useNetworkStatus()
-  if (!connect) return <ErrorView refetchFunctions={[refetchProfile]} />
-
-  const hasAddresses = profile?.addresses?.length > 0
-  const isDeleteDisabled = selectedAddresses.length < 1 || loadingAddressMutation
+  // Offline, the addresses already loaded can still be chosen
+  if (!connect && !profile) return <ErrorView refetchFunctions={[refetchProfile]} />
 
   return (
     <View style={{ flex: 1, backgroundColor: c.surface, paddingTop: insets.top }}>
-      <AppBar
-        title={t('savedAddresses')}
-        onBack={isEditMode ? undefined : () => navigation.navigate('Main')}
-        backLabel={t('dsBack')}
-        leading={isEditMode
-          ? <Button variant='ghost' size='sm' label={t('delete')} loading={loadingAddressMutation} disabled={isDeleteDisabled} onPress={() => setdeleteAllModalVisible(true)} />
-          : undefined}
-        actions={hasAddresses
-          ? (
-            <Button
-              variant='ghost'
-              size='sm'
-              label={isEditMode ? t('cancel') : t('edit')}
-              onPress={() => {
-                setIsEditMode((prev) => !prev)
-                setSelectedAddresses([])
-              }}
-            />
-            )
-          : undefined}
-      />
+      <AppBar title={t('savedAddresses')} onBack={() => navigation.goBack()} backLabel={t('dsBack')} />
       <FlatList
         onRefresh={refetchProfile}
         refreshing={networkStatus === NetworkStatus.refetch}
-        data={profile?.addresses}
+        data={profile?.addresses?.slice().reverse()}
         ListEmptyComponent={emptyView}
         keyExtractor={(item) => item._id}
         showsVerticalScrollIndicator={false}
         contentContainerStyle={ds.list}
         renderItem={({ item: address }) => (
-          <View style={ds.row}>
-            <View style={{ flex: 1 }}>
-              <OptionRow
-                icon='pin'
-                title={t(address.label)}
-                sub={address.deliveryAddress}
-                multiple
-                hideControl={!isEditMode}
-                checked={isEditMode && selectedAddresses.includes(address._id)}
-                onPress={isEditMode ? () => handleAddressSelection(address._id) : undefined}
-              />
+          <View style={ds.item}>
+            <OptionRow
+              icon='pin'
+              title={t(address.label)}
+              sub={addressSummary(address)}
+              checked={address._id === location?._id}
+              onPress={() => deliverTo(address)}
+            />
+            <View style={ds.actions}>
+              <Button variant='quiet' icon='edit' label={t('edit')} onPress={() => edit(address)} style={ds.action} />
+              <Button variant='ghost' label={t('delete')} onPress={() => setToDelete(address)} style={ds.action} />
             </View>
-            {!isEditMode
-              ? (
-                <IconButton
-                  icon='edit'
-                  variant='ghost'
-                  label={t('edit')}
-                  disabled={loadingAddressMutation || loadingDeleteBulk}
-                  onPress={() => {
-                    setSelectedAddressId(address)
-                    setDeleteModalVisible(true)
-                  }}
-                />
-                )
-              : null}
           </View>
         )}
       />
       <View style={[ds.footer, { backgroundColor: c.surface, paddingBottom: Math.max(insets.bottom, space[3]) }]}>
-        <Button
-          variant='primary'
-          size='lg'
-          block
-          icon='plus'
-          label={t('addAddress')}
-          onPress={() => navigation.navigate('SelectLocation', { prevScreen: 'Addresses' })}
-        />
+        <Button variant='primary' size='lg' block icon='plus' label={t('addAddress')} onPress={() => navigation.navigate('AddNewAddress')} />
       </View>
 
-      <DeleteEditModal modalVisible={deleteModalVisible} setModalVisible={setDeleteModalVisible} selectedAddress={selectedAddressId} loading={loadingAddressMutation} onDelete={confirmSingleDelete} onEdit={editMyAddress} editButton />
-
-      <DeleteEditModal
-        modalVisible={deleteAllModalVisible}
-        setModalVisible={setdeleteAllModalVisible}
-        loading={loadingDeleteBulk}
-        onDelete={confirmBulkDelete}
-        deleteAllButton
-      />
+      <DeleteEditModal address={toDelete} loading={deleting} onClose={() => setToDelete(null)} onDelete={() => remove({ variables: { id: toDelete._id } })} />
     </View>
   )
 }
 
 const ds = StyleSheet.create({
-  list: { padding: space[4], gap: space[3], flexGrow: 1 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: space[2] },
+  list: { padding: space[4], gap: space[4], flexGrow: 1 },
+  item: { gap: space[2] },
+  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2] },
+  action: { flexGrow: 1 },
   empty: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: space[3], paddingHorizontal: space[4] },
   footer: { paddingHorizontal: space[4], paddingTop: space[3] }
 })

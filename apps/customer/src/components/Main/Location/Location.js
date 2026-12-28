@@ -17,12 +17,11 @@ function Location({ navigation, addresses, modalOn, forwardIcon = false, screenN
     if (screenName === 'checkout') {
       if (addresses && !addresses.length) {
         navigation.navigate('AddNewAddress', {
-          prevScreen: 'Checkout',
           latitude: location.latitude,
           longitude: location.longitude
         })
       } else {
-        navigation.navigate('CartAddress', { address: location })
+        navigation.navigate('Addresses', { pick: true })
       }
     } else modalOn()
   }

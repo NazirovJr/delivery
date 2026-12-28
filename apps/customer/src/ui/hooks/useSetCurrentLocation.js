@@ -10,7 +10,7 @@ import useGeocoding from './useGeocoding'
 import useLocation from './useLocation'
 
 // Asks for the permission; on denial says how to turn it on
-export const requestLocationOrExplain = async (t) => {
+const requestLocationOrExplain = async (t) => {
   const { granted } = await Location.requestForegroundPermissionsAsync()
   if (!granted) {
     FlashMessage({ message: t('locationPermissionMessage'), duration: 4000, onPress: () => Linking.openSettings() })
@@ -30,7 +30,7 @@ export default function useSetCurrentLocation(onSet) {
     setBusy(true)
     try {
       if (!(await requestLocationOrExplain(t))) return
-      const { coords, error } = await getCurrentLocation({ preferStored: false })
+      const { coords, error } = await getCurrentLocation()
       if (error || !coords?.latitude || !coords?.longitude) {
         FlashMessage({ message: t('unableToGetLocation') })
         return

@@ -185,7 +185,7 @@ function Checkout(props) {
 
   const handleCartNavigation = async () => {
     setisModalVisible(false)
-    props?.navigation.navigate('CartAddress')
+    props?.navigation.navigate('Addresses', { pick: true })
   }
 
   function onCouponCompleted(data) {
@@ -435,7 +435,7 @@ function Checkout(props) {
       return false
     }
     if (!isPickup && !location?._id && !isDemoDeliveryLocation) {
-      props?.navigation.navigate('CartAddress')
+      openAddressPicker()
       return false
     }
     if (!paymentMode) {
@@ -614,9 +614,9 @@ function Checkout(props) {
   const addressLabel = location?.deliveryAddress === 'Current Location' ? t('currentLocation') : location?.deliveryAddress
   const openAddressPicker = () => {
     if (profile?.addresses && !profile.addresses.length) {
-      props?.navigation.navigate('AddNewAddress', { prevScreen: 'Checkout', latitude: location?.latitude, longitude: location?.longitude })
+      props?.navigation.navigate('AddNewAddress', { latitude: location?.latitude, longitude: location?.longitude })
     } else {
-      props?.navigation.navigate('CartAddress', { address: location })
+      props?.navigation.navigate('Addresses', { pick: true })
     }
   }
 
