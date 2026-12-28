@@ -6,8 +6,6 @@ import { profile } from '../apollo/queries'
 import { LocationContext } from './Location'
 import AuthContext from './Auth'
 
-import analytics from '../utils/analytics'
-
 import { useTranslation } from 'react-i18next'
 import { dismissSessionExpiredModal, isLogoutInProgress, setLogoutInProgress, subscribeToSessionInvalidation } from '../utils/session'
 import { clearPublicToken } from '../utils/publicAccessToken'
@@ -31,8 +29,6 @@ const PROFILE = gql`
 const UserContext = React.createContext({})
 
 export const UserProvider = (props) => {
-  const Analytics = analytics()
-
   const { t } = useTranslation()
 
   const { token, setToken } = useContext(AuthContext)
@@ -51,26 +47,6 @@ export const UserProvider = (props) => {
     logger.error('error context user', error)
   }, [])
 
-  const onCompleted = useCallback(
-    async (data) => {
-      if (!data?.profile) return
-      const { _id: userId, name, email, phone } = data?.profile
-      await Analytics.identify(
-        {
-          userId,
-          name,
-          email,
-          phone
-        },
-        userId
-      )
-      await Analytics.track(Analytics.events.USER_RECONNECTED, {
-        userId: data?.profile?._id
-      })
-    },
-    [Analytics]
-  )
-
   const {
     called: calledProfile,
     loading: loadingProfile,
@@ -83,7 +59,6 @@ export const UserProvider = (props) => {
     nextFetchPolicy: 'cache-first',
     notifyOnNetworkStatusChange: true,
     onError,
-    onCompleted,
     skip: !token
   })
 

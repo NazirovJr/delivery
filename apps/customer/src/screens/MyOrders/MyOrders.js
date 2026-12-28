@@ -4,7 +4,6 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import ActiveOrders from '../../components/MyOrders/ActiveOrders'
 import PastOrders from '../../components/MyOrders/PastOrders'
 import { useFocusEffect } from '@react-navigation/native'
-import Analytics from '../../utils/analytics'
 import OrdersContext from '../../context/Orders'
 import { useTranslation } from 'react-i18next'
 import ReviewModal from '../../components/Review'
@@ -18,7 +17,6 @@ import { AppBar, Chip, ChipRow, space, useDastras } from '../../ui/dastras'
 function MyOrders(props) {
   const reviewModalRef = useRef()
   const [reviewInfo, setReviewInfo] = useState()
-  const analytics = Analytics()
   const { t, i18n } = useTranslation()
   const { activeOrders, pastOrders, loadingActiveOrders, loadingPastOrders, errorActiveOrders, errorPastOrders, reFetchOrders } = useContext(OrdersContext)
   const themeContext = useContext(ThemeContext)
@@ -43,12 +41,6 @@ function MyOrders(props) {
     reviewModalRef.current?.open()
   }, [reviewInfo])
 
-  useEffect(() => {
-    async function Track() {
-      await analytics.track(analytics.events.NAVIGATE_TO_MYORDERS)
-    }
-    Track()
-  }, [])
   useFocusEffect(() => {
     if (Platform.OS === 'android') {
       StatusBar.setBackgroundColor(c.surface)

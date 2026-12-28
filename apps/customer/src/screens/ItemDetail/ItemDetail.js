@@ -1,7 +1,6 @@
 import { View, StatusBar, Platform, TextInput, StyleSheet, useWindowDimensions } from 'react-native'
 import FrequentlyBoughtTogether from '../Cart/Section'
 import { theme } from '../../utils/themeColors'
-import analytics from '../../utils/analytics'
 import ThemeContext from '../../ui/ThemeContext/ThemeContext'
 import UserContext from '../../context/User'
 import useNetworkStatus from '../../utils/useNetworkStatus'
@@ -14,14 +13,13 @@ import askReplaceCart from '../../utils/askReplaceCart'
 import { Button, Chip, ChipRow, DText, IconButton, KeyboardAvoid, OptionRow, PhotoSlot, QuantityStepper, StatusPill, formatPrice, formatRating, radius, space, useDastras, stepperLabels } from '../../ui/dastras'
 
 // Hooks
-import React, { useState, useContext, useLayoutEffect, useEffect, useRef, useCallback } from 'react'
+import React, { useState, useContext, useLayoutEffect, useRef, useCallback } from 'react'
 import { useNavigation, useFocusEffect } from '@react-navigation/native'
 import { useTranslation } from 'react-i18next'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import Animated, { useAnimatedRef } from 'react-native-reanimated'
 import { scale } from '../../utils/scaling'
 import useMultivendorTheme from '../../ui/designSystem/useMultivendorTheme'
-import { logger } from '@dastras/core'
 
 const ERROR_SCROLL_OFFSET = scale(132)
 const PHOTO_HEIGHT = 330
@@ -58,7 +56,6 @@ function ItemDetail(props) {
 
   const { t, i18n } = useTranslation()
   const navigation = useNavigation()
-  const Analytics = analytics()
   const { restaurant: restaurantCart, setCartRestaurant, cart, clearCart, updateCart, addQuantity, addCartItem } = useContext(UserContext)
   const themeContext = useContext(ThemeContext)
   const inset = useSafeAreaInsets()
@@ -88,21 +85,6 @@ function ItemDetail(props) {
     }, [currentTheme.menuBar, themeContext.ThemeValue])
   )
 
-  useEffect(() => {
-    async function Track() {
-      try {
-        await Analytics.track(Analytics.events.OPENED_RESTAURANT_ITEM, {
-          restaurantID: restaurant,
-          foodID: food?._id,
-          foodName: food?.title,
-          foodRestaurantName: food?.restaurantName
-        })
-      } catch (error) {
-        logger.error('Analytics tracking failed', error)
-      }
-    }
-    Track()
-  }, [Analytics, food?._id, food?.restaurantName, food?.title, restaurant])
   useLayoutEffect(() => {
     navigation.setOptions({ headerShown: false })
   }, [navigation])
@@ -123,11 +105,6 @@ function ItemDetail(props) {
   async function onPressAddToCart(quantity) {
     const isValidOrder = validateOrderItem()
     if (isValidOrder) {
-      Analytics.track(Analytics.events.ADD_TO_CART, {
-        title: food?.title,
-        restaurantName: food?.restaurantName,
-        variations: food?.variations
-      })
       if (!restaurantCart || restaurant === restaurantCart) {
         await addToCart(quantity, restaurant !== restaurantCart)
       } else if (food?.restaurant !== restaurantCart) {

@@ -1,12 +1,11 @@
-import React, { useState, useLayoutEffect, useEffect } from 'react'
-import { View, TextInput, Platform, ScrollView, StatusBar, StyleSheet } from 'react-native'
+import React, { useState, useLayoutEffect } from 'react'
+import { View, TextInput, ScrollView, StatusBar, StyleSheet } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import gql from 'graphql-tag'
 import { reviewOrder } from '../../apollo/mutations'
 import { useMutation } from '@apollo/client'
 import { FlashMessage } from '../../ui/FlashMessage/FlashMessage'
 import { errorText } from '../../utils/errorText'
-import analytics from '../../utils/analytics'
 import navigationService from '../../routes/navigationService'
 import { useTranslation } from 'react-i18next'
 import { resolveRestaurantImage } from '../../utils/resolveImageUrl'
@@ -24,7 +23,6 @@ const REVIEWORDER = gql`
 `
 
 function RateAndReview(props) {
-  const Analytics = analytics()
 
   const { t } = useTranslation()
   const { c, scheme } = useDastras()
@@ -42,12 +40,6 @@ function RateAndReview(props) {
   useLayoutEffect(() => {
     props?.navigation.setOptions({ headerShown: false })
   }, [props?.navigation])
-  useEffect(() => {
-    async function Track() {
-      await Analytics.track(Analytics.events.NAVIGATE_TO_RATEANDREVIEW)
-    }
-    Track()
-  }, [])
 
   function onSubmit() {
     if (rating > 0 && rating < 6) {

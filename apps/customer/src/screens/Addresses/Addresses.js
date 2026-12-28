@@ -1,4 +1,4 @@
-import React, { useContext, useEffect, useLayoutEffect, useState } from 'react'
+import React, { useContext, useLayoutEffect, useState } from 'react'
 import { View, FlatList, StatusBar, Platform, StyleSheet } from 'react-native'
 import { NetworkStatus, useMutation } from '@apollo/client'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -9,7 +9,6 @@ import { deleteAddress, selectAddress } from '../../apollo/mutations'
 import UserContext from '../../context/User'
 import { LocationContext } from '../../context/Location'
 import { useFocusEffect } from '@react-navigation/native'
-import analytics from '../../utils/analytics'
 import { FlashMessage } from '../../ui/FlashMessage/FlashMessage'
 import { useTranslation } from 'react-i18next'
 import DeleteEditModal from '../../components/DeleteEditModal/DeleteEditModal'
@@ -32,7 +31,6 @@ const SELECT_ADDRESS = gql`
 // Saved addresses, both from the profile and as the picker (`pick`): a tap means "deliver here".
 function Addresses({ navigation }) {
   const { t } = useTranslation()
-  const Analytics = analytics()
   const { profile, refetchProfile, networkStatus } = useContext(UserContext)
   const { location, setLocation, cities } = useContext(LocationContext)
   const { c, scheme } = useDastras()
@@ -58,12 +56,6 @@ function Addresses({ navigation }) {
     }
     StatusBar.setBarStyle(scheme === 'dark' ? 'light-content' : 'dark-content')
   })
-  useEffect(() => {
-    async function Track() {
-      await Analytics.track(Analytics.events.NAVIGATE_TO_ADDRESS)
-    }
-    Track()
-  }, [])
 
   useLayoutEffect(() => {
     navigation.setOptions({ headerShown: false })

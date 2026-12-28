@@ -48,7 +48,6 @@ import {
 import LiveActivityService from './src/utils/liveActivityService'
 import { registerLiveActivityForegroundHandler } from './src/utils/liveActivityMessaging'
 import ModeNotificationRegistration from './src/mode/ModeNotificationRegistration'
-import { getGoogleAuthConfigurationErrors } from './src/utils/googleAuthConfig'
 import { DastrasThemeProvider, PhotoUriContext, dastrasFonts } from './src/ui/dastras'
 import { useCachedMediaUri } from './src/utils/mediaCache'
 import { logger } from '@dastras/core'
@@ -80,22 +79,8 @@ export default function App() {
   const {
     GRAPHQL_URL,
     WS_GRAPHQL_URL,
-    PUBLIC_ACCESS_REQUIRED,
-    EXPO_CLIENT_ID,
-    ANDROID_CLIENT_ID_GOOGLE,
-    IOS_CLIENT_ID_GOOGLE
+    PUBLIC_ACCESS_REQUIRED
   } = useEnvVars()
-
-  useEffect(() => {
-    const invalidFields = getGoogleAuthConfigurationErrors({
-      webClientId: EXPO_CLIENT_ID,
-      androidClientId: ANDROID_CLIENT_ID_GOOGLE,
-      iosClientId: IOS_CLIENT_ID_GOOGLE
-    })
-    if (invalidFields.length) {
-      logger.warn('[GoogleAuth] Invalid or missing client ID fields')
-    }
-  }, [EXPO_CLIENT_ID, ANDROID_CLIENT_ID_GOOGLE, IOS_CLIENT_ID_GOOGLE])
   const client = useMemo(() => {
     const clientKey = `${GRAPHQL_URL}:${WS_GRAPHQL_URL}:${PUBLIC_ACCESS_REQUIRED}`
     const cachedClient = clientsRef.current.get(clientKey)

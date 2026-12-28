@@ -11,22 +11,7 @@ module.exports = () => {
   const iosGoogleMapsApiKey = process.env.EXPO_PUBLIC_GOOGLE_MAPS_API_KEY_IOS
   const androidGoogleMapsApiKey =
     process.env.EXPO_PUBLIC_GOOGLE_MAPS_API_KEY_ANDROID
-  const reversedGoogleIosClientId =
-    process.env.EXPO_PUBLIC_GOOGLE_IOS_REVERSED_CLIENT_ID
-
-  const fallbackUrlTypes = []
-
-  const googleUrlTypes = reversedGoogleIosClientId
-    ? [
-        {
-          CFBundleURLSchemes: [reversedGoogleIosClientId]
-        }
-      ]
-    : fallbackUrlTypes
-  const urlTypes = [
-    ...googleUrlTypes,
-    { CFBundleURLSchemes: ['dastras'] }
-  ]
+  const urlTypes = [{ CFBundleURLSchemes: ['dastras'] }]
 
   return {
     name: 'Dastras',
@@ -200,8 +185,6 @@ module.exports = () => {
       'expo-font',
       'expo-secure-store',
       'expo-localization',
-      'expo-web-browser',
-      'expo-video',
       // the voice note "how to find my house"; the microphone is asked only when the customer taps record
       ['expo-audio', { microphonePermission: 'Чтобы записать голосом, как найти ваш дом.' }],
       './plugins/with-rider-call-handler',

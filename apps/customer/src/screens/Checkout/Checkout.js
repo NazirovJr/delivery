@@ -14,7 +14,6 @@ import { FlashMessage } from '../../ui/FlashMessage/FlashMessage'
 import { errorText } from '../../utils/errorText'
 import { useRestaurant } from '../../ui/hooks'
 import useCartPricing from '../../ui/hooks/useCartPricing'
-import analytics from '../../utils/analytics'
 import { isOpen } from '../../utils/customFunctions'
 import { closedText } from '../../utils/availability'
 import { formatScheduledAt } from '../../utils/schedule'
@@ -45,7 +44,6 @@ const { height: HEIGHT } = Dimensions.get('window')
 const PART = { recipient: 'recipient', zone: 'where', address: 'where', landmark: 'where', closed: 'when', run: 'when', time: 'when' }
 
 function Checkout({ navigation }) {
-  const Analytics = analytics()
   const configuration = useContext(ConfigurationContext)
   const { isLoggedIn, profile, clearCart, restaurant: cartRestaurant, cart, cartCount, updateCart, isPickup, setIsPickup, instructions, coupon, setCoupon } = useContext(UserContext)
   const themeContext = useContext(ThemeContext)
@@ -131,7 +129,6 @@ function Checkout({ navigation }) {
   }, [navigation])
 
   useEffect(() => {
-    Analytics.track(Analytics.events.NAVIGATE_TO_CART)
     loadLastRecipient().then(setLastRecipient)
   }, [])
 

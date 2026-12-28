@@ -6,7 +6,6 @@ import { FlatList, Platform, StatusBar, StyleSheet, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { FavouriteRestaurant } from '../../apollo/queries'
 import { LocationContext } from '../../context/Location'
-import Analytics from '../../utils/analytics'
 import { useTranslation } from 'react-i18next'
 import ErrorView from '../../components/ErrorView/ErrorView'
 import NewRestaurantCard from '../../components/Main/RestaurantCard/NewRestaurantCard'
@@ -19,7 +18,6 @@ const RESTAURANTS = gql`
 `
 
 function Favourite() {
-  const analytics = Analytics()
 
   const { t } = useTranslation()
   const navigation = useNavigation()
@@ -38,12 +36,6 @@ function Favourite() {
     }
   )
 
-  useEffect(() => {
-    async function Track() {
-      await analytics.track(analytics.events.NAVIGATE_TO_FAVOURITES)
-    }
-    Track()
-  }, [])
   useFocusEffect(() => {
     if (Platform.OS === 'android') {
       StatusBar.setBackgroundColor(c.surface)
