@@ -74,8 +74,8 @@ The package has no tests of its own: `apps/admin/__tests__/core-*.test.ts`, `log
 | `device/maps.ts` | `mapsAvailable`, `mapsUrls` | customer, courier (`mapsAvailable`, `mapsUrls`), admin |
 | `device/call-number.ts` | `callNumber(phone, keys)`: a call through `tel:`, the app passes the translation keys | customer, courier, admin |
 | `device/upload.ts` | `pickAndUploadImage`, `PermissionDenied` | admin |
-| `net/index.tsx` | `OfflineBanner`, `useIsOnline`, `useOnReconnect`, `subscribeReconnect`, `isOnlineState` | the banner: all four; `useOnReconnect`: admin, courier |
-| `net/reachability.ts` | `configureReachability`, `livezUrl`: NetInfo checks the internet with `GET /livez` on our API, not with Google; `useNativeReachability: false` is what makes Android use this check | `createApolloClient`, so all four |
+| `net/index.tsx` | `OfflineBanner`, `useIsOnline`, `useOnReconnect`, `subscribeReconnect`, `subscribeOnline`, `isOnlineState`. For "is our API reachable" use these, not `NetInfo.addEventListener`: on Android its `isInternetReachable` can stay `false` after a network switch | the banner: all four; `useOnReconnect`: admin, courier |
+| `net/reachability.ts` | `configureReachability`, `livezUrl`, `onApiAnswer`: NetInfo checks the internet with `GET /livez` on our API, not with Google; `useNativeReachability: false` is what makes Android use this check | `createApolloClient`, so all four |
 | `net/queue.ts` | `createBoundedQueue` | courier (`lib/services/location-queue.ts`) |
 | `net/location-throttle.ts` | `shouldSendFix`, `distanceMeters`, the `LOCATION_*` thresholds | courier: `location.context.tsx` and `background-location.ts` |
 | `logger.ts` | `logger`, `setLogSink`, `createSentrySink`, `describeError` | everywhere; `console.*` is forbidden, the only exception is this file |
