@@ -1679,6 +1679,32 @@ query ErrandQuote($kind: String!, $latitude: Float!, $longitude: Float!, $pickup
   }
 }
 
+# customer: customer/src/apollo/searchQueries.js
+query SearchCatalog($text: String!, $latitude: Float, $longitude: Float) {
+  searchCatalog(text: $text, latitude: $latitude, longitude: $longitude) {
+    restaurants {
+      ...SearchRestaurantFields
+    }
+    foods {
+      food {
+        _id
+        title
+        image
+        isOutOfStock
+        variations {
+          _id
+          price
+          discounted
+          isOutOfStock
+        }
+      }
+      restaurant {
+        ...SearchRestaurantFields
+      }
+    }
+  }
+}
+
 # customer: customer/src/apollo/subscriptions.js
 subscription SubscriptionOrder($id: String!) {
   subscriptionOrder(id: $id) {
@@ -5055,6 +5081,35 @@ fragment FoodItem on Food {
     price
     discounted
     addons
+  }
+}
+
+fragment SearchRestaurantFields on Restaurant {
+  _id
+  name
+  image
+  logo
+  deliveryTime
+  ownDelivery
+  minimumOrder
+  isAvailable
+  tax
+  shopType
+  cuisines
+  tags
+  reviewCount
+  reviewAverage
+  freeDelivery
+  acceptVouchers
+  location {
+    coordinates
+  }
+  openingTimes {
+    day
+    times {
+      startTime
+      endTime
+    }
   }
 }
 
