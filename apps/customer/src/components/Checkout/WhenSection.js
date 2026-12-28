@@ -7,7 +7,7 @@ import { FieldError } from './FieldError'
 import { RunSheet } from './ScheduleSheet'
 
 // «Когда»: as soon as possible or a chosen time; areas with fixed runs offer only the runs
-export const WhenSection = ({ time, areaTitle, minutes, closed, onPickTime, onAsap, error }) => {
+export const WhenSection = ({ time, areaTitle, minutes, closed, closedHint, onPickTime, onAsap, error }) => {
   const { t } = useTranslation()
   const { isRun, nextRuns, runAt, setRunAt, scheduledFor } = time
 
@@ -20,7 +20,7 @@ export const WhenSection = ({ time, areaTitle, minutes, closed, onPickTime, onAs
           <>
             {!closed && <OptionRow icon='scooter' title={t('dsAsap')} sub={minutes ? `~${minutes} ${t('mins')}` : undefined} checked={!scheduledFor} onPress={onAsap} />}
             <OptionRow icon='clock' title={scheduledFor ? formatScheduledAt(scheduledFor, t) : t('dsPickTime')} checked={!!scheduledFor} onPress={onPickTime} />
-            {closed && !scheduledFor && !error && <DText variant='caption' color='inkMuted'>{t('dsClosedPickTime')}</DText>}
+            {closed && !scheduledFor && !error && <DText variant='caption' color='inkMuted'>{closedHint}</DText>}
           </>
           )}
       <FieldError message={error} />

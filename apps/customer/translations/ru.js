@@ -871,7 +871,7 @@ export const ru ={
   dsReadyWhen: 'Будет готово {{when}}',
   dsWhen: 'Когда',
   dsPickTime: 'Выбрать время',
-  dsClosedPickTime: 'Сейчас закрыто. Выберите время',
+  dsClosedPickTime: '{{closed}}. Выберите время заказа',
   dsPickupHint: 'Выберите день и время, когда заберёте',
   dsPayCourier: 'Заплатите наличными, когда курьер привезёт заказ',
   dsPayPickup: 'Заплатите наличными, когда заберёте заказ',

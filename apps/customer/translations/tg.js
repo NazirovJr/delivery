@@ -715,7 +715,7 @@ export const tg = {
   dsReadyWhen: 'Тайёр мешавад {{when}}',
   dsWhen: 'Кай',
   dsPickTime: 'Вақтро интихоб кунед',
-  dsClosedPickTime: 'Ҳоло пӯшида аст. Вақтро интихоб кунед',
+  dsClosedPickTime: '{{closed}}. Вақти фармоишро интихоб кунед',
   dsPickupHint: 'Рӯз ва вақти гирифтанро интихоб кунед',
   dsPayCourier: 'Вақте ки курьер фармоишро меорад, нақд пардохт кунед',
   dsPayPickup: 'Вақте ки фармоишро мегиред, нақд пардохт кунед',
