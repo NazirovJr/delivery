@@ -3,6 +3,7 @@ import { StyleSheet, View } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
 import { useTranslation } from 'react-i18next'
 import { callNumber } from '../../utils/callNumber'
+import { storeCall } from '../../utils/storeCall'
 import { DText, Icon, IconButton, radius, space, useDastras } from '../../ui/dastras'
 
 // Courier row with chat and call; renders nothing until a courier has the order. The venue's own courier: a call to the venue only.
@@ -13,7 +14,7 @@ const CourierContact = ({ order, total, unread = false, onOpenChat, style }) => 
   const rider = order?.rider
   const rating = order?.riderRating
   if (order?.ownDelivery) {
-    const phone = order?.restaurant?.phone
+    const call = storeCall(order)
     return (
       <View style={[styles.row, { backgroundColor: c.saffronSoft }, style]}>
         <View style={[styles.avatar, { backgroundColor: c.saffron }]}>
@@ -22,7 +23,7 @@ const CourierContact = ({ order, total, unread = false, onOpenChat, style }) => 
         <View style={styles.name}>
           <DText variant='bodyStrong'>{t('dsOwnCourier')}</DText>
         </View>
-        {!!phone && <IconButton icon='phone' variant='blue' label={t('dsCallVenue')} onPress={() => callNumber(phone)} />}
+        {!!call && <IconButton icon='phone' variant='blue' label={t(call.labelKey)} onPress={() => callNumber(call.phone)} />}
       </View>
     )
   }

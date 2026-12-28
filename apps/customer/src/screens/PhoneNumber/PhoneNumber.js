@@ -46,7 +46,7 @@ function PhoneNumber(props) {
                       flatListProps={{
                         ListEmptyComponent: (
                           <View style={{ paddingVertical: space[5], alignItems: 'center' }}>
-                            <DText>{t('noResults') || 'No Results Found'}</DText>
+                            <DText>{t('noResults')}</DText>
                           </View>
                         )
                       }}

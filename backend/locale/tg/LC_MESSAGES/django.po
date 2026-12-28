@@ -160,15 +160,17 @@ msgstr "Рақами телефон нодуруст аст"
 
 #: apps/accounts/otp.py:42 apps/accounts/otp.py:44
 msgid "Too many codes requested. Try again in a few minutes."
-msgstr "Рамз бисёр дархост шуд. Пас аз чанд дақиқа бори дигар кӯшиш кунед."
+msgstr ""
+"Рамзҳо аз ҳад зиёд фиристода шуданд. Пас аз чанд дақиқа бори дигар кӯшиш "
+"кунед."
 
 #: apps/accounts/otp.py:78
 msgid "The code has expired. Request a new one."
-msgstr "Мӯҳлати рамз гузашт. Рамзи навро дархост кунед."
+msgstr "Мӯҳлати рамз гузашт. Рамзи навро гиред."
 
 #: apps/accounts/otp.py:80
 msgid "Too many wrong attempts. Request a new code."
-msgstr "Кӯшишҳои нодуруст аз ҳад зиёд. Рамзи навро дархост кунед."
+msgstr "Кӯшишҳои нодуруст аз ҳад зиёд. Рамзи навро гиред."
 
 #: apps/accounts/otp.py:84
 msgid "Wrong code"
@@ -195,7 +197,7 @@ msgstr "Ин рақам ба ҳисоби дигар тааллуқ дорад"
 
 #: apps/api/resolvers/customer.py:90
 msgid "This account is blocked. Contact support."
-msgstr "Ҳисоб баста шудааст. Ба хадамоти дастгирӣ муроҷиат кунед."
+msgstr "Ҳисоб баста шудааст. Ба мо занг занед."
 
 #: apps/api/resolvers/customer.py:123
 msgid "Sign in with your phone number"
@@ -231,11 +233,11 @@ msgstr "Суроға ёфт нашуд"
 
 #: apps/api/resolvers/customer.py:307
 msgid "This coupon is not valid"
-msgstr "Купон эътибор надорад"
+msgstr "Ин промокод кор намекунад"
 
 #: apps/api/resolvers/customer.py:309
 msgid "Coupon applied"
-msgstr "Купон татбиқ шуд"
+msgstr "Промокод истифода шуд"
 
 #: apps/api/resolvers/customer.py:330
 msgid "Invalid request key"
@@ -265,11 +267,11 @@ msgstr "Паёми холӣ"
 
 #: apps/api/resolvers/customer.py:469
 msgid "Support request"
-msgstr "Муроҷиат ба дастгирӣ"
+msgstr "Савол ё шикоят"
 
 #: apps/api/resolvers/customer.py:497
 msgid "Ticket not found"
-msgstr "Муроҷиат ёфт нашуд"
+msgstr "Савол ёфт нашуд"
 
 #: apps/api/resolvers/office.py:62
 #, python-format
@@ -1440,11 +1442,11 @@ msgstr "Ақаллан %(min)s интихоб кунед: %(addon)s"
 
 #: apps/orders/services.py:159
 msgid "This merchant is not available"
-msgstr "Ин муассиса дастрас нест"
+msgstr "Ин кафе ё мағоза ҳоло дастрас нест"
 
 #: apps/orders/services.py:161
 msgid "The merchant is closed now"
-msgstr "Муассиса ҳоло баста аст"
+msgstr "Кафе ё мағоза ҳоло баста аст"
 
 #: apps/orders/services.py:163
 msgid "Only cash on delivery is available"
@@ -1470,9 +1472,7 @@ msgstr "Ин фармоишро дигар чунин тағйир додан м
 #: apps/orders/services.py:304
 msgid ""
 "The merchant has already accepted this order. Contact support to cancel."
-msgstr ""
-"Муассиса фармоишро аллакай қабул кард. Барои бекор кардан ба дастгирӣ "
-"муроҷиат кунед."
+msgstr "Фармоишро аллакай қабул карданд. Барои бекор кардан ба мо занг занед."
 
 #: apps/orders/services.py:316
 msgid "Your account is not active"
@@ -1869,7 +1869,7 @@ msgid "Choose a time at least 45 minutes ahead and within 7 days"
 msgstr "Вақтро на барвақттар аз 45 дақиқа ва на дертар аз 7 рӯз интихоб кунед"
 
 msgid "The merchant is closed at this time"
-msgstr "Дар ин вақт муассиса баста аст"
+msgstr "Дар ин вақт кафе ё мағоза кор намекунад"
 
 #, python-format
 msgid "Time to prepare order %(order)s for %(time)s"
@@ -2132,7 +2132,7 @@ msgid "Food"
 msgstr "Ғизо"
 
 msgid "Buy and deliver"
-msgstr "Бихар ва расон"
+msgstr "Мехарем ва меорем"
 
 msgid "Parcel"
 msgstr "Баста"
@@ -2254,11 +2254,11 @@ msgid "Order %(order)s has been cancelled."
 msgstr "Фармоиши %(order)s бекор шуд."
 
 msgid "Request accepted"
-msgstr "Дархост қабул шуд"
+msgstr "Фармоиш қабул шуд"
 
 #, python-format
 msgid "Request %(order)s is accepted, we are looking for a courier."
-msgstr "Дархости %(order)s қабул шуд, хаткашон меҷӯем."
+msgstr "Фармоиши %(order)s қабул шуд, хаткашон меҷӯем."
 
 msgid "Order on the way"
 msgstr "Фармоиш дар роҳ аст"
