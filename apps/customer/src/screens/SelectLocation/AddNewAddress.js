@@ -76,7 +76,7 @@ export default function AddNewAddress(props) {
   const setCurrentLocation = async (silent) => {
     try {
       if (!silent && !(await requestLocationOrExplain(t))) return
-      const { coords, error } = await getCurrentLocation({ preferStored: silent })
+      const { coords, error } = await getCurrentLocation({ preferStored: false })
       if (!error && coords) {
         // Update initial location and map view
         const newLocation = {
@@ -129,9 +129,9 @@ export default function AddNewAddress(props) {
     navigation.setOptions({ headerShown: false })
   }, [navigation])
 
-  // A new address starts at the device location if already allowed; an edited one stays on its saved point
+  // The pin stays on the point the previous screen passed; without one it starts at the device location if already allowed
   useEffect(() => {
-    if (id) return
+    if (latitude && longitude) return
     getLocationPermission()
       .then(({ status }) => status === 'granted' && setCurrentLocation(true))
       .catch((error) => logger.error('Error reading location permission', error))

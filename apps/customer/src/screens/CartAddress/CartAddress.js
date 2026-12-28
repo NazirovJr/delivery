@@ -94,16 +94,25 @@ function CartAddresses(props) {
       props.navigation.goBack()
       return
     }
-    props.navigation.navigate('Checkout', {
-      longitude: +location.longitude,
-      latitude: +location.latitude,
-      prevScreen: 'CartAddress'
+    // pop: back to the open checkout with everything entered in it, not a second empty one
+    props.navigation.navigate({
+      name: 'Checkout',
+      params: { longitude: +location.longitude, latitude: +location.latitude, prevScreen: 'CartAddress' },
+      merge: true,
+      pop: true
     })
   }
 
   const editAddress = (address) => {
     const [longitude, latitude] = address.location.coordinates
-    props.navigation.navigate('AddNewAddress', { longitude: +longitude, latitude: +latitude, prevScreen: 'CartAddress' })
+    props.navigation.navigate('AddNewAddress', {
+      id: address._id,
+      deliveryAddress: address.deliveryAddress,
+      details: address.details,
+      longitude: +longitude,
+      latitude: +latitude,
+      prevScreen: 'CartAddress'
+    })
   }
 
   return (

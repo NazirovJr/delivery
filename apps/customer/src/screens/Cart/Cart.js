@@ -215,8 +215,10 @@ function Cart(props) {
   }
 
   const openAddressPicker = () => {
-    if (profile?.addresses && !profile.addresses.length) {
-      navigation.navigate('AddNewAddress', { prevScreen: 'Checkout', latitude: location?.latitude, longitude: location?.longitude })
+    if (!isLoggedIn) {
+      navigation.navigate('CreateAccount')
+    } else if (profile?.addresses && !profile.addresses.length) {
+      navigation.navigate('AddNewAddress', { prevScreen: 'Cart', latitude: location?.latitude, longitude: location?.longitude })
     } else {
       navigation.navigate('CartAddress', { address: location })
     }
