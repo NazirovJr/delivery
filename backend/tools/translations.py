@@ -254,6 +254,29 @@ T = {
         "Dastras: вам оформили заказ %(order)s из %(restaurant)s. К оплате курьеру %(amount)s сомони. Курьер позвонит.",
         "Dastras: барои шумо аз %(restaurant)s фармоиши %(order)s доданд. Ба хаткашон %(amount)s сомонӣ медиҳед. "
         "Хаткашон занг мезанад."),
+    "Dastras: order %(order)s from %(restaurant)s is coming to you. You have nothing to pay. The courier will call.": (
+        "Dastras: вам везут заказ %(order)s из %(restaurant)s. Платить ничего не нужно. Курьер позвонит.",
+        "Dastras: ба шумо аз %(restaurant)s фармоиши %(order)s меоранд. Ҳеҷ чиз додан лозим нест. Хаткашон занг мезанад."),
+    "Order %(order)s is on the way to the recipient.": (
+        "Курьер везёт заказ %(order)s получателю.", "Хаткашон фармоиши %(order)s-ро ба гиранда мебарад."),
+    "Courier %(rider)s has arrived to the recipient. Order %(order)s.": (
+        "Курьер %(rider)s приехал к получателю. Заказ %(order)s.",
+        "Хаткашон %(rider)s ба назди гиранда расид. Фармоиши %(order)s."),
+    "Dastras: the courier is here with order %(order)s. Pay %(amount)s somoni in cash.": (
+        "Dastras: курьер приехал с заказом %(order)s. Заплатите %(amount)s сомони наличными.",
+        "Dastras: хаткашон бо фармоиши %(order)s расид. %(amount)s сомонӣ пули нақд диҳед."),
+    "Dastras: the courier is here with order %(order)s. You have nothing to pay.": (
+        "Dastras: курьер приехал с заказом %(order)s. Платить ничего не нужно.",
+        "Dastras: хаткашон бо фармоиши %(order)s расид. Ҳеҷ чиз додан лозим нест."),
+    "The courier cannot reach the recipient": (
+        "Курьер не может дозвониться до получателя", "Хаткашон ба гиранда занг зада натавонист"),
+    "The courier is waiting with order %(order)s. Please call the recipient.": (
+        "Курьер ждёт с заказом %(order)s. Позвоните, пожалуйста, получателю.",
+        "Хаткашон бо фармоиши %(order)s интизор аст. Лутфан, ба гиранда занг занед."),
+    "Still looking for a courier": ("Ищем курьера дольше обычного", "Хаткашонро ҳоло ҳам меҷӯем"),
+    "All couriers are busy now. We keep looking and will write when one takes order %(order)s.": (
+        "Сейчас все курьеры заняты. Продолжаем искать и напишем, когда курьер возьмёт заказ %(order)s.",
+        "Ҳоло ҳамаи хаткашонҳо банданд. Мо меҷӯем ва вақте хаткашон фармоиши %(order)s-ро гирад, менависем."),
     "Purchase made": ("Покупка сделана", "Харид анҷом шуд"),
     "Order %(order)s: purchases %(purchase)s + delivery %(delivery)s = %(total)s somoni in cash.": (
         "Заказ %(order)s: покупки %(purchase)s + доставка %(delivery)s = %(total)s сомони наличными.",

@@ -4,6 +4,7 @@ export const subscriptionOrder = `subscription SubscriptionOrder($id:String!){
         orderStatus
         reason
         reasonCode
+        courierSearchLong
         kind errandDetails pickupAddress pickupLocation{coordinates} errandBudget purchaseAmount payer amountToCollect
         recipientName
         recipientPhone

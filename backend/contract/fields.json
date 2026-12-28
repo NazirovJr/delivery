@@ -5644,6 +5644,7 @@
    "cancelledAt": {},
    "reason": {},
    "reasonCode": {},
+   "courierSearchLong": {},
    "assignedAt": {},
    "instructions": {},
    "discountAmount": {}
@@ -7653,6 +7654,7 @@
    "orderStatus": {},
    "reason": {},
    "reasonCode": {},
+   "courierSearchLong": {},
    "kind": {},
    "errandDetails": {},
    "pickupAddress": {},

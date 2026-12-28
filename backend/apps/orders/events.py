@@ -14,7 +14,7 @@ from django.utils.translation import gettext_lazy, override
 
 from apps.api import pubsub
 
-from .models import OrderEvent, OrderStatus
+from .models import ErrandPayer, OrderEvent, OrderStatus
 
 log = logging.getLogger(__name__)
 
@@ -46,6 +46,13 @@ OWN_DELIVERY_MESSAGES = {
         gettext_lazy("Order on the way"),
         gettext_lazy("%(restaurant)s is bringing your order %(order)s. Have %(amount)s somoni in cash ready."),
     ),
+}
+
+
+# somebody else opens the door and pays
+RECIPIENT_MESSAGES = {
+    OrderStatus.PICKED: (gettext_lazy("The courier is on the way"),
+                         gettext_lazy("Order %(order)s is on the way to the recipient.")),
 }
 
 
@@ -173,30 +180,80 @@ def order_ready(order):
 
 
 def courier_marked(order, mark):
-    """Courier at the door / customer not answering: tell the customer (and the office, with an SMS to the customer)."""
+    """Courier at the door / nobody answering: tell the customer and the recipient (and the office if nobody answers)."""
+    def queue():
+        from .tasks import courier_marked_task
+
+        try:
+            courier_marked_task.delay(order.pk, mark)
+        except Exception:  # broker down: the mark stays, the courier must not retry it
+            log.exception("could not queue the courier mark for order %s", order.pk)
+
+    transaction.on_commit(queue, robust=True)
+
+
+def _courier_marked(order_pk, mark):
     from apps.accounts.push import notify_user
 
-    def send():
-        data = {"type": "order", "orderId": str(order.pk), "status": order.order_status}
-        # the office push stays outside: it keeps its own language
-        with override(order.user.message_language):
-            if mark == "ARRIVED":
-                title = _("The courier is here")
-                body = _("Courier %(rider)s is at your address. Order %(order)s, to pay %(amount)s somoni.") % {
-                    "rider": order.rider.user.name, "order": order.order_id, "amount": order.amount_to_collect}
-                sms = ""
+    from .models import Order
+
+    order = Order.objects.select_related("restaurant", "rider__user", "user").get(pk=order_pk)
+    if order.order_status != OrderStatus.PICKED:  # already handed over
+        return
+    names = {"order": order.order_id, "rider": order.rider.user.name if order.rider_id else "", "amount": order.amount_to_collect}
+    other, sms, recipient_sms = _other_recipient(order), "", ""
+    # the office push stays outside: it keeps its own language
+    with override(order.user.message_language):
+        if mark == "ARRIVED":
+            title = _("The courier is here")
+            if other:
+                body = _("Courier %(rider)s has arrived to the recipient. Order %(order)s.") % names
+                recipient_sms = (_("Dastras: the courier is here with order %(order)s. Pay %(amount)s somoni in cash.")
+                                 if _recipient_pays(order) else
+                                 _("Dastras: the courier is here with order %(order)s. You have nothing to pay.")) % names
+            else:
+                body = _("Courier %(rider)s is at your address. Order %(order)s, to pay %(amount)s somoni.") % names
+        else:
+            sms = _("Dastras: the courier is at your address and cannot reach you. Please answer the call.")
+            if other:
+                recipient_sms = sms
+                title = _("The courier cannot reach the recipient")
+                body = _("The courier is waiting with order %(order)s. Please call the recipient.") % names
+                sms = f"Dastras: {body}"
             else:
                 title = _("The courier cannot reach you")
-                body = _("The courier is waiting for you with order %(order)s. Please get in touch.") % {
-                    "order": order.order_id}
-                sms = _("Dastras: the courier is at your address and cannot reach you. Please answer the call.")
-        notify_user(order.user, title, body, data)
-        if not sms:
-            return
-        _sms_customer(order, sms)
+                body = _("The courier is waiting for you with order %(order)s. Please get in touch.") % names
+    notify_user(order.user, title, body, {"type": "order", "orderId": str(order.pk), "status": order.order_status})
+    if recipient_sms:
+        _send_sms(order, order.recipient_phone, recipient_sms, f"rc{mark[0].lower()}{order.pk}")
+    if sms:
+        _send_sms(order, order.user.phone, sms, f"noa{order.pk}")
         _push_office(order, "Клиент не отвечает", f"{order.restaurant.name}: {order.order_id}")
 
-    transaction.on_commit(send, robust=True)
+
+def _other_recipient(order):
+    """Somebody else opens the door; they have no account, only a phone."""
+    return bool(order.recipient_phone) and order.recipient_phone != str(order.user.phone or "")
+
+
+def _recipient_pays(order):
+    return order.payer != ErrandPayer.SENDER and order.amount_to_collect > 0
+
+
+def courier_search_long(order):
+    """Nobody has taken the order for the office's alert time: the customer hears it from us, once."""
+    from apps.accounts.push import notify_user
+
+    try:
+        _publish_realtime(order, "update")
+        with override(order.user.message_language):
+            title = _("Still looking for a courier")
+            body = _("All couriers are busy now. We keep looking and will write when one takes order %(order)s.") % {
+                "order": order.order_id}
+        notify_user(order.user, title, body,
+                    {"type": "order", "orderId": str(order.pk), "status": order.order_status})
+    except Exception:
+        log.exception("could not tell the customer of %s about the courier search", order.order_id)
 
 
 def transfer_marked(order, rider):
@@ -212,15 +269,15 @@ def cash_accepted(rider, amount, left):
                                               f"{amount} сомони. Осталось сдать {left}", {"type": "cash"}), robust=True)
 
 
-def _sms_customer(order, text):
+def _send_sms(order, phone, text, ref):
     from apps.accounts.sms import get_sender
 
-    if not order.user.phone:
+    if not phone:
         return
     try:
-        get_sender().send(order.user.phone, text, f"noa{order.pk}")
+        get_sender().send(phone, text, ref)
     except Exception:
-        log.exception("sms to the customer of %s failed", order.order_id)
+        log.exception("sms %s about %s failed", ref, order.order_id)
 
 
 def _sms_recipient(order):
@@ -235,9 +292,11 @@ def _sms_recipient(order):
         return
     # the recipient has no account: the person who ordered knows what they read
     with override(order.user.message_language):
-        text = _("Dastras: order %(order)s from %(restaurant)s was placed for you. "
-                 "Pay the courier %(amount)s somoni. The courier will call.") % {
-            "order": order.order_id, "restaurant": order.restaurant.name, "amount": order.order_amount}
+        text = (_("Dastras: order %(order)s from %(restaurant)s was placed for you. "
+                  "Pay the courier %(amount)s somoni. The courier will call.") if _recipient_pays(order) else
+                _("Dastras: order %(order)s from %(restaurant)s is coming to you. "
+                  "You have nothing to pay. The courier will call.")) % {
+            "order": order.order_id, "restaurant": order.restaurant.name, "amount": order.amount_to_collect}
     try:
         get_sender().send(order.recipient_phone, text, f"rcp{order.pk}")
     except Exception:
@@ -257,6 +316,7 @@ def _push_customer(order):
     from apps.accounts.push import notify_user
 
     texts = ((order.is_errand and ERRAND_MESSAGES.get(order.order_status))
+             or (_other_recipient(order) and RECIPIENT_MESSAGES.get(order.order_status))
              or (order.own_delivery and OWN_DELIVERY_MESSAGES.get(order.order_status))
              or CUSTOMER_MESSAGES.get(order.order_status))
     if not texts:

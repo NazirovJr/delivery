@@ -656,6 +656,7 @@ export const tg = {
   dsStCooking: 'Тайёр мекунанд',
   dsStCookingFindCourier: 'Тайёр мекунанд, курйер меҷӯем',
   dsStFindCourier: 'Курйер меҷӯем',
+  dsStFindCourierLong: 'Аз маъмулӣ дертар меҷӯем. Вақте хаткашон фармоишро гирад, менависем',
   dsStReady: 'Фармоиш омода аст',
   dsStReadyHint: 'Фармоиш омода аст ва курйерро интизор аст',
   dsStToCafe: 'Курйер ба кафе меравад',

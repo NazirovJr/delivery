@@ -241,6 +241,7 @@ export const restaurantFragment = gql`
           orderStatus
           reason
           reasonCode
+          courierSearchLong
           isActive
           createdAt
           updatedAt
@@ -559,6 +560,7 @@ export const myOrders = `query Orders($offset:Int){
     cancelledAt
     reason
     reasonCode
+    courierSearchLong
     assignedAt
     instructions
     discountAmount
@@ -672,6 +674,7 @@ const ordersFieldsBody = `
     cancelledAt
     reason
     reasonCode
+    courierSearchLong
     assignedAt
     instructions
     discountAmount
