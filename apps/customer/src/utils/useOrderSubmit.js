@@ -5,7 +5,7 @@ import { logger } from '@dastras/core'
 import UserContext from '../context/User'
 import { getModeItem, removeModeItem, setModeItem } from '../mode/storage'
 import { FlashMessage } from '../ui/FlashMessage/FlashMessage'
-import { createOrderKeys, orderFingerprint, singleFlight } from './orderKey'
+import { createOrderKeys, orderFingerprint, sendOnce, singleFlight } from './orderKey'
 import useNetworkStatus from './useNetworkStatus'
 
 const keys = createOrderKeys({
@@ -24,14 +24,17 @@ export default function useOrderSubmit(slot) {
   return {
     // null means "not known yet", only a definite false blocks
     isOffline: isConnected === false,
-    submit(input, send) {
+    // onPlaced runs once, for the order the customer should see
+    submit(input, send, onPlaced) {
       if (isConnected === false) {
         FlashMessage({ message: t('networkError'), duration: 4000 })
-        return Promise.resolve(null)
+        return Promise.resolve()
       }
-      return once(async() => send(await keys.claim(slot, orderFingerprint(profile?._id, input))))
+      return once(async() => {
+        const result = await sendOnce(keys, slot, orderFingerprint(profile?._id, input), send)
+        if (result?.data) onPlaced(result.data)
+      })
     },
-    confirmed: () => keys.clear(slot),
     // Without a server answer the order may or may not exist
     showError(error) {
       const message = error?.graphQLErrors?.[0]?.message

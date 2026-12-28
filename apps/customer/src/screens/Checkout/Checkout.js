@@ -229,12 +229,9 @@ function Checkout(props) {
     notifyOnNetworkStatusChange: true
   })
 
-  const { isOffline, submit, confirmed, showError } = useOrderSubmit('food')
+  const { isOffline, submit, showError } = useOrderSubmit('food')
   const askPushPermission = usePushPermission()
-  const [mutateOrder, { loading: mutateOrderLoading }] = useMutation(PLACEORDER, {
-    onCompleted,
-    onError
-  })
+  const [mutateOrder, { loading: mutateOrderLoading }] = useMutation(PLACEORDER, { onError })
 
   const [selectedTip, setSelectedTip] = useState()
   const itemsTotal = useMemo(
@@ -365,7 +362,6 @@ function Checkout(props) {
   }
 
   function onCompleted(data) {
-    confirmed()
     const placedOrder = data?.placeOrder
     askPushPermission(PUSH_MOMENT.FIRST_ORDER)
     setOrderConfirmedTime(new Date())
@@ -406,6 +402,7 @@ function Checkout(props) {
       })
       clearCart()
     }
+    setIsPickup(false)
   }
   function onError(error) {
     setLoadingOrder(false)
@@ -587,8 +584,7 @@ function Checkout(props) {
         }
       }
 
-      const result = await submit(orderVariables, (idempotencyKey) => mutateOrder({ variables: { ...orderVariables, idempotencyKey } }))
-      if (result?.data) setIsPickup(false)
+      await submit(orderVariables, (idempotencyKey) => mutateOrder({ variables: { ...orderVariables, idempotencyKey } }), onCompleted)
     } catch (error) {
       logger.error('Error placing order', error)
     } finally {

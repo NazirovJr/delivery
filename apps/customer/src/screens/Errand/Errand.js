@@ -52,7 +52,7 @@ export default function Errand({ navigation, route }) {
   const { location } = useContext(LocationContext)
   const askPushPermission = usePushPermission()
   const scheduleRef = useRef(null)
-  const { submit: sendOrder, confirmed, showError } = useOrderSubmit('errand')
+  const { submit: sendOrder, showError } = useOrderSubmit('errand')
 
   const [details, setDetails] = useState('')
   const [where, setWhere] = useState('')
@@ -113,16 +113,13 @@ export default function Errand({ navigation, route }) {
     setRunAt((prev) => (prev && nextRuns.includes(prev) ? prev : nextRuns[0] || null))
   }, [quote])
 
-  const [mutate, { loading }] = useMutation(PLACE_ERRAND, {
-    onCompleted: (data) => {
-      confirmed()
-      askPushPermission(PUSH_MOMENT.FIRST_ORDER)
-      reFetchOrders()
-      navigation.dispatch(StackActions.popToTop())
-      navigation.navigate('OrderDetail', { _id: data?.placeErrand?._id, order: data?.placeErrand })
-    },
-    onError: showError
-  })
+  const [mutate, { loading }] = useMutation(PLACE_ERRAND, { onError: showError })
+  const onPlaced = (data) => {
+    askPushPermission(PUSH_MOMENT.FIRST_ORDER)
+    reFetchOrders()
+    navigation.dispatch(StackActions.popToTop())
+    navigation.navigate('OrderDetail', { _id: data?.placeErrand?._id, order: data?.placeErrand })
+  }
 
   const openAddressPicker = () => {
     if (profile?.addresses && !profile.addresses.length) {
@@ -187,7 +184,7 @@ export default function Errand({ navigation, route }) {
       input.recipient = { name: recipientName.trim(), phone: normalizeRecipientPhone(recipientPhone) }
       saveLastRecipient(input.recipient)
     }
-    sendOrder(input, (idempotencyKey) => mutate({ variables: { input: { ...input, idempotencyKey } } }))
+    sendOrder(input, (idempotencyKey) => mutate({ variables: { input: { ...input, idempotencyKey } } }), onPlaced)
   }
 
   const addressLabel = location?.deliveryAddress === 'Current Location' ? t('currentLocation') : location?.deliveryAddress

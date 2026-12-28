@@ -54,6 +54,19 @@ export function createOrderKeys({ storage, uuid, now = Date.now, onError = () =>
   }
 }
 
+const CLOSED = ['CANCELLED', 'CANCELLEDBYREST', 'DELIVERED', 'COMPLETED']
+
+// `send(key)` resolves to an Apollo result. A reused key may return an order that is already over: then a new one is placed
+export async function sendOnce(keys, slot, fingerprint, send) {
+  let result = await send(await keys.claim(slot, fingerprint))
+  if (CLOSED.includes(Object.values(result?.data ?? {})[0]?.orderStatus)) {
+    await keys.clear(slot)
+    result = await send(await keys.claim(slot, fingerprint))
+  }
+  if (result?.data) await keys.clear(slot)
+  return result
+}
+
 // A second call while the first is running gets the same promise instead of sending again
 export function singleFlight() {
   let pending = null

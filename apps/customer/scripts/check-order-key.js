@@ -17,7 +17,7 @@ function load(relativePath) {
   return loaded.exports
 }
 
-const { createOrderKeys, orderFingerprint, singleFlight, ORDER_KEY_TTL_MS } = load('../src/utils/orderKey.js')
+const { createOrderKeys, orderFingerprint, sendOnce, singleFlight, ORDER_KEY_TTL_MS } = load('../src/utils/orderKey.js')
 
 const order = {
   restaurant: 'r1',
@@ -73,6 +73,21 @@ async function main() {
   assert.strictEqual(await broken.claim('food', print()), kept, 'memory fallback')
   await broken.clear('food')
   assert.notStrictEqual(await broken.claim('food', print()), kept)
+
+  // The response was lost, then the order was cancelled: the same cart must become a new order
+  const retry = create()
+  const lost = await retry.claim('food', print())
+  const used = []
+  const reply = async(key) => { used.push(key); return { data: { placeOrder: { orderStatus: key === lost ? 'CANCELLED' : 'PENDING' } } } }
+  const result = await sendOnce(retry, 'food', print(), reply)
+  assert.strictEqual(used[0], lost)
+  assert.strictEqual(used.length, 2)
+  assert.strictEqual(result.data.placeOrder.orderStatus, 'PENDING')
+  assert.strictEqual(items.has('orderKey:food'), false, 'cleared after success')
+  // No answer: the key stays for the next attempt
+  await sendOnce(retry, 'food', print(), async(key) => { used.push(key); return { data: undefined } })
+  await sendOnce(retry, 'food', print(), async(key) => { used.push(key); return { data: { placeOrder: { orderStatus: 'ACCEPTED' } } } })
+  assert.strictEqual(used[3], used[2])
 
   const once = singleFlight()
   let sent = 0
