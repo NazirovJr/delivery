@@ -29,6 +29,7 @@ import { fmtTime, mapsAvailable } from '@dastras/core'
 import ErrorView from '../../components/ErrorView/ErrorView'
 import { useMultivendorTheme } from '../../ui/designSystem'
 import CourierContact from '../../components/CourierContact/CourierContact'
+import CallUs from '../../components/CallUs/CallUs'
 import TransferPayment from '../../components/TransferPayment/TransferPayment'
 import ConfigurationContext from '../../context/Configuration'
 import { callNumber } from '../../utils/callNumber'
@@ -463,6 +464,8 @@ function OrderDetail(props) {
 
           {!isCancelled && <View style={{ marginTop: space[5] }}><OrderTracker steps={steps} current={trackerCurrent} /></View>}
         </View>
+
+        <CallUs order={order} style={ds.section} />
 
         <View style={ds.section}>
           <SectionHead title={t('dsRYourOrder')} />

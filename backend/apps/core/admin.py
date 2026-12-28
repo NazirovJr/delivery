@@ -28,7 +28,7 @@ class ConfigurationAdmin(ModelAdmin):
                               "rider_share_of_delivery_fee", "default_commission_rate"]}),
         ("Sign-in", {"fields": ["skip_mobile_verification", "skip_email_verification"]}),
         ("Merchants", {"fields": ["merchant_sms_fallback_minutes", "unaccepted_alert_minutes"]}),
-        ("Dispatch", {"fields": ["dispatch_mode", "max_rider_load", "office_phone", "unassigned_alert_minutes",
+        ("Dispatch", {"fields": ["dispatch_mode", "max_rider_load", "office_phone", "office_hours", "unassigned_alert_minutes",
                                  "dispatcher_phone", "rider_cash_limit"]}),
         ("Errands", {"fields": ["errand_restaurant", "errand_fee", "errand_max_purchase"]}),
         ("Payment by transfer", {"fields": ["transfer_enabled", "transfer_qr", "transfer_account", "transfer_recipient",
