@@ -1,4 +1,4 @@
-import React, { useContext, useLayoutEffect, useState } from 'react'
+import React, { useContext, useLayoutEffect, useRef, useState } from 'react'
 import { View, TextInput, Platform, KeyboardAvoidingView, ScrollView, StatusBar, StyleSheet, Alert } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { LocationContext } from '../../context/Location'
@@ -33,9 +33,12 @@ function SaveAddress(props) {
   const { locationData } = props?.route.params
   const { setLocation } = useContext(LocationContext)
   const { c, shadow } = useDastras()
-  const [selectedLabel, setSelectedLabel] = useState(locationData.label || '')
+  const [selectedLabel, setSelectedLabel] = useState(LABELS.some(({ key }) => key === locationData.label) ? locationData.label : 'House')
   const [addressText, setAddressText] = useState(locationData.deliveryAddress || '')
   const [landmark, setLandmark] = useState(locationData.details || '')
+  const [landmarkAsked, setLandmarkAsked] = useState(!!locationData.askLandmark)
+  const landmarkRef = useRef(null)
+  const landmarkError = landmarkAsked && !landmark.trim()
   const inset = useSafeAreaInsets()
 
   const [mutate, { loading }] = useMutation(locationData?.id ? EDIT_ADDRESS : CREATE_ADDRESS, {
@@ -74,13 +77,14 @@ function SaveAddress(props) {
   }, [props?.navigation])
 
   const onSelectLocation = () => {
-    if (!selectedLabel) {
-      Alert.alert(t('alertLocation'))
+    if (!addressText.trim()) {
+      Alert.alert(t('addressRequired'))
       return
     }
 
-    if (!addressText.trim()) {
-      Alert.alert(t('addressRequired'))
+    if (!landmark.trim()) {
+      setLandmarkAsked(true)
+      landmarkRef.current?.focus()
       return
     }
 
@@ -128,8 +132,10 @@ function SaveAddress(props) {
         </View>
         <View style={{ gap: space[2] }}>
           <DText variant='h3'>{t('landmarkTitle')}</DText>
-          <View style={[ds.field, { backgroundColor: c.surfaceRaised, borderColor: c.line }]}>
+          <View style={[ds.field, { backgroundColor: c.surfaceRaised, borderColor: landmarkError ? c.danger : c.line }]}>
             <TextInput
+              ref={landmarkRef}
+              autoFocus={!!locationData.askLandmark}
               style={[ds.input, ds.landmark, { color: c.ink }]}
               placeholder={t('landmarkPlaceholder')}
               placeholderTextColor={c.inkMuted}
@@ -140,6 +146,7 @@ function SaveAddress(props) {
               accessibilityLabel={t('landmarkTitle')}
             />
           </View>
+          {landmarkError && <DText variant='caption' style={{ color: c.danger }}>{t('landmarkRequired')}</DText>}
           <DText variant='caption' color='inkMuted' style={{ textAlign: 'right' }}>{landmark.length}/{LANDMARK_MAX}</DText>
         </View>
         <View style={{ gap: space[1] }}>
