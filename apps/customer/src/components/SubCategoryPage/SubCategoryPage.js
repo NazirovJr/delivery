@@ -15,7 +15,7 @@ import UserContext from '../../context/User'
 import { useRestaurant } from '../../ui/hooks'
 import { SkeletonBlock } from '../../ui/designSystem'
 import { CartBar, Chip, DText, radius, space, useDastras } from '../../ui/dastras'
-import { populateCart } from '../../utils/populateCart'
+import CartButton from '../Cart/CartButton'
 import { scale } from '../../utils/scaling'
 import SearchOverlay from '../SearchOverlay/searchOverlay'
 import CategoryPageHeader from './CategoryHeader/CategoryHeader'
@@ -95,8 +95,6 @@ const CategoryPage = ({ route, navigation }) => {
 
   const { data: restaurantData, loading: restaurantLoading } = useRestaurant(restaurantId)
   const { data: subcategoriesData, loading: subcategoriesLoading } = useQuery(GET_SUB_CATEGORIES)
-
-  const cartTotal = populateCart(restaurantData?.restaurant, cart).reduce((sum, item) => sum + Number(item.price) * item.quantity, 0)
 
   // Handlers
   const handleOpenSearch = () => {
@@ -839,13 +837,7 @@ const CategoryPage = ({ route, navigation }) => {
 
       {cartCount > 0 && cartRestaurant === restaurantId && (
         <View pointerEvents='box-none' style={styles.cartBar}>
-          <CartBar
-            count={cartCount}
-            total={cartTotal}
-            eta={`${deliveryTime} ${t('dsMin')}`}
-            label={t('dsCart')}
-            onPress={() => navigation.navigate('Cart')}
-          />
+          <CartButton eta={`${deliveryTime} ${t('dsMin')}`} />
         </View>
       )}
     </View>

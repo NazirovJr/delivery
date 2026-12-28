@@ -27,8 +27,8 @@ import { isOpen } from '../../utils/customFunctions'
 import { resolveRestaurantImage as resolveResolvedRestaurantImage } from '../../utils/resolveImageUrl'
 import OutOfStockModal from '../../components/OutOfStockModal/OutOfStockModal'
 import { SkeletonBlock, useMultivendorTheme } from '../../ui/designSystem'
-import { AppBar, CartBar, DText, ProductCard, StatusPill, space, useDastras, stepperLabels } from '../../ui/dastras'
-import { populateCart } from '../../utils/populateCart'
+import { AppBar, DText, ProductCard, StatusPill, space, useDastras, stepperLabels } from '../../ui/dastras'
+import CartButton from '../../components/Cart/CartButton'
 
 const { height } = Dimensions.get('screen')
 
@@ -380,11 +380,6 @@ function Restaurant(props) {
     [addCartItem, addQuantity, clearCart, checkItemCart, navigation, restaurant, setCartRestaurant]
   )
 
-  const cartTotal = useMemo(
-    () => populateCart(restaurant, cart).reduce((sum, item) => sum + Number(item.price) * item.quantity, 0),
-    [cart, restaurant]
-  )
-
   const tagCart = useCallback((itemId) => (checkItemCart ? checkItemCart(itemId).quantity : 0), [checkItemCart])
 
   const handleScrollToIndexFailed = useCallback(
@@ -619,13 +614,7 @@ function Restaurant(props) {
 
         {cartCount > 0 && restaurantCart === restaurant?._id && (
           <View pointerEvents='box-none' style={[dsStyles.cartBar, { bottom: Math.max(insets.bottom, space[4]) }]}>
-            <CartBar
-              count={cartCount}
-              total={cartTotal}
-              eta={`${displayedDeliveryMinutes} ${t('dsMin')}`}
-              label={t('dsCart')}
-              onPress={() => navigation.navigate('Cart')}
-            />
+            <CartButton eta={`${displayedDeliveryMinutes} ${t('dsMin')}`} />
           </View>
         )}
         <OutOfStockModal

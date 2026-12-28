@@ -4,7 +4,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { businessClock } from '@dastras/core'
 import ShimmerImage from '../../ShimmerImage/ShimmerImage'
 import FavoriteButton from '../../FavButton/FavouriteButton'
-import { Button, DText, IconButton, StatusPill, formatPrice, formatRating, radius, space, useDastras } from '../../../ui/dastras'
+import DeliveryTerms from '../../Cart/DeliveryTerms'
+import { Button, DText, IconButton, StatusPill, formatRating, radius, space, useDastras } from '../../../ui/dastras'
 import { resolveRestaurantImage } from '../../../utils/resolveImageUrl'
 import { scale } from '../../../utils/scaling'
 
@@ -76,13 +77,7 @@ function RestaurantDetailHeader({ restaurant, configuration, t, navigation, onOp
             : <StatusPill tone='danger' icon='close' label={t('Closed')} />}
         </View>
 
-        <View style={styles.pills}>
-          <StatusPill icon='scooter' label={`${t('dsDeliveryShort')} ${formatPrice(Number(configuration?.deliveryRate ?? 0))}`} />
-          {!!restaurant?.ownDelivery && <StatusPill icon='scooter' label={t('dsOwnDelivery')} />}
-          {restaurant?.minimumOrder > 0 && (
-            <StatusPill icon='bag' label={`${t('dsMinOrder')} ${formatPrice(Number(restaurant.minimumOrder))}`} />
-          )}
-        </View>
+        <DeliveryTerms restaurantId={restaurant?._id} />
 
         {todayOpeningTimes && (
           <DText variant='caption' color='inkMuted'>
