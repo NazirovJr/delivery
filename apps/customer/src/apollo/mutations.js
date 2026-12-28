@@ -511,6 +511,15 @@ export const cancelOrder = `
             }
           }`
 
+export const answerOrderChange = `
+          mutation AnswerOrderChange($id: ID!, $accept: Boolean!){
+            answerOrderChange(id: $id, accept: $accept) {
+              _id
+              orderAmount
+              pendingChange { _id }
+            }
+          }`
+
 export const createActivity = `
    mutation createActivity(
       $groupId: String!

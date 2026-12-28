@@ -2312,3 +2312,124 @@ msgstr ""
 
 msgid "Complaint reviewed"
 msgstr "Жалоба рассмотрена"
+
+msgid "Replacement"
+msgstr "Замена"
+
+msgid "Removal"
+msgstr "Убрать позицию"
+
+msgid "Extra cost"
+msgstr "Доплата"
+
+msgid "Waiting for the customer"
+msgstr "Ждём ответа клиента"
+
+msgid "Accepted by the customer"
+msgstr "Клиент согласен"
+
+msgid "Declined by the customer"
+msgstr "Клиент отказался"
+
+msgid "Withdrawn"
+msgstr "Отозвано"
+
+msgid "change"
+msgstr "изменение"
+
+msgid "item"
+msgstr "позиция"
+
+msgid "what is offered"
+msgstr "что предлагаем"
+
+msgid "price or extra, TJS"
+msgstr "цена или доплата, сомони"
+
+msgid "offered by"
+msgstr "кто предложил"
+
+msgid "change to confirm"
+msgstr "изменение на согласование"
+
+msgid "changes to confirm"
+msgstr "изменения на согласование"
+
+msgid "Withdraw the offer waiting for the customer"
+msgstr "Отозвать предложение, ждущее ответа клиента"
+
+msgid "Done"
+msgstr "Готово"
+
+msgid "The order is already paid by transfer: its sum cannot change"
+msgstr "Заказ уже оплачен переводом: сумму изменить нельзя"
+
+msgid ""
+"The prices of this order can no longer be recalculated. Call the customer "
+"and the office"
+msgstr "Сумму этого заказа уже нельзя пересчитать. Позвоните клиенту и в офис"
+
+msgid "For this order only an extra cost of a purchase can be offered"
+msgstr "Для этого заказа можно предложить только доплату за покупку"
+
+msgid "Unknown kind of change"
+msgstr "Неизвестный вид изменения"
+
+msgid "Say what you offer"
+msgstr "Напишите, что предлагаете"
+
+#, python-format
+msgid "The sum must be more than 0 and at most %(max)s"
+msgstr "Сумма должна быть больше 0 и не более %(max)s"
+
+msgid "Choose the item of the order"
+msgstr "Выберите позицию заказа"
+
+msgid "This is the only item: cancel the order instead"
+msgstr "Это единственная позиция: лучше отмените заказ"
+
+msgid "The customer has not answered the previous offer yet"
+msgstr "Клиент ещё не ответил на прошлое предложение"
+
+msgid "Offer not found"
+msgstr "Предложение не найдено"
+
+msgid "This offer is already closed"
+msgstr "Это предложение уже закрыто"
+
+msgid "The merchant offers a replacement"
+msgstr "Кафе предлагает замену"
+
+msgid "An item is not available"
+msgstr "Одной позиции нет"
+
+msgid "Extra cost: your answer is needed"
+msgstr "Нужна доплата: ответьте, пожалуйста"
+
+#, python-format
+msgid "Order %(order)s: instead of %(line)s: %(text)s, %(amount)s somoni."
+msgstr "Заказ %(order)s: вместо %(line)s — %(text)s, %(amount)s сомони."
+
+#, python-format
+msgid "Order %(order)s: remove %(line)s."
+msgstr "Заказ %(order)s: убрать %(line)s."
+
+#, python-format
+msgid "Order %(order)s: %(text)s, extra %(amount)s somoni."
+msgstr "Заказ %(order)s: %(text)s, доплата %(amount)s сомони."
+
+#, python-format
+msgid "To pay in all: %(total)s somoni."
+msgstr "Всего к оплате: %(total)s сомони."
+
+msgid "Open the order and answer."
+msgstr "Откройте заказ и ответьте."
+
+msgid "The customer agreed"
+msgstr "Клиент согласен"
+
+msgid "The customer declined"
+msgstr "Клиент отказался"
+
+msgid "Office"
+msgstr "Офис"

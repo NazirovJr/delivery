@@ -14,6 +14,40 @@ export const subscriptionOrder = `subscription SubscriptionOrder($id:String!){
             name
             phone
         }
+        pendingChange { _id kind text lineTitle lineAmount amount newTotal }
+        orderAmount taxationAmount deliveryCharges deliverySubsidy discountAmount
+        items{
+          _id
+          id
+          title
+          food
+          description
+          quantity
+          specialInstructions
+          image
+          variation{
+            _id
+            id
+            title
+            price
+            discounted
+          }
+          addons{
+            _id
+            id
+            options{
+              _id
+              id
+              title
+              description
+              price
+            }
+            title
+            description
+            quantityMinimum
+            quantityMaximum
+          }
+        }
         completionTime
         preparationTime
         scheduledFor

@@ -202,6 +202,12 @@ type Mutation {
   "the courier enters what they paid for a purchase (SHOPPING order)"
   riderSetPurchase(id: String!, amount: Float!): Order
   riderReleaseOrder(id: String!, reason: String!): Order
+  "offer a replacement, a removal or an extra cost: the order's courier, its merchant or the office. kind: REPLACE | REMOVE | EXTRA_COST; amount: the price of the replacement or the extra sum"
+  proposeOrderChange(orderId: ID!, kind: String!, text: String, amount: Float, lineId: ID): Order
+  "the customer's answer to Order.pendingChange"
+  answerOrderChange(id: ID!, accept: Boolean!): Order
+  "whoever offered it (or the office) takes it back"
+  cancelOrderChange(id: ID!): Order
   updateRiderLocation(
     latitude: String!
     longitude: String!
@@ -701,8 +707,28 @@ type Address {
 
 # ---------- orders ----------
 
+"a change the customer is asked to confirm"
+type OrderChange {
+  _id: ID
+  "REPLACE | REMOVE | EXTRA_COST"
+  kind: String
+  text: String
+  lineId: ID
+  "what the line was, e.g. 2 × Plov"
+  lineTitle: String
+  lineAmount: Float
+  amount: Float
+  "what the customer would pay in all after accepting; null when unknown"
+  newTotal: Float
+  "RIDER | MERCHANT | OFFICE"
+  askedBy: String
+  createdAt: String
+}
+
 type Order {
   _id: ID
+  "the offer waiting for the customer's answer"
+  pendingChange: OrderChange
   id: ID
   orderId: String
   restaurant: Restaurant

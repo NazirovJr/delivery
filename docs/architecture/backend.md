@@ -150,6 +150,23 @@ The courier share is fixed at delivery: changing the setting does not recalculat
   The office creates it in the admin. Whose money it is: `charged_to` (`merchant` reduces the store wallet, `platform` is a platform expense, not in the ledger).
 - `CashHandIn` and `Refund` cannot be edited in the admin after creation: fix a mistake with a new record.
 
+### Changes the customer confirms
+
+`OrderChange` (REPLACE, REMOVE, EXTRA_COST; PENDING, ACCEPTED, DECLINED, CANCELLED) with `propose_change` (the
+order's courier, its merchant or the office), `answer_change` (the customer only; repeating the same answer does
+nothing) and `cancel_change` (the proposer or the office). All take the order lock; one PENDING per order (also a
+DB constraint); only on an active order; delivering or cancelling withdraws a pending one. No timers.
+
+- Accepting a menu-order change edits the lines (the replacement or extra is a new `OrderItem` without `food`; the old
+  line stays in the `OrderEvent` note and on the change) and recalculates with `order_totals`, the function
+  `place_order` uses. Tip, commission rate and the full delivery price stay; free delivery is re-checked against
+  the new goods total. The minimum order is not re-checked.
+- A SHOPPING errand takes only EXTRA_COST: it raises `errand_budget` (capped by `errand_max_purchase`); order money
+  does not change, the courier still enters `purchase_amount`. PARCEL orders take no changes.
+- Refused: an order marked as paid by transfer (unless rejected), and an order whose stored money can no longer be
+  reproduced from the current coupon, store tax and free-delivery threshold.
+- Wallet entries are written at delivery from the order's fields, so nothing fixed at PICKED is left behind.
+
 ## 5. Concurrency and idempotency
 
 | What | Where | How |

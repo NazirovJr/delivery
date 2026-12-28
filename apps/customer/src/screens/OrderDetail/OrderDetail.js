@@ -44,6 +44,7 @@ import { statusSteps } from '../../utils/orderStatusText'
 import { orderTimeLine } from '../../utils/orderTime'
 import useFocusedNow from '../../utils/useFocusedNow'
 import OrderForecast from '../../components/OrderDetail/OrderForecast'
+import OrderChangeCard from '../../components/OrderDetail/OrderChangeCard'
 
 const CANCEL_ORDER = gql`
   ${cancelOrderMutation}
@@ -365,6 +366,7 @@ function OrderDetail(props) {
       />
       <OfflineNote keys={[`Order:${id}`, 'GetUsersActiveOrders', 'GetUsersPastOrders']} />
       <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + space[6] }} showsVerticalScrollIndicator={false} overScrollMode='never'>
+        <OrderChangeCard order={order} />
         {showMap && (
           <View style={ds.map}>
             <MapView

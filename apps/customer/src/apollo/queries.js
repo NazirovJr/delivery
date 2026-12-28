@@ -672,6 +672,7 @@ const ordersFieldsBody = `
     assignedAt
     instructions
     discountAmount
+    pendingChange { _id kind text lineTitle lineAmount amount newTotal }
     ${orderEtaFields}
 `
 

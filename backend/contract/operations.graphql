@@ -605,6 +605,17 @@ mutation ($abortOrderId: String!) {
 }
 
 # customer: customer/src/apollo/mutations.js
+mutation AnswerOrderChange($id: ID!, $accept: Boolean!) {
+  answerOrderChange(id: $id, accept: $accept) {
+    _id
+    orderAmount
+    pendingChange {
+      _id
+    }
+  }
+}
+
+# customer: customer/src/apollo/mutations.js
 mutation createActivity($groupId: String!, $module: String!, $screenPath: String!, $type: String!, $details: String!) {
   createActivity(
     groupId: $groupId
@@ -1736,6 +1747,52 @@ subscription SubscriptionOrder($id: String!) {
       name
       phone
     }
+    pendingChange {
+      _id
+      kind
+      text
+      lineTitle
+      lineAmount
+      amount
+      newTotal
+    }
+    orderAmount
+    taxationAmount
+    deliveryCharges
+    deliverySubsidy
+    discountAmount
+    items {
+      _id
+      id
+      title
+      food
+      description
+      quantity
+      specialInstructions
+      image
+      variation {
+        _id
+        id
+        title
+        price
+        discounted
+      }
+      addons {
+        _id
+        id
+        options {
+          _id
+          id
+          title
+          description
+          price
+        }
+        title
+        description
+        quantityMinimum
+        quantityMaximum
+      }
+    }
     completionTime
     preparationTime
     scheduledFor
@@ -2095,6 +2152,37 @@ mutation RiderSetPurchase($id: String!, $amount: Float!) {
     _id
     purchaseAmount
     amountToCollect
+  }
+}
+
+# courier: courier/lib/apollo/mutations/order.mutation.ts
+mutation ProposeOrderChange($orderId: ID!, $kind: String!, $text: String, $amount: Float, $lineId: ID) {
+  proposeOrderChange(
+    orderId: $orderId
+    kind: $kind
+    text: $text
+    amount: $amount
+    lineId: $lineId
+  ) {
+    _id
+    pendingChange {
+      _id
+      kind
+      text
+      lineTitle
+      amount
+      askedBy
+    }
+  }
+}
+
+# courier: courier/lib/apollo/mutations/order.mutation.ts
+mutation CancelOrderChange($id: ID!) {
+  cancelOrderChange(id: $id) {
+    _id
+    pendingChange {
+      _id
+    }
   }
 }
 
@@ -2576,6 +2664,14 @@ query RiderOrders {
     }
     errandBudget
     purchaseAmount
+    pendingChange {
+      _id
+      kind
+      text
+      lineTitle
+      amount
+      askedBy
+    }
     payer
     paymentStatus
     orderStatus
@@ -2701,6 +2797,14 @@ query SingleVendorRiderOrders($limit: Int, $offset: Int) {
     }
     errandBudget
     purchaseAmount
+    pendingChange {
+      _id
+      kind
+      text
+      lineTitle
+      amount
+      askedBy
+    }
     payer
     paymentStatus
     orderStatus
@@ -2868,6 +2972,14 @@ subscription SubscriptionZoneOrders($zoneId: String!) {
       }
       errandBudget
       purchaseAmount
+      pendingChange {
+        _id
+        kind
+        text
+        lineTitle
+        amount
+        askedBy
+      }
       payer
       paymentStatus
       orderStatus
@@ -2970,6 +3082,14 @@ subscription SingleVendorSubscriptionZoneOrders($zoneId: String!) {
       }
       errandBudget
       purchaseAmount
+      pendingChange {
+        _id
+        kind
+        text
+        lineTitle
+        amount
+        askedBy
+      }
       payer
       paymentStatus
       orderStatus
@@ -3070,6 +3190,14 @@ subscription SubscriptionAssignRider($riderId: String!) {
       }
       errandBudget
       purchaseAmount
+      pendingChange {
+        _id
+        kind
+        text
+        lineTitle
+        amount
+        askedBy
+      }
       payer
       paymentStatus
       orderStatus
@@ -3171,6 +3299,14 @@ subscription SingleVendorSubscriptionAssignRider($riderId: String!) {
       }
       errandBudget
       purchaseAmount
+      pendingChange {
+        _id
+        kind
+        text
+        lineTitle
+        amount
+        askedBy
+      }
       payer
       paymentStatus
       orderStatus
