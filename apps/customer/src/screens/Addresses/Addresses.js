@@ -73,7 +73,7 @@ function Addresses({ navigation }) {
 
   const deliverTo = (address) => {
     // Without the words the courier cannot find the door: ask for them first
-    if (!address.details?.trim()) return edit(address, true)
+    if (!address.details?.trim() && !address.voiceUrl) return edit(address, true)
     const { id, ...place } = editParams(address)
     if (cities.length && !checkLocationInCities(place, cities)) return FlashMessage({ message: t('dsNoDelivery') })
     setLocation({ _id: id, ...place })
@@ -115,7 +115,7 @@ function Addresses({ navigation }) {
             <OptionRow
               icon='pin'
               title={t(address.label)}
-              sub={addressSummary(address)}
+              sub={[addressSummary(address), !address.details?.trim() && address.voiceUrl && t('voiceSaid')].filter(Boolean).join('\n')}
               checked={address._id === location?._id}
               onPress={() => deliverTo(address)}
             />

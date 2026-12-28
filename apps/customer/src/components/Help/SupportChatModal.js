@@ -1,11 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react'
-import { Keyboard, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native'
+import { Keyboard, Modal, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useMutation, useQuery } from '@apollo/client'
 import { useTranslation } from 'react-i18next'
 import { fmtDateTime } from '@dastras/core'
 import { FlashMessage } from '../../ui/FlashMessage/FlashMessage'
-import { DText, Icon, IconButton, Press, SheetRibbon, Spinner, radius, space, type, useDastras } from '../../ui/dastras'
+import { DText, Icon, IconButton, KeyboardAvoid, Press, SheetRibbon, Spinner, radius, space, type, useDastras } from '../../ui/dastras'
 import { GET_SINGLE_SUPPORT_TICKET, GET_TICKET_MESSAGES } from '../../apollo/queries'
 import { createTicketMessage } from '../../apollo/mutations'
 import { ticketText, ticketTitle } from '../../utils/supportTicket'
@@ -140,7 +140,7 @@ const SupportChatModal = ({ visible, ticket, onClose }) => {
     <Modal animationType='slide' transparent visible={visible} statusBarTranslucent presentationStyle='overFullScreen' onRequestClose={handleClose}>
       <View style={ds.modalRoot}>
         <Pressable style={ds.backdrop} onPress={allowBackdropClose ? handleClose : undefined} />
-        <KeyboardAvoidingView behavior='padding' keyboardVerticalOffset={Platform.OS === 'ios' ? space[3] : 0} style={ds.sheetWrap}>
+        <KeyboardAvoid behavior='padding' keyboardVerticalOffset={Platform.OS === 'ios' ? space[3] : 0} style={ds.sheetWrap}>
           <View style={[ds.sheet, { backgroundColor: c.surfaceRaised }, shadow.float]}>
             <SheetRibbon />
             <View style={ds.header}>
@@ -249,7 +249,7 @@ const SupportChatModal = ({ visible, ticket, onClose }) => {
                   )}
             </View>
           </View>
-        </KeyboardAvoidingView>
+        </KeyboardAvoid>
       </View>
     </Modal>
   )

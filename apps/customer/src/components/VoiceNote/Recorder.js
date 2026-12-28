@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react'
-import { View } from 'react-native'
+import { Keyboard, View } from 'react-native'
 import { useTranslation } from 'react-i18next'
 import { useApolloClient } from '@apollo/client'
 import { AudioModule, AudioQuality, IOSOutputFormat, setAudioModeAsync, useAudioPlayer, useAudioPlayerStatus, useAudioRecorder, useAudioRecorderState } from 'expo-audio'
@@ -40,7 +40,9 @@ export default function Recorder({ draft, savedUrl, onChange }) {
       const form = new FormData()
       form.append('file', { uri, name: 'note.m4a', type: 'audio/mp4' })
       const token = await getAuthSession(client).getAccessToken()
-      const response = await fetch(`${getEnvironmentConfig().SERVER_REST_URL}voice/upload`, { method: 'POST', headers: { Authorization: `Bearer ${token}` }, body: form })
+      const post = () => fetch(`${getEnvironmentConfig().SERVER_REST_URL}voice/upload`, { method: 'POST', headers: { Authorization: `Bearer ${token}` }, body: form })
+      // Android may pick a connection the server has just closed, and it never resends a file by itself
+      const response = await post().catch(post)
       const body = await response.json().catch(() => null)
       if (!response.ok || !body?.voiceId) throw new Error(body?.error || `HTTP ${response.status}`)
       onChange({ uri, voiceId: body.voiceId })
@@ -53,6 +55,8 @@ export default function Recorder({ draft, savedUrl, onChange }) {
   }
 
   const start = async () => {
+    // It would cover the timer and the "Done" button
+    Keyboard.dismiss()
     setProblem('')
     try {
       const { granted } = await AudioModule.requestRecordingPermissionsAsync()

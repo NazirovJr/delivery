@@ -1,5 +1,5 @@
 import React, { useLayoutEffect, useState } from 'react'
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, TextInput, View } from 'react-native'
+import { Platform, ScrollView, StyleSheet, TextInput, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { gql, useMutation } from '@apollo/client'
 import { useTranslation } from 'react-i18next'
@@ -9,7 +9,7 @@ import { FlashMessage } from '../../ui/FlashMessage/FlashMessage'
 import { errorText } from '../../utils/errorText'
 import useScrollToError from '../../ui/hooks/useScrollToError'
 import { FieldError } from '../../components/Checkout/FieldError'
-import { AppBar, Button, Chip, ChipRow, DText, Icon, radius, space, type, useDastras } from '../../ui/dastras'
+import { AppBar, Button, Chip, ChipRow, DText, Icon, KeyboardAvoid, radius, space, type, useDastras } from '../../ui/dastras'
 
 const FILE_COMPLAINT = gql`${fileComplaint}`
 const MY_COMPLAINTS = gql`${myComplaints}`
@@ -69,7 +69,7 @@ function Complaint({ navigation, route }) {
           <Button variant='primary' size='lg' block label={t('cmpDone')} onPress={() => navigation.goBack()} />
         </View>
       ) : (
-        <KeyboardAvoidingView behavior='padding' style={{ flex: 1 }}>
+        <KeyboardAvoid behavior='padding' style={{ flex: 1 }}>
           <ScrollView ref={scrollRef} contentContainerStyle={ds.body} keyboardShouldPersistTaps='handled' showsVerticalScrollIndicator={false}>
             <View style={ds.group} onLayout={mark('about')}>
               <DText variant='h3'>{t('cmpAbout')}</DText>
@@ -105,7 +105,7 @@ function Complaint({ navigation, route }) {
           <View style={[ds.footer, { paddingBottom: Math.max(insets.bottom, space[4]) }]}>
             <Button variant='primary' size='lg' block label={t('cmpSubmit')} loading={loading} disabled={loading} onPress={submit} />
           </View>
-        </KeyboardAvoidingView>
+        </KeyboardAvoid>
       )}
     </View>
   )

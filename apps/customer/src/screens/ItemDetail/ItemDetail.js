@@ -1,4 +1,4 @@
-import { View, StatusBar, Platform, KeyboardAvoidingView, TextInput, StyleSheet, useWindowDimensions } from 'react-native'
+import { View, StatusBar, Platform, TextInput, StyleSheet, useWindowDimensions } from 'react-native'
 import FrequentlyBoughtTogether from '../Cart/Section'
 import { theme } from '../../utils/themeColors'
 import analytics from '../../utils/analytics'
@@ -11,7 +11,7 @@ import { useRestaurant } from '../../ui/hooks'
 import { isOpen } from '../../utils/customFunctions'
 import { closedText, isSoldOut } from '../../utils/availability'
 import askReplaceCart from '../../utils/askReplaceCart'
-import { Button, Chip, ChipRow, DText, IconButton, OptionRow, PhotoSlot, QuantityStepper, StatusPill, formatPrice, formatRating, radius, space, useDastras, stepperLabels } from '../../ui/dastras'
+import { Button, Chip, ChipRow, DText, IconButton, KeyboardAvoid, OptionRow, PhotoSlot, QuantityStepper, StatusPill, formatPrice, formatRating, radius, space, useDastras, stepperLabels } from '../../ui/dastras'
 
 // Hooks
 import React, { useState, useContext, useLayoutEffect, useEffect, useRef, useCallback } from 'react'
@@ -302,7 +302,7 @@ function ItemDetail(props) {
 
   if (!connect && !restaurantData?.restaurant) return <ErrorView />
   return (
-    <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1, backgroundColor: c.surface }}>
+    <KeyboardAvoid behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1, backgroundColor: c.surface }}>
       <Animated.ScrollView
         ref={scrollViewRef}
         style={{ flex: 1 }}
@@ -383,7 +383,7 @@ function ItemDetail(props) {
           onPress={() => onPressAddToCart(quantity)}
         />
       </View>
-    </KeyboardAvoidingView>
+    </KeyboardAvoid>
   )
 }
 

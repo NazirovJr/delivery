@@ -1,10 +1,10 @@
 import React, { useEffect, useMemo, useState } from 'react'
-import { Modal, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native'
+import { Modal, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useMutation } from '@apollo/client'
 import { useTranslation } from 'react-i18next'
 import { fmtDate } from '@dastras/core'
-import { DText, Button, IconButton, OptionRow, SheetRibbon, formatPrice, radius, space, type, useDastras } from '../../ui/dastras'
+import { DText, Button, IconButton, KeyboardAvoid, OptionRow, SheetRibbon, formatPrice, radius, space, type, useDastras } from '../../ui/dastras'
 import { createSupportTicket } from '../../apollo/mutations'
 import { errorText } from '../../utils/errorText'
 import useScrollToError from '../../ui/hooks/useScrollToError'
@@ -78,7 +78,7 @@ const SupportTicketModal = ({ visible, onClose, onCreated, order, orders }) => {
   return (
     <Modal animationType='slide' transparent visible={visible} onRequestClose={onClose}>
       <Pressable style={ds.backdrop} onPress={onClose} />
-      <KeyboardAvoidingView behavior='padding' style={ds.sheetWrap} pointerEvents='box-none'>
+      <KeyboardAvoid behavior='padding' style={ds.sheetWrap} pointerEvents='box-none'>
         <View style={[ds.sheet, { backgroundColor: c.surfaceRaised }, shadow.float]}>
           <SheetRibbon />
           <View style={ds.header}>
@@ -126,7 +126,7 @@ const SupportTicketModal = ({ visible, onClose, onCreated, order, orders }) => {
             <Button variant='primary' size='lg' block label={t('send_button')} loading={loading} disabled={loading} onPress={send} />
           </View>
         </View>
-      </KeyboardAvoidingView>
+      </KeyboardAvoid>
     </Modal>
   )
 }

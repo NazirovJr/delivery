@@ -1,5 +1,5 @@
 import React, { useCallback, useContext, useEffect, useRef, useState } from 'react'
-import { View, ScrollView, TextInput, Dimensions, StyleSheet, KeyboardAvoidingView } from 'react-native'
+import { View, ScrollView, TextInput, Dimensions, StyleSheet } from 'react-native'
 import { useMutation, useQuery } from '@apollo/client'
 import gql from 'graphql-tag'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -25,7 +25,7 @@ import useErrandDraft from '../../components/Errand/useErrandDraft'
 import useScrollToError from '../../ui/hooks/useScrollToError'
 import { FieldError } from '../../components/Checkout/FieldError'
 import { joinPickup } from '../../utils/errandDraft'
-import { AppBar, Button, Chip, ChipRow, DText, Icon, OptionRow, SheetRibbon, formatPrice, radius, space, useDastras } from '../../ui/dastras'
+import { AppBar, Button, Chip, ChipRow, DText, Icon, KeyboardAvoid, OptionRow, SheetRibbon, formatPrice, radius, space, useDastras } from '../../ui/dastras'
 
 const PLACE_ERRAND = gql`
   ${placeErrand}
@@ -265,7 +265,7 @@ export default function Errand({ navigation, route }) {
   const fee = quote?.available ? Number(quote.fee) : null
 
   return (
-    <KeyboardAvoidingView behavior='padding' style={{ flex: 1, backgroundColor: c.surface }}>
+    <KeyboardAvoid behavior='padding' style={{ flex: 1, backgroundColor: c.surface }}>
       <View style={{ paddingTop: inset.top, backgroundColor: c.surface }}>
         <AppBar title={t(parcel ? 'errandParcel' : 'errandShopping')} onBack={() => navigation.goBack()} backLabel={t('dsBack')} />
       </View>
@@ -400,7 +400,7 @@ export default function Errand({ navigation, route }) {
             : <ScheduleSheet openingTimes={ALL_DAY} value={scheduledFor} t={t} onApply={(value) => { setScheduledFor(value); setFieldErrors({}); scheduleRef.current.close() }} />}
         </View>
       </Modalize>
-    </KeyboardAvoidingView>
+    </KeyboardAvoid>
   )
 }
 

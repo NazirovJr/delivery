@@ -8,6 +8,8 @@ Check key parity with `node scripts/check-i18n.mjs`.
 
 | Key | ru | tg |
 |---|---|---|
+| `savedAddresses` | Мои адреса | Суроғаҳои ман |
+| `dsChange` | Изменить | Тағйир додан |
 | `dsRWelcomeText` | Еда, продукты, лекарства и посылки по Пенджикенту. | Хӯрок, маҳсулот, дору ва бастаҳо дар Панҷакент. |
 | `dsWhere` | Куда доставить | Ба куҷо расонем |
 | `loginRequired` | Сначала войдите по номеру телефона | Аввал бо рақами телефон ворид шавед |
@@ -138,6 +140,7 @@ Check key parity with `node scripts/check-i18n.mjs`.
 | `voiceRecording` | Идёт запись: {{time}} из {{max}} | Сабт шуда истодааст: {{time}} аз {{max}} |
 | `voiceDone` | Готово | Тайёр |
 | `voiceReady` | Запись готова | Сабт тайёр аст |
+| `voiceSaid` | Записано голосом | Бо овоз сабт шудааст |
 | `voicePlay` | Послушать | Шунидан |
 | `voiceStop` | Стоп | Истед |
 | `voiceAgain` | Записать заново | Аз нав сабт кардан |

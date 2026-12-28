@@ -12,11 +12,11 @@ import { Button, DText, OptionRow, radius, space, useDastras } from '../../ui/da
 import { FieldError } from './FieldError'
 
 // «Куда»: the chosen address with its landmark, or where to collect the order
-export const WhereSection = ({ isPickup, onTogglePickup, canPickup, location, restaurant, readyWhen, onChangeAddress, onAddLandmark, error }) => {
+export const WhereSection = ({ isPickup, onTogglePickup, canPickup, location, restaurant, readyWhen, onChangeAddress, onAddLandmark, hasVoice, error }) => {
   const { t } = useTranslation()
   const { c } = useDastras()
   const address = location?.deliveryAddress === 'Current Location' ? t('currentLocation') : location?.deliveryAddress
-  const landmark = location?.details?.trim()
+  const landmark = location?.details?.trim() || (hasVoice && t('voiceSaid'))
 
   return (
     <View style={ds.block}>

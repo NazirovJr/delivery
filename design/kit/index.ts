@@ -7,6 +7,7 @@ export * from "./Atlas";
 export * from "./controls";
 export * from "./cards";
 export * from "./BottomSheetModal";
+export * from "./KeyboardAvoid";
 
 // Pass to expo-font (useFonts / Font.loadAsync) before the first render.
 export const dastrasFonts = {

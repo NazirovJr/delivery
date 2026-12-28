@@ -1,5 +1,5 @@
 import React, { useState, useLayoutEffect, useEffect } from 'react'
-import { View, TextInput, KeyboardAvoidingView, Platform, ScrollView, StatusBar, StyleSheet } from 'react-native'
+import { View, TextInput, Platform, ScrollView, StatusBar, StyleSheet } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import gql from 'graphql-tag'
 import { reviewOrder } from '../../apollo/mutations'
@@ -15,7 +15,7 @@ import useScrollToError from '../../ui/hooks/useScrollToError'
 import { FieldError } from '../../components/Checkout/FieldError'
 import useNetworkStatus from '../../utils/useNetworkStatus'
 import ErrorView from '../../components/ErrorView/ErrorView'
-import { AppBar, Button, DText, Icon, PhotoSlot, Press, radius, space, useDastras } from '../../ui/dastras'
+import { AppBar, Button, DText, Icon, KeyboardAvoid, PhotoSlot, Press, radius, space, useDastras } from '../../ui/dastras'
 import { logger } from '@dastras/core'
 
 // constants
@@ -79,7 +79,7 @@ function RateAndReview(props) {
     <SafeAreaView edges={['top', 'bottom', 'left', 'right']} style={{ flex: 1, backgroundColor: c.surface }}>
       <StatusBar backgroundColor={c.surface} barStyle={scheme === 'dark' ? 'light-content' : 'dark-content'} />
       <AppBar title={t('RateYourOrder')} subtitle={restaurant?.name} onBack={() => navigationService.goBack()} backLabel={t('dsBack')} />
-      <KeyboardAvoidingView behavior='padding' style={{ flex: 1 }}>
+      <KeyboardAvoid behavior='padding' style={{ flex: 1 }}>
         <ScrollView ref={scrollRef} contentContainerStyle={ds.body} keyboardShouldPersistTaps='handled' showsVerticalScrollIndicator={false}>
           <PhotoSlot uri={resolveRestaurantImage(restaurant) || null} ratio={16 / 9} tone='blue' icon='bowl' iconSize={48} />
           <View style={{ gap: space[1] }}>
@@ -121,7 +121,7 @@ function RateAndReview(props) {
         <View style={ds.footer}>
           <Button variant='primary' size='lg' block label={t('submit')} loading={loadingMutation} disabled={loadingMutation} onPress={onSubmit} />
         </View>
-      </KeyboardAvoidingView>
+      </KeyboardAvoid>
     </SafeAreaView>
   )
 }
