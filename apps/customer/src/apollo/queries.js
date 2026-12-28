@@ -680,6 +680,7 @@ const ordersFieldsBody = `
       food
       description
       quantity
+      specialInstructions
       image
       variation{
         _id
@@ -997,6 +998,7 @@ export const restaurant = `query Restaurant($id:String){
           price
           discounted
           addons
+          isOutOfStock
 
         }
       }

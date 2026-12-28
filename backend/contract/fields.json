@@ -5954,7 +5954,8 @@
       "title": {},
       "price": {},
       "discounted": {},
-      "addons": {}
+      "addons": {},
+      "isOutOfStock": {}
      }
     }
    },

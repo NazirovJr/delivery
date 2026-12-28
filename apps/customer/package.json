@@ -12,6 +12,7 @@
     "lint:console": "eslint --no-inline-config --no-eslintrc -c .eslintrc.no-console.json --ext .js,.jsx src App.js i18next.js index.js",
     "check:order-pricing": "node scripts/check-order-pricing.js",
     "check:order-key": "node scripts/check-order-key.js",
+    "check:reorder": "node scripts/check-reorder.js",
     "check:ios-privacy": "node scripts/check-ios-privacy.js",
     "check:multivendor-design": "node scripts/check-multivendor-design.js",
     "update:multivendor-design-baseline": "node scripts/check-multivendor-design.js --update-baseline",

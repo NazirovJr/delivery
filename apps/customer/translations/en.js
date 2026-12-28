@@ -481,6 +481,8 @@ export const en = {
   createAccount: 'Create Account',
   previousOrder: 'Previous Order',
   ItemsOrderAgain: 'Select Items to order again',
+  reorderNothing: 'Nothing from this order is available now',
+  reorderStoreGone: 'This cafe or shop is not available now',
   ratingAndreviews: 'Rating & Reviews',
   allRatings: 'All Ratings',
   useCurrentLocation: 'Use my current Location',
