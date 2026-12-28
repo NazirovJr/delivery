@@ -1,19 +1,18 @@
 import React from 'react'
-import { Image, Platform, StatusBar, StyleSheet, View } from 'react-native'
-import { GiftedChat, Bubble, Send, InputToolbar, Actions } from 'react-native-gifted-chat'
+import { Platform, StatusBar, StyleSheet, View } from 'react-native'
+import { GiftedChat, Bubble, Send, InputToolbar } from 'react-native-gifted-chat'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useTranslation } from 'react-i18next'
 import { ChatTime } from '@dastras/core'
 import { useChatScreen } from './useChatScreen'
-import CachedImage from '../../components/CachedImage'
-import { AppBar, DText, IconButton, Icon, Press, Spinner, formatPrice, radius, space, type, useDastras } from '../../ui/dastras'
+import { AppBar, DText, IconButton, Icon, Press, formatPrice, radius, space, type, useDastras } from '../../ui/dastras'
 
 const ChatScreen = ({ navigation, route }) => {
   const insets = useSafeAreaInsets()
   const { t } = useTranslation()
   const { c, scheme } = useDastras()
 
-  const { messages, onSend, pickImage, uploading, image, setImage, inputMessage, setInputMessage, profile, orderNo, total, onCall } = useChatScreen({ navigation, route })
+  const { messages, onSend, onRetry, inputMessage, setInputMessage, profile, orderNo, total, onCall, canCall } = useChatScreen({ navigation, route })
 
   const renderInputToolbar = (props) => (
     <InputToolbar
@@ -21,34 +20,6 @@ const ChatScreen = ({ navigation, route }) => {
       containerStyle={[ds.toolbar, { backgroundColor: c.surface, borderTopColor: c.line }]}
       primaryStyle={{ alignItems: 'center' }}
     />
-  )
-
-  const renderActions = (props) => (
-    <Actions
-      {...props}
-      containerStyle={ds.actions}
-      icon={() => <Icon name='plus' size={22} color={c.ink} />}
-      // Open the gallery directly: GiftedChat's ActionSheet needs a provider the app doesn't mount.
-      onPressActionButton={pickImage}
-    />
-  )
-
-  const renderAccessory = () => (
-    <View style={ds.accessoryRow}>
-      {image.map((item) => (
-        <View key={item} style={ds.accessory}>
-          <Image source={{ uri: item }} style={ds.accessoryImg} />
-          <Press
-            accessibilityRole='button'
-            accessibilityLabel={t('dsClose')}
-            onPress={() => setImage(image.filter((i) => i !== item))}
-            style={[ds.accessoryClose, { backgroundColor: c.surfaceRaised, borderColor: c.line }]}
-          >
-            <Icon name='close' size={12} color={c.ink} />
-          </Press>
-        </View>
-      ))}
-    </View>
   )
 
   const renderSend = (props) => {
@@ -62,10 +33,14 @@ const ChatScreen = ({ navigation, route }) => {
     )
   }
 
-  const renderMessageImage = (props) => {
-    const uri = props?.currentMessage?.localImage || props?.currentMessage?.image
-    if (!uri) return null
-    return <CachedImage source={{ uri }} resizeMode='cover' style={ds.msgImage} />
+  const renderStatus = (message) => {
+    if (message.status === 'sending') return <DText variant='caption' color='inkMuted' align='right'>{t('dsChatSending')}</DText>
+    if (message.status !== 'failed') return null
+    return (
+      <Press accessibilityRole='button' onPress={() => onRetry(message)} style={ds.failed}>
+        <DText variant='caption' color='danger' align='right'>{t('dsChatNotSent')}</DText>
+      </Press>
+    )
   }
 
   const renderBubble = (props) => (
@@ -87,6 +62,7 @@ const ChatScreen = ({ navigation, route }) => {
           left: { ...type.body, color: c.ink }
         }}
       />
+      {renderStatus(props.currentMessage)}
     </View>
   )
 
@@ -101,7 +77,7 @@ const ChatScreen = ({ navigation, route }) => {
         title={t('contactYourRider')}
         onBack={() => navigation.goBack()}
         backLabel={t('dsBack')}
-        actions={<IconButton icon='phone' label={t('dsRCallCourier')} onPress={onCall} />}
+        actions={canCall ? <IconButton icon='phone' label={t('dsRCallCourier')} onPress={onCall} /> : undefined}
       />
       <View style={[ds.order, { borderColor: c.line }]}>
         <View style={ds.orderNo}>
@@ -119,7 +95,6 @@ const ChatScreen = ({ navigation, route }) => {
           user={{ _id: profile?._id }}
           alwaysShowSend
           renderBubble={renderBubble}
-          renderMessageImage={renderMessageImage}
           renderSend={renderSend}
           scrollToBottom
           scrollToBottomComponent={() => <Icon name='chevron-down' size={22} color={c.blue} />}
@@ -139,19 +114,7 @@ const ChatScreen = ({ navigation, route }) => {
           renderTime={renderTime}
           dateFormat='DD.MM.YYYY'
           dateFormatCalendar={{ sameDay: `[${t('dsToday')}]` }}
-          renderActions={renderActions}
           renderInputToolbar={renderInputToolbar}
-          renderAccessory={image.length > 0 ? renderAccessory : null}
-          renderChatFooter={() =>
-            uploading
-              ? (
-              <View style={ds.uploading}>
-                <Spinner size='small' />
-                <DText variant='caption' color='inkMuted'>{t('uploadingImage')}</DText>
-              </View>
-                )
-              : null
-          }
           text={inputMessage}
           onInputTextChanged={setInputMessage}
           messagesContainerStyle={{ paddingBottom: space[4] + insets.bottom }}
@@ -167,16 +130,10 @@ const ds = StyleSheet.create({
   orderNo: { flexDirection: 'row', alignItems: 'center', gap: space[2] },
   orderPill: { paddingHorizontal: space[3], paddingVertical: space[1], borderRadius: radius.pill },
   name: { paddingLeft: space[2], marginBottom: 2 },
+  failed: { minHeight: 44, justifyContent: 'center' },
   toolbar: { borderTopWidth: StyleSheet.hairlineWidth, paddingVertical: space[2], paddingHorizontal: space[2] },
-  actions: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center', marginLeft: 0, marginBottom: 0 },
   send: { width: 44, height: 44, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', marginHorizontal: space[1] },
-  input: { flex: 1, minHeight: 44, maxHeight: 110, borderRadius: radius.md, borderWidth: 1, paddingHorizontal: space[3], paddingVertical: space[2], marginLeft: 0, ...type.body },
-  msgImage: { width: 160, height: 160, borderRadius: radius.md, margin: 3 },
-  accessoryRow: { flexDirection: 'row', paddingHorizontal: space[3], paddingTop: space[2] },
-  accessory: { marginRight: space[2] },
-  accessoryImg: { height: 48, width: 48, borderRadius: radius.sm },
-  accessoryClose: { position: 'absolute', top: -6, right: -6, width: 20, height: 20, borderRadius: radius.pill, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
-  uploading: { flexDirection: 'row', alignItems: 'center', gap: space[2], padding: space[3] }
+  input: { flex: 1, minHeight: 44, maxHeight: 110, borderRadius: radius.md, borderWidth: 1, paddingHorizontal: space[3], paddingVertical: space[2], marginLeft: 0, ...type.body }
 })
 
 export default ChatScreen
