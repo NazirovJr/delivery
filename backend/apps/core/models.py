@@ -260,3 +260,24 @@ class LegalPage(models.Model):
 
     def __str__(self):
         return self.title
+
+
+class FunnelDay(models.Model):
+    """Visits to the customer app per day and step (apps/core/funnel.py). No users, devices or addresses."""
+
+    day = models.DateField(_("day"), unique=True)
+    opened = models.PositiveIntegerField(_("opened the app"), default=0)
+    merchant = models.PositiveIntegerField(_("opened a merchant"), default=0)
+    added = models.PositiveIntegerField(_("added to the cart"), default=0)
+    cart = models.PositiveIntegerField(_("opened the cart"), default=0)
+    sign_in = models.PositiveIntegerField(_("saw the sign-in"), default=0)
+    checkout = models.PositiveIntegerField(_("opened the checkout"), default=0)
+    ordered = models.PositiveIntegerField(_("ordered"), default=0)
+
+    class Meta:
+        verbose_name = _("steps to an order")
+        verbose_name_plural = _("steps to an order")
+        ordering = ["-day"]
+
+    def __str__(self):
+        return str(self.day)

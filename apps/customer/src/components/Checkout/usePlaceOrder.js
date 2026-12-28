@@ -10,6 +10,7 @@ import { PUSH_MOMENT, usePushPermission } from '../../mode/usePushPermission'
 import analytics from '../../utils/analytics'
 import LiveActivityService from '../../utils/liveActivityService'
 import useOrderSubmit from '../../utils/useOrderSubmit'
+import { reachStep } from '../../utils/funnel'
 
 const PLACEORDER = gql`
   ${placeOrder}
@@ -39,6 +40,7 @@ export default function usePlaceOrder({ navigation, onWrongAddress, onRefused })
     const order = data?.placeOrder
     askPushPermission(PUSH_MOMENT.FIRST_ORDER)
     reFetchOrders()
+    reachStep('ordered')
     Analytics.track(Analytics.events.ORDER_PLACED, {
       userId: order.user._id,
       orderId: order.orderId,

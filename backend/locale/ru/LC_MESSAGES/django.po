@@ -2312,3 +2312,33 @@ msgstr ""
 
 msgid "Complaint reviewed"
 msgstr "Жалоба рассмотрена"
+
+msgid "steps to an order"
+msgstr "шаги до заказа"
+
+msgid "day"
+msgstr "день"
+
+msgid "opened the app"
+msgstr "открыли приложение"
+
+msgid "opened a merchant"
+msgstr "открыли кафе или магазин"
+
+msgid "added to the cart"
+msgstr "добавили в корзину"
+
+msgid "opened the cart"
+msgstr "открыли корзину"
+
+msgid "saw the sign-in"
+msgstr "дошли до входа по SMS"
+
+msgid "opened the checkout"
+msgstr "открыли оформление"
+
+msgid "ordered"
+msgstr "заказали"
+
+msgid "orders per 100 visits"
+msgstr "заказов на 100 открытий"

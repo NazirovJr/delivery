@@ -202,6 +202,10 @@ export const updateLanguage = `mutation UpdateLanguage($language:String!){
     updateLanguage(language:$language)
   }`
 
+export const countStep = `mutation CountStep($step:String!){
+    countStep(step:$step)
+  }`
+
 export const pushToken = `mutation PushToken($token:String){
     pushToken(token:$token){
       _id
