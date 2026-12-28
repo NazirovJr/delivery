@@ -1,4 +1,4 @@
-import React, { useContext, useEffect } from 'react'
+import React, { useContext, useEffect, useRef } from 'react'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
 import { useTranslation } from 'react-i18next'
 import { logger, OfflineBanner } from '@dastras/core'
@@ -174,7 +174,6 @@ function MainNavigator() {
 
   return (
     <NavigationStack.Navigator
-      key={isLoggedIn ? 'authed' : 'guest'}
       screenOptions={{
         ...screenOptions({
           theme: themeContext.ThemeValue,
@@ -312,6 +311,11 @@ function AppContainer() {
   const configuration = useContext(ConfigurationContext)
   const { isLoggedIn } = useContext(UserContext)
   const isConfigurationLoaded = configuration?.isConfigurationLoaded
+  // Remount only on sign-out: signing in keeps the open screens and what was typed on them
+  const wasLoggedIn = useRef(isLoggedIn)
+  const signOuts = useRef(0)
+  if (wasLoggedIn.current && !isLoggedIn) signOuts.current += 1
+  wasLoggedIn.current = isLoggedIn
 
   // React Navigation's DefaultTheme paints the scene background white. During a
   // scale/zoom push transition (e.g. Discovery -> Restaurant) the area around
@@ -348,7 +352,7 @@ function AppContainer() {
           navigationService.setGlobalRef(ref)
         }}
       >
-        {!location ? <LocationStack /> : <MainNavigator key={isLoggedIn ? 'authed' : 'guest'} />}
+        {!location ? <LocationStack /> : <MainNavigator key={signOuts.current} />}
 
         {/* {<LocationStack />}
         <MainNavigator /> */}

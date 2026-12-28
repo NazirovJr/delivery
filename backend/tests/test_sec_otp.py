@@ -68,3 +68,20 @@ def test_exist_checks_throttled_per_ip(api, db):
 def test_successful_sign_in_still_works(api, db):
     make_code()
     assert api(VERIFY, {"o": "123456", "p": PHONE})["verifyOtp"]["result"] is True
+
+
+def test_verify_errors_carry_a_reason(api, db, settings):
+    settings.OTP_MAX_ATTEMPTS = 1
+
+    def reason(code):
+        body = api(VERIFY, {"o": code, "p": PHONE}, expect_errors=True)
+        assert body["errors"][0]["extensions"]["code"] == "BAD_USER_INPUT"
+        return body["errors"][0]["extensions"]["reason"]
+
+    assert reason("123456") == "OTP_EXPIRED"
+    make_code()
+    assert reason("000000") == "OTP_WRONG"
+    assert reason("123456") == "OTP_TOO_MANY_ATTEMPTS"
+    for _ in range(10):
+        api(VERIFY, {"o": "123456", "p": PHONE}, expect_errors=True)
+    assert reason("123456") == "RATE_LIMITED"

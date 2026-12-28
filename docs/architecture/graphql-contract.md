@@ -203,6 +203,9 @@ match the parser: compare by hand.
   with the code `BAD_USER_INPUT`. A message for the user is `UserError(_("..."))`, a string through `gettext`.
 - `extensions.code` values: `UNAUTHENTICATED` (no token or an invalid one), `FORBIDDEN` (no
   role or permission), `BAD_USER_INPUT` (an input error or a business rule).
+- `extensions.reason` is optional and names the business rule next to `BAD_USER_INPUT`, so an app can word it
+  itself: `OTP_WRONG`, `OTP_EXPIRED`, `OTP_TOO_MANY_ATTEMPTS`, `OTP_TOO_MANY_SENDS`, `RATE_LIMITED`.
+  An older server sends none; the app then shows `message`.
 - `error_formatter` in `api/views.py`: a `GraphQLError` returns its message as is; any other
   exception is logged and the client gets `Internal server error` (with `DEBUG`, the original text).
   A request that fails parsing or validation gets HTTP 400; a batch of requests is at most `MAX_BATCH = 10`.
