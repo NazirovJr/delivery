@@ -404,9 +404,9 @@ export default function Errand({ navigation, route }) {
 const ds = StyleSheet.create({
   content: { padding: space[4], gap: space[5], paddingBottom: space[8] },
   block: { gap: space[2] },
-  input: { height: 48, borderWidth: 1, borderRadius: radius.sm, paddingHorizontal: space[3], fontFamily: 'Onest-Regular', fontSize: 15 },
-  multiline: { height: 140, paddingTop: space[3] },
-  comment: { height: 80, paddingTop: space[3] },
+  input: { minHeight: 48, borderWidth: 1, borderRadius: radius.sm, paddingHorizontal: space[3], fontFamily: 'Onest-Regular', fontSize: 15 },
+  multiline: { minHeight: 140, paddingTop: space[3] },
+  comment: { minHeight: 80, paddingTop: space[3] },
   warning: { flexDirection: 'row', alignItems: 'center', gap: space[2] },
   bottom: { paddingHorizontal: space[4], paddingTop: space[3] },
   sheet: { padding: space[4], paddingTop: space[6], gap: space[3] }

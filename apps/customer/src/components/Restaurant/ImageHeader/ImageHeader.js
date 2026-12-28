@@ -28,7 +28,7 @@ function ImageHeader({ title, onSearch, scrollY, insetTop, collapseDistance }) {
       <Animated.View pointerEvents='none' style={[StyleSheet.absoluteFill, { backgroundColor: c.surface }, fillStyle]} />
       <View style={[styles.topRow, { paddingTop: insetTop }]}>
         <IconButton icon='chevron-left' label={t('dsBack')} variant='glass' onPress={() => navigation.goBack()} />
-        <AnimatedText numberOfLines={1} style={[styles.title, { color: c.ink }, titleStyle]}>{title}</AnimatedText>
+        <AnimatedText numberOfLines={1} maxFontSizeMultiplier={1.3} style={[styles.title, { color: c.ink }, titleStyle]}>{title}</AnimatedText>
         <IconButton icon='search' label={t('dsSearch')} variant='glass' onPress={onSearch} />
       </View>
     </Animated.View>
@@ -72,6 +72,7 @@ export const CategoryTabsRow = memo(function CategoryTabsRow({ categories, activ
         {categories.map((item) => (
           <View
             key={item.key}
+            style={styles.chip}
             onLayout={(event) => {
               layoutsRef.current.set(item.categoryIndex, event.nativeEvent.layout)
               setLayoutVersion((value) => value + 1)
@@ -90,7 +91,8 @@ const styles = StyleSheet.create({
   topRow: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: space[2], paddingHorizontal: space[3] },
   title: { flex: 1, textAlign: 'center', fontSize: 17, fontFamily: 'Onest-SemiBold' },
   categories: { minHeight: scale(56), justifyContent: 'center', borderTopWidth: StyleSheet.hairlineWidth },
-  chips: { paddingHorizontal: space[4], gap: space[2], alignItems: 'center' }
+  chips: { paddingHorizontal: space[4], gap: space[2], alignItems: 'center' },
+  chip: { paddingVertical: 4 }
 })
 
 export default memo(ImageHeader)

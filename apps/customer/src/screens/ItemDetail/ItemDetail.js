@@ -1,4 +1,4 @@
-import { View, StatusBar, Platform, KeyboardAvoidingView, TextInput, StyleSheet } from 'react-native'
+import { View, StatusBar, Platform, KeyboardAvoidingView, TextInput, StyleSheet, useWindowDimensions } from 'react-native'
 import FrequentlyBoughtTogether from '../Cart/Section'
 import { theme } from '../../utils/themeColors'
 import analytics from '../../utils/analytics'
@@ -62,6 +62,9 @@ function ItemDetail(props) {
   const { restaurant: restaurantCart, setCartRestaurant, cart, clearCart, updateCart, addQuantity, addCartItem } = useContext(UserContext)
   const themeContext = useContext(ThemeContext)
   const inset = useSafeAreaInsets()
+  const { width, fontScale } = useWindowDimensions()
+  // A large font leaves no room for the stepper and the button side by side
+  const narrow = width / fontScale < 320
   const { isConnected: connect } = useNetworkStatus()
   const scrollViewRef = useAnimatedRef()
   const addonRefs = useRef({})
@@ -368,12 +371,12 @@ function ItemDetail(props) {
         </View>
       </Animated.ScrollView>
 
-      <View style={[ds.bottomBar, { backgroundColor: c.surfaceRaised, paddingBottom: Math.max(inset.bottom, space[3]) }, shadow.float]}>
+      <View style={[ds.bottomBar, narrow && ds.bottomBarNarrow, { backgroundColor: c.surfaceRaised, paddingBottom: Math.max(inset.bottom, space[3]) }, shadow.float]}>
         <QuantityStepper {...stepperLabels(t)} size='lg' tone='quiet' value={quantity} min={1} onChange={setQuantity} />
         <Button
           variant='primary'
           size='lg'
-          style={{ flex: 1 }}
+          style={narrow ? ds.addNarrow : { flex: 1 }}
           label={blocked ?? t('dsAddToCart')}
           trailing={blocked ? undefined : formatPrice(unitPrice * quantity)}
           disabled={!!blocked}
@@ -385,7 +388,9 @@ function ItemDetail(props) {
 }
 
 const ds = StyleSheet.create({
-  photoActions: { position: 'absolute', left: space[4], right: space[4], flexDirection: 'row', justifyContent: 'space-between' },
+  bottomBarNarrow: { flexDirection: 'column' },
+  addNarrow: { alignSelf: 'stretch' },
+  photoActions: { position: 'absolute', paddingVertical: 2, marginTop: -2, left: space[4], right: space[4], flexDirection: 'row', justifyContent: 'space-between' },
   sheet: {
     marginTop: -radius.xl,
     borderTopLeftRadius: radius.xl,

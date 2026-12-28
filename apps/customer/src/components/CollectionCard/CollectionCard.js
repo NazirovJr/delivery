@@ -12,7 +12,7 @@ const CollectionCard = ({ onPress, image, name, selected = false, icon = 'bowl' 
   const imageUrl = image ? image.split('#')[0] : null
 
   return (
-    <Press onPress={onPress} style={{ width: size, alignItems: 'center' }}>
+    <Press accessibilityRole='button' accessibilityState={{ selected }} onPress={onPress} style={{ width: size, alignItems: 'center' }}>
       <View
         style={{
           width: size,

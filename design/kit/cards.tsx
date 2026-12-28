@@ -31,7 +31,7 @@ export function CategoryTile({ icon, label, tone = "blue", onPress }: { icon: Ic
       <View style={[styles.catIcon, { backgroundColor: t[0] }]}>
         <Icon name={icon} size={26} color={t[1]} />
       </View>
-      <DText variant="caption" numberOfLines={1} style={{ fontFamily: "Onest-SemiBold" }}>{label}</DText>
+      <DText variant="caption" numberOfLines={2} maxFontSizeMultiplier={1.3} style={{ fontFamily: "Onest-SemiBold", textAlign: "center" }}>{label}</DText>
     </Press>
   );
 }
@@ -178,7 +178,7 @@ export function ProductCard({
         {meta ? <DText variant="caption" color="inkMuted" numberOfLines={2}>{meta}</DText> : null}
         <View style={[styles.foot, showStepper && !row ? { flexDirection: "column", alignItems: "stretch" } : null]}>
           <View style={{ flexDirection: "row", alignItems: "baseline", gap: space[2], flexWrap: "wrap", flexShrink: 1 }}>
-            <DText variant="price" style={{ fontSize: 16 }} numberOfLines={1}>{formatPrice(price, currency)}</DText>
+            <DText variant="price" style={{ fontSize: 16, flexShrink: 1 }}>{formatPrice(price, currency)}</DText>
             {oldPrice ? (
               <DText variant="caption" color="inkMuted" style={{ textDecorationLine: "line-through" }}>{formatPrice(oldPrice, currency)}</DText>
             ) : null}
@@ -247,7 +247,7 @@ export function OptionRow({
         <DText variant="bodyStrong" style={{ lineHeight: 20 }}>{title}</DText>
         {sub ? <DText variant="caption" color="inkMuted">{sub}</DText> : null}
       </View>
-      {trailing ? <DText variant="caption" color="inkMuted">{trailing}</DText> : null}
+      {trailing ? <DText variant="caption" color="inkMuted" style={{ flexShrink: 1 }}>{trailing}</DText> : null}
       {hideControl ? null : multiple ? (
         <View style={[styles.box, { borderColor: checked ? c.blue : c.line, backgroundColor: checked ? c.blue : "transparent" }]}>
           {checked ? <Icon name="check" size={16} strokeWidth={2.4} color={c.onBlue} /> : null}
@@ -309,11 +309,11 @@ export function BottomNav({ items, active, onChange, bottomInset = 0 }: { items:
               <Icon name={it.icon} size={22} color={on ? c.onSaffron : c.inkMuted} />
               {it.badge ? (
                 <View style={[styles.navDot, { backgroundColor: c.blue, borderColor: c.surfaceRaised }]}>
-                  <DText variant="label" style={{ color: c.onBlue, fontSize: 11, lineHeight: 14 }}>{it.badge}</DText>
+                  <DText variant="label" maxFontSizeMultiplier={1.3} style={{ color: c.onBlue, fontSize: 11, lineHeight: 14 }}>{it.badge}</DText>
                 </View>
               ) : null}
             </View>
-            <DText variant="label" style={{ color: on ? c.ink : c.inkMuted }} numberOfLines={1}>{it.label}</DText>
+            <DText variant="label" style={{ color: on ? c.ink : c.inkMuted }} numberOfLines={1} maxFontSizeMultiplier={1.3}>{it.label}</DText>
           </Pressable>
         );
       })}
@@ -339,7 +339,7 @@ const styles = StyleSheet.create({
   badge: { position: "absolute", left: space[4], top: space[4] },
   foot: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: space[2], marginTop: "auto", paddingTop: space[2] },
   cartbar: { flexDirection: "row", alignItems: "center", gap: space[3], minHeight: 60, paddingVertical: space[2], paddingLeft: space[2], paddingRight: space[4], borderRadius: radius.lg },
-  cartCount: { width: 44, height: 44, borderRadius: radius.md, alignItems: "center", justifyContent: "center" },
+  cartCount: { minWidth: 44, minHeight: 44, borderRadius: radius.md, alignItems: "center", justifyContent: "center" },
   option: { flexDirection: "row", alignItems: "center", gap: space[3], minHeight: 56, paddingVertical: space[2], paddingHorizontal: space[4], borderRadius: radius.md },
   optionIcon: { width: 40, height: 40, borderRadius: radius.sm, alignItems: "center", justifyContent: "center" },
   radio: { width: 22, height: 22, borderRadius: radius.pill },
@@ -347,8 +347,8 @@ const styles = StyleSheet.create({
   trackLine: { position: "absolute", left: 17, top: 38, bottom: 2, width: 2, borderRadius: 2 },
   trackNode: { width: 36, height: 36, borderRadius: radius.pill, alignItems: "center", justifyContent: "center" },
   nav: { flexDirection: "row", justifyContent: "space-around", paddingTop: space[2], paddingHorizontal: space[2], borderTopWidth: StyleSheet.hairlineWidth },
-  navItem: { flex: 1, alignItems: "center", gap: 2, paddingVertical: space[1], minHeight: 44 },
+  navItem: { flex: 1, alignItems: "center", gap: 2, paddingVertical: space[1], minHeight: 48 },
   navIcon: { width: 56, height: 32, alignItems: "center", justifyContent: "center" },
   navPill: { ...StyleSheet.absoluteFillObject, borderRadius: 16 },
-  navDot: { position: "absolute", top: -2, right: 8, minWidth: 18, height: 18, paddingHorizontal: 4, borderRadius: radius.pill, borderWidth: 2, alignItems: "center", justifyContent: "center" },
+  navDot: { position: "absolute", top: -2, right: 8, minWidth: 18, minHeight: 18, paddingHorizontal: 4, borderRadius: radius.pill, borderWidth: 2, alignItems: "center", justifyContent: "center" },
 });

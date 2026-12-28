@@ -209,7 +209,7 @@ function InfoRow({ icon, title, detail, verified, onPress }) {
       </View>
       <View style={{ flex: 1 }}>
         <DText variant='caption' color='inkMuted'>{title}</DText>
-        <DText variant='bodyStrong' numberOfLines={1}>{detail || '—'}</DText>
+        <DText variant='bodyStrong' numberOfLines={2}>{detail || '—'}</DText>
       </View>
       {verified !== undefined && detail ? <StatusPill tone={verified ? 'blue' : 'danger'} label={verified ? t('dsVerified') : t('dsUnverified')} /> : null}
       {onPress ? <Icon name='chevron-right' size={20} color={c.inkMuted} /> : null}

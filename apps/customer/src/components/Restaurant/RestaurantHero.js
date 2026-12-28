@@ -103,7 +103,7 @@ const styles = StyleSheet.create({
     paddingBottom: space[3],
     gap: space[2]
   },
-  titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space[2] },
+  titleRow: { minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space[2] },
   title: { flex: 1 },
   pills: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2], alignItems: 'center' },
   links: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2], marginLeft: -space[3] }

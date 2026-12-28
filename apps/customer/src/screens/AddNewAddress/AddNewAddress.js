@@ -302,6 +302,6 @@ const ds = StyleSheet.create({
   content: { padding: space[4], gap: space[3] },
   field: { borderWidth: 1, borderRadius: radius.md, paddingHorizontal: space[3], paddingVertical: space[2] },
   input: { fontFamily: 'Onest-Medium', fontSize: 16, paddingVertical: 0, minHeight: 56, textAlignVertical: 'top' },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2] },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2], paddingVertical: 4 },
   footer: { paddingHorizontal: space[4], paddingTop: space[3] }
 })

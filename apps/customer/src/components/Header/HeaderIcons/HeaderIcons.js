@@ -6,21 +6,26 @@ import { FlashMessage } from '../../../ui/FlashMessage/FlashMessage'
 import navigationService from '../../../routes/navigationService'
 import UserContext from '../../../context/User'
 import { DText, Icon, Press, radius, space, useDastras } from '../../../ui/dastras'
-import { logger } from '@dastras/core'
+import { useTranslation } from 'react-i18next'
 
 // Icons are called as plain functions from screenOptions, so hooks must run in a fixed order.
 function BackButton(props) {
   const navigation = useNavigation()
   const { c } = useDastras()
   if (props?.icon === 'leftArrow') {
+    // Without a target the header button around it handles the press; a Pressable here would swallow it
+    if (!props?.prevScreen) {
+      return (
+        <View style={ds.leftPad}>
+          <Icon name='chevron-left' size={24} color={c.ink} />
+        </View>
+      )
+    }
     return (
       <Press
         accessibilityRole='button'
         style={ds.leftPad}
-        onPress={() => {
-          if (props?.prevScreen) navigation.navigate({ name: props?.prevScreen, pop: true })
-          else logger.warn('No prevScreen prop provided')
-        }}
+        onPress={() => navigation.navigate({ name: props.prevScreen, pop: true })}
       >
         <Icon name='chevron-left' size={24} color={c.ink} />
       </Press>
@@ -50,12 +55,14 @@ function BackButton(props) {
 }
 
 function LeftButton(props) {
+  const { t } = useTranslation()
   const navigation = useNavigation()
   const { c } = useDastras()
   if (props?.icon === 'back') {
     return (
       <HeaderBackButton
         truncatedLabel=''
+        accessibilityLabel={t('dsBack')}
         backImage={() => BackButton({ icon: 'leftArrow' })}
         onPress={() => navigationService.goBack()}
       />
@@ -66,6 +73,7 @@ function LeftButton(props) {
         truncatedLabel=''
         pressColor={c.blue}
         displayMode='minimal'
+        accessibilityLabel={t('dsClose')}
         backImage={() => BackButton({ icon: 'close' })}
         onPress={() => {
           navigation.dispatch((state) => {
@@ -80,6 +88,7 @@ function LeftButton(props) {
       <HeaderBackButton
         truncatedLabel=''
         displayMode='minimal'
+        accessibilityLabel={t(props?.toggleValue ? 'dsBack' : 'dsClose')}
         backImage={() => BackButton({ icon: props?.toggleValue ? 'leftArrow' : 'close' })}
         onPress={() => (props?.toggleValue ? navigation.goBack() : props?.toggleView((prev) => !prev))}
       />
@@ -160,6 +169,7 @@ function RightButton(props) {
             truncatedLabel=''
             pressColor={route.name === 'Main' ? c.blue : undefined}
             displayMode='minimal'
+            accessibilityLabel={t('cart')}
             backImage={cartIcon}
             onPress={navigateCart}
           />

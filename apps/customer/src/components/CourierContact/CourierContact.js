@@ -39,7 +39,7 @@ const CourierContact = ({ order, total, unread = false, onOpenChat, style }) => 
         <Icon name='user' size={22} color={c.onSaffron} />
       </View>
       <View style={styles.name}>
-        <DText variant='h3' numberOfLines={1}>{rider.name}</DText>
+        <DText variant='h3' numberOfLines={2}>{rider.name}</DText>
         <DText variant='caption' color='inkMuted'>{rating?.count > 0 ? `${t('dsRCourier')} · ★ ${rating.average.toFixed(1)} · ${rating.count}` : t('dsRCourier')}</DText>
       </View>
       <IconButton icon='chat' label={t('dsChatCourier')} badge={unread ? 1 : undefined} onPress={openChat} />
@@ -49,9 +49,10 @@ const CourierContact = ({ order, total, unread = false, onOpenChat, style }) => 
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', gap: space[3], borderRadius: radius.md, padding: space[3] },
+  row: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end', alignItems: 'center', gap: space[3], borderRadius: radius.md, padding: space[3] },
   avatar: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
-  name: { flex: 1 }
+  // Below this width the buttons move to the next line
+  name: { flexGrow: 1, flexShrink: 1, flexBasis: 120 }
 })
 
 export default CourierContact

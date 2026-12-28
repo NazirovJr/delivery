@@ -145,7 +145,7 @@ const SupportChatModal = ({ visible, ticket, onClose }) => {
             <SheetRibbon />
             <View style={ds.header}>
               <View style={{ flex: 1 }}>
-                <DText variant='h2' numberOfLines={1}>
+                <DText variant='h2' numberOfLines={2}>
                   {ticketData?.title ? ticketTitle(ticketData.title, t) : t('support_chat_title')}
                 </DText>
                 <DText variant='caption' color='inkMuted'>

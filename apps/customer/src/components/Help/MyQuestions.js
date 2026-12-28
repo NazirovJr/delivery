@@ -72,7 +72,7 @@ export default function MyQuestions({ order }) {
       {tickets.map((item) => (
         <Card key={item._id} onPress={() => setTicket(item)} style={ds.ticket}>
           <View style={ds.row}>
-            <DText variant='bodyStrong' numberOfLines={1} style={{ flex: 1 }}>{ticketTitle(item.title, t)}</DText>
+            <DText variant='bodyStrong' numberOfLines={2} style={{ flex: 1 }}>{ticketTitle(item.title, t)}</DText>
             <StatusPill
               tone={item.status === 'closed' ? 'neutral' : item.status === 'inProgress' ? 'blue' : 'saffron'}
               label={t(item.status === 'closed' ? 'Closed' : item.status === 'inProgress' ? 'in_progress_status_label' : 'Open')}
