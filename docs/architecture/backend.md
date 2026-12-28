@@ -107,7 +107,8 @@ Special cases:
 `order_changed` writes `OrderEvent` inside the transaction, and in `transaction.on_commit(..., robust=True)` it queues
 the Redis publish and the `fan_out_order_event` task. `origin` values: `new` (created), `update`, `remove`
 (the order left the active lists). What `_fan_out` does: push to the customer with the `CUSTOMER_MESSAGES` text, for
-`new` a push to the store (or the office, if the office runs the store) and a plan for the SMS reminder, for an accepted
+`new` a push to the store and a plan for the SMS reminder (or, for an order the office accepts itself, a push to the
+office and a plan for the repeated office reminder), for an accepted
 order without a courier, `_dispatch` by the `Configuration.dispatch_mode` mode: `SELF` (notify the zone's couriers),
 `RECOMMEND` (notify the office), `AUTO` (`dispatch.auto_assign`, otherwise the zone's couriers and the office).
 
@@ -163,7 +164,8 @@ The courier share is fixed at delivery: changing the setting does not recalculat
 
 Claiming work in tasks: `merchant_sms_fallback_task` updates `merchant_sms_sent_at` with the condition `IS NULL`;
 if sending fails it sets `NULL` back so that a retry sends. `unassigned_alert_task` does a
-compare-and-swap on the `unassigned_alerts` counter (the countdown task and the sweep cannot both pass).
+compare-and-swap on the `unassigned_alerts` counter (the countdown task and the sweep cannot both pass), and
+`office_reminder_task` does the same on `office_reminders`.
 
 ## 6. Background tasks
 
@@ -171,6 +173,7 @@ compare-and-swap on the `unassigned_alerts` counter (the countdown task and the 
 |---|---|---|---|
 | `fan_out_order_event` | `orders/tasks.py` | Queued by `events.order_changed` on commit | Push, SMS, notification, courier assignment |
 | `merchant_sms_fallback_task` | `orders/tasks.py` | `countdown` after a new order | SMS to the store if the order is still `PENDING` |
+| `office_reminder_task` | `orders/tasks.py` | `countdown` while an order only the office can accept (merchant without staff, errand) is `PENDING` | Push to the office and SMS to the dispatcher (or office) phone, every `unaccepted_alert_minutes`, up to `OFFICE_REMINDER_MAX`. A scheduled order starts after the "not accepted" warning before its time. A failed SMS is not retried: the next repeat sends again |
 | `unassigned_alert_task` | `orders/tasks.py` | `countdown` after an order is accepted without a courier | Reminder to the zone's couriers or the office, SMS to the dispatcher. Repeats up to `UNASSIGNED_ALERT_MAX` |
 | `sweep_reminders_task` | `orders/tasks.py` | Beat, every 60 s | Queues overdue reminders (up to `SWEEP_BATCH`=200 per pass) |
 | `send_pushes_task` | `accounts/tasks.py` | `send_push` when `PUSH_BACKEND == "expo"` | The HTTP call to Expo from a worker, not from a request |
@@ -187,7 +190,7 @@ compare-and-swap on the `unassigned_alerts` counter (the countdown task and the 
   or if it was not queued in time. `sweep_reminders_task` finds overdue orders in the database and queues
   the reminders again. The work claim rules out a repeated send (section 5).
 - **Without `REDIS_URL`:** `CELERY_TASK_ALWAYS_EAGER` is on by default, tasks run at once in the process, the broker
-  is `memory://`. `schedule_merchant_sms_fallback` and `schedule_unassigned_alert` queue nothing in this mode:
+  is `memory://`. the `schedule_*` functions in `orders/tasks.py` queue nothing in this mode:
   the SMS will not go out instantly. In non-DEBUG mode `settings.py` refuses to start until `REDIS_URL`
   or `ALLOW_CELERY_EAGER=1` is set.
 - **Commands:** `python manage.py seed_demo [--full]` creates demo data through the same services; it works with

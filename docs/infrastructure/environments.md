@@ -97,6 +97,7 @@ Columns: "Where" is `settings.py` (read by Django, all processes: `web`, `worker
 | `GRAPHQL_WS_MAX_SUBSCRIPTIONS`, `GRAPHQL_WS_QUEUE_SIZE` | `settings.py` | no | `20` subscriptions per connection, `100` messages in a subscription queue | do not change |
 | `MAX_PAGE_SIZE`, `MAX_FEED_SIZE`, `OFFICE_LIST_CAP` | `settings.py` | no | `100`, `200`, `500`: GraphQL list ceilings | do not change |
 | `UNASSIGNED_ALERT_MAX` | `settings.py` | no | `6` "no courier" reminders per order | does not change |
+| `OFFICE_REMINDER_MAX` | `settings.py` | no | `6` repeated push and SMS to the office per order it has not accepted | does not change |
 | `OTP_RETENTION_DAYS`, `NOTIFICATION_RETENTION_DAYS` | `settings.py` | no | `7` and `90` days of retention (`deploy.md`, "Background jobs and data retention") | do not change |
 | `LOG_FORMAT`* | `settings.py` | no | `json`, with `DEBUG` it is `text` | `text` in L |
 | `LOG_LEVEL`* | `settings.py` | no | `INFO` | `DEBUG` once during troubleshooting |

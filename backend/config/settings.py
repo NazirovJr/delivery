@@ -171,6 +171,8 @@ CELERY_TASK_SOFT_TIME_LIMIT = 60
 CELERY_TASK_TIME_LIMIT = 90
 CELERY_BROKER_CONNECTION_RETRY_ON_STARTUP = True
 UNASSIGNED_ALERT_MAX = env.int("UNASSIGNED_ALERT_MAX", default=6)  # reminders per order, one every `unassigned_alert_minutes`
+# repeats to the office for an order only it can accept, one every `unaccepted_alert_minutes`, each with an SMS
+OFFICE_REMINDER_MAX = env.int("OFFICE_REMINDER_MAX", default=6)
 OTP_RETENTION_DAYS = env.int("OTP_RETENTION_DAYS", default=7)
 NOTIFICATION_RETENTION_DAYS = env.int("NOTIFICATION_RETENTION_DAYS", default=90)
 HEARTBEAT_PING_URL = env("HEARTBEAT_PING_URL", default="")  # e.g. a healthchecks.io ping URL; empty = off
