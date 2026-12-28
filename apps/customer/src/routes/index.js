@@ -20,14 +20,13 @@ import RateAndReview from '../screens/RateAndReview/RateAndReview'
 import Complaint from '../screens/Complaint/Complaint'
 import MyComplaints from '../screens/MyComplaints/MyComplaints'
 import Help from '../screens/Help/Help'
-import CustomerSupport from '../screens/CustomerSupport/CustomerSupport'
+import { useOrderStatusReminder } from '../utils/useOrderStatusReminder'
 import Profile from '../screens/Profile/Profile'
 import Addresses from '../screens/Addresses/Addresses'
 import NewAddress from '../screens/NewAddress/NewAddress'
 import EditAddress from '../screens/EditAddress/EditAddress'
 import CartAddress from '../screens/CartAddress/CartAddress'
 import Settings from '../screens/Settings/Settings'
-import HelpBrowser from '../screens/HelpBrowser/HelpBrowser'
 import Main from '../screens/Main/Main'
 import Restaurant from '../screens/Restaurant/Restaurant'
 import About from '../screens/About'
@@ -66,13 +65,6 @@ import EmbeddedTab from './EmbeddedTab'
 const NavigationStack = createStackNavigator()
 const Location = createStackNavigator()
 const Tab = createBottomTabNavigator()
-const MultiVendorProfileTab = props => (
-  <EmbeddedTab
-    {...props}
-    AuthenticatedComponent={Profile}
-    GuestComponent={CreateAccount}
-  />
-)
 const linking = {
   prefixes: [
     Linking.createURL('/'),
@@ -128,6 +120,7 @@ function useNotificationTap() {
 
 function MainNavigator() {
   useNotificationTap()
+  useOrderStatusReminder()
   const themeContext = useContext(ThemeContext)
   const currentTheme = theme[themeContext.ThemeValue]
   const { isLoggedIn } = useContext(UserContext)
@@ -158,7 +151,6 @@ function MainNavigator() {
           ...SLIDE_RIGHT_WITH_CURVE_ANIM
         }}
       />
-      <NavigationStack.Screen name='Settings' component={Settings} />
       <NavigationStack.Screen name='MyOrders' component={MyOrders} options={SLIDE_RIGHT_WITH_CURVE_ANIM} />
       <NavigationStack.Screen name='Reorder' component={Reorder} />
       <NavigationStack.Screen name='Favourite' component={Favourite} options={SLIDE_RIGHT_WITH_CURVE_ANIM} />
@@ -245,13 +237,8 @@ function MainNavigator() {
       <NavigationStack.Screen name='ErrandParcel' component={Errand} initialParams={{ kind: 'PARCEL' }} options={{ ...SLIDE_RIGHT_WITH_CURVE_ANIM, headerShown: false }} />
       <NavigationStack.Screen name='PickPoint' component={PickPoint} options={SLIDE_RIGHT_WITH_CURVE_ANIM} />
       <NavigationStack.Screen name='Help' component={Help} options={SLIDE_RIGHT_WITH_CURVE_ANIM} />
+      <NavigationStack.Screen name='Settings' component={Settings} options={SLIDE_RIGHT_WITH_CURVE_ANIM} />
       <NavigationStack.Screen name='Collection' component={Collection} options={SLIDE_RIGHT_WITH_CURVE_ANIM} />
-      <NavigationStack.Screen
-        name='CustomerSupport'
-        component={CustomerSupport}
-        options={SLIDE_RIGHT_WITH_CURVE_ANIM}
-      />
-      <NavigationStack.Screen name='HelpBrowser' component={HelpBrowser} />
       <NavigationStack.Screen name='About' component={About} options={{ header: () => null, ...SLIDE_RIGHT_WITH_CURVE_ANIM }} />
       <NavigationStack.Screen name='Reviews' component={Reviews} options={SLIDE_RIGHT_WITH_CURVE_ANIM} />
       <NavigationStack.Screen name='RateAndReview' component={RateAndReview} />
@@ -305,7 +292,7 @@ function BottomTabNavigator() {
       <Tab.Screen name='Discovery' component={Main} />
       <Tab.Screen name='Search' getComponent={() => require('../screens/Search/SearchScreen').default} />
       <Tab.Screen name='Orders' component={MultiVendorOrdersTab} />
-      <Tab.Screen name='Profile' component={MultiVendorProfileTab} />
+      <Tab.Screen name='Profile' component={Profile} />
     </Tab.Navigator>
   )
 }

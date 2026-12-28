@@ -399,7 +399,7 @@ function OrderDetail(props) {
         subtitle={errand ? errandTitle(order, t) : `${restaurant?.name ?? ''} · ${itemsCount}`}
         onBack={() => navigation.goBack()}
         backLabel={t('dsBack')}
-        actions={<IconButton icon='chat' label={t('help')} onPress={() => navigation.navigate('Help')} />}
+        actions={<IconButton icon='chat' label={t('help')} onPress={() => navigation.navigate('Help', { order })} />}
       />
       <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + space[6] }} showsVerticalScrollIndicator={false} overScrollMode='never'>
         {showMap && (

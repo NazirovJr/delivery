@@ -1,10 +1,9 @@
-import React, { useState, useContext, useLayoutEffect, useEffect, useMemo, useCallback } from 'react'
+import React, { useContext, useLayoutEffect, useEffect, useMemo, useCallback } from 'react'
 import { View, Platform, StatusBar, FlatList, ScrollView, StyleSheet } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 
 import gql from 'graphql-tag'
 import { FavouriteRestaurant } from '../../apollo/queries'
-import ChangePassword from './ChangePassword'
 import { theme } from '../../utils/themeColors'
 import UserContext from '../../context/User'
 import ThemeContext from '../../ui/ThemeContext/ThemeContext'
@@ -17,16 +16,11 @@ import { LocationContext } from '../../context/Location'
 import NewRestaurantCard from '../../components/Main/RestaurantCard/NewRestaurantCard'
 import NavRow from '../../components/Profile/NavRow'
 import CallUs from '../../components/CallUs/CallUs'
-import LogoutModal from '../../components/Sidebar/LogoutModal/LogoutModal'
-import { FlashMessage } from '../../ui/FlashMessage/FlashMessage'
 import OrdersContext from '../../context/Orders'
 import useHomeRestaurants from '../../ui/hooks/useRestaurantOrderInfo'
 import { isOpen, sortRestaurantsByOpenStatus } from '../../utils/customFunctions'
 
-import useNetworkStatus from '../../utils/useNetworkStatus'
-import ErrorView from '../../components/ErrorView/ErrorView'
 import { Button, DText, SectionHead, Spinner, StatusPill, space, useDastras } from '../../ui/dastras'
-import { logger } from '@dastras/core'
 
 const RESTAURANTS = gql`
   ${FavouriteRestaurant}
@@ -36,14 +30,10 @@ function Profile(props) {
   const Analytics = analytics()
   const navigation = useNavigation()
   const { t, i18n } = useTranslation()
-  const [toggleView, setToggleView] = useState(true)
-  const [modelVisible, setModalVisible] = useState(false)
-  const [showPass, setShowPass] = useState(false)
-  const [logoutVisible, setLogoutVisible] = useState(false)
   const { location } = useContext(LocationContext)
   const { c, scheme } = useDastras()
 
-  const { profile, logout } = useContext(UserContext)
+  const { profile, isLoggedIn } = useContext(UserContext)
   const themeContext = useContext(ThemeContext)
   const currentTheme = { isRTL: i18n.dir() === 'rtl', ...theme[themeContext.ThemeValue] }
   const { orders } = useContext(OrdersContext)
@@ -60,7 +50,7 @@ function Profile(props) {
     },
     fetchPolicy: 'network-only',
     errorPolicy: 'all',
-    skip: !location?.latitude || !location?.longitude
+    skip: !isLoggedIn || !location?.latitude || !location?.longitude
   })
   const { orderLoading, orderData } = useHomeRestaurants()
 
@@ -69,12 +59,13 @@ function Profile(props) {
   useFocusEffect(
     useCallback(() => {
       // Only refetch if we're coming back from a screen that might have updated data
+      if (!isLoggedIn) return
       const timeoutId = setTimeout(() => {
         refetch()
       }, 100) // Small delay to prevent immediate refetch
 
       return () => clearTimeout(timeoutId)
-    }, [refetch])
+    }, [refetch, isLoggedIn])
   )
 
   useFocusEffect(() => {
@@ -92,52 +83,13 @@ function Profile(props) {
   }, [])
 
   useLayoutEffect(() => {
-    props?.navigation.setOptions({
-      headerRight: null,
-      headerLeft: null,
-      headerTitleAlign: 'center',
-      headerShown: false,
-      headerTitleStyle: {
-        color: currentTheme.newFontcolor
-      },
-      headerStyle: {
-        backgroundColor: currentTheme.newHeaderbg,
-        elevation: 0,
-        shadowOpacity: 0
-      },
-      passChecker: showPass,
-      closeIcon: toggleView,
-      closeModal: setToggleView,
-      modalSetter: setModalVisible,
-      passwordButton: setShowPass
-    })
-  }, [props?.navigation, showPass, toggleView, themeContext.ThemeValue])
+    props?.navigation.setOptions({ headerShown: false })
+  }, [props?.navigation])
 
-  const handleLogout = async() => {
-    setLogoutVisible(false)
-    try {
-      await Analytics.track(Analytics.events.USER_LOGGED_OUT)
-      await Analytics.identify(null, null)
-      // logout() clears the token; the auth-gated navigator remounts to guest Discovery.
-      await logout()
-      FlashMessage({ message: t('logoutMessage') })
-    } catch (error) {
-      logger.error('Error during logout', error)
-    }
-  }
-
-  const { isConnected: connect } = useNetworkStatus()
-  if (!connect) return <ErrorView refetchFunctions={[refetch]} />
   return (
     <SafeAreaView edges={['left', 'right']} style={{ flex: 1, backgroundColor: c.surface }}>
-      <ChangePassword
-        modalVisible={modelVisible}
-        hideModal={() => {
-          setModalVisible(false)
-        }}
-      />
       <ScrollView contentContainerStyle={ds.body} showsVerticalScrollIndicator={false} alwaysBounceVertical={false}>
-        <DText variant='h1'>{`${t('Hi')}${profile?.name ? ` ${profile.name}` : ''}!`}</DText>
+        <DText variant='h1'>{isLoggedIn ? `${t('Hi')}${profile?.name ? ` ${profile.name}` : ''}!` : t('dsProfile')}</DText>
         {profile?.phone ? <DText variant='bodyLg' color='inkMuted'>{profile.phone}</DText> : null}
         {activeOrders?.length > 0
           ? (
@@ -147,10 +99,17 @@ function Profile(props) {
             )
           : null}
 
-        <View style={ds.group}>
+        {!isLoggedIn && (
+          <View style={ds.group}>
+            <DText variant='body' color='inkMuted'>{t('dsGuestProfile')}</DText>
+            <Button variant='primary' size='lg' block label={t('dsSignInByPhone')} onPress={() => navigation.navigate('CreateAccount')} />
+          </View>
+        )}
+
+        {isLoggedIn && <View style={ds.group}>
           <NavRow icon='bag' title={t('OrderHistory')} onPress={() => navigation.navigate('MyOrders')} />
           <NavRow icon='pin' title={t('myAddresses')} onPress={() => navigation.navigate('Addresses')} />
-        </View>
+        </View>}
 
         {loading
           ? <Spinner size='small' />
@@ -196,29 +155,13 @@ function Profile(props) {
             </View>
           )}
 
-        <View style={ds.section}>
-          <SectionHead title={t('QuickLinks')} />
-          <View style={ds.group}>
-            <NavRow icon='chat' title={t('CustomerSupport')} onPress={() => navigation.navigate('CustomerSupport')} />
-            <NavRow icon='document' title={t('cmpMine')} onPress={() => navigation.navigate('MyComplaints')} />
-            <NavRow icon='document' title={t('titleFAQ')} onPress={() => navigation.navigate('Help')} />
-          </View>
-          <CallUs style={ds.group} />
+        <View style={[ds.group, ds.section]}>
+          <NavRow icon='chat' title={t('help')} onPress={() => navigation.navigate('Help')} />
+          <NavRow icon='sliders' title={t('titleSettings')} onPress={() => navigation.navigate('Settings')} />
+          {isLoggedIn && <NavRow icon='user' title={t('Account')} onPress={() => navigation.navigate('Account')} />}
         </View>
-
-        <View style={ds.section}>
-          <SectionHead title={t('titleSettings')} />
-          <View style={ds.group}>
-            <NavRow icon='user' title={t('Account')} onPress={() => navigation.navigate('Account')} />
-            <NavRow icon='sliders' title={t('titleSettings')} onPress={() => navigation.navigate('Settings')} />
-          </View>
-        </View>
-
-        <View style={ds.section}>
-          <Button variant='danger' block label={t('dsRSignOut')} onPress={() => setLogoutVisible(true)} />
-        </View>
+        <CallUs style={ds.group} />
       </ScrollView>
-      <LogoutModal visible={logoutVisible} onCancel={() => setLogoutVisible(false)} onLogout={handleLogout} showCrossButton />
     </SafeAreaView>
   )
 }

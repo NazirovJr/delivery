@@ -8,6 +8,7 @@ import { FlashMessage } from '../../ui/FlashMessage/FlashMessage'
 import { DText, Icon, IconButton, Press, SheetRibbon, Spinner, radius, space, type, useDastras } from '../../ui/dastras'
 import { GET_SINGLE_SUPPORT_TICKET, GET_TICKET_MESSAGES } from '../../apollo/queries'
 import { createTicketMessage } from '../../apollo/mutations'
+import { ticketText, ticketTitle } from '../../utils/supportTicket'
 
 const SupportChatModal = ({ visible, ticket, onClose }) => {
   const { t } = useTranslation()
@@ -124,10 +125,6 @@ const SupportChatModal = ({ visible, ticket, onClose }) => {
     onClose()
   }
 
-  const localizeTicketTitle = (title = '') => title.replace(/^Order Issue(?=\s*-)/, t('order_issue_title'))
-
-  const localizeTicketDescription = (description = '') => description.replace(/^Order ID(?=:)/, t('order_id_label'))
-
   if (!visible) return null
 
   return (
@@ -140,7 +137,7 @@ const SupportChatModal = ({ visible, ticket, onClose }) => {
             <View style={ds.header}>
               <View style={{ flex: 1 }}>
                 <DText variant='h2' numberOfLines={1}>
-                  {ticketData?.title ? localizeTicketTitle(ticketData.title) : t('support_chat_title')}
+                  {ticketData?.title ? ticketTitle(ticketData.title, t) : t('support_chat_title')}
                 </DText>
                 <DText variant='caption' color='inkMuted'>
                   {ticketData?.status === 'inProgress' ? t('in_progress_status_label') : ticketData?.status === 'closed' ? t('Closed') : t('Open')}
@@ -152,8 +149,7 @@ const SupportChatModal = ({ visible, ticket, onClose }) => {
             {ticketData?.description
               ? (
               <View style={[ds.ticketMeta, { backgroundColor: c.surfaceSunken }]}>
-                <DText variant='label'>{t('ticket_description_label')}</DText>
-                <DText variant='caption' color='inkMuted'>{localizeTicketDescription(ticketData.description)}</DText>
+                <DText variant='caption' color='inkMuted'>{ticketText(ticketData.description)}</DText>
                 <DText variant='caption' color='inkMuted'>{fmtDateTime(ticketData.createdAt)}</DText>
               </View>
                 )

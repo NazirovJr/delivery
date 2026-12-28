@@ -159,7 +159,7 @@ in [design/README.md](../../design/README.md).
 
 | App | Token registration |
 |---|---|
-| customer | `src/mode/ModeNotificationRegistration.js`: `registerForPush({ askPermission: false, androidChannel: false })`, the token goes out with the `pushToken` mutation; the sign-in screens and `Settings.js` call `getExpoPushTokenAsync` themselves |
+| customer | `src/mode/ModeNotificationRegistration.js`: `registerForPush({ askPermission: false, androidChannel: false })`, the token goes out with the `pushToken` mutation; `screens/Settings/useOrderStatusPush.js` asks for the permission when the person turns the order status on; the sign-in screens call `getExpoPushTokenAsync` themselves |
 | courier | `lib/utils/methods/permission.ts` (`getNotificationToken` -> `registerForPush`); the channel is created by `lib/context/global/chat-notification.context.tsx` through `setupNewOrderChannel` |
 | store | its own code in `lib/hooks/useNotification.ts` and `useLogin.ts` (not `registerForPush`); the channel is `setupNewOrderChannel` |
 | admin | `lib/utils/push.ts` (`setupNotificationHandler`, `registerForPush`), called from `lib/context/auth.tsx` and `app/login.tsx` |
@@ -207,7 +207,7 @@ in [design/README.md](../../design/README.md).
 | Storage keys with `enatega` | `enatega-language` (courier, customer), `@enatega/rider/...`, `enatega-rider-multi-*`, `enatega-store-multi-*`, `@enatega/store/server-mode`, `@enatega/multi/...` in `customer/src/mode/storage.js`, `enatega-live-activity-session-v2` | renaming signs people out and resets settings on installed devices | no; a migration is needed |
 | Native resources `enatega_logo`, `enatega_rider`, the scheme `enategamultivendor` | `customer/app.config.js`, `customer/plugins/with-rider-call-handler.js`, `src/utils/liveActivityService.js` | resource names and the scheme are tied to the native Live Activity part | no |
 | Single-vendor mode | `lib/mode/rider-mode.ts`, `store-mode.ts` (`SINGLE`, `EXPO_PUBLIC_VENDOR_MODE`), `EXPO_PUBLIC_SINGLE_VENDOR_*` in `environment.ts`; in customer traces in `themeColors.js` (`singleVendor*`) | the mode is always `MULTI`; the code and the migrations of old keys live on | do not delete without checking the key migration |
-| Email, password and Google/Apple sign-in screens in customer | `src/routes/index.js`: `Login`, `Register`, `ForgotPassword`, `EmailOtp`; `screens/CreateAccount/useCreateAccount.*.js` | the `CreateAccount` screen shows phone sign-in only; the hook stays, `Login` opens only `CustomerSupport` | can be deleted in a separate PR after checking the routes |
+| Email, password and Google/Apple sign-in screens in customer | `src/routes/index.js`: `Login`, `Register`, `ForgotPassword`, `EmailOtp`; `screens/CreateAccount/useCreateAccount.*.js` | the `CreateAccount` screen shows phone sign-in only; the hook stays, nothing opens `Login` | can be deleted in a separate PR after checking the routes |
 | `patch-package` and `patches/` | `apps/customer/package.json` (`postinstall`), `customer/patches/` (`@twotalltotems+react-native-otp-input`, `activity-controller`, `react-native-modalize`) | fixes to third-party libraries, applied on `npm ci` | do not delete; when a library is updated, recreate the patch |
 | `splash_claud_assets/`, `AnimatedSplash` | `customer`, `courier` | leftovers of the Enatega design | not needed for the build; do not copy |
 

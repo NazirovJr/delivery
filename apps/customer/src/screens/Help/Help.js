@@ -5,6 +5,7 @@ import { useFocusEffect } from '@react-navigation/native'
 import { useTranslation } from 'react-i18next'
 import Analytics from '../../utils/analytics'
 import CallUs from '../../components/CallUs/CallUs'
+import MyQuestions from '../../components/Help/MyQuestions'
 import { AppBar, Card, DText, Icon, space, useDastras } from '../../ui/dastras'
 
 const FAQs = [
@@ -58,11 +59,18 @@ const Help = (props) => {
 
   return (
     <View style={{ flex: 1, backgroundColor: c.surface, paddingTop: insets.top }}>
-      <AppBar title={t('titleFAQ')} onBack={() => props.navigation.goBack()} backLabel={t('dsBack')} />
+      <AppBar title={t('help')} onBack={() => props.navigation.goBack()} backLabel={t('dsBack')} />
       <FlatList
         data={FAQs}
         keyExtractor={(item) => `Faq-${item.id}`}
-        ListHeaderComponent={<CallUs style={ds.call} />}
+        keyboardShouldPersistTaps='handled'
+        ListHeaderComponent={
+          <View style={ds.head}>
+            <CallUs order={props.route?.params?.order} />
+            <MyQuestions order={props.route?.params?.order} />
+            <DText variant='h3' style={ds.title}>{t('titleFAQ')}</DText>
+          </View>
+        }
         showsVerticalScrollIndicator={false}
         contentContainerStyle={[ds.list, { paddingBottom: Math.max(insets.bottom, space[4]) }]}
         renderItem={({ item }) => (
@@ -75,7 +83,8 @@ const Help = (props) => {
 
 const ds = StyleSheet.create({
   list: { padding: space[4], gap: space[2] },
-  call: { marginBottom: space[3] },
+  head: { gap: space[2], marginBottom: space[2] },
+  title: { marginTop: space[4] },
   faq: { gap: space[2] },
   faqHead: { flexDirection: 'row', alignItems: 'center', gap: space[2] },
   faqBody: { paddingTop: space[1] }
