@@ -139,6 +139,8 @@ class Order(FSMModelMixin, models.Model):
     unassigned_alerts = models.PositiveSmallIntegerField(default=0, editable=False)
     unassigned_alert_at = models.DateTimeField(null=True, blank=True, editable=False)
     unaccepted_alert_at = models.DateTimeField(null=True, blank=True, editable=False)
+    office_reminders = models.PositiveSmallIntegerField(default=0, editable=False)  # repeats sent while the office has not accepted
+    office_reminded_at = models.DateTimeField(null=True, blank=True, editable=False)
     scheduled_alert_at = models.DateTimeField(null=True, blank=True, editable=False)
     is_ringed = models.BooleanField(default=True)
     is_rider_ringed = models.BooleanField(default=True)
@@ -175,6 +177,11 @@ class Order(FSMModelMixin, models.Model):
     @property
     def is_errand(self):
         return self.kind != OrderKind.FOOD
+
+    @property
+    def office_accepts(self):
+        """No store app will accept it: an errand, or a merchant without staff."""
+        return self.is_errand or self.restaurant.office_run
 
     @property
     def is_active(self):

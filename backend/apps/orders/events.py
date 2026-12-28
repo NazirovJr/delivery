@@ -85,8 +85,12 @@ def _fan_out(order_pk, origin, skip=()):
     msg = {"order": order.pk, "origin": origin}
 
     if origin == "new":
-        if order.restaurant.office_run:
+        if order.office_accepts:
             _push_office(order, "Новый заказ без аккаунта магазина", f"{order.restaurant.name}: {order.order_id}")
+            if order.scheduled_for is None:  # a scheduled one starts ringing after the warning before its time
+                from .tasks import schedule_office_reminder
+
+                schedule_office_reminder(order.pk)
         else:
             _push_restaurant_new_order(order)
             from .tasks import schedule_merchant_sms_fallback
