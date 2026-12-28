@@ -434,91 +434,6 @@ export const cities = `query GetCountryByIso($iso: String!) {
   }
 }`
 
-export const order = `query Order($id:String!){
-  order(id:$id){
-    _id
-    orderId
-    deliveryAddress{
-      location{coordinates}
-      deliveryAddress
-      details
-      label
-      id
-    }
-    restaurant{
-      _id
-      name
-      image
-      address
-      phone
-      ownDelivery
-      location{coordinates}
-    }
-    items{
-      title
-      food
-      description
-      image
-      quantity
-      variation{
-        title
-        price
-        discounted
-      }
-      addons{
-        title
-        options{
-          title
-          description
-          price
-        }
-      }
-    }
-    rider{
-      _id
-      name
-      phone
-    }
-    review{
-      _id
-      rating
-    }
-    canRate
-    myRatings{ target stars comment }
-    riderRating{ average count }
-    user{
-      _id
-      name
-      email
-    }
-    paymentMethod
-    ownDelivery
-    transferStatus
-    orderAmount
-    kind errandDetails pickupAddress pickupLocation{coordinates} errandBudget purchaseAmount payer amountToCollect
-    orderDate
-    expectedTime
-    scheduledFor
-    deliverySubsidy
-    deliveryAreaTitle
-    releasedAt
-    isPickedUp
-    recipientName
-    recipientPhone
-    readyAt
-    arrivedAt
-    noAnswerAt
-    deliveryCharges
-    acceptedAt
-    pickedAt
-    deliveredAt
-    cancelledAt
-    reason
-    assignedAt
-  }
-}
-`
-
 const orderEtaFields = `
   eta {
     phase source readyAt baseArrivalAt estimatedArrivalAt
@@ -757,6 +672,11 @@ const ordersFieldsBody = `
     instructions
     discountAmount
     ${orderEtaFields}
+`
+
+export const order = `query Order($id:String!){
+  order(id:$id){${ordersFieldsBody}}
+}
 `
 
 export const getUsersActiveOrders = `query GetUsersActiveOrders($page:Int!,$limit:Int!,$offset:Int!){

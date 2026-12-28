@@ -857,111 +857,6 @@ query GetCountryByIso($iso: String!) {
 }
 
 # customer: customer/src/apollo/queries.js
-query Order($id: String!) {
-  order(id: $id) {
-    _id
-    orderId
-    deliveryAddress {
-      location {
-        coordinates
-      }
-      deliveryAddress
-      details
-      label
-      id
-    }
-    restaurant {
-      _id
-      name
-      image
-      address
-      phone
-      ownDelivery
-      location {
-        coordinates
-      }
-    }
-    items {
-      title
-      food
-      description
-      image
-      quantity
-      variation {
-        title
-        price
-        discounted
-      }
-      addons {
-        title
-        options {
-          title
-          description
-          price
-        }
-      }
-    }
-    rider {
-      _id
-      name
-      phone
-    }
-    review {
-      _id
-      rating
-    }
-    canRate
-    myRatings {
-      target
-      stars
-      comment
-    }
-    riderRating {
-      average
-      count
-    }
-    user {
-      _id
-      name
-      email
-    }
-    paymentMethod
-    ownDelivery
-    transferStatus
-    orderAmount
-    kind
-    errandDetails
-    pickupAddress
-    pickupLocation {
-      coordinates
-    }
-    errandBudget
-    purchaseAmount
-    payer
-    amountToCollect
-    orderDate
-    expectedTime
-    scheduledFor
-    deliverySubsidy
-    deliveryAreaTitle
-    releasedAt
-    isPickedUp
-    recipientName
-    recipientPhone
-    readyAt
-    arrivedAt
-    noAnswerAt
-    deliveryCharges
-    acceptedAt
-    pickedAt
-    deliveredAt
-    cancelledAt
-    reason
-    assignedAt
-  }
-}
-
-# customer: customer/src/apollo/queries.js
 query MyComplaints($limit: Int, $offset: Int) {
   myComplaints(limit: $limit, offset: $offset) {
     _id
@@ -1115,6 +1010,11 @@ query Orders($offset: Int) {
     instructions
     discountAmount
   }
+}
+
+# customer: customer/src/apollo/queries.js
+query Order($id: String!) {
+  order(id: $id) {}
 }
 
 # customer: customer/src/apollo/queries.js
