@@ -54,7 +54,8 @@ class Configuration(models.Model):
     )
     unaccepted_alert_minutes = models.PositiveSmallIntegerField(
         _("Alert the office if a merchant does not accept a new order after (minutes)"), default=5,
-        help_text=_("0 turns the alert off. Does not apply to merchants run by the office."),
+        help_text=_("0 turns the alert off. For orders only the office can accept (merchants without staff, errands) "
+                    "it is the time between repeated reminders."),
     )
     dispatcher_phone = models.CharField(
         _("Office phone for alerts (SMS)"), max_length=32, blank=True,

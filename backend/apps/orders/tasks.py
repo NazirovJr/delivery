@@ -44,7 +44,7 @@ def merchant_sms_fallback_task(order_pk):
     order = Order.objects.select_related("restaurant").filter(pk=order_pk).first()
     if order is None or order.order_status != OrderStatus.PENDING or not order.restaurant.phone:
         return "skipped"
-    if order.restaurant.office_run:  # the office handles it, nobody to text
+    if order.office_accepts:  # the office handles it, nobody to text
         return "skipped"
     claimed = Order.objects.filter(pk=order.pk, merchant_sms_sent_at__isnull=True).update(merchant_sms_sent_at=timezone.now())
     if not claimed:
@@ -76,7 +76,7 @@ def unaccepted_alert_task(order_pk):
     from .models import Order, OrderStatus
 
     order = Order.objects.select_related("restaurant").filter(pk=order_pk).first()
-    if order is None or order.order_status != OrderStatus.PENDING or order.unaccepted_alert_at or order.restaurant.office_run:
+    if order is None or order.order_status != OrderStatus.PENDING or order.unaccepted_alert_at or order.office_accepts:
         return "skipped"
     minutes = Configuration.get().unaccepted_alert_minutes
     now = timezone.now()
@@ -97,6 +97,60 @@ def schedule_unaccepted_alert(order_pk):
     minutes = Configuration.get().unaccepted_alert_minutes
     if minutes:
         unaccepted_alert_task.apply_async((order_pk,), countdown=minutes * 60)
+
+
+@shared_task(**RETRY)
+def office_reminder_task(order_pk):
+    """The office itself has to accept this order and has not: ring it again, by push and SMS."""
+    from apps.accounts.sms import get_sender
+    from apps.core.models import Configuration
+
+    from .events import _push_office
+    from .models import Order, OrderKind, OrderStatus
+
+    order = Order.objects.select_related("restaurant").filter(pk=order_pk).first()
+    if order is None or order.order_status != OrderStatus.PENDING or not order.office_accepts:
+        return "skipped"
+    config = Configuration.get()
+    now = timezone.now()
+    # a scheduled order counts from the "not accepted" warning, not from the checkout
+    last = order.office_reminded_at or (order.scheduled_alert_at if order.scheduled_for else order.created_at)
+    minutes = config.unaccepted_alert_minutes
+    if (not minutes or last is None or order.office_reminders >= settings.OFFICE_REMINDER_MAX
+            or now < last + timedelta(minutes=minutes) - CLAIM_SLACK):
+        return "skipped"
+    # compare-and-swap on the counter: the countdown and the sweep cannot both pass
+    if not Order.objects.filter(pk=order.pk, order_status=OrderStatus.PENDING, office_reminders=order.office_reminders).update(
+            office_reminders=F("office_reminders") + 1, office_reminded_at=now):
+        return "skipped"
+    number = order.office_reminders + 1
+    if number < settings.OFFICE_REMINDER_MAX:
+        schedule_office_reminder(order.pk)
+    name = {OrderKind.SHOPPING: "Купим и привезём", OrderKind.PARCEL: "Посылка"}.get(order.kind, order.restaurant.name)
+    due = f", к {timezone.localtime(order.scheduled_for):%H:%M}" if order.scheduled_for else ""
+    _push_office(order, "Заказ всё ещё не принят", f"{name}: {order.order_id}{due}. Примите или отклоните")
+    phone = config.dispatcher_phone or config.office_phone
+    if not phone:
+        return "reminded"
+    kind = {OrderKind.SHOPPING: "shopping", OrderKind.PARCEL: "parcel"}.get(order.kind, "store")
+    due = f" Due {timezone.localtime(order.scheduled_for):%H:%M}." if order.scheduled_for else ""
+    try:
+        # the provider wants a new transaction id for every message
+        get_sender().send(phone, f"Dastras: {kind} order {order.order_id} is not accepted.{due}", f"off{order.pk}-{number}")
+    except Exception as e:  # no task retry, it would ring the push again; the next repeat tries the SMS
+        log.error("office reminder sms failed for %s: %s", order.order_id, e)
+        return "failed"
+    return "sent"
+
+
+def schedule_office_reminder(order_pk):
+    from apps.core.models import Configuration
+
+    if settings.CELERY_TASK_ALWAYS_EAGER:
+        return  # no broker in dev/tests
+    minutes = Configuration.get().unaccepted_alert_minutes
+    if minutes:
+        office_reminder_task.apply_async((order_pk,), countdown=minutes * 60)
 
 
 @shared_task(**RETRY)
@@ -159,7 +213,7 @@ def sweep_reminders_task():
     from apps.catalog.models import Restaurant
     from apps.core.models import Configuration
 
-    from .models import HELD, Order, OrderStatus
+    from .models import HELD, Order, OrderKind, OrderStatus
 
     config = Configuration.get()
     now = timezone.now()
@@ -168,7 +222,7 @@ def sweep_reminders_task():
         due = now - timedelta(minutes=config.merchant_sms_fallback_minutes)
         has_staff = Exists(Restaurant.staff.through.objects.filter(restaurant_id=OuterRef("restaurant_id")))  # not office-run
         pending = Order.objects.filter(
-            has_staff, order_status=OrderStatus.PENDING, merchant_sms_sent_at__isnull=True, created_at__lte=due,
+            has_staff, kind=OrderKind.FOOD, order_status=OrderStatus.PENDING, merchant_sms_sent_at__isnull=True, created_at__lte=due,
             created_at__gte=now - timedelta(days=1),
         ).values_list("pk", flat=True)[:SWEEP_BATCH]
         for pk in pending:
@@ -178,11 +232,26 @@ def sweep_reminders_task():
         due = now - timedelta(minutes=config.unaccepted_alert_minutes) + CLAIM_SLACK
         has_staff = Exists(Restaurant.staff.through.objects.filter(restaurant_id=OuterRef("restaurant_id")))
         unaccepted = Order.objects.filter(
-            has_staff, order_status=OrderStatus.PENDING, unaccepted_alert_at__isnull=True, created_at__lte=due,
+            has_staff, kind=OrderKind.FOOD, order_status=OrderStatus.PENDING, unaccepted_alert_at__isnull=True, created_at__lte=due,
             created_at__gte=now - timedelta(days=1),
         ).values_list("pk", flat=True)[:SWEEP_BATCH]
         for pk in unaccepted:
             unaccepted_alert_task.delay(pk)
+            queued += 1
+        day_ago = now - timedelta(days=1)
+        has_staff = Exists(Restaurant.staff.through.objects.filter(restaurant_id=OuterRef("restaurant_id")))
+        office = Order.objects.filter(
+            ~has_staff | ~Q(kind=OrderKind.FOOD), order_status=OrderStatus.PENDING,
+            office_reminders__lt=settings.OFFICE_REMINDER_MAX,
+        ).filter(
+            Q(office_reminded_at__lte=due)
+            | Q(office_reminded_at__isnull=True, scheduled_for__isnull=True, created_at__lte=due)
+            | Q(office_reminded_at__isnull=True, scheduled_for__isnull=False, scheduled_alert_at__lte=due)
+        ).filter(
+            Q(scheduled_for__isnull=True, created_at__gte=day_ago) | Q(scheduled_alert_at__gte=day_ago)
+        ).values_list("pk", flat=True)[:SWEEP_BATCH]
+        for pk in office:
+            office_reminder_task.delay(pk)
             queued += 1
     if config.unassigned_alert_minutes:
         due = now - timedelta(minutes=config.unassigned_alert_minutes) + CLAIM_SLACK
@@ -232,5 +301,7 @@ def release_scheduled_orders():
 
             _push_office(order, "Заказ ко времени не принят",
                          f"{order.restaurant.name}: {order.order_id}, к {timezone.localtime(order.scheduled_for):%H:%M}")
+            if order.office_accepts:
+                schedule_office_reminder(order.pk)
             done += 1
     return done

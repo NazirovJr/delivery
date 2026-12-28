@@ -1818,8 +1818,8 @@ msgstr "Меню"
 msgid "Alert the office if a merchant does not accept a new order after (minutes)"
 msgstr "Ба идора хабар додан, агар муассиса фармоиши навро дар давоми (дақиқа) қабул накунад"
 
-msgid "0 turns the alert off. Does not apply to merchants run by the office."
-msgstr "0 огоҳиро хомӯш мекунад. Ба муассисаҳое, ки дафтар идора мекунад, дахл надорад."
+msgid "0 turns the alert off. For orders only the office can accept (merchants without staff, errands) it is the time between repeated reminders."
+msgstr "0 огоҳиро хомӯш мекунад. Барои фармоишҳое, ки танҳо дафтар қабул мекунад (муассисаҳои бе аккаунт, супоришҳо), ин фосилаи байни ёдраскуниҳои такрорӣ аст."
 
 msgid "Mark that you have arrived first"
 msgstr "Аввал қайд кунед, ки расидаед"

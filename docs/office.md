@@ -44,6 +44,10 @@ queue. When a staff account is added later, orders go to the store app as usual.
 - On a new order of an office-run merchant: no merchant SMS fallback; push to
   office staff «Новый заказ без аккаунта магазина»; the order shows in the office
   queue with the merchant's phone (call button).
+- While such an order (and any errand, "buy and bring" or parcel) stays `PENDING`, the office is rung again every
+  `Configuration.unaccepted_alert_minutes` (default 5, 0 turns it off), at most `OFFICE_REMINDER_MAX` times
+  (default 6): a push to office staff and an SMS to `dispatcher_phone`, or `office_phone` if it is empty. A scheduled
+  order rings only after the "not accepted" warning (30 minutes before it must go to couriers).
 - The office acts for the merchant: accept with preparation minutes, reject with a
   reason, mark handed over (pickup orders) — same rules as the store app
   (`services.merchant_*`), actor = the staff user. Staff may do this for any merchant,
