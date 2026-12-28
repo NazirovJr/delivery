@@ -47,6 +47,11 @@ of this chain: neither `package.json` nor `app.config.js` refers to it. Change t
   `src/apollo/queries.js`. Do not grow them: move new logic to a hook or a separate component next to them.
 - `splash_claud_assets/`, `AnimatedSplash`.
 
+## Money in the cart
+
+Cart sums have one source: `utils/orderPricing.js` (the server's rules), used through `ui/hooks/useCartPricing` and
+`useCartSummary`. Do not add sums in screens. Only a server quote for a chosen address is shown as exact.
+
 ## Do not rename
 
 Names with `enatega` are storage keys (`enatega-language`, `@enatega/multi/…` in `src/mode/storage.js`),
