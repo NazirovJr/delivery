@@ -415,11 +415,11 @@ function Main(props) {
   // Keep the loading UI up while a transient failure is being auto-retried so
   // the user never sees the full-screen "something went wrong" for a blip.
   const isAutoRetrying = !!error && isTransientNetworkError && !retriesExhausted
-  const showErrorView = !!error && (!isTransientNetworkError || retriesExhausted)
+  const showErrorView = !!error && !data && (!isTransientNetworkError || retriesExhausted)
   if (showErrorView) return <ErrorView refetchFunctions={[refetchRestaurants, refetchBanners]} errorMessage={userFriendlyErrorMessage} />
   return (
     <>
-      {!connect ? (
+      {!connect && !hasDiscoveryContent ? (
         <ErrorView refetchFunctions={[refetchRestaurants, refetchBanners]} />
       ) : (
         <View style={[themedStyles.root, { backgroundColor: c.surface }]}>

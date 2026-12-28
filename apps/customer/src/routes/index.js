@@ -1,7 +1,8 @@
 import React, { useContext, useEffect, useRef } from 'react'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
 import { useTranslation } from 'react-i18next'
-import { logger, OfflineBanner } from '@dastras/core'
+import { logger } from '@dastras/core'
+import { AppOfflineBanner } from '../components/OfflineNote/OfflineNote'
 import { NavigationContainer, DefaultTheme } from '@react-navigation/native'
 import * as Linking from 'expo-linking'
 import { CardStyleInterpolators, createStackNavigator } from '@react-navigation/stack'
@@ -364,7 +365,7 @@ function AppContainer() {
         {/* {<LocationStack />}
         <MainNavigator /> */}
       </NavigationContainer>
-      <OfflineBanner label={t('dsNoConnection')} />
+      <AppOfflineBanner />
     </SafeAreaProvider>
   )
 }
