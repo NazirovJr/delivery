@@ -1,4 +1,4 @@
-import React, { useCallback, useContext, useMemo, useState, useEffect } from 'react'
+import React, { useCallback, useContext, useMemo } from 'react'
 import { View, FlatList, StyleSheet } from 'react-native'
 import { useSubscription } from '@apollo/client'
 import gql from 'graphql-tag'
@@ -7,12 +7,15 @@ import TextError from '../Text/TextError/TextError'
 import { useTranslation } from 'react-i18next'
 import OrdersContext from '../../context/Orders'
 import errorText from '../../utils/errorText'
-import { calulateRemainingTime, getOrderMarkKey } from '../../utils/customFunctions'
-import { formatScheduledAt, isWaitingScheduled } from '../../utils/schedule'
-import { errandAmountText, errandStatusText, errandTitle, isErrand } from '../../utils/errand'
+import { errandAmountText, errandTitle, isErrand } from '../../utils/errand'
+import { orderStatus } from '../../utils/orderStatus'
+import { statusHint, statusTitle } from '../../utils/orderStatusText'
+import { orderTimeLine } from '../../utils/orderTime'
+import useFocusedNow from '../../utils/useFocusedNow'
+import CallUs from '../CallUs/CallUs'
 import EmptyView from '../EmptyView/EmptyView'
 import CourierContact from '../CourierContact/CourierContact'
-import { Card, DText, Spinner, StatusPill, formatPrice, space, useDastras } from '../../ui/dastras'
+import { Card, DText, Spinner, formatPrice, space, useDastras } from '../../ui/dastras'
 
 const ActiveOrders = ({ navigation, error, activeOrders }) => {
   const { t } = useTranslation()
@@ -30,14 +33,14 @@ const ActiveOrders = ({ navigation, error, activeOrders }) => {
 
 const getItems = (items) => items?.map((item) => `${item.quantity}× ${item.title}${item.variation.title ? ` (${item.variation.title})` : ''}`).join('\n')
 
-const STATUS_LABEL = { PENDING: 'dsRPlaced', ACCEPTED: 'dsRPreparing', ASSIGNED: 'dsRPreparing', PICKED: 'dsROnWay' }
-
 const Item = ({ item, navigation }) => {
-  const [remainingTimeState, setRemainingTimeState] = useState(calulateRemainingTime(item))
   const { t } = useTranslation()
   const { c } = useDastras()
-  const waiting = isWaitingScheduled(item)
   const errand = isErrand(item)
+  const now = useFocusedNow()
+  const status = orderStatus(item, { now })
+  const hint = statusHint(status, t)
+  const time = orderTimeLine(item, t, { now })
 
   useSubscription(
     gql`
@@ -46,30 +49,12 @@ const Item = ({ item, navigation }) => {
     { variables: { id: item._id } }
   )
 
-  useEffect(() => {
-    const intervalId = setInterval(() => {
-      const updatedTime = calulateRemainingTime(item)
-      setRemainingTimeState(updatedTime)
-      if (updatedTime <= 0) clearInterval(intervalId)
-    }, 1000)
-    return () => clearInterval(intervalId)
-  }, [item])
-
   return (
     <Card onPress={() => navigation.navigate('OrderDetail', { _id: item?._id })} style={{ gap: space[3] }}>
-      <View style={ds.row}>
-        <View style={{ flex: 1 }}>
-          {!!item.scheduledFor && <DText variant='h3'>{t('dsDeliverWhen', { when: formatScheduledAt(item.scheduledFor, t) })}</DText>}
-          {waiting
-            ? <DText variant='caption' color='inkMuted'>{t('dsTrkScheduled')}</DText>
-            : (
-              <>
-                <DText variant='caption' color='inkMuted'>{t('estimatedDeliveryTime')}</DText>
-                <DText variant='h2'>{remainingTimeState}–{remainingTimeState + 5} {t('mins')}</DText>
-              </>
-              )}
-        </View>
-        <StatusPill tone={item.orderStatus === 'PICKED' ? 'saffron' : 'blue'} icon={item.orderStatus === 'PICKED' ? 'scooter' : 'clock'} label={(errand && !getOrderMarkKey(item) && errandStatusText(item, t)) || t(getOrderMarkKey(item) ?? STATUS_LABEL[item.orderStatus] ?? 'dsRPlaced')} />
+      <View>
+        <DText variant='h3'>{statusTitle(status, t)}</DText>
+        {!!hint && <DText variant='caption' color='inkMuted'>{hint}</DText>}
+        {!!time && <DText variant='bodyStrong' color={time.late ? 'danger' : 'ink'}>{time.text}</DText>}
       </View>
       <View style={[ds.divider, { backgroundColor: c.line }]} />
       <View style={ds.row}>
@@ -81,6 +66,7 @@ const Item = ({ item, navigation }) => {
         {!errand && <DText variant='price'>{formatPrice(parseFloat(item.orderAmount))}</DText>}
       </View>
       {['ASSIGNED', 'PICKED'].includes(item.orderStatus) && <CourierContact order={item} />}
+      {!!time?.late && <CallUs order={item} />}
     </Card>
   )
 }

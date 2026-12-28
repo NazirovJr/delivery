@@ -12,6 +12,8 @@ import { useTranslation } from 'react-i18next'
 import EmptyView from '../EmptyView/EmptyView'
 import { ORDER_STATUS_ENUM } from '../../utils/enums'
 import { errandTitle, isErrand } from '../../utils/errand'
+import { orderStatus } from '../../utils/orderStatus'
+import { statusTitle } from '../../utils/orderStatusText'
 import { Button, Card, DText, Spinner, StatusPill, formatPrice, space, useDastras } from '../../ui/dastras'
 
 function EmptyPast() {
@@ -58,6 +60,7 @@ const Item = ({ item, navigation, onPressReview }) => {
   const { c } = useDastras()
   const cancelled = item.orderStatus === 'CANCELLED' || item.orderStatus === 'CANCELLEDBYREST'
   const errand = isErrand(item)
+  const status = orderStatus(item)
 
   return (
     <Card
@@ -69,8 +72,9 @@ const Item = ({ item, navigation, onPressReview }) => {
           <DText variant='h3' numberOfLines={1}>{errand ? errandTitle(item, t) : item.restaurant.name}</DText>
           <DText variant='caption' color='inkMuted'>{formatDate(cancelled ? item.cancelledAt || item.completionTime : item.deliveredAt)}</DText>
         </View>
-        <StatusPill tone={cancelled ? 'danger' : 'blue'} icon={cancelled ? 'close' : 'check'} label={cancelled ? t('dsRCancelled') : t('dsRDelivered')} />
+        <StatusPill tone={cancelled ? 'danger' : 'blue'} icon={cancelled ? 'close' : 'check'} label={t(status.pill ?? status.title)} />
       </View>
+      {cancelled && status.title !== status.pill && <DText variant='bodyStrong'>{statusTitle(status, t)}</DText>}
       <DText variant='caption' color='inkMuted' numberOfLines={2}>{errand ? item.errandDetails : getItems(item.items)}</DText>
       <View style={[ds.row, { justifyContent: 'space-between' }]}>
         <DText variant='price'>{formatPrice(parseFloat(errand ? item.amountToCollect : item.orderAmount))}</DText>
