@@ -602,6 +602,8 @@ export const tg = {
   createAccount: 'Сохтани ҳисоб',
   previousOrder: 'Фармоиши қаблӣ',
   ItemsOrderAgain: 'Молҳоро барои фармоиши такрорӣ интихоб кунед',
+  reorderNothing: 'Аз ин фармоиш ҳоло ҳеҷ чиз нест',
+  reorderStoreGone: 'Ин қаҳвахона ё мағоза ҳоло дастрас нест',
   ratingAndreviews: 'Рейтинг ва тақризҳо',
   allRatings: 'Ҳамаи баҳоҳо',
   browseCities: 'Дидани ҳамаи шаҳрҳо',

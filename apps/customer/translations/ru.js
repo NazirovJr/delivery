@@ -603,6 +603,8 @@ export const ru ={
     createAccount: 'Создать аккаунт',
     previousOrder: 'Предыдущий заказ',
     ItemsOrderAgain: 'Выберите товары для повторного заказа',
+    reorderNothing: 'Из этого заказа сейчас ничего нет',
+    reorderStoreGone: 'Это кафе или магазин сейчас недоступны',
     ratingAndreviews: 'Рейтинг и отзывы',
     allRatings: 'Все оценки',
     useCurrentLocation: 'Использовать мое текущее местоположение',
