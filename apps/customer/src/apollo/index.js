@@ -10,6 +10,10 @@ import { getOrCreateNonce } from '../utils/publicAccessToken'
 import { invalidateUserSession } from '../utils/session'
 import { FlashMessage } from '../ui/FlashMessage/FlashMessage'
 import i18n from '../../i18next'
+import { dataTimeLink, dataTimes } from './dataTimes'
+
+// A courier may be at the door after days without internet: the order and the menu stay
+const CACHE_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000
 
 const PUBLIC_OPERATIONS = new Set(['ForgotPassword', 'ResetPassword'])
 
@@ -116,7 +120,7 @@ const setupApollo = ({
     wsUri: WS_GRAPHQL_URL,
     tokens,
     cache,
-    persist: { storage: AsyncStorage, key: 'apollo-cache:customer' },
+    persist: { storage: AsyncStorage, key: 'apollo-cache:customer', maxAgeMs: CACHE_MAX_AGE_MS },
     getLanguage: () => i18n.language || 'ru',
     isAnonymousOperation: operation => PUBLIC_OPERATIONS.has(operation.operationName),
     extraHeaders: async({ operation }) => {
@@ -175,11 +179,12 @@ const setupApollo = ({
   })
 
   const { client } = runtime
+  client.setLink(dataTimeLink.concat(client.link))
+  client.onClearStore(async() => dataTimes.clear())
+  client.onResetStore(async() => dataTimes.clear())
   client.cacheRestored = runtime.restored
-  client.dispose = () => {
-    runtime.dispose()
-    return client.clearStore()
-  }
+  // Not clearStore: it would erase the saved copy, which only logout should do
+  client.dispose = () => runtime.dispose()
 
   return client
 }

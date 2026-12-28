@@ -12,6 +12,7 @@ import ThemeContext from '../../ui/ThemeContext/ThemeContext'
 import { theme } from '../../utils/themeColors'
 import useNetworkStatus from '../../utils/useNetworkStatus'
 import ErrorView from '../../components/ErrorView/ErrorView'
+import OfflineNote from '../../components/OfflineNote/OfflineNote'
 import { AppBar, Chip, ChipRow, space, useDastras } from '../../ui/dastras'
 
 function MyOrders(props) {
@@ -67,12 +68,13 @@ function MyOrders(props) {
   }
 
   const { isConnected: connect } = useNetworkStatus()
-  if (!connect) return <ErrorView refetchFunctions={[reFetchOrders]} />
+  if (!connect && !activeOrders.length && !pastOrders.length) return <ErrorView refetchFunctions={[reFetchOrders]} />
   return (
     <>
       {/* As a tab, the wrapper already pads the top inset and there is nowhere to go back to. */}
       <View style={{ flex: 1, backgroundColor: c.surface, paddingTop: embedded ? 0 : inset.top }}>
         <AppBar title={t('titleOrders')} onBack={embedded ? undefined : () => props?.navigation.goBack()} backLabel={t('dsBack')} />
+        <OfflineNote keys={['GetUsersActiveOrders', 'GetUsersPastOrders']} />
         <ChipRow style={{ paddingHorizontal: space[4] }}>
           <Chip label={t('dsRActive')} selected={selectedTab === 'current'} onPress={() => setSelectedTab('current')} />
           <Chip label={t('dsRPast')} selected={selectedTab === 'past'} onPress={() => setSelectedTab('past')} />

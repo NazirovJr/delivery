@@ -21,6 +21,8 @@ import { SpecialInstructions } from '../../components/Cart/SpecialInstructions'
 
 import useNetworkStatus from '../../utils/useNetworkStatus'
 import ErrorView from '../../components/ErrorView/ErrorView'
+import OfflineNote from '../../components/OfflineNote/OfflineNote'
+import errorText from '../../utils/errorText'
 import { populateCart } from '../../utils/populateCart'
 import { SkeletonBlock, useMultivendorTheme } from '../../ui/designSystem'
 import { AppBar, Button, Card, DText, OptionRow, ProductCard, formatPrice, radius, space, useDastras, stepperLabels } from '../../ui/dastras'
@@ -49,7 +51,7 @@ function Cart(props) {
   const [loadingData, setLoadingData] = useState(true)
   const [minimumOrder, setMinimumOrder] = useState('')
 
-  const { loading, data } = useRestaurant(cartRestaurant)
+  const { data, error, refetch } = useRestaurant(cartRestaurant)
   const restaurant = data?.restaurant
   const foods = useMemo(() => restaurant?.categories?.flatMap((category) => category.foods) ?? [], [restaurant])
   const populatedCart = useMemo(() => populateCart(restaurant, cart), [cart, restaurant])
@@ -85,7 +87,7 @@ function Cart(props) {
   }, [props?.navigation])
 
   useLayoutEffect(() => {
-    if (!data) return
+    if (!data?.restaurant) return
     didFocus()
   }, [data])
   useEffect(() => {
@@ -144,7 +146,6 @@ function Cart(props) {
   }
 
   const { isConnected: connect, setIsConnected: setConnect } = useNetworkStatus()
-  if (!connect) return <ErrorView refetchFunctions={[]} />
 
   function emptyCart() {
     return (
@@ -202,10 +203,21 @@ function Cart(props) {
         backLabel={t('dsBack')}
         actions={cart?.length > 0 ? <Button variant='ghost' size='sm' label={t('dsClear')} onPress={askClearCart} /> : null}
       />
+      {!!restaurant && <OfflineNote keys={[`Restaurant:${cartRestaurant}`]} />}
     </View>
   )
 
-  if (loading || loadingData) {
+  const hasItems = cart?.length > 0
+  if (hasItems && !restaurant && (!connect || error)) {
+    return (
+      <View style={[styles(currentTheme).mainContainer, { backgroundColor: c.surface }]}>
+        {header}
+        <ErrorView refetchFunctions={[refetch]} errorMessage={connect ? errorText(error, t) : undefined} />
+      </View>
+    )
+  }
+
+  if (hasItems && (!restaurant || loadingData)) {
     return (
       <View style={[styles(currentTheme).mainContainer, { backgroundColor: c.surface }]}>
         {header}

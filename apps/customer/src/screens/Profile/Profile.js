@@ -127,7 +127,7 @@ function Profile(props) {
   }
 
   const { isConnected: connect } = useNetworkStatus()
-  if (!connect) return <ErrorView refetchFunctions={[refetch]} />
+  if (!connect && !profile) return <ErrorView refetchFunctions={[refetch]} />
   return (
     <SafeAreaView edges={['left', 'right']} style={{ flex: 1, backgroundColor: c.surface }}>
       <ChangePassword

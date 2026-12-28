@@ -6,6 +6,7 @@ import { subscriptionOrder } from '../../apollo/subscriptions'
 import TextError from '../Text/TextError/TextError'
 import { useTranslation } from 'react-i18next'
 import OrdersContext from '../../context/Orders'
+import errorText from '../../utils/errorText'
 import { calulateRemainingTime, getOrderMarkKey } from '../../utils/customFunctions'
 import { formatScheduledAt, isWaitingScheduled } from '../../utils/schedule'
 import { errandAmountText, errandStatusText, errandTitle, isErrand } from '../../utils/errand'
@@ -14,16 +15,17 @@ import CourierContact from '../CourierContact/CourierContact'
 import { Card, DText, Spinner, StatusPill, formatPrice, space, useDastras } from '../../ui/dastras'
 
 const ActiveOrders = ({ navigation, error, activeOrders }) => {
+  const { t } = useTranslation()
   const { reFetchOrders, networkStatusActiveOrders } = useContext(OrdersContext)
 
   const renderItem = useCallback(({ item }) => <Item item={item} navigation={navigation} />, [navigation])
   const emptyState = useMemo(() => <EmptyView title='titleEmptyActiveOrders' description='emptyActiveOrdersDesc' buttonText='emptyActiveOrdersBtn' navigateTo='Discovery' />, [])
 
   // Spinner only on the first load; during pull-to-refresh keep the list mounted.
-  if (networkStatusActiveOrders === 1) return <Spinner size='small' />
-  if (error) return <TextError text={error.message} />
+  if (networkStatusActiveOrders === 1 && !activeOrders.length) return <Spinner size='small' />
+  if (error && !activeOrders.length) return <TextError text={errorText(error, t)} />
 
-  return <FlatList data={activeOrders} renderItem={renderItem} keyExtractor={(item) => item._id} ListEmptyComponent={emptyState} contentContainerStyle={ds.list} refreshing={networkStatusActiveOrders === 4} onRefresh={() => networkStatusActiveOrders === 7 && reFetchOrders()} initialNumToRender={4} maxToRenderPerBatch={4} windowSize={5} removeClippedSubviews />
+  return <FlatList data={activeOrders} renderItem={renderItem} keyExtractor={(item) => item._id} ListEmptyComponent={emptyState} contentContainerStyle={ds.list} refreshing={networkStatusActiveOrders === 4} onRefresh={() => networkStatusActiveOrders >= 7 && reFetchOrders()} initialNumToRender={4} maxToRenderPerBatch={4} windowSize={5} removeClippedSubviews />
 }
 
 const getItems = (items) => items?.map((item) => `${item.quantity}× ${item.title}${item.variation.title ? ` (${item.variation.title})` : ''}`).join('\n')

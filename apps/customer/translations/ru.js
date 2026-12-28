@@ -1,5 +1,7 @@
 export const ru ={
   dsNoConnection: 'Нет соединения',
+  dsOffline: 'Нет интернета',
+  dsOfflineDataAt: 'Нет интернета. Данные на {{time}}',
     askContactlessDelivery: 'Запросить бесконтактную доставку',
     titleEmptyActiveOrders: 'Нет активных заказов!',
     emptyActiveOrdersDesc: 'Ваши активные заказы будут отображаться здесь.',

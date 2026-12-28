@@ -7,6 +7,7 @@ import { subscriptionOrder } from '../../apollo/subscriptions'
 import TextError from '../Text/TextError/TextError'
 import StarIcon from '../../../src/assets/SVG/imageComponents/starIcon'
 import OrdersContext from '../../context/Orders'
+import errorText from '../../utils/errorText'
 import { useTranslation } from 'react-i18next'
 import EmptyView from '../EmptyView/EmptyView'
 import { ORDER_STATUS_ENUM } from '../../utils/enums'
@@ -17,8 +18,9 @@ function EmptyPast() {
   const orderStatusActive = ['PENDING', 'PICKED', 'ACCEPTED', 'ASSIGNED']
   const orderStatusInactive = ['DELIVERED', 'COMPLETED']
   const { orders, loadingOrders, errorOrders } = useContext(OrdersContext)
+  const { t } = useTranslation()
   if (loadingOrders) return <Spinner size='small' />
-  if (errorOrders) return <TextError text={errorOrders.message} />
+  if (errorOrders && !orders.length) return <TextError text={errorText(errorOrders, t)} />
   const hasActiveOrders = orders.filter((o) => orderStatusActive.includes(o.orderStatus)).length > 0
   const hasPastOrders = orders.filter((o) => orderStatusInactive.includes(o.orderStatus)).length > 0
   if (hasActiveOrders || hasPastOrders) return null
@@ -26,15 +28,16 @@ function EmptyPast() {
 }
 
 const PastOrders = ({ navigation, error, pastOrders, onPressReview }) => {
+  const { t } = useTranslation()
   const { reFetchOrders, fetchMoreOrdersFunc, networkStatusOrders } = useContext(OrdersContext)
   const renderItem = useCallback(({ item }) => <Item item={item} navigation={navigation} onPressReview={onPressReview} />, [navigation, onPressReview])
   const emptyState = useMemo(() => <EmptyPast />, [])
 
   // Only blank the screen on the very first load; during pull-to-refresh keep the list mounted.
-  if (networkStatusOrders === 1) return <Spinner size='small' />
-  if (error) return <TextError text={error.message} />
+  if (networkStatusOrders === 1 && !pastOrders.length) return <Spinner size='small' />
+  if (error && !pastOrders.length) return <TextError text={errorText(error, t)} />
 
-  return <FlatList data={pastOrders} renderItem={renderItem} keyExtractor={(item) => item._id} ListEmptyComponent={emptyState} contentContainerStyle={ds.list} refreshing={networkStatusOrders === 4} onRefresh={() => networkStatusOrders === 7 && reFetchOrders()} onEndReached={fetchMoreOrdersFunc} initialNumToRender={6} maxToRenderPerBatch={6} windowSize={6} removeClippedSubviews />
+  return <FlatList data={pastOrders} renderItem={renderItem} keyExtractor={(item) => item._id} ListEmptyComponent={emptyState} contentContainerStyle={ds.list} refreshing={networkStatusOrders === 4} onRefresh={() => networkStatusOrders >= 7 && reFetchOrders()} onEndReached={fetchMoreOrdersFunc} initialNumToRender={6} maxToRenderPerBatch={6} windowSize={6} removeClippedSubviews />
 }
 
 const formatDate = (value) => (fmtTime(value) ? `${fmtDayMonth(value)} ${fmtTime(value)}` : '')

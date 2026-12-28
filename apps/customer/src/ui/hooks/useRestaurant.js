@@ -1,5 +1,6 @@
 import { useQuery } from '@apollo/client'
 import gql from 'graphql-tag'
+import { useOnReconnect } from '@dastras/core'
 import { restaurant } from '../../apollo/queries'
 
 export const RESTAURANT = gql`
@@ -13,8 +14,14 @@ export default function useRestaurant(id) {
       variables: { id },
       skip: !id,
       fetchPolicy: 'cache-and-network',
-      nextFetchPolicy: 'cache-first'
+      nextFetchPolicy: 'cache-first',
+      // Half a restaurant (from a list card) must not pass for its menu
+      returnPartialData: false
     }
   )
+  // Prices and hours may have changed while there was no internet
+  useOnReconnect(() => {
+    if (id) refetch().catch(() => {})
+  })
   return { data, refetch, networkStatus, loading, error }
 }

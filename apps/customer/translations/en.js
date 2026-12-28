@@ -1,5 +1,7 @@
 export const en = {
   dsNoConnection: 'No connection',
+  dsOffline: 'No internet',
+  dsOfflineDataAt: 'No internet. Data as of {{time}}',
   title0: 'Selected Language',
   subtitle0: 'English',
   description0:

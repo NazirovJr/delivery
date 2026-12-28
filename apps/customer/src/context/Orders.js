@@ -5,7 +5,7 @@ import gql from 'graphql-tag'
 import { getUsersActiveOrders, getUsersPastOrders } from '../apollo/queries'
 import { orderStatusChanged } from '../apollo/subscriptions'
 import UserContext from './User'
-import { logger } from '@dastras/core'
+import { logger, useOnReconnect } from '@dastras/core'
 
 const ACTIVE_ORDERS = gql`
   ${getUsersActiveOrders}
@@ -54,7 +54,9 @@ export const OrdersProvider = ({ children, onOrderDelivered }) => {
     refetch: refetchActive
   } = useQuery(ACTIVE_ORDERS, {
     variables: { page: 1, limit: PAGE_LIMIT, offset: 0 },
-    fetchPolicy: 'network-only',
+    // The saved list is shown at once and offline; partial records would break the rows
+    fetchPolicy: 'cache-and-network',
+    returnPartialData: false,
     notifyOnNetworkStatusChange: true,
     skip: !profile,
     onError
@@ -69,7 +71,9 @@ export const OrdersProvider = ({ children, onOrderDelivered }) => {
     refetch: refetchPast
   } = useQuery(PAST_ORDERS, {
     variables: { page: 1, limit: PAGE_LIMIT, offset: 0 },
-    fetchPolicy: 'network-only',
+    // The saved list is shown at once and offline; partial records would break the rows
+    fetchPolicy: 'cache-and-network',
+    returnPartialData: false,
     notifyOnNetworkStatusChange: true,
     skip: !profile,
     onError
@@ -166,6 +170,10 @@ export const OrdersProvider = ({ children, onOrderDelivered }) => {
     return Promise.all([refetchActive?.(), refetchPast?.()]).catch(() => [])
   }, [refetchActive, refetchPast])
 
+  useOnReconnect(() => {
+    if (profile) reFetchOrders()
+  })
+
   // Load more past orders (the long list). onEndReached in PastOrders calls
   // this; guard against firing while a fetch is in-flight.
   const fetchMoreOrdersFunc = useCallback(() => {
@@ -211,7 +219,7 @@ export const OrdersProvider = ({ children, onOrderDelivered }) => {
 
   const calledOrders = !!profile
   const value = useMemo(() => ({
-    loadingOrders: (loadingActive || loadingPast) && calledOrders,
+    loadingOrders: ((loadingActive && !dataActive) || (loadingPast && !dataPast)) && calledOrders,
     errorOrders: errorActive || errorPast,
     orders,
     reFetchOrders,
@@ -225,7 +233,7 @@ export const OrdersProvider = ({ children, onOrderDelivered }) => {
     errorPastOrders: errorPast,
     fetchMoreActiveOrdersFunc,
     networkStatusActiveOrders: networkStatusActive
-  }), [activeOrders, calledOrders, errorActive, errorPast, fetchMoreActiveOrdersFunc, fetchMoreOrdersFunc, loadingActive, loadingPast, networkStatusActive, networkStatusPast, orders, pastOrders, reFetchOrders])
+  }), [activeOrders, calledOrders, dataActive, dataPast, errorActive, errorPast, fetchMoreActiveOrdersFunc, fetchMoreOrdersFunc, loadingActive, loadingPast, networkStatusActive, networkStatusPast, orders, pastOrders, reFetchOrders])
 
   return (
     <OrdersContext.Provider value={value}>
