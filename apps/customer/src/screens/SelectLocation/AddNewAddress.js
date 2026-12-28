@@ -76,7 +76,7 @@ export default function AddNewAddress(props) {
   const setCurrentLocation = async (silent) => {
     try {
       if (!silent && !(await requestLocationOrExplain(t))) return
-      const { coords, error } = await getCurrentLocation()
+      const { coords, error } = await getCurrentLocation({ preferStored: silent })
       if (!error && coords) {
         // Update initial location and map view
         const newLocation = {

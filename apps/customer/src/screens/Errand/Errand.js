@@ -76,6 +76,8 @@ export default function Errand({ navigation, route }) {
   const maxPurchase = Number(configuration?.errandMaxPurchase) || 0
   const latitude = Number(location?.latitude)
   const longitude = Number(location?.longitude)
+  // The courier needs a saved address with a landmark, as in Checkout
+  const addressReady = !!(location?._id || configuration?.enableCustomerDemoMode)
   const hasLocation = Number.isFinite(latitude) && Number.isFinite(longitude) && !!(latitude || longitude)
 
   useEffect(() => {
@@ -156,8 +158,7 @@ export default function Errand({ navigation, route }) {
       ok = ok && !rErrors.name && !rErrors.phone
     }
     if (!ok) return false
-    // The courier needs a saved address with a landmark, as in Checkout
-    if (!hasLocation || !(location._id || configuration?.enableCustomerDemoMode)) {
+    if (!hasLocation || !addressReady) {
       openAddressPicker()
       return false
     }
@@ -253,7 +254,7 @@ export default function Errand({ navigation, route }) {
 
         <View style={ds.block}>
           <DText variant='h3'>{t(parcel ? 'errandTo' : 'dsWhere')}</DText>
-          <OptionRow icon='pin' title={addressLabel || t('dsChooseAddress')} sub={t('dsChange')} hideControl onPress={openAddressPicker} />
+          <OptionRow icon='pin' title={(addressReady && addressLabel) || t('dsChooseAddress')} sub={t('dsChange')} hideControl onPress={openAddressPicker} />
         </View>
 
         <RecipientFields

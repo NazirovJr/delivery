@@ -30,7 +30,7 @@ export default function useSetCurrentLocation(onSet) {
     setBusy(true)
     try {
       if (!(await requestLocationOrExplain(t))) return
-      const { coords, error } = await getCurrentLocation()
+      const { coords, error } = await getCurrentLocation({ preferStored: false })
       if (error || !coords?.latitude || !coords?.longitude) {
         FlashMessage({ message: t('unableToGetLocation') })
         return
