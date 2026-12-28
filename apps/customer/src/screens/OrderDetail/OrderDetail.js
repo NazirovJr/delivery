@@ -28,6 +28,7 @@ import OfflineNote from '../../components/OfflineNote/OfflineNote'
 import { useMultivendorTheme } from '../../ui/designSystem'
 import CourierContact from '../../components/CourierContact/CourierContact'
 import CallUs from '../../components/CallUs/CallUs'
+import { PickupPlace } from '../../components/Checkout/PickupPlace'
 import TransferPayment from '../../components/TransferPayment/TransferPayment'
 import { canTransfer, paidByTransfer, transferNotice } from '../../utils/payment'
 import ConfigurationContext from '../../context/Configuration'
@@ -206,6 +207,7 @@ function OrderDetail(props) {
   })
   const [isTrackingFocused, setIsTrackingFocused] = useState(false)
   const [tracking, setTracking] = useState(null)
+  const [transferOpen, setTransferOpen] = useState(false)
   const now = useFocusedNow()
 
   useFocusEffect(
@@ -314,6 +316,7 @@ function OrderDetail(props) {
   const subTotal = total - tip - tax - deliveryCharges + (discountAmount || 0)
   const errand = isErrand(order)
   const payNotice = transferNotice(order)
+  const payingByTransfer = transferOpen && canTransfer(order)
   const pickupCoordinates = errand ? order?.pickupLocation?.coordinates : restaurant?.location?.coordinates
 
   const status = order?.orderStatus
@@ -396,6 +399,13 @@ function OrderDetail(props) {
 
         <CancelledActions order={order} navigation={navigation} style={ds.section} />
 
+        {order.isPickedUp && !isDone && !isCancelled && (
+          <View style={ds.section}>
+            <SectionHead title={t('dsPickupWhere')} />
+            <PickupPlace restaurant={restaurant} noCall />
+          </View>
+        )}
+
         {!late && <CallUs order={order} note={callNote} style={ds.section} />}
 
         <View style={ds.section}>
@@ -408,7 +418,7 @@ function OrderDetail(props) {
                 <View style={[ds.divider, { backgroundColor: c.line }]} />
                 <DText variant='bodyStrong'>{errandAmountText(order, t)}</DText>
                 {order.kind === 'PARCEL' && order.payer === 'RECIPIENT' && <DText color='inkMuted'>{t('errandRecipientPays')}</DText>}
-                {order.kind === 'SHOPPING' && !paidByTransfer(order) && <DText variant='caption' color='inkMuted'>{t('errandCashNote')}</DText>}
+                {order.kind === 'SHOPPING' && order.purchaseAmount == null && !paidByTransfer(order) && <DText variant='caption' color='inkMuted'>{t('errandCashNote')}</DText>}
               </Card>
               )
             : (
@@ -424,10 +434,12 @@ function OrderDetail(props) {
               <DText color='inkMuted'>{t('dsDishes')}</DText>
               <DText>{formatPrice(subTotal)}</DText>
             </View>
-            <View style={ds.line}>
-              <DText color='inkMuted'>{t('dsDelivery')}</DText>
-              <DText>{order?.deliverySubsidy > 0 ? t('dsFree') : formatPrice(deliveryCharges)}</DText>
-            </View>
+            {!order.isPickedUp && (
+              <View style={ds.line}>
+                <DText color='inkMuted'>{t('dsDelivery')}</DText>
+                <DText>{order?.deliverySubsidy > 0 ? t('dsFree') : formatPrice(deliveryCharges)}</DText>
+              </View>
+            )}
             {!!order?.deliveryAreaTitle && <DText variant='caption' color='inkMuted'>{t('dsDeliveryArea', { area: order.deliveryAreaTitle })}</DText>}
             {discountAmount ? <View style={ds.line}><DText color='inkMuted'>{t('voucherDiscount')}</DText><DText>{`−${formatPrice(discountAmount)}`}</DText></View> : null}
             <View style={ds.line}>
@@ -436,21 +448,26 @@ function OrderDetail(props) {
             </View>
           </Card>
               )}
+          {!!order.instructions && <Card style={{ marginTop: space[3] }}><DText variant='caption' color='inkMuted'>{order.instructions}</DText></Card>}
         </View>
 
-        {!!order?.recipientPhone && (
+        {((!order.isPickedUp && !!deliveryAddress?.deliveryAddress) || !!order.recipientPhone) && (
           <View style={ds.section}>
-            <OptionRow icon='user' title={`${t('dsRecipient')}: ${[order.recipientName, order.recipientPhone].filter(Boolean).join(', ')}`} checked hideControl />
+            <SectionHead title={t(order.isPickedUp ? 'dsRecipient' : 'dsWhere')} />
+            <Card style={{ gap: space[1] }}>
+              {!order.isPickedUp && <DText variant='bodyStrong'>{deliveryAddress?.deliveryAddress}</DText>}
+              {!order.isPickedUp && !!deliveryAddress?.details && <DText color='inkMuted'>{deliveryAddress.details}</DText>}
+              {!!order.recipientPhone && <DText>{`${order.isPickedUp ? '' : `${t('dsRecipient')}: `}${[order.recipientName, order.recipientPhone].filter(Boolean).join(', ')}`}</DText>}
+            </Card>
           </View>
         )}
 
-        <View style={ds.section}>
+        {(!isCancelled || !!payNotice) && <View style={ds.section}>
           <SectionHead title={t('dsRPayment')} />
-          {!paidByTransfer(order) && <OptionRow icon='cash' title={t('dsCashCourier')} checked hideControl />}
+          {!isCancelled && !paidByTransfer(order) && <OptionRow icon='cash' title={t(order.kind === 'PARCEL' ? 'errandCashCourier' : 'dsCashCourier')} checked={!payingByTransfer} hideControl onPress={payingByTransfer ? () => setTransferOpen(false) : undefined} />}
           {!!payNotice && <Notice icon={payNotice.icon} tone={payNotice.tone} text={payNotice.lines.map(([key, sum]) => t(key, { sum: formatPrice(sum) })).join('. ')} />}
-          {canTransfer(order) && <TransferPayment configuration={configuration} amount={Number(total)} deliveryOnly={order.kind === 'SHOPPING'} style={{ marginTop: space[3] }} />}
-          {order?.instructions ? <Card style={{ marginTop: space[3] }}><DText variant='caption' color='inkMuted'>{order.instructions}</DText></Card> : null}
-        </View>
+          {canTransfer(order) && <TransferPayment configuration={configuration} amount={Number(total)} deliveryOnly={order.kind === 'SHOPPING'} open={payingByTransfer} onToggle={() => setTransferOpen((v) => !v)} style={{ marginTop: space[3] }} />}
+        </View>}
 
         {canCancel(order) && (
           <View style={ds.section}>

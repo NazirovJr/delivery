@@ -32,6 +32,8 @@ export const placeOrder = `
       restaurant{
         _id
         name
+        phone
+        shopType
         image
         address
         location{coordinates}
@@ -39,6 +41,7 @@ export const placeOrder = `
       deliveryAddress{
         location{coordinates}
         deliveryAddress
+        details
         id
       }
       items{
@@ -119,6 +122,7 @@ export const placeErrand = `
       restaurant{
         _id
         name
+        shopType
         image
         address
         location{coordinates}
@@ -126,6 +130,7 @@ export const placeErrand = `
       deliveryAddress{
         location{coordinates}
         deliveryAddress
+        details
         id
       }
       items{
@@ -334,6 +339,7 @@ export const reviewOrder = `mutation ReviewOrder(
       deliveryAddress{
         location{coordinates}
         deliveryAddress
+        details
         id
       }
       items{

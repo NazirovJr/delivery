@@ -162,6 +162,7 @@ def test_confirm_and_list(api, on, zone, restaurant, customer, store_user, rider
     assert api('{ officeTransfers(status:"CONFIRMED") { _id } }', token=token)["officeTransfers"] == []
     body = api(REVIEW, {"i": rows[0]["_id"], "c": True}, token=token)["officeReviewTransfer"]
     assert body["status"] == "CONFIRMED" and body["order"]["transferStatus"] == "CONFIRMED"
+    assert order.events.filter(note="transfer confirmed").exists()  # the customer's open screen is refreshed
     again = api(REVIEW, {"i": rows[0]["_id"], "c": False}, token=token, expect_errors=True)
     assert "errors" in again
     assert TransferPayment.objects.get().status == "CONFIRMED"

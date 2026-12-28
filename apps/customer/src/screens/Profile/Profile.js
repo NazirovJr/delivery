@@ -73,15 +73,14 @@ function Profile(props) {
     StatusBar.setBarStyle(scheme === 'dark' ? 'light-content' : 'dark-content')
   })
 
-
   useLayoutEffect(() => {
     props?.navigation.setOptions({ headerShown: false })
   }, [props?.navigation])
 
   return (
-    <SafeAreaView edges={['left', 'right']} style={{ flex: 1, backgroundColor: c.surface }}>
+    <SafeAreaView edges={['top', 'left', 'right']} style={{ flex: 1, backgroundColor: c.surface }}>
       <ScrollView contentContainerStyle={ds.body} showsVerticalScrollIndicator={false} alwaysBounceVertical={false}>
-        <DText variant='h1'>{isLoggedIn ? `${t('Hi')}${profile?.name ? ` ${profile.name}` : ''}!` : t('dsProfile')}</DText>
+        <DText variant='h1'>{isLoggedIn ? `${t('Hi')}${profile?.name ? `, ${profile.name}` : ''}!` : t('dsProfile')}</DText>
         {profile?.phone ? <DText variant='bodyLg' color='inkMuted'>{profile.phone}</DText> : null}
         {activeOrders?.length > 0
           ? (

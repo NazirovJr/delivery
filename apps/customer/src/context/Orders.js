@@ -1,4 +1,4 @@
-import React, { useContext, useState, useCallback, useEffect, useMemo, useRef } from 'react'
+import React, { useContext, useCallback, useEffect, useMemo, useRef } from 'react'
 import { AppState } from 'react-native'
 import { useQuery, useSubscription } from '@apollo/client'
 import gql from 'graphql-tag'
@@ -36,8 +36,8 @@ const dedupeById = (list = []) => {
 
 export const OrdersProvider = ({ children, onOrderDelivered }) => {
   const { profile } = useContext(UserContext)
-  const [activePage, setActivePage] = useState(1)
-  const [pastPage, setPastPage] = useState(1)
+  // Length of the past list at which the server had nothing more
+  const pastEndRef = useRef(null)
   const activeOrdersRef = useRef([])
   const backgroundOrderIdsRef = useRef(new Set())
 
@@ -50,7 +50,6 @@ export const OrdersProvider = ({ children, onOrderDelivered }) => {
     error: errorActive,
     data: dataActive,
     networkStatus: networkStatusActive,
-    fetchMore: fetchMoreActive,
     refetch: refetchActive
   } = useQuery(ACTIVE_ORDERS, {
     variables: { page: 1, limit: PAGE_LIMIT, offset: 0 },
@@ -165,8 +164,7 @@ export const OrdersProvider = ({ children, onOrderDelivered }) => {
   })
 
   const reFetchOrders = useCallback(() => {
-    setActivePage(1)
-    setPastPage(1)
+    pastEndRef.current = null
     return Promise.all([refetchActive?.(), refetchPast?.()]).catch(() => [])
   }, [refetchActive, refetchPast])
 
@@ -174,48 +172,22 @@ export const OrdersProvider = ({ children, onOrderDelivered }) => {
     if (profile) reFetchOrders()
   })
 
-  // Load more past orders (the long list). onEndReached in PastOrders calls
-  // this; guard against firing while a fetch is in-flight.
+  // Load more past orders: the end of the list calls it. The offset is the length of the list, because any
+  // refetch brings the list back to the first page.
   const fetchMoreOrdersFunc = useCallback(() => {
-    if (loadingPast || networkStatusPast === 3) return
-    // Stop paging once the server returns a short page.
-    if ((dataPast?.getUsersPastOrders?.length ?? 0) < pastPage * PAGE_LIMIT) return
+    const have = dataPast?.getUsersPastOrders?.length ?? 0
+    if (loadingPast || networkStatusPast === 3 || have < PAGE_LIMIT || pastEndRef.current === have) return
 
-    const nextPage = pastPage + 1
-    setPastPage(nextPage)
     fetchMorePast({
-      variables: { page: nextPage, limit: PAGE_LIMIT, offset: 0 },
+      variables: { page: Math.floor(have / PAGE_LIMIT) + 1, limit: PAGE_LIMIT, offset: have },
       updateQuery: (prev, { fetchMoreResult }) => {
-        if (!fetchMoreResult?.getUsersPastOrders?.length) return prev
-        return {
-          getUsersPastOrders: dedupeById([
-            ...(prev?.getUsersPastOrders ?? []),
-            ...fetchMoreResult.getUsersPastOrders
-          ])
-        }
+        const next = fetchMoreResult?.getUsersPastOrders ?? []
+        const list = dedupeById([...(prev?.getUsersPastOrders ?? []), ...next])
+        if (next.length < PAGE_LIMIT) pastEndRef.current = list.length
+        return next.length ? { getUsersPastOrders: list } : prev
       }
-    })
-  }, [loadingPast, networkStatusPast, dataPast, pastPage, fetchMorePast])
-
-  const fetchMoreActiveOrdersFunc = useCallback(() => {
-    if (loadingActive || networkStatusActive === 3) return
-    if ((dataActive?.getUsersActiveOrders?.length ?? 0) < activePage * PAGE_LIMIT) return
-
-    const nextPage = activePage + 1
-    setActivePage(nextPage)
-    fetchMoreActive({
-      variables: { page: nextPage, limit: PAGE_LIMIT, offset: 0 },
-      updateQuery: (prev, { fetchMoreResult }) => {
-        if (!fetchMoreResult?.getUsersActiveOrders?.length) return prev
-        return {
-          getUsersActiveOrders: dedupeById([
-            ...(prev?.getUsersActiveOrders ?? []),
-            ...fetchMoreResult.getUsersActiveOrders
-          ])
-        }
-      }
-    })
-  }, [loadingActive, networkStatusActive, dataActive, activePage, fetchMoreActive])
+    }).catch(onError)
+  }, [loadingPast, networkStatusPast, dataPast, fetchMorePast])
 
   const calledOrders = !!profile
   const value = useMemo(() => ({
@@ -231,9 +203,8 @@ export const OrdersProvider = ({ children, onOrderDelivered }) => {
     loadingPastOrders: loadingPast,
     errorActiveOrders: errorActive,
     errorPastOrders: errorPast,
-    fetchMoreActiveOrdersFunc,
     networkStatusActiveOrders: networkStatusActive
-  }), [activeOrders, calledOrders, dataActive, dataPast, errorActive, errorPast, fetchMoreActiveOrdersFunc, fetchMoreOrdersFunc, loadingActive, loadingPast, networkStatusActive, networkStatusPast, orders, pastOrders, reFetchOrders])
+  }), [activeOrders, calledOrders, dataActive, dataPast, errorActive, errorPast, fetchMoreOrdersFunc, loadingActive, loadingPast, networkStatusActive, networkStatusPast, orders, pastOrders, reFetchOrders])
 
   return (
     <OrdersContext.Provider value={value}>

@@ -11,12 +11,13 @@ const CancelledActions = ({ order, navigation, style }) => {
   if (!isCancelledOrder(order)) return null
   const elsewhere = elsewhereParams(order)
   const canRepeat = !isErrand(order) && !!order.restaurant?._id && !!order.items?.length
+  const repeatFirst = !elsewhere || order.reasonCode === 'CANCELLED_BY_CUSTOMER'
 
   return (
     <View style={[styles.box, style]}>
       {nothingToPay(order) && <DText variant='bodyStrong' align='center'>{t('dsNothingToPay')}</DText>}
-      {!!elsewhere && <Button size='lg' block label={t('dsOrderElsewhere')} onPress={() => navigation.navigate('Menu', elsewhere)} />}
-      {canRepeat && <Button variant='secondary' size='lg' block label={t('dsRRepeat')} onPress={() => navigation.navigate('Reorder', { item: order })} />}
+      {!!elsewhere && <Button variant={repeatFirst ? 'quiet' : 'primary'} size='lg' block label={t('dsOrderElsewhere')} onPress={() => navigation.navigate('Menu', elsewhere)} />}
+      {canRepeat && <Button variant={repeatFirst ? 'primary' : 'quiet'} size='lg' block label={t('dsRRepeat')} onPress={() => navigation.navigate('Reorder', { item: order })} />}
     </View>
   )
 }

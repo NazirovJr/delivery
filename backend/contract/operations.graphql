@@ -46,6 +46,8 @@ mutation PlaceOrder($restaurant: String!, $orderInput: [OrderInput!]!, $paymentM
     restaurant {
       _id
       name
+      phone
+      shopType
       image
       address
       location {
@@ -57,6 +59,7 @@ mutation PlaceOrder($restaurant: String!, $orderInput: [OrderInput!]!, $paymentM
         coordinates
       }
       deliveryAddress
+      details
       id
     }
     items {
@@ -146,6 +149,7 @@ mutation PlaceErrand($input: ErrandInput!) {
     restaurant {
       _id
       name
+      shopType
       image
       address
       location {
@@ -157,6 +161,7 @@ mutation PlaceErrand($input: ErrandInput!) {
         coordinates
       }
       deliveryAddress
+      details
       id
     }
     items {
@@ -395,6 +400,7 @@ mutation ReviewOrder($order: String!, $rating: Int!, $description: String) {
         coordinates
       }
       deliveryAddress
+      details
       id
     }
     items {
@@ -923,6 +929,7 @@ query Orders($offset: Int) {
     restaurant {
       _id
       name
+      shopType
       image
       address
       phone
@@ -936,6 +943,7 @@ query Orders($offset: Int) {
         coordinates
       }
       deliveryAddress
+      details
       id
     }
     items {
@@ -1889,6 +1897,8 @@ subscription OrderStatusChanged($userId: String!) {
       restaurant {
         _id
         name
+        phone
+        shopType
         image
         address
         location {
@@ -1900,6 +1910,7 @@ subscription OrderStatusChanged($userId: String!) {
           coordinates
         }
         deliveryAddress
+        details
         id
       }
       items {
@@ -5145,6 +5156,7 @@ fragment NewOrder on Order {
   restaurant {
     _id
     name
+    shopType
     image
     address
     phone
@@ -5158,6 +5170,7 @@ fragment NewOrder on Order {
       coordinates
     }
     deliveryAddress
+    details
     id
   }
   items {

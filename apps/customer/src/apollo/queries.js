@@ -470,6 +470,7 @@ export const myOrders = `query Orders($offset:Int){
     restaurant{
       _id
       name
+      shopType
       image
       address
       phone
@@ -479,6 +480,7 @@ export const myOrders = `query Orders($offset:Int){
     deliveryAddress{
       location{coordinates}
       deliveryAddress
+      details
       id
     }
     items{
@@ -592,6 +594,7 @@ const ordersFieldsBody = `
     deliveryAddress{
       location{coordinates}
       deliveryAddress
+      details
       id
     }
     items{
@@ -1072,6 +1075,7 @@ export const orderFragment = `fragment NewOrder on Order {
   restaurant{
     _id
     name
+    shopType
     image
     address
     phone
@@ -1081,6 +1085,7 @@ export const orderFragment = `fragment NewOrder on Order {
   deliveryAddress{
     location{coordinates}
     deliveryAddress
+    details
     id
   }
   items{

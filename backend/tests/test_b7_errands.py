@@ -307,7 +307,10 @@ def test_lists_with_errands(api, customer, service, rider, restaurant):
     assert OrderEvent.objects.filter(order=order).exists()
 
 
-def test_service_merchant_is_not_listed(api, service, restaurant):
+def test_service_merchant_is_not_listed(api, service, restaurant, customer):
     q = "query($la:Float,$lo:Float){nearByRestaurants(latitude:$la,longitude:$lo){restaurants{ _id name }}}"
     names = [r["name"] for r in api(q, {"la": LAT, "lo": LNG})["nearByRestaurants"]["restaurants"]]
     assert names == [restaurant.name]
+    services.place_errand(customer, kind="SHOPPING", details="bread", address=addr())
+    q = "query($la:Float!,$lo:Float!){recentOrderRestaurants(latitude:$la,longitude:$lo){ name }}"
+    assert api(q, {"la": LAT, "lo": LNG}, token=token_for(customer))["recentOrderRestaurants"] == []
