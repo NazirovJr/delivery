@@ -28,7 +28,8 @@ import Banner from '../../components/Main/Banner/Banner'
 import ErrandTiles from '../../components/Main/ErrandTiles/ErrandTiles'
 import CustomApartmentIcon from '../../assets/SVG/imageComponents/CustomApartmentIcon'
 import MainModalize from '../../components/Main/Modalize/MainModalize'
-import { getErrorMessage, sortRestaurantsByOpenStatus } from '../../utils/customFunctions'
+import { sortRestaurantsByOpenStatus } from '../../utils/customFunctions'
+import { errorText } from '../../utils/errorText'
 import useSetCurrentLocation from '../../ui/hooks/useSetCurrentLocation'
 import ForceUpdate from '../../components/Update/ForceUpdate'
 
@@ -410,7 +411,7 @@ function Main(props) {
     [isRefreshing, handleRefresh, c.saffron]
   )
 
-  const userFriendlyErrorMessage = getErrorMessage(error)
+  const userFriendlyErrorMessage = error ? errorText(error, t) : null
   // Keep the loading UI up while a transient failure is being auto-retried so
   // the user never sees the full-screen "something went wrong" for a blip.
   const isAutoRetrying = !!error && isTransientNetworkError && !retriesExhausted

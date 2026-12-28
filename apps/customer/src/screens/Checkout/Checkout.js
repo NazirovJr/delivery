@@ -16,6 +16,7 @@ import UserContext from '../../context/User'
 import OrdersContext from '../../context/Orders'
 
 import { FlashMessage } from '../../ui/FlashMessage/FlashMessage'
+import { errorText } from '../../utils/errorText'
 import { useRestaurant } from '../../ui/hooks'
 import { LocationContext } from '../../context/Location'
 import { useFocusEffect, StackActions } from '@react-navigation/native'
@@ -620,7 +621,7 @@ function Checkout(props) {
       }
     } catch (e) {
       FlashMessage({
-        message: e.message
+        message: errorText(e, t)
       })
     }
   }

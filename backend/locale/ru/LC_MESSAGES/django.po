@@ -1685,12 +1685,17 @@ msgid "The tip cannot be more than %(max)s"
 msgstr "Чаевые не могут быть больше %(max)s сомони"
 
 #: apps/orders/services.py
-msgid "Opening hours must be a list of days with start and end times (hours and minutes)."
-msgstr "Часы работы должны быть списком дней со временем начала и конца (часы и минуты)."
+msgid ""
+"Opening hours must be a list of days with start and end times (hours and "
+"minutes)."
+msgstr ""
+"Часы работы должны быть списком дней со временем начала и конца (часы и "
+"минуты)."
 
 #: apps/orders/services.py
 msgid "The work schedule must be a list of days with slots like 09:00-22:00."
-msgstr "График работы должен быть списком дней с интервалами вида 09:00-22:00."
+msgstr ""
+"График работы должен быть списком дней с интервалами вида 09:00-22:00."
 
 #: apps/orders/services.py
 msgid "The details must be a set of text fields."
@@ -1808,11 +1813,13 @@ msgstr "Часы работы"
 msgid "Menu"
 msgstr "Меню"
 
-msgid "Alert the office if a merchant does not accept a new order after (minutes)"
+msgid ""
+"Alert the office if a merchant does not accept a new order after (minutes)"
 msgstr "Сообщить в офис, если заведение не приняло новый заказ за (минут)"
 
 msgid "0 turns the alert off. Does not apply to merchants run by the office."
-msgstr "0 выключает оповещение. Не относится к заведениям, которые ведёт офис."
+msgstr ""
+"0 выключает оповещение. Не относится к заведениям, которые ведёт офис."
 
 msgid "Mark that you have arrived first"
 msgstr "Сначала отметьте, что вы на месте"
@@ -1839,7 +1846,8 @@ msgid "The office employee who took the order by phone."
 msgstr "Сотрудник офиса, принявший заказ по телефону."
 
 msgid "Choose a time at least 45 minutes ahead and within 7 days"
-msgstr "Выберите время не раньше чем через 45 минут и не позже чем через 7 дней"
+msgstr ""
+"Выберите время не раньше чем через 45 минут и не позже чем через 7 дней"
 
 msgid "The merchant is closed at this time"
 msgstr "В это время заведение закрыто"
@@ -1934,23 +1942,36 @@ msgstr "Неизвестная цель оценки"
 
 msgid "Rating not found"
 msgstr "Оценка не найдена"
+
 msgid "free delivery from"
 msgstr "бесплатная доставка от"
 
-msgid "Items total (after discount) from which delivery is free for the customer. Empty or 0: off."
-msgstr "Сумма блюд (после скидки), от которой доставка для клиента бесплатна. Пусто или 0: выключено."
+msgid ""
+"Items total (after discount) from which delivery is free for the customer. "
+"Empty or 0: off."
+msgstr ""
+"Сумма блюд (после скидки), от которой доставка для клиента бесплатна. Пусто "
+"или 0: выключено."
 
 msgid "delivery fee"
 msgstr "цена доставки"
 
-msgid "Items total from which delivery here is free. Empty: the platform setting applies."
-msgstr "Сумма блюд, от которой доставка сюда бесплатна. Пусто: действует общая настройка."
+msgid ""
+"Items total from which delivery here is free. Empty: the platform setting "
+"applies."
+msgstr ""
+"Сумма блюд, от которой доставка сюда бесплатна. Пусто: действует общая "
+"настройка."
 
 msgid "run times"
 msgstr "время рейсов"
 
-msgid "Delivery here only at these times, for example [\"09:00\", \"15:30\"]. Empty: any time."
-msgstr "Доставка сюда только в это время, например [\"09:00\", \"15:30\"]. Пусто: в любое время."
+msgid ""
+"Delivery here only at these times, for example [\"09:00\", \"15:30\"]. "
+"Empty: any time."
+msgstr ""
+"Доставка сюда только в это время, например [\"09:00\", \"15:30\"]. Пусто: в "
+"любое время."
 
 msgid "sort order"
 msgstr "порядок"
@@ -1989,8 +2010,12 @@ msgstr "Например: Dushanbe City, Alif - по единому QR."
 msgid "courier cash limit"
 msgstr "лимит наличных у курьера"
 
-msgid "A courier holding this much cash or more cannot take new orders until they hand it in. Empty: off."
-msgstr "Курьер, у которого на руках столько наличных или больше, не может брать новые заказы, пока не сдаст их. Пусто: выключено."
+msgid ""
+"A courier holding this much cash or more cannot take new orders until they "
+"hand it in. Empty: off."
+msgstr ""
+"Курьер, у которого на руках столько наличных или больше, не может брать "
+"новые заказы, пока не сдаст их. Пусто: выключено."
 
 msgid "Transfer"
 msgstr "Перевод"
@@ -2045,6 +2070,7 @@ msgstr "Подтвердить: деньги пришли"
 
 msgid "Reject: the courier took cash"
 msgstr "Отклонить: курьер взял наличные"
+
 msgid "An owner must be on the staff."
 msgstr "Владелец должен быть в составе сотрудников."
 
@@ -2067,7 +2093,9 @@ msgid "owners"
 msgstr "владельцы"
 
 msgid "Staff accounts that see money and change prices, menu and staff."
-msgstr "Аккаунты сотрудников, которые видят деньги и меняют цены, меню и сотрудников."
+msgstr ""
+"Аккаунты сотрудников, которые видят деньги и меняют цены, меню и "
+"сотрудников."
 
 msgid "delivers with its own couriers"
 msgstr "доставляет своими курьерами"
@@ -2105,8 +2133,12 @@ msgstr "Сколько курьер заплатил за покупку из с
 msgid "errands merchant"
 msgstr "заведение для поручений"
 
-msgid "The service merchant (no staff accounts) that carries buy-and-deliver and parcel orders. Empty: errands are off."
-msgstr "Служебное заведение (без сотрудников), на которое оформляются «купи и привези» и посылки. Пусто: поручения выключены."
+msgid ""
+"The service merchant (no staff accounts) that carries buy-and-deliver and "
+"parcel orders. Empty: errands are off."
+msgstr ""
+"Служебное заведение (без сотрудников), на которое оформляются «купи и "
+"привези» и посылки. Пусто: поручения выключены."
 
 msgid "errand surcharge"
 msgstr "надбавка за покупку"

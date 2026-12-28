@@ -5,6 +5,7 @@ import gql from 'graphql-tag'
 import { reviewOrder } from '../../apollo/mutations'
 import { useMutation } from '@apollo/client'
 import { FlashMessage } from '../../ui/FlashMessage/FlashMessage'
+import { errorText } from '../../utils/errorText'
 import analytics from '../../utils/analytics'
 import navigationService from '../../routes/navigationService'
 import { useTranslation } from 'react-i18next'
@@ -66,9 +67,7 @@ function RateAndReview(props) {
 
   function onError(error) {
     logger.error('RateAndReview: request failed', error)
-    FlashMessage({
-      message: error.networkError.result.errors[0].message
-    })
+    FlashMessage({ message: errorText(error, t) })
   }
 
   const { isConnected: connect } = useNetworkStatus()

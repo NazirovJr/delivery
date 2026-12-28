@@ -1,6 +1,8 @@
 // components/ErrorBoundary.js
 import React, { Component } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
+import { View, StyleSheet } from 'react-native';
+import i18next from 'i18next';
+import { Button, DText, colors, space } from '../../ui/dastras';
 import { captureException } from '../../utils/crashReporter';
 import { logger } from '@dastras/core'
 
@@ -31,12 +33,9 @@ export class ErrorBoundary extends Component {
     if (this.state.hasError) {
       return (
         <View style={styles.container}>
-          <Text style={styles.title}>Oops! Something went wrong.</Text>
-          <Text style={styles.message}>We could not load this screen. Please try again.</Text>
-
-          <TouchableOpacity onPress={this.handleReset} style={styles.button}>
-            <Text style={styles.buttonText}>Try Again</Text>
-          </TouchableOpacity>
+          <DText variant='h2' align='center'>{i18next.t('dsCrashTitle')}</DText>
+          <DText align='center' color='inkMuted'>{i18next.t('dsCrashText')}</DText>
+          <Button variant='primary' size='lg' label={i18next.t('dsTryAgain')} onPress={this.handleReset} />
         </View>
       );
     }
@@ -50,28 +49,8 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    gap: 16,
-    paddingHorizontal: 16,
-  },
-  title: {
-    fontSize: 18,
-    fontWeight: 'bold',
-    color: 'red',
-  },
-  message: {
-    fontSize: 14,
-    textAlign: 'center',
-    color: '#333',
-  },
-  button: {
-    backgroundColor: '#E4644B', // coral red or any theme color
-    paddingHorizontal: 24,
-    paddingVertical: 12,
-    borderRadius: 8,
-  },
-  buttonText: {
-    color: '#FFF',
-    fontWeight: 'bold',
-    fontSize: 16,
+    gap: space[4],
+    padding: space[6],
+    backgroundColor: colors.light.surface,
   },
 });

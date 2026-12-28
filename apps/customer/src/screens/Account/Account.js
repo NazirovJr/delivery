@@ -8,6 +8,7 @@ import { theme } from '../../utils/themeColors'
 import UserContext from '../../context/User'
 import ThemeContext from '../../ui/ThemeContext/ThemeContext'
 import { FlashMessage } from '../../ui/FlashMessage/FlashMessage'
+import { errorText } from '../../utils/errorText'
 import { useNavigation } from '@react-navigation/native'
 import analytics from '../../utils/analytics'
 import { useTranslation } from 'react-i18next'
@@ -44,6 +45,7 @@ function Account(props) {
   const [modalVisible, setModalVisible] = useState(false)
   const [lngModalVisible, setLngModalVisible] = useState(false)
   const [deleteModalVisible, setDeleteModalVisible] = useState(false)
+  const [deleteError, setDeleteError] = useState(null)
   const [selectedLanguage, setselectedLanguage] = useState('')
   const [spinnerLoading, setSpinnerLoading] = useState(false)
   // Once the profile has rendered once, we never blank the screen for a
@@ -210,19 +212,7 @@ function Account(props) {
       })
   }
   const onErrorDeactivate = (error) => {
-    if (error.graphQLErrors) {
-      FlashMessage({
-        message: error.graphQLErrors[0].message
-      })
-    } else if (error.networkError) {
-      FlashMessage({
-        message: error.networkError.result.errors[0].message
-      })
-    } else {
-      FlashMessage({
-        message: "Couldn't delete account. Please try again later"
-      })
-    }
+    setDeleteError(errorText(error, t))
   }
 
   const [deactivated, { loading: deactivateLoading }] = useMutation(DEACTIVATE, {
@@ -253,17 +243,15 @@ function Account(props) {
     setModalVisible(true)
   }
 
-  async function deactivatewithemail() {
-    try {
-      await deactivated({
-        variables: { isActive: false, email: resolvedProfile?.email }
-      })
-      setDeleteModalVisible(false)
-      await logout()
-      FlashMessage({ message: t('accountDeactivated') })
-    } catch (error) {
-      logger.error('Error during deactivation mutation', error)
-    }
+  // The sign-out runs in onCompletedDeactivate: a refused deletion must leave the person signed in
+  function deactivatewithemail() {
+    setDeleteError(null)
+    deactivated({ variables: { isActive: false, email: resolvedProfile?.email ?? '' } })
+  }
+
+  const openDeleteModal = () => {
+    setDeleteError(null)
+    setDeleteModalVisible(true)
   }
 
   function onCompleted() {
@@ -273,11 +261,7 @@ function Account(props) {
   }
 
   function onError(error) {
-    try {
-      FlashMessage({
-        message: error.networkError.result.errors[0].message
-      })
-    } catch (err) {}
+    FlashMessage({ message: errorText(error, t) })
   }
 
   async function updateNotificationStatus(notificationCheck) {
@@ -416,7 +400,7 @@ function Account(props) {
 
           <View style={[ds.section, ds.group]}>
             <Button variant='danger' block label={t('Logout')} onPress={logoutClick} />
-            <Button variant='quiet' block label={t('DeleteAccount')} onPress={() => setDeleteModalVisible(true)} />
+            <Button variant='quiet' block label={t('DeleteAccount')} onPress={openDeleteModal} />
           </View>
         </ScrollView>
 
@@ -429,6 +413,7 @@ function Account(props) {
                 <IconButton icon='close' variant='ghost' label={t('noDelete')} onPress={() => setDeleteModalVisible(false)} />
               </View>
               <DText variant='body' color='inkMuted'>{t('permanentDeleteMessage')}</DText>
+              {deleteError ? <DText variant='bodyStrong' color='danger' accessibilityRole='alert'>{deleteError}</DText> : null}
               <Button variant='danger' size='lg' block label={t('yesSure')} loading={deactivateLoading} disabled={deactivateLoading} onPress={deactivatewithemail} />
               <Button variant='quiet' size='lg' block label={t('noDelete')} disabled={deactivateLoading} onPress={() => setDeleteModalVisible(false)} />
             </View>
