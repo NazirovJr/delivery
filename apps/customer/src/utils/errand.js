@@ -7,18 +7,6 @@ export const isErrand = (order) => !!order?.kind && order.kind !== 'FOOD'
 
 export const errandTitle = (order, t) => t(order?.kind === ERRAND_PARCEL ? 'errandParcelOrder' : 'errandShopping')
 
-// Status line for an errand; null for other statuses (callers fall back to the usual text).
-export const errandStatusText = (order, t) => {
-  const parcel = order?.kind === ERRAND_PARCEL
-  switch (order?.orderStatus) {
-    case 'PENDING': return t('errandStPending')
-    case 'ACCEPTED': return t('errandStAccepted')
-    case 'ASSIGNED': return t(parcel ? 'errandStAssignedParcel' : 'errandStAssignedShopping')
-    case 'PICKED': return t(parcel ? 'errandStPickedParcel' : 'errandStPickedShopping')
-    default: return null
-  }
-}
-
 // Amount line: purchases are unknown until the courier enters the receipt.
 export const errandAmountText = (order, t) => {
   const fee = formatPrice(Number(order?.orderAmount) || 0)

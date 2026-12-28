@@ -1,5 +1,4 @@
 import { isOpenAt } from '@dastras/core'
-import { ORDER_STATUS_ENUM } from './enums'
 
 function calculateDistance(latS, lonS, latD, lonD) {
   var R = 6371 // km
@@ -17,29 +16,6 @@ function calculateDistance(latS, lonS, latD, lonD) {
 // Converts numeric degrees to radians
 function toRad(Value) {
   return (Value * Math.PI) / 180
-}
-
-/* const calulateRemainingTime = (order) => {
-
-
-
-
-  const expectedTime = [ORDER_STATUS_ENUM.PENDING].includes(order?.orderStatus)
-    ? order?.preparationTime : order?.completionTime
-
-
-  const remainingTime = Math.floor((new Date(expectedTime) - Date.now()) / 1000 / 60)
-  return remainingTime > 0 ? remainingTime : 0
-} */
-
-const calulateRemainingTime = (order) => {
-  if (order?.orderStatus === ORDER_STATUS_ENUM.PENDING) return 0
-  const target = order?.eta?.estimatedArrivalAt || order?.completionTime
-  const targetDate = new Date(target)
-  if (!target || Number.isNaN(targetDate.getTime())) return 0
-  const remainingTime = Math.ceil((targetDate.getTime() - Date.now()) / 60000)
-
-  return remainingTime > 0 ? remainingTime : 0
 }
 
 function groupAndCount(array = [], key) {
@@ -95,11 +71,4 @@ const truncateText = (limit, text) => {
   return text.slice(0, limit) + '...'
 }
 
-// Translation key for the courier/kitchen mark on an active order, or null.
-const getOrderMarkKey = (order) => {
-  if (order?.isPickedUp && order?.readyAt) return 'dsLiveReady'
-  if (order?.arrivedAt && [ORDER_STATUS_ENUM.ASSIGNED, ORDER_STATUS_ENUM.PICKED].includes(order?.orderStatus)) return 'dsCourierArrived'
-  return null
-}
-
-export { getOrderMarkKey, calculateDistance, calulateRemainingTime, groupAndCount, sortReviews, calculateAmount, isOpen, sortRestaurantsByOpenStatus, truncateText }
+export { calculateDistance, groupAndCount, sortReviews, calculateAmount, isOpen, sortRestaurantsByOpenStatus, truncateText }
