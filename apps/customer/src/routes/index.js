@@ -1,7 +1,7 @@
-import React, { useCallback, useContext, useEffect } from 'react'
+import React, { useContext, useEffect } from 'react'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
 import { useTranslation } from 'react-i18next'
-import { OfflineBanner } from '@dastras/core'
+import { logger, OfflineBanner } from '@dastras/core'
 import { NavigationContainer, DefaultTheme } from '@react-navigation/native'
 import * as Linking from 'expo-linking'
 import { CardStyleInterpolators, createStackNavigator } from '@react-navigation/stack'
@@ -57,6 +57,7 @@ import Collection from '../screens/Collection/Collection'
 import Account from '../screens/Account/Account'
 import EditName from '../components/Account/EditName/EditName'
 import UserContext from '../context/User'
+import AuthContext from '../context/Auth'
 import ConfigurationContext from '../context/Configuration'
 import { ActivityIndicator, View } from 'react-native'
 import { SLIDE_RIGHT_WITH_CURVE_ANIM, SLIDE_UP_RIGHT_ANIMATION, AIMATE_FROM_CENTER, SLIDE_UP_RIGHT_ANIMATION_FIXED_HEADER } from '../utils/constants'
@@ -90,7 +91,36 @@ const linking = {
   }
 }
 
+// Runs inside MainNavigator: it mounts only when the container is ready and the location is known.
+function useOrderNotificationTap() {
+  const { isAuthLoaded } = useContext(AuthContext)
+  const { isLoggedIn } = useContext(UserContext)
+  const response = Notifications.useLastNotificationResponse()
+
+  useEffect(() => {
+    const request = response?.notification.request
+    if (!isAuthLoaded || request?.content.data?.type !== 'order' || response.actionIdentifier !== Notifications.DEFAULT_ACTION_IDENTIFIER) return undefined
+
+    let isCancelled = false
+    ;(async () => {
+      try {
+        const handledId = await getModeItem('@lastNotificationHandledId')
+        if (isCancelled || handledId === request.identifier) return
+        // A guest's tap is dropped, so it cannot open the order after a login to another account
+        if (isLoggedIn) navigationService.navigate('OrderDetail', { _id: request.content.data.orderId })
+        await setModeItem('@lastNotificationHandledId', request.identifier)
+      } catch (error) {
+        logger.error('Notification tap failed', error)
+      }
+    })()
+    return () => {
+      isCancelled = true
+    }
+  }, [response, isAuthLoaded, isLoggedIn])
+}
+
 function MainNavigator() {
+  useOrderNotificationTap()
   const themeContext = useContext(ThemeContext)
   const currentTheme = theme[themeContext.ThemeValue]
   const { isLoggedIn } = useContext(UserContext)
@@ -111,6 +141,7 @@ function MainNavigator() {
       <NavigationStack.Screen name='SaveAddress' component={SaveAddress} />
       <NavigationStack.Screen
         name='OrderDetail'
+        getId={({ params }) => params?._id ?? params?.id}
         getComponent={() => require('../screens/OrderDetail/OrderDetail').default}
         options={{
           headerBackImage: () =>
@@ -294,7 +325,6 @@ function AppContainer() {
   const { permissionState, setPermissionState, location, isLocationLoaded } = useContext(LocationContext)
   const configuration = useContext(ConfigurationContext)
   const { isLoggedIn } = useContext(UserContext)
-  const lastNotificationResponse = Notifications.useLastNotificationResponse()
   const isConfigurationLoaded = configuration?.isConfigurationLoaded
   const enableCustomerDemoMode = !!configuration?.enableCustomerDemoMode
 
@@ -312,22 +342,6 @@ function AppContainer() {
 
   const [isLoadingPermission, setIsLoadingPermission] = React.useState(true)
 
-  const handleNotification = useCallback(
-    async (response) => {
-      const { _id } = response.notification.request.content.data
-      const lastNotificationHandledId = await getModeItem(
-        '@lastNotificationHandledId'
-      )
-      const identifier = response.notification.request.identifier
-      if (lastNotificationHandledId === identifier) return
-      await setModeItem('@lastNotificationHandledId', identifier)
-      navigationService.navigate('OrderDetail', {
-        _id
-      })
-    },
-    []
-  )
-
   // Handlers
   const init = async () => {
     try {
@@ -344,12 +358,6 @@ function AppContainer() {
   useEffect(() => {
     init()
   }, [])
-
-  useEffect(() => {
-    if (lastNotificationResponse && lastNotificationResponse.notification.request.content.data?.type === 'order' && lastNotificationResponse.actionIdentifier === Notifications.DEFAULT_ACTION_IDENTIFIER) {
-      handleNotification(lastNotificationResponse)
-    }
-  }, [lastNotificationResponse])
 
   if (isLoadingPermission || !isConfigurationLoaded || !isLocationLoaded) {
     return (

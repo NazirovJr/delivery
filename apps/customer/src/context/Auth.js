@@ -10,6 +10,7 @@ const AuthContext = React.createContext()
 
 export const AuthProvider = ({ children }) => {
   const [token, setToken] = useState(null)
+  const [isAuthLoaded, setIsAuthLoaded] = useState(false)
 
   const setTokenAsync = async (token, refreshToken) => {
     await persistToken(token, refreshToken)
@@ -35,7 +36,9 @@ export const AuthProvider = ({ children }) => {
       }
 
       isSubscribed && setToken(storedToken)
-    })()
+    })().finally(() => {
+      isSubscribed && setIsAuthLoaded(true)
+    })
     return () => {
       isSubscribed = false
     }
@@ -68,7 +71,7 @@ export const AuthProvider = ({ children }) => {
   }, [token])
 
   return (
-    <AuthContext.Provider value={{ token, setToken, setTokenAsync}}>
+    <AuthContext.Provider value={{ token, isAuthLoaded, setToken, setTokenAsync }}>
       {children}
     </AuthContext.Provider>
   )
