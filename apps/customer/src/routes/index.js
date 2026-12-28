@@ -164,6 +164,7 @@ function MainNavigator() {
       <NavigationStack.Screen name='Favourite' component={Favourite} options={SLIDE_RIGHT_WITH_CURVE_ANIM} />
       <NavigationStack.Screen
         name='ChatWithRider'
+        getId={({ params }) => params?.id}
         getComponent={() => require('../screens/ChatWithRider/ChatScreen').default}
       />
       <NavigationStack.Screen
