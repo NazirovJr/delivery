@@ -204,8 +204,8 @@ function MainNavigator() {
           cardStyle: { backgroundColor: currentTheme.themeBackground }
         }}
       />
-      <NavigationStack.Screen name='ErrandShopping' component={Errand} initialParams={{ kind: 'SHOPPING' }} options={SLIDE_RIGHT_WITH_CURVE_ANIM} />
-      <NavigationStack.Screen name='ErrandParcel' component={Errand} initialParams={{ kind: 'PARCEL' }} options={SLIDE_RIGHT_WITH_CURVE_ANIM} />
+      <NavigationStack.Screen name='ErrandShopping' component={Errand} initialParams={{ kind: 'SHOPPING' }} options={{ ...SLIDE_RIGHT_WITH_CURVE_ANIM, headerShown: false }} />
+      <NavigationStack.Screen name='ErrandParcel' component={Errand} initialParams={{ kind: 'PARCEL' }} options={{ ...SLIDE_RIGHT_WITH_CURVE_ANIM, headerShown: false }} />
       <NavigationStack.Screen name='PickPoint' component={PickPoint} options={SLIDE_RIGHT_WITH_CURVE_ANIM} />
       <NavigationStack.Screen name='Help' component={Help} options={SLIDE_RIGHT_WITH_CURVE_ANIM} />
       <NavigationStack.Screen name='Collection' component={Collection} options={SLIDE_RIGHT_WITH_CURVE_ANIM} />
