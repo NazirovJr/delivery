@@ -8,6 +8,7 @@ import { useMutation } from '@apollo/client'
 import { useRoute } from '@react-navigation/native'
 import navigationService from '../../../routes/navigationService.js'
 import { FlashMessage } from '../../../ui/FlashMessage/FlashMessage.js'
+import { errorText } from '../../../utils/errorText'
 import { getModeHomeRoute } from '../../../mode/navigation.js'
 import { AppBar, Button, DText, radius, space, useDastras } from '../../../ui/dastras'
 import { logger } from '@dastras/core'
@@ -50,8 +51,7 @@ const EditName = (props) => {
   }
 
   function onError(error) {
-    const message = error?.graphQLErrors?.[0]?.message ?? error?.networkError?.result?.errors?.[0]?.message
-    if (message) FlashMessage({ message })
+    FlashMessage({ message: errorText(error, t) })
   }
 
   const save = async () => {

@@ -1,7 +1,7 @@
 import React, { useState } from 'react'
 import { ScrollView, RefreshControl, View, StyleSheet } from 'react-native'
 import { useTranslation } from 'react-i18next'
-import { DText, Icon, radius, space, useDastras } from '../../ui/dastras'
+import { Button, DText, Icon, radius, space, useDastras } from '../../ui/dastras'
 import { logger } from '@dastras/core'
 
 const ErrorView = ({ refetchFunctions = [], errorMessage }) => {
@@ -29,8 +29,9 @@ const ErrorView = ({ refetchFunctions = [], errorMessage }) => {
       <View style={[ds.tile, { backgroundColor: c.dangerSoft }]}>
         <Icon name='close' size={32} color={c.danger} />
       </View>
-      <DText variant='h3' align='center'>{t('somethingWentWrong')}</DText>
+      <DText variant='h3' align='center'>{t(errorMessage ? 'somethingWentWrong' : 'dsNoConnection')}</DText>
       <DText color='inkMuted' align='center'>{errorMessage || t('checkInternet')}</DText>
+      {refetchFunctions.length > 0 && <Button variant='primary' size='lg' label={t('dsTryAgain')} loading={refreshing} onPress={onRefresh} />}
     </ScrollView>
   )
 }
