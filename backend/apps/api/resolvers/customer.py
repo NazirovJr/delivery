@@ -20,7 +20,7 @@ from apps.catalog.models import Restaurant, Review
 from apps.core.funnel import count_step
 from apps.core.models import Configuration
 from apps.core.validators import is_id, parse_point
-from apps.orders import services
+from apps.orders import services, voice
 from apps.orders.models import ACTIVE_STATUSES, ChatMessage, Order, OrderStatus
 from apps.support.models import SupportTicket, TicketMessage
 
@@ -274,6 +274,25 @@ def _select(user, address):
     address.save(update_fields=["selected"])
 
 
+def _voice_id(user, data, current=None):
+    """`voiceId` of AddressInput: absent keeps the note, "" removes it."""
+    value = data.get("voiceId")
+    if value is None or not voice.enabled():
+        return current
+    if value == "":
+        return None
+    if not value.isdigit() or not user.voice_notes.filter(pk=value).exists():
+        raise UserError(_("The voice note was not found. Record it again."))
+    return int(value)
+
+
+def _delete_addresses(user, ids):
+    rows = user.addresses.filter(pk__in=ids)
+    notes = list(rows.values_list("voice_id", flat=True))
+    rows.delete()
+    voice.drop_unused(notes)
+
+
 @mutation.field("createAddress")
 @guarded
 def resolve_create_address(obj, info, addressInput):
@@ -283,7 +302,7 @@ def resolve_create_address(obj, info, addressInput):
         raise UserError(_("You can keep up to 20 addresses"))
     a = Address.objects.create(
         user=user, label=(data.get("label") or "")[:60], delivery_address=(data.get("deliveryAddress") or "")[:255],
-        details=(data.get("details") or "")[:255], location=_point_from(data),
+        details=(data.get("details") or "")[:255], location=_point_from(data), voice_id=_voice_id(user, data),
     )
     _select(user, a)
     return S.user(user)
@@ -302,7 +321,11 @@ def resolve_edit_address(obj, info, addressInput):
     a.details = (data.get("details") if data.get("details") is not None else a.details)[:255]
     if "latitude" in data:
         a.location = _point_from(data)
+    old_voice = a.voice_id
+    a.voice_id = _voice_id(user, data, old_voice)
     a.save()
+    if old_voice != a.voice_id:
+        voice.drop_unused([old_voice])
     return S.user(user)
 
 
@@ -310,7 +333,7 @@ def resolve_edit_address(obj, info, addressInput):
 @guarded
 def resolve_delete_address(obj, info, id):
     user = ctx(info).require_user()
-    user.addresses.filter(pk=inputs.pk(id)).delete()
+    _delete_addresses(user, [inputs.pk(id)])
     return S.user(user)
 
 
@@ -318,7 +341,7 @@ def resolve_delete_address(obj, info, id):
 @guarded
 def resolve_delete_addresses(obj, info, ids):
     user = ctx(info).require_user()
-    user.addresses.filter(pk__in=[inputs.pk(i) for i in inputs.items(ids, "ids", 100)]).delete()
+    _delete_addresses(user, [inputs.pk(i) for i in inputs.items(ids, "ids", 100)])
     return S.user(user)
 
 

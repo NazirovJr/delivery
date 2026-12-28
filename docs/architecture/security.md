@@ -40,6 +40,7 @@ Numbers from `OTP_TEST_NUMBERS` (a fixed code) are accepted only with `DEBUG` or
 | `POST /graphql` | `THROTTLE_GRAPHQL_PER_MINUTE` per address, response 429 | `api/middleware.py: ThrottleMiddleware` |
 | `POST /admin/login/` | `THROTTLE_ADMIN_LOGIN_PER_5MIN` per address | `api/middleware.py` |
 | Office file upload | 30 per 10 minutes per user | `api/upload.py: RATE_LIMIT` |
+| `POST /voice/upload` | 20 per 10 minutes per user | `api/voice.py: RATE_LIMIT` |
 | `/maps/*` | `RATE_LIMIT` per minute per address | `core/maps.py: _rate_limited` |
 
 A counter with no shared storage counts per process: without `REDIS_URL` the cache is local (`config/settings.py: CACHES`).
@@ -121,7 +122,7 @@ A new variable means a change to `config/settings.py` and `backend/.env.example`
 
 ## 7. File upload
 
-Only the office uploads: `POST /office/upload` (`api/upload.py: office_upload`). It needs `is_staff`, the `office` claim
+Images are uploaded only by the office (audio by customers: below): `POST /office/upload` (`api/upload.py: office_upload`). It needs `is_staff`, the `office` claim
 and the `catalog.change_restaurant` permission. The order of checks, do not change it:
 
 1. the type is determined by the first bytes (`_image_type`: JPEG, PNG, WebP), not by the name or `Content-Type`;
@@ -131,6 +132,14 @@ and the `catalog.change_restaurant` permission. The order of checks, do not chan
 
 An image can be attached to a store or a dish only by the address this endpoint issued
 (`resolvers/office.py`: the check of `UPLOAD_PREFIX`, `..` and `default_storage.exists`, the error "Upload the image first").
+
+### Voice note "how to find my house" (`api/voice.py`)
+
+`POST /voice/upload`: a signed-in customer only, and only while `Configuration.voice_landmark_enabled` is on.
+Accepted: an audio-only MP4 (`.m4a`, checked box by box), up to 500 KB and 30 seconds. It is not re-encoded.
+The bytes live in the database (`accounts.VoiceNote`), never under `MEDIA_ROOT`, which Caddy serves to anyone.
+`GET /voice/<token>` is signed (`django.core.signing`) for one viewer, expires after `VOICE_URL_TTL` and checks the right
+again on every request: the owner, the office, or the courier of that order while it is running.
 
 ## 8. Subscriptions (websocket)
 
@@ -153,13 +162,13 @@ The connection token is checked at connect and before every event (`api/ws.py: _
 
 ## 9. Personal data
 
-Personal data: phone, name, email, addresses and the delivery landmark, the delivery point, chat and review text, the push token,
+Personal data: phone, name, email, addresses, the delivery landmark and its voice note, the delivery point, chat and review text, the push token,
 courier coordinates, the courier's license and vehicle, the courier's and the store's bank details. SMS codes and the push log
 are cleaned by a daily task (`accounts/tasks.py: cleanup_task`); retention periods and the table are in `backend/docs/deploy.md`,
 the section "Background jobs and data retention".
 
 **Account deletion** is the `Deactivate(isActive: false)` mutation and `orders/services.py: deactivate_account`, one transaction.
-Customer: open orders are cancelled, an order in transit blocks the deletion; addresses, favorites, tickets, notifications, codes,
+Customer: open orders are cancelled, an order in transit blocks the deletion; voice notes, addresses, favorites, tickets, notifications, codes,
 chat messages and review text are erased, the delivery point is rounded to ~1 km; the user becomes `deleted-<id>`,
 the phone is freed, the password is unusable, `token_version` is raised. Orders, the wallet and courier records stay for accounting.
 A courier, a store and staff are not erased: the account is blocked, the push token is cleared, sessions are closed.

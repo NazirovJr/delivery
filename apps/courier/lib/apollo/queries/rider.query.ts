@@ -133,6 +133,7 @@ export const RIDER_ORDERS = gql`
         deliveryAddress
         label
         details
+        voiceUrl
       }
       items {
         _id

@@ -126,7 +126,6 @@ module.exports = () => {
       // Strip dangerous permissions that no feature uses and that library
       // transitive manifests can pull in (tapjacking / broad storage) (SEC-006).
       blockedPermissions: [
-        'android.permission.RECORD_AUDIO',
         'android.permission.SYSTEM_ALERT_WINDOW',
         'android.permission.WRITE_EXTERNAL_STORAGE'
       ],
@@ -203,6 +202,8 @@ module.exports = () => {
       'expo-localization',
       'expo-web-browser',
       'expo-video',
+      // the voice note "how to find my house"; the microphone is asked only when the customer taps record
+      ['expo-audio', { microphonePermission: 'Чтобы записать голосом, как найти ваш дом.' }],
       './plugins/with-rider-call-handler',
       '@bacons/apple-targets',
       // Xcode 26 / clang fmt consteval build fix (see plugins/withFmtConstevalFix.js)

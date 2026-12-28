@@ -91,6 +91,18 @@ class RefreshToken(models.Model):
         verbose_name_plural = _("refresh tokens")
 
 
+class VoiceNote(models.Model):
+    """A short recording "how to find my house". In the database, not under MEDIA_ROOT: /media is public."""
+
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="voice_notes")
+    audio = models.BinaryField()
+    created_at = models.DateTimeField(default=timezone.now, db_index=True)
+
+    class Meta:
+        verbose_name = _("voice note")
+        verbose_name_plural = _("voice notes")
+
+
 class Address(models.Model):
     user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="addresses")
     label = models.CharField(_("label"), max_length=60, blank=True)
@@ -99,6 +111,7 @@ class Address(models.Model):
         _("landmark / details"), max_length=255, blank=True,
         help_text=_("Free text such as 'next to school no. 5'; streets in Panjakent are often unnamed."),
     )
+    voice = models.ForeignKey(VoiceNote, null=True, blank=True, on_delete=models.SET_NULL, related_name="addresses")
     location = models.PointField(_("pin"), geography=True)
     selected = models.BooleanField(default=False)
     created_at = models.DateTimeField(auto_now_add=True)
