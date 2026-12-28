@@ -41,7 +41,7 @@ export default function MyQuestions({ order }) {
   const write = () => {
     if (!isLoggedIn) {
       setWantsToWrite(true)
-      navigation.navigate('CreateAccount')
+      navigation.navigate('PhoneNumber', { signIn: true })
       return
     }
     // One conversation about one order: a second question about it goes to the same chat

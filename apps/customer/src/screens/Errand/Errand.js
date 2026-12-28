@@ -221,7 +221,7 @@ export default function Errand({ navigation, route }) {
     }
     // Asked only now; sign-in returns here with the form as it was
     if (!isLoggedIn) {
-      navigation.navigate('CreateAccount')
+      navigation.navigate('PhoneNumber', { signIn: true })
       return false
     }
     if (!addressReady) {

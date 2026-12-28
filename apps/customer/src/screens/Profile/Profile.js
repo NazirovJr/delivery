@@ -102,7 +102,7 @@ function Profile(props) {
         {!isLoggedIn && (
           <View style={ds.group}>
             <DText variant='body' color='inkMuted'>{t('dsGuestProfile')}</DText>
-            <Button variant='primary' size='lg' block label={t('dsSignInByPhone')} onPress={() => navigation.navigate('CreateAccount')} />
+            <Button variant='primary' size='lg' block label={t('dsSignInByPhone')} onPress={() => navigation.navigate('PhoneNumber', { signIn: true })} />
           </View>
         )}
 
