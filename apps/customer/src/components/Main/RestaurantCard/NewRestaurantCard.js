@@ -1,6 +1,6 @@
 import { useNavigation } from '@react-navigation/native'
 import React, { useCallback, useContext } from 'react'
-import { Alert, Pressable, View } from 'react-native'
+import { Pressable, View } from 'react-native'
 import { useTranslation } from 'react-i18next'
 import { addFavouriteRestaurant } from '../../../apollo/mutations'
 import UserContext from '../../../context/User'
@@ -9,6 +9,7 @@ import gql from 'graphql-tag'
 import { profile, FavouriteRestaurant } from '../../../apollo/queries'
 import { FlashMessage } from '../../../ui/FlashMessage/FlashMessage'
 import { storeSearch } from '../../../utils/recentSearch'
+import { closedText } from '../../../utils/availability'
 import { useCachedMediaUri } from '../../../utils/mediaCache'
 import { resolveRestaurantImage } from '../../../utils/resolveImageUrl'
 import { RESTAURANT } from '../../../ui/hooks/useRestaurant'
@@ -81,19 +82,7 @@ function NewRestaurantCard(props) {
   }
 
   const handleRestaurantClick = () => {
-    if (isRestaurantClosed) {
-      Alert.alert(
-        '',
-        t('restaurantClosed'),
-        [
-          { text: t('close'), onPress: () => {}, style: 'cancel' },
-          { text: t('seeMenu'), onPress: openRestaurant }
-        ],
-        { cancelable: true }
-      )
-    } else {
-      openRestaurant()
-    }
+    openRestaurant()
     if (props?.isSearch) {
       storeSearch(props?.isSearch)
     }
@@ -127,7 +116,7 @@ function NewRestaurantCard(props) {
             <DText variant='bodyStrong' numberOfLines={1}>{props?.name}</DText>
             {categoryLabel ? <DText variant='caption' color='inkMuted' numberOfLines={1}>{categoryLabel}</DText> : null}
             <DText variant='caption' color={isRestaurantClosed ? 'danger' : 'inkMuted'} numberOfLines={1}>
-              {isRestaurantClosed ? t('dsClosed') : meta}
+              {isRestaurantClosed ? closedText(props, t) : meta}
             </DText>
           </View>
         </Card>

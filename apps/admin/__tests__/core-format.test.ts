@@ -14,6 +14,7 @@ import {
   formatMoney,
   isOpenAt,
   isToday,
+  nextOpening,
   parseTimestamp,
 } from "@dastras/core";
 
@@ -96,6 +97,27 @@ describe("opening hours in Asia/Dushanbe", () => {
     expect(isOpenAt([], at(lateEvening))).toBe(false);
     expect(isOpenAt(null, at(lateEvening))).toBe(false);
     expect(isOpenAt([{ day: "TUE", times: [{ startTime: null, endTime: ["23"] }] }], at(lateEvening))).toBe(false);
+  });
+});
+
+describe("next opening", () => {
+  const at = (iso: string) => Date.parse(iso);
+  const day = (name: string, ...times: [string, string][]) => ({
+    day: name,
+    times: times.map(([start, end]) => ({ startTime: start.split(":"), endTime: end.split(":") })),
+  });
+
+  it("finds the next window today, tomorrow or later in the week", () => {
+    const hours = [day("WED", ["09:00", "12:00"], ["14:00", "20:00"]), day("THU", ["09:00", "20:00"])]; // 2026-12-09 is a Wednesday
+    expect(nextOpening(hours, at("2026-12-09T01:00:00Z"))).toBe(at("2026-12-09T04:00:00Z")); // 06:00 -> 09:00
+    expect(nextOpening(hours, at("2026-12-09T08:00:00Z"))).toBe(at("2026-12-09T09:00:00Z")); // 13:00 -> 14:00
+    expect(nextOpening(hours, at("2026-12-09T17:00:00Z"))).toBe(at("2026-12-10T04:00:00Z")); // 22:00 -> Thu 09:00
+    expect(nextOpening(hours, at("2026-12-10T17:00:00Z"))).toBe(at("2026-12-16T04:00:00Z")); // Thu 22:00 -> next Wed
+  });
+
+  it("is null without hours", () => {
+    expect(nextOpening([], at("2026-12-09T01:00:00Z"))).toBeNull();
+    expect(nextOpening(null, at("2026-12-09T01:00:00Z"))).toBeNull();
   });
 });
 

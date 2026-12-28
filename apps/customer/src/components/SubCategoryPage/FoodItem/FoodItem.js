@@ -2,13 +2,14 @@ import React from 'react'
 import { useTranslation } from 'react-i18next'
 import { ProductCard, StatusPill, stepperLabels } from '../../../ui/dastras'
 import { calculateDiscountedPrice } from '../../../utils/calculateDiscountedPrice'
+import { isSoldOut } from '../../../utils/availability'
 
 const FoodItem = ({ item, quantity = 0, onPress }) => {
   const { t } = useTranslation()
   const variation = item.variations?.[0]
   const price = Number(variation?.price || 0)
   const discount = Number(variation?.discounted || 0)
-  const isOutOfStock = item.isOutOfStock === true
+  const isOutOfStock = isSoldOut(item)
 
   let badge = null
   if (isOutOfStock) badge = <StatusPill tone='neutral' label={t('dsOutOfStock')} />
@@ -26,7 +27,7 @@ const FoodItem = ({ item, quantity = 0, onPress }) => {
       addLabel={t('dsAdd')}
       stepperLabels={stepperLabels(t)}
       style={isOutOfStock ? { opacity: 0.5 } : null}
-      onPress={isOutOfStock ? undefined : onPress}
+      onPress={onPress}
       onAdd={isOutOfStock ? undefined : onPress}
     />
   )

@@ -1,6 +1,6 @@
 import { useFocusEffect, useNavigation, useRoute } from '@react-navigation/native'
 import React, { useState, useContext, useEffect, useRef, useMemo, useCallback, useDeferredValue } from 'react'
-import { View, Alert, StatusBar, Platform, Dimensions, FlatList, StyleSheet } from 'react-native'
+import { View, StatusBar, Platform, Dimensions, FlatList, StyleSheet } from 'react-native'
 import Animated, { useSharedValue, useAnimatedScrollHandler } from 'react-native-reanimated'
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { gql, useApolloClient, useQuery } from '@apollo/client'
@@ -24,8 +24,9 @@ import { popularItems, food } from '../../apollo/queries'
 import { IMAGE_LINK } from '../../utils/constants'
 import { matchesText } from '../../utils/searchText'
 import { isOpen } from '../../utils/customFunctions'
+import { isSoldOut } from '../../utils/availability'
+import askReplaceCart from '../../utils/askReplaceCart'
 import { resolveRestaurantImage as resolveResolvedRestaurantImage } from '../../utils/resolveImageUrl'
-import OutOfStockModal from '../../components/OutOfStockModal/OutOfStockModal'
 import { SkeletonBlock, useMultivendorTheme } from '../../ui/designSystem'
 import { AppBar, DText, ProductCard, StatusPill, space, useDastras, stepperLabels } from '../../ui/dastras'
 import CartButton from '../../components/Cart/CartButton'
@@ -90,7 +91,6 @@ function Restaurant(props) {
   const [activeCategoryIndex, setActiveCategoryIndex] = useState(0)
   const [searchOpen, setSearchOpen] = useState(false)
   const [search, setSearch] = useState('')
-  const [outOfStockVisible, setOutOfStockVisible] = useState(false)
   const deferredSearch = useDeferredValue(search)
   const { restaurant: restaurantCart, cart, setCartRestaurant, cartCount, addCartItem, addQuantity, clearCart, checkItemCart } = useContext(UserContext)
   const { data, refetch, networkStatus, loading, error } = useRestaurant(propsData._id)
@@ -317,66 +317,30 @@ function Restaurant(props) {
 
   const onPressItem = useCallback(
     async(foodItem) => {
-      if (!restaurant?.isAvailable || !isOpen(restaurant)) {
-        Alert.alert(
-          '',
-          t('restaurantClosed'),
-          [
-            {
-              text: t('okText')
-            }
-          ],
-          { cancelable: false }
-        )
+      const simple = foodItem.variations.length === 1 && foodItem.variations[0].addons.length === 0
+      // The dish screen says why it cannot be ordered and asks about another merchant's cart itself
+      if (!simple || isSoldOut(foodItem) || !isOpen(restaurant)) {
+        navigation.navigate('ItemDetail', {
+          food: foodItem,
+          addons: restaurant.addons,
+          options: restaurant.options,
+          restaurant: restaurant._id
+        })
         return
       }
 
-      if (!restaurantCart || foodItem.restaurant === restaurantCart) {
-        await addToCart(foodItem, foodItem.restaurant !== restaurantCart)
-      } else {
-        Alert.alert(
-          '',
-          t('clearCartText'),
-          [
-            {
-              text: t('Cancel'),
-              onPress: () => {},
-              style: 'cancel'
-            },
-            {
-              text: t('okText'),
-              onPress: async() => {
-                await addToCart(foodItem, true)
-              }
-            }
-          ],
-          { cancelable: false }
-        )
-      }
-    },
-    [navigation, restaurant, restaurantCart, t]
-  )
-
-  const addToCart = useCallback(
-    async(foodItem, clearFlag) => {
-      if (foodItem.variations.length === 1 && foodItem.variations[0].addons.length === 0) {
+      const add = async(replace) => {
+        if (replace) await clearCart()
         await setCartRestaurant(foodItem.restaurant)
-        const result = checkItemCart(foodItem._id)
-        if (result.exist) await addQuantity(result.key)
-        else await addCartItem(foodItem._id, foodItem.variations[0]._id, 1, [], clearFlag)
-        return
+        const line = checkItemCart(foodItem._id)
+        if (line.exist) await addQuantity(line.key)
+        else await addCartItem(foodItem._id, foodItem.variations[0]._id, 1, [], replace || !restaurantCart)
       }
 
-      if (clearFlag) await clearCart()
-
-      navigation.navigate('ItemDetail', {
-        food: foodItem,
-        addons: restaurant.addons,
-        options: restaurant.options,
-        restaurant: restaurant._id
-      })
+      if (restaurantCart && foodItem.restaurant !== restaurantCart) askReplaceCart(t, () => add(true))
+      else await add(false)
     },
-    [addCartItem, addQuantity, clearCart, checkItemCart, navigation, restaurant, setCartRestaurant]
+    [addCartItem, addQuantity, checkItemCart, clearCart, navigation, restaurant, restaurantCart, setCartRestaurant, t]
   )
 
   const tagCart = useCallback((itemId) => (checkItemCart ? checkItemCart(itemId).quantity : 0), [checkItemCart])
@@ -425,11 +389,6 @@ function Restaurant(props) {
 
   const renderFoodPress = useCallback(
     (item) => {
-      if (item?.isOutOfStock) {
-        setOutOfStockVisible(true)
-        return
-      }
-
       onPressItem({
         ...item,
         restaurant: restaurant?._id,
@@ -616,10 +575,6 @@ function Restaurant(props) {
             <CartButton eta={`${displayedDeliveryMinutes} ${t('dsMin')}`} />
           </View>
         )}
-        <OutOfStockModal
-          visible={outOfStockVisible}
-          onClose={() => setOutOfStockVisible(false)}
-        />
       </View>
     </SafeAreaView>
   )
@@ -673,12 +628,13 @@ const RestaurantRow = React.memo(
 function foodCardProps(item, tagCart, t) {
   const variation = item?.variations?.[0]
   const qty = tagCart(item?._id)
+  const soldOut = isSoldOut(item)
   return {
     title: item?.title,
     price: Number(variation?.price ?? 0),
     oldPrice: variation?.discounted > 0 ? Number(variation.price) + Number(variation.discounted) : null,
     image: item?.image && item.image.trim() !== '' ? item.image : null,
-    badge: qty > 0 ? <StatusPill tone='blue' label={String(qty)} /> : null,
+    badge: soldOut ? <StatusPill tone='neutral' label={t('dsOutOfStock')} /> : qty > 0 ? <StatusPill tone='blue' label={String(qty)} /> : null,
     addLabel: t('dsAdd'),
     stepperLabels: stepperLabels(t)
   }
@@ -699,7 +655,7 @@ const PopularGridRow = React.memo(function PopularGridRow({ items, onPressItem, 
             style={dsStyles.gridCell}
             {...foodCardProps(item, tagCart, t)}
             onPress={() => onPressItem(item)}
-            onAdd={() => onPressItem(item)}
+            onAdd={isSoldOut(item) ? undefined : () => onPressItem(item)}
           />
         ))}
       </View>
@@ -712,11 +668,11 @@ const FoodRow = React.memo(function FoodRow({ item, onPressItem, tagCart }) {
   return (
     <ProductCard
       layout='row'
-      style={[dsStyles.foodRow, item?.isOutOfStock ? { opacity: 0.5 } : null]}
+      style={[dsStyles.foodRow, isSoldOut(item) ? { opacity: 0.5 } : null]}
       {...foodCardProps(item, tagCart, t)}
       meta={item?.description?.trim() || undefined}
       onPress={() => onPressItem(item)}
-      onAdd={() => onPressItem(item)}
+      onAdd={isSoldOut(item) ? undefined : () => onPressItem(item)}
     />
   )
 })

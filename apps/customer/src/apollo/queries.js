@@ -1269,13 +1269,14 @@ export const food = `fragment FoodItem on Food{
   image
   description
   subCategory
+  isOutOfStock
   variations{
     _id
     title
     price
     discounted
     addons
-
+    isOutOfStock
   }
 }
 `

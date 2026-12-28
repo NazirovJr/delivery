@@ -6,6 +6,7 @@ import NewRestaurantCard from '../../components/Main/RestaurantCard/NewRestauran
 import ConfigurationContext from '../../context/Configuration'
 import { Button, DText, ProductCard, SectionHead, Spinner, space, useDastras } from '../../ui/dastras'
 import { isOpen, sortRestaurantsByOpenStatus } from '../../utils/customFunctions'
+import { closedText, isSoldOut } from '../../utils/availability'
 import { errorText } from '../../utils/errorText'
 import { storeSearch } from '../../utils/recentSearch'
 import { sortDishes } from '../../utils/searchText'
@@ -48,7 +49,7 @@ const SearchResults = ({ search, state, found, error, refetch }) => {
   const renderDish = (hit) => {
     const { food, restaurant } = hit
     const variation = food.variations?.find((item) => !item.isOutOfStock) ?? food.variations?.[0]
-    const status = food.isOutOfStock ? t('dsOutOfStock') : !isOpen(restaurant) ? t('dsClosed') : null
+    const status = isSoldOut(food) ? t('dsOutOfStock') : !isOpen(restaurant) ? closedText(restaurant, t) : null
     return (
       <ProductCard
         layout='row'

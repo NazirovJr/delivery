@@ -10,6 +10,7 @@ import ErrorView from '../../components/ErrorView/ErrorView'
 import ReorderItem from '../../components/ReorderItem/ReorderItem'
 import { checkOrder } from '../../utils/reorder'
 import { isOpen } from '../../utils/customFunctions'
+import { closedText } from '../../utils/availability'
 import { AppBar, Button, DText, Spinner, space, useDastras } from '../../ui/dastras'
 import useReorder from './useReorder'
 
@@ -56,7 +57,7 @@ function Reorder({ navigation, route }) {
   const selected = checked.filter(({ line }, index) => line && !excluded.includes(index)).map(({ line }) => line)
   const toggle = (index) => setExcluded((current) => (current.includes(index) ? current.filter((i) => i !== index) : [...current, index]))
   const closed = restaurant && !isOpen(restaurant)
-  const notice = !restaurant ? t('reorderStoreGone') : closed ? t('restaurantClosed') : available ? null : t('reorderNothing')
+  const notice = !restaurant ? t('reorderStoreGone') : closed ? closedText(restaurant, t) : available ? null : t('reorderNothing')
 
   const renderBody = () => {
     if (!restaurant && loading) return <View style={ds.center}><Spinner /></View>
