@@ -272,11 +272,12 @@ function ItemDetail(props) {
     const single = addon?.quantityMinimum === 1 && addon?.quantityMaximum === 1
     const selected = selectedAddons?.find((sel) => sel._id === addon._id)?.options ?? []
     const status = addon?.quantityMinimum === 0 ? t('optional') : t('Required')
+    const invalid = addon.error && (selected.length < addon.quantityMinimum || selected.length > addon.quantityMaximum)
     return (
       <View key={addon?._id} ref={(node) => { if (node) addonRefs.current[addon._id] = node }} style={ds.section}>
         <View style={ds.sectionHead}>
           <DText variant='h3' style={{ flex: 1 }}>{addon?.title}</DText>
-          <DText variant='caption' color={addon.error ? 'danger' : 'inkMuted'}>{status}</DText>
+          <DText variant='caption' color={invalid ? 'danger' : 'inkMuted'}>{status}</DText>
         </View>
         {!!addon?.description && <DText variant='caption' color='inkMuted'>{addon.description}</DText>}
         <View style={ds.options}>
@@ -291,7 +292,7 @@ function ItemDetail(props) {
             />
           ))}
         </View>
-        {addon.error && <DText variant='caption' color='danger'>{t('selectOptionforAddon')}</DText>}
+        {invalid && <DText variant='caption' color='danger' accessibilityLiveRegion='polite'>{t('selectOptionforAddon')}</DText>}
       </View>
     )
   }

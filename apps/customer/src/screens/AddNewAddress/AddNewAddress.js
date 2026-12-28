@@ -17,6 +17,8 @@ import { errorText } from '../../utils/errorText'
 import { checkLocationInCities } from '../../utils/locationUtil'
 import { addressLine, samePoint, savedAddressText, stepsAfterSave } from '../../utils/address'
 import PinMap from '../../components/Address/PinMap'
+import { FieldError } from '../../components/Checkout/FieldError'
+import useScrollToError from '../../ui/hooks/useScrollToError'
 import ModalDropdown from '../../components/Picker/ModalDropdown'
 import ForceUpdate from '../../components/Update/ForceUpdate'
 import { AppBar, Button, Chip, DText, radius, space, useDastras } from '../../ui/dastras'
@@ -75,9 +77,7 @@ export default function AddNewAddress({ navigation, route }) {
   const [notice, setNotice] = useState('')
   const [cityModalVisible, setCityModalVisible] = useState(false)
   const mapRef = useRef(null)
-  const scrollRef = useRef(null)
-  const inputRef = useRef(null)
-  const fieldY = useRef(0)
+  const { scrollRef, mark, inputRef, scrollToError } = useScrollToError()
   const geocodeSeq = useRef(0)
   const dragged = useRef(false)
 
@@ -197,8 +197,7 @@ export default function AddNewAddress({ navigation, route }) {
     }
     if (!landmark.trim()) {
       setAsked(true)
-      scrollRef.current?.scrollTo({ y: fieldY.current, animated: true })
-      inputRef.current?.focus()
+      scrollToError('landmark')
       return
     }
     save({
@@ -246,30 +245,30 @@ export default function AddNewAddress({ navigation, route }) {
             {locateButton}
           </>
         )}
-        {!!notice && <DText variant='caption' color='inkMuted'>{notice}</DText>}
+        {!!notice && <DText variant='caption' color='inkMuted' accessibilityLiveRegion='polite'>{notice}</DText>}
         {!!line && <DText variant='caption' color='inkMuted'>{line}</DText>}
-        {outside && <DText variant='bodyStrong' color='danger'>{t('dsNoDelivery')}</DText>}
+        {outside && <DText variant='bodyStrong' color='danger' accessibilityLiveRegion='polite'>{t('dsNoDelivery')}</DText>}
         {(!known || outside || (!maps && cities.length > 1)) && cities.length > 0 && (
           <Button variant='ghost' label={t('dsLocPickCity')} onPress={() => setCityModalVisible(true)} />
         )}
-        <View style={{ gap: space[2] }} onLayout={(event) => { fieldY.current = event.nativeEvent.layout.y }}>
+        <View style={{ gap: space[2] }} onLayout={mark('landmark')}>
           <DText variant='h3'>{t('landmarkTitle')}</DText>
           <View style={[ds.field, { backgroundColor: c.surfaceRaised, borderColor: landmarkError ? c.danger : c.line }]}>
             <TextInput
-              ref={inputRef}
+              ref={inputRef('landmark')}
               autoFocus={!!params.askLandmark}
               style={[ds.input, { color: c.ink }]}
               placeholder={t('landmarkPlaceholder')}
               placeholderTextColor={c.inkMuted}
               value={landmark}
               onChangeText={setLandmark}
-              onFocus={() => scrollRef.current?.scrollTo({ y: fieldY.current, animated: true })}
+              onFocus={() => scrollToError('landmark')}
               maxLength={LANDMARK_MAX}
               multiline
               accessibilityLabel={t('landmarkTitle')}
             />
           </View>
-          {landmarkError && <DText variant='caption' color='danger'>{t('landmarkRequired')}</DText>}
+          <FieldError message={landmarkError ? t('landmarkRequired') : ''} />
         </View>
         {isLoggedIn && (
           <View style={ds.chips}>

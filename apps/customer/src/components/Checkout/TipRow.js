@@ -5,7 +5,6 @@ import gql from 'graphql-tag'
 import { useTranslation } from 'react-i18next'
 import { getTipping } from '../../apollo/queries'
 import { Button, Chip, ChipRow, OptionRow, formatPrice, space } from '../../ui/dastras'
-import { FieldError } from './FieldError'
 import { CodeInput } from './CodeInput'
 
 const TIPPING = gql`
@@ -45,8 +44,7 @@ export const TipRow = ({ tip, onChange }) => {
             <Chip label={custom ? formatPrice(tip) : t('Other')} selected={custom} onPress={() => setOther((on) => !on)} />
           </ChipRow>
           {custom && <Button variant='ghost' size='sm' label={t('remove')} onPress={() => onChange(0)} />}
-          {other && <CodeInput value={amount} onChangeText={(text) => { setAmount(text); setError('') }} placeholder={t('enterAmount')} keyboardType='decimal-pad' onApply={apply} />}
-          <FieldError message={error} />
+          {other && <CodeInput value={amount} onChangeText={(text) => { setAmount(text); setError('') }} placeholder={t('enterAmount')} keyboardType='decimal-pad' onApply={apply} error={error} />}
         </>
       )}
     </View>

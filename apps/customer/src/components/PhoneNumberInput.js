@@ -1,4 +1,4 @@
-import React, { useRef, useEffect } from 'react';
+import React, { forwardRef, useRef, useEffect } from 'react';
 import { TextInput } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import {
@@ -9,7 +9,7 @@ import {
   getPhoneExample
 } from '../utils/phone';
 
-const PhoneNumberInput = ({
+const PhoneNumberInput = forwardRef(({
   setError,
   placeholder,
   placeholderTextColor,
@@ -18,7 +18,7 @@ const PhoneNumberInput = ({
   countryCode, // calling code digits, e.g. '92'
   value,
   onChange
-}) => {
+}, ref) => {
   const { t } = useTranslation();
   const debounceRef = useRef(null);
 
@@ -54,6 +54,7 @@ const PhoneNumberInput = ({
 
   return (
     <TextInput
+      ref={ref}
       style={style}
       placeholder={placeholder}
       placeholderTextColor={placeholderTextColor}
@@ -63,6 +64,6 @@ const PhoneNumberInput = ({
       maxLength={Math.max(getPhoneMaxLength(region) + 4, 8)}
     />
   );
-};
+});
 
 export default PhoneNumberInput;
