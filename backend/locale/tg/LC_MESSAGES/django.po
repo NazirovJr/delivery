@@ -867,8 +867,12 @@ msgid "Office phone for couriers"
 msgstr "Телефони идора барои хаткашонҳо"
 
 #: apps/core/models.py:55
-msgid "Shown to couriers and customers for calls. Empty: the alert phone above is used."
-msgstr "Хаткашонҳо ва мизоҷон ба ин занг мезананд. Холӣ — телефони огоҳиҳо истифода мешавад."
+msgid ""
+"Shown to couriers and customers for calls. Empty: the alert phone above is "
+"used."
+msgstr ""
+"Хаткашонҳо ва мизоҷон ба ин занг мезананд. Холӣ — телефони огоҳиҳо истифода "
+"мешавад."
 
 msgid "Office working hours"
 msgstr "Соатҳои кории идора"

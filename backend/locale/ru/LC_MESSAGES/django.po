@@ -866,8 +866,12 @@ msgid "Office phone for couriers"
 msgstr "Телефон офиса для курьеров"
 
 #: apps/core/models.py:55
-msgid "Shown to couriers and customers for calls. Empty: the alert phone above is used."
-msgstr "По нему звонят курьеры и клиенты. Пусто — берётся телефон для оповещений выше."
+msgid ""
+"Shown to couriers and customers for calls. Empty: the alert phone above is "
+"used."
+msgstr ""
+"По нему звонят курьеры и клиенты. Пусто — берётся телефон для оповещений "
+"выше."
 
 msgid "Office working hours"
 msgstr "Часы работы офиса"
