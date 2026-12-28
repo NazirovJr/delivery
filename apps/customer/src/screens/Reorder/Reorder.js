@@ -1,8 +1,7 @@
-import React, { useState, useEffect, useLayoutEffect, useMemo } from 'react'
+import React, { useState, useLayoutEffect, useMemo } from 'react'
 import { View, ScrollView, StatusBar, Platform, StyleSheet } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { useFocusEffect } from '@react-navigation/native'
-import Analytics from '../../utils/analytics'
 import navigationService from '../../routes/navigationService'
 import { useTranslation } from 'react-i18next'
 import { useRestaurant } from '../../ui/hooks'
@@ -29,7 +28,6 @@ function describe(line, restaurant) {
 }
 
 function Reorder({ navigation, route }) {
-  const analytics = Analytics()
   const { t } = useTranslation()
   const { c, scheme } = useDastras()
   const order = route.params.item
@@ -49,9 +47,6 @@ function Reorder({ navigation, route }) {
   useLayoutEffect(() => {
     navigation.setOptions({ headerShown: false })
   }, [navigation])
-  useEffect(() => {
-    analytics.track(analytics.events.NAVIGATE_TO_REORDER)
-  }, [])
 
   const restaurant = data?.restaurant
   const checked = useMemo(() => (restaurant ? checkOrder(order.items, restaurant) : []), [order.items, restaurant])

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useContext, useLayoutEffect, useRef, useCallback, useMemo } from 'react'
+import React, { useState, useEffect, useContext, useLayoutEffect, useCallback, useMemo } from 'react'
 import { View, ScrollView, StatusBar, Platform, Alert, StyleSheet } from 'react-native'
 import { useQuery } from '@apollo/client'
 import gql from 'graphql-tag'
@@ -12,7 +12,6 @@ import styles from './styles'
 import { useRestaurant } from '../../ui/hooks'
 import EmptyCart from '../../assets/SVG/imageComponents/EmptyCart'
 import { useFocusEffect, useNavigation } from '@react-navigation/native'
-import analytics from '../../utils/analytics'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useTranslation } from 'react-i18next'
 import WouldYouLikeToAddThese from './Section'
@@ -37,7 +36,6 @@ const TIPPING = gql`
 `
 
 function Cart(props) {
-  const Analytics = analytics()
   const navigation = useNavigation()
   const { isLoggedIn, profile, restaurant: cartRestaurant, cart, addQuantity, removeQuantity, clearCart, updateCart, instructions, setInstructions } = useContext(UserContext)
   const { location } = useContext(LocationContext)
@@ -67,7 +65,6 @@ function Cart(props) {
   const tip = props?.route.params && props?.route.params.tipAmount ? props?.route.params.tipAmount : null
 
   const [selectedTip, setSelectedTip] = useState()
-  const modalRef = useRef(null)
 
   useEffect(() => {
     if (tip) {
@@ -94,17 +91,11 @@ function Cart(props) {
     if (!data?.restaurant) return
     didFocus()
   }, [data])
-  useEffect(() => {
-    async function Track() {
-      await Analytics.track(Analytics.events.NAVIGATE_TO_CART)
-    }
-    Track()
-  }, [])
   function didFocus() {
     setLoadingData(false)
   }
 
-  const { isConnected: connect, setIsConnected: setConnect } = useNetworkStatus()
+  const { isConnected: connect } = useNetworkStatus()
 
   function emptyCart() {
     return (
@@ -188,9 +179,8 @@ function Cart(props) {
   const removeProblems = () => (problems.keep.length ? updateCart(problems.keep) : clearCart())
 
   const openAddressPicker = () => {
-    if (!isLoggedIn) {
-      navigation.navigate('CreateAccount')
-    } else if (profile?.addresses && !profile.addresses.length) {
+    // A guest only chooses a place, without signing in
+    if (!isLoggedIn || (profile?.addresses && !profile.addresses.length)) {
       navigation.navigate('AddNewAddress', { latitude: location?.latitude, longitude: location?.longitude })
     } else {
       navigation.navigate('Addresses', { pick: true })
@@ -273,8 +263,8 @@ function Cart(props) {
                 variant='primary'
                 size='lg'
                 block
-                label={t('loginOrSignUp')}
-                onPress={() => props?.navigation.navigate({ name: 'CreateAccount' })}
+                label={t('dsToCheckout')}
+                onPress={() => navigation.navigate('PhoneNumber', { signIn: true, then: 'Checkout' })}
               />
             )}
           </View>

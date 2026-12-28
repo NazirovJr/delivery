@@ -1,6 +1,5 @@
 import React, { useContext, useEffect, useRef } from 'react'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
-import { useTranslation } from 'react-i18next'
 import { logger } from '@dastras/core'
 import { AppOfflineBanner } from '../components/OfflineNote/OfflineNote'
 import { NavigationContainer, DefaultTheme } from '@react-navigation/native'
@@ -10,10 +9,6 @@ import navigationService from './navigationService'
 import useFunnel from '../mode/useFunnel'
 import { reachStep, routeStep } from '../utils/funnel'
 import * as Notifications from 'expo-notifications'
-import Login from '../screens/Login/Login'
-import Register from '../screens/Register/Register'
-import ForgotPassword from '../screens/ForgotPassword/ForgotPassword'
-import SetYourPassword from '../screens/ForgotPassword/SetYourPassword'
 import CreateAccount from '../screens/CreateAccount/CreateAccount'
 import ItemDetail from '../screens/ItemDetail/ItemDetail'
 import MyOrders from '../screens/MyOrders/MyOrders'
@@ -37,9 +32,7 @@ import { LocationContext } from '../context/Location'
 import Reorder from '../screens/Reorder/Reorder'
 import Favourite from '../screens/Favourite/Favourite'
 import { DarkBackButton } from '../components/Header/HeaderIcons/HeaderIcons'
-import EmailOtp from '../screens/Otp/Email/EmailOtp'
 import PhoneOtp from '../screens/Otp/Phone/PhoneOtp'
-import ForgotPasswordOtp from '../screens/Otp/ForgotPassword/ForgetPasswordOtp'
 import PhoneNumber from '../screens/PhoneNumber/PhoneNumber'
 import { getModeItem, setModeItem } from '../mode/storage'
 import Checkout from '../screens/Checkout/Checkout'
@@ -70,9 +63,6 @@ const linking = {
   ],
   config: {
     screens: {
-      SetYourPassword: {
-        path: 'auth/reset'
-      },
       OrderDetail: {
         path: 'order-tracking'
       }
@@ -221,17 +211,10 @@ function MainNavigator() {
 
       {/* Authentication Login */}
       <NavigationStack.Screen name='CreateAccount' component={CreateAccount} />
-      <NavigationStack.Screen name='Login' component={Login} />
-      <NavigationStack.Screen name='Register' component={Register} />
       <NavigationStack.Screen name='PhoneNumber' component={PhoneNumber} />
-      {/* Registered outside the authenticated subset so Apple onboarding can
-          repair a missing first-authorization name immediately after login. */}
+      {/* Outside the signed-in subset: a new person is asked for a name right after sign-in */}
       <NavigationStack.Screen name='EditName' component={EditName} />
-      <NavigationStack.Screen name='ForgotPassword' component={ForgotPassword} />
-      <NavigationStack.Screen name='SetYourPassword' component={SetYourPassword} />
-      <NavigationStack.Screen name='EmailOtp' component={EmailOtp} />
       <NavigationStack.Screen name='PhoneOtp' component={PhoneOtp} />
-      <NavigationStack.Screen name='ForgotPasswordOtp' component={ForgotPasswordOtp} />
       {/* Guests place a pin to browse */}
       <NavigationStack.Screen name='AddNewAddress' component={AddNewAddress} />
       {protectedScreens}
@@ -270,7 +253,6 @@ function BottomTabNavigator() {
 }
 
 function AppContainer() {
-  const { t } = useTranslation()
   const themeContext = useContext(ThemeContext)
   const currentTheme = theme[themeContext.ThemeValue]
   const { location, isLocationLoaded } = useContext(LocationContext)

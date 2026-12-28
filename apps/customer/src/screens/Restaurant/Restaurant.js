@@ -1,4 +1,4 @@
-import React, { useState, useContext, useEffect, useMemo, useCallback } from 'react'
+import React, { useState, useContext, useMemo, useCallback } from 'react'
 import { View, StatusBar, Dimensions, FlatList, StyleSheet } from 'react-native'
 import Animated, { useSharedValue, useAnimatedScrollHandler } from 'react-native-reanimated'
 import { useFocusEffect } from '@react-navigation/native'
@@ -19,7 +19,6 @@ import UserContext from '../../context/User'
 import { useRestaurant } from '../../ui/hooks'
 import { AppBar, DText, space, useDastras } from '../../ui/dastras'
 import errorText from '../../utils/errorText'
-import analytics from '../../utils/analytics'
 import { IMAGE_LINK } from '../../utils/constants'
 import { isOpen } from '../../utils/customFunctions'
 import { scale } from '../../utils/scaling'
@@ -44,7 +43,6 @@ function resolveRestaurantImage(restaurant, params) {
 function Restaurant({ route, navigation }) {
   const params = route.params
   const restaurantId = params._id
-  const Analytics = analytics()
   const { t } = useTranslation()
   const insets = useSafeAreaInsets()
   const online = useIsOnline()
@@ -65,12 +63,6 @@ function Restaurant({ route, navigation }) {
     }, [scheme])
   )
 
-  useEffect(() => {
-    async function track() {
-      await Analytics.track(Analytics.events.NAVIGATE_TO_RESTAURANTS)
-    }
-    track()
-  }, [Analytics])
 
   const scrollHandler = useAnimatedScrollHandler((event) => {
     scrollY.value = event.contentOffset.y

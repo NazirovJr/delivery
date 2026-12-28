@@ -1,4 +1,4 @@
-import React, { useContext, useLayoutEffect, useEffect, useMemo, useCallback } from 'react'
+import React, { useContext, useLayoutEffect, useMemo, useCallback } from 'react'
 import { View, Platform, StatusBar, FlatList, ScrollView, StyleSheet } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 
@@ -8,7 +8,6 @@ import { theme } from '../../utils/themeColors'
 import UserContext from '../../context/User'
 import ThemeContext from '../../ui/ThemeContext/ThemeContext'
 import { useFocusEffect, useNavigation } from '@react-navigation/native'
-import analytics from '../../utils/analytics'
 
 import { useTranslation } from 'react-i18next'
 import { useQuery } from '@apollo/client'
@@ -27,7 +26,6 @@ const RESTAURANTS = gql`
 `
 
 function Profile(props) {
-  const Analytics = analytics()
   const navigation = useNavigation()
   const { t, i18n } = useTranslation()
   const { location } = useContext(LocationContext)
@@ -75,12 +73,6 @@ function Profile(props) {
     StatusBar.setBarStyle(scheme === 'dark' ? 'light-content' : 'dark-content')
   })
 
-  useEffect(() => {
-    async function Track() {
-      await Analytics.track(Analytics.events.NAVIGATE_TO_PROFILE)
-    }
-    Track()
-  }, [])
 
   useLayoutEffect(() => {
     props?.navigation.setOptions({ headerShown: false })
@@ -102,7 +94,7 @@ function Profile(props) {
         {!isLoggedIn && (
           <View style={ds.group}>
             <DText variant='body' color='inkMuted'>{t('dsGuestProfile')}</DText>
-            <Button variant='primary' size='lg' block label={t('dsSignInByPhone')} onPress={() => navigation.navigate('CreateAccount')} />
+            <Button variant='primary' size='lg' block label={t('dsSignInByPhone')} onPress={() => navigation.navigate('PhoneNumber', { signIn: true })} />
           </View>
         )}
 

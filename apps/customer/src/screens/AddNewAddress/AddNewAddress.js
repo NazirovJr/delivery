@@ -12,7 +12,6 @@ import UserContext from '../../context/User'
 import useGeocoding from '../../ui/hooks/useGeocoding'
 import useLocation from '../../ui/hooks/useLocation'
 import { FlashMessage } from '../../ui/FlashMessage/FlashMessage'
-import analytics from '../../utils/analytics'
 import { errorText } from '../../utils/errorText'
 import { checkLocationInCities } from '../../utils/locationUtil'
 import { addressLine, samePoint, savedAddressText, stepsAfterSave } from '../../utils/address'
@@ -58,7 +57,6 @@ export default function AddNewAddress({ navigation, route }) {
   const { id } = params
   const { t } = useTranslation()
   const { c, scheme, shadow } = useDastras()
-  const Analytics = analytics()
   const inset = useSafeAreaInsets()
   const { isLoggedIn, profile } = useContext(UserContext)
   const { location, setLocation, cities } = useContext(LocationContext)
@@ -125,7 +123,6 @@ export default function AddNewAddress({ navigation, route }) {
   }
 
   useEffect(() => {
-    Analytics.track(Analytics.events.NAVIGATE_TO_NEWADDRESS)
     // Without a point, start at the device if that is already allowed; asking waits for the button
     if (start) return
     getLocationPermission()

@@ -1,10 +1,13 @@
 // Sign-in screens sit on top of the screen the person came from; leaving sign-in removes them
-const SIGN_IN_ROUTES = ['CreateAccount', 'Login', 'Register', 'PhoneNumber', 'PhoneOtp', 'EmailOtp', 'EditName']
+const SIGN_IN_ROUTES = ['CreateAccount', 'PhoneNumber', 'PhoneOtp', 'EditName']
 
 export const routesAfterSignIn = (routes, next) => {
   let end = routes.length
   while (end > 1 && SIGN_IN_ROUTES.includes(routes[end - 1].name)) end--
-  return next ? [...routes.slice(0, end), next] : routes.slice(0, end)
+  // `then`: the screen the person was going to when sign-in was asked for
+  const then = routes.slice(end).find((route) => route.params?.then)?.params.then
+  if (next) return [...routes.slice(0, end), then ? { ...next, params: { ...next.params, then } } : next]
+  return then ? [...routes.slice(0, end), { name: then }] : routes.slice(0, end)
 }
 
 const REASON_TEXT = {

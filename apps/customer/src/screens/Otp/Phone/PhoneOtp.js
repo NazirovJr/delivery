@@ -39,6 +39,14 @@ function PhoneOtp(props) {
   const errorText = otpError && (otpError.message ?? t(otpError.key))
   const codeInput = useRef(null)
 
+  // Focus on mount comes before the screen has slid in, and Android then keeps the keyboard closed
+  useEffect(() => {
+    if (isDemoOtpEnabled) return
+    return props?.navigation.addListener('transitionEnd', ({ data }) => {
+      if (!data?.closing) codeInput.current?.focusField(0)
+    })
+  }, [props?.navigation, isDemoOtpEnabled])
+
   // The field blurs itself once filled; bring the keyboard back for the next try
   useEffect(() => {
     if (otpError && !isDemoOtpEnabled) codeInput.current?.focusField(0)
@@ -97,7 +105,7 @@ function PhoneOtp(props) {
               style={ds.otp}
               codeInputFieldStyle={[ds.box, { backgroundColor: c.surfaceRaised, borderColor: otpError ? c.danger : c.line, color: c.ink }]}
               codeInputHighlightStyle={{ borderColor: c.blue }}
-              autoFocusOnLoad={!isDemoOtpEnabled}
+              autoFocusOnLoad={false}
               code={otp}
               onCodeChanged={(code) => setOtp(code)}
               onCodeFilled={(code) => {

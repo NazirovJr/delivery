@@ -8,7 +8,6 @@ import UserContext from '../../context/User'
 import { FlashMessage } from '../../ui/FlashMessage/FlashMessage'
 import { errorText } from '../../utils/errorText'
 import { useNavigation } from '@react-navigation/native'
-import analytics from '../../utils/analytics'
 import { useTranslation } from 'react-i18next'
 import LogoutModal from '../../components/Sidebar/LogoutModal/LogoutModal'
 
@@ -20,7 +19,6 @@ const DEACTIVATE = gql`
 `
 
 function Account(props) {
-  const Analytics = analytics()
   const navigation = useNavigation()
   const { t } = useTranslation()
   const [modalVisible, setModalVisible] = useState(false)
@@ -50,12 +48,6 @@ function Account(props) {
     StatusBar.setBarStyle(scheme === 'dark' ? 'light-content' : 'dark-content')
   }, [])
 
-  useEffect(() => {
-    async function Track() {
-      await Analytics.track(Analytics.events.NAVIGATE_TO_PROFILE)
-    }
-    Track()
-  }, [])
   useEffect(() => {
     props.navigation.setOptions({ headerShown: false })
   }, [props.navigation])
@@ -103,8 +95,6 @@ function Account(props) {
     try {
       setSpinnerLoading(true)
       setModalVisible(false)
-      await Analytics.track(Analytics.events.USER_LOGGED_OUT)
-      await Analytics.identify(null, null)
       // logout() clears the token; the auth-gated navigator remounts itself to
       // the guest Discovery screen. No manual navigation needed (doing both
       // caused the Login-flash -> Discovery -> refresh jank).

@@ -5,7 +5,6 @@ import Spinner from '../../components/Spinner/Spinner'
 import MapView, { Marker, Polyline, PROVIDER_DEFAULT } from 'react-native-maps'
 import ThemeContext from '../../ui/ThemeContext/ThemeContext'
 import { theme } from '../../utils/themeColors'
-// import analytics from '../../utils/analytics'
 import CustomerMarker from '../../assets/SVG/customer-marker'
 import RiderMarker from '../../assets/SVG/rider-marker'
 import RestaurantMarker from '../../assets/SVG/restaurant-marker'
@@ -109,7 +108,6 @@ function Notice({ icon, tone, text, children }) {
 }
 
 function OrderDetail(props) {
-  // const Analytics = analytics()
   const { t, i18n } = useTranslation()
   const id = props?.route.params ? props?.route.params?._id || props?.route.params?.id : null
   const orderData = props?.route.params ? props?.route.params?.order : null
@@ -127,14 +125,6 @@ function OrderDetail(props) {
   const insets = useSafeAreaInsets()
   const mapView = useRef(null)
   const { isConnected: connect } = useNetworkStatus()
-  // useEffect(() => {
-  //   /* async function Track() {
-  //     await Analytics.track(Analytics.events.NAVIGATE_TO_ORDER_DETAIL, {
-  //       orderId: id
-  //     })
-  //   }
-  //   Track() */
-  // }, [])
 
   let order = orders?.find((o) => {
     return o?._id === id

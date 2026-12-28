@@ -1,11 +1,10 @@
-import React, { useEffect } from 'react'
+import React from 'react'
 import { View, StatusBar, Linking, ScrollView, StyleSheet } from 'react-native'
 import MapView, { PROVIDER_DEFAULT } from 'react-native-maps'
 import { businessClock, mapsAvailable } from '@dastras/core'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { useTranslation } from 'react-i18next'
 import CustomMarker from '../../assets/SVG/restaurant-marker'
-import analytics from '../../utils/analytics'
 import FavoriteButton from '../../components/FavButton/FavouriteButton'
 import { customMapStyle } from '../../utils/customMapStyles'
 import { resolveRestaurantImage } from '../../utils/resolveImageUrl'
@@ -16,7 +15,6 @@ import { AppBar, Button, Card, DText, PhotoSlot, SectionHead, StatusPill, format
 const formatTimes = (times) => times.map((tm) => `${tm.startTime[0]}:${tm.startTime[1]} - ${tm.endTime[0]}:${tm.endTime[1]}`).join(', ')
 
 function About(props) {
-  const Analytics = analytics()
   const { t } = useTranslation()
   const { c, scheme } = useDastras()
   const { restaurantObject } = props.route.params
@@ -37,12 +35,6 @@ function About(props) {
   const todayOpeningTimes = openingTimes.find((opening) => opening.day === currentDayShort)
   const image = resolveRestaurantImage(restaurantObject)
 
-  useEffect(() => {
-    async function Track() {
-      await Analytics.track(Analytics.events.NAVIGATE_TO_ABOUT)
-    }
-    Track()
-  }, [])
 
   if (!connect) return <ErrorView refetchFunctions={[]} />
 
