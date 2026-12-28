@@ -47,6 +47,13 @@ of this chain: neither `package.json` nor `app.config.js` refers to it. Change t
   `src/apollo/queries.js`. Do not grow them: move new logic to a hook or a separate component next to them.
 - `splash_claud_assets/`, `AnimatedSplash`.
 
+## Delivery place
+
+One screen chooses it: `screens/AddNewAddress` (route `AddNewAddress`, also the first screen while no place is
+stored). Without params it adds a place, with `id` and the saved fields it edits one, `askLandmark` focuses the
+words. `Addresses` is the only saved list; callers that only choose a place open it with `{ pick: true }`. Rules of
+the address text are in `utils/address.js` (`check:address`): the point plus words, never coordinates.
+
 ## Money in the cart
 
 Cart sums have one source: `utils/orderPricing.js` (the server's rules), used through `ui/hooks/useCartPricing` and

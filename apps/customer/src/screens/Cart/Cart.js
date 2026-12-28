@@ -222,9 +222,9 @@ function Cart(props) {
     if (!isLoggedIn) {
       navigation.navigate('CreateAccount')
     } else if (profile?.addresses && !profile.addresses.length) {
-      navigation.navigate('AddNewAddress', { prevScreen: 'Cart', latitude: location?.latitude, longitude: location?.longitude })
+      navigation.navigate('AddNewAddress', { latitude: location?.latitude, longitude: location?.longitude })
     } else {
-      navigation.navigate('CartAddress', { address: location })
+      navigation.navigate('Addresses', { pick: true })
     }
   }
 

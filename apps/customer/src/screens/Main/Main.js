@@ -271,7 +271,6 @@ function Main(props) {
         onPress={() => {
           modalRef.current?.close()
           navigation.navigate('AddNewAddress', {
-            prevScreen: 'Main',
             ...locationData
           })
         }}

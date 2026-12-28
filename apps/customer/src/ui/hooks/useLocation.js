@@ -1,5 +1,4 @@
 import * as Location from 'expo-location'
-import { getLocationFromStorage } from './useWatchLocation'
 import { logger } from '@dastras/core'
 
 export default function useLocation() {
@@ -37,9 +36,7 @@ export default function useLocation() {
     return { status: finalStatus, canAskAgain: finalCanAskAgain }
   }
 
-  const getCurrentLocation = async({ preferStored = true } = {}) => {
-    const location = preferStored ? await getLocationFromStorage() : null
-    if (location) return { coords: location }
+  const getCurrentLocation = async() => {
     const { status } = await askLocationPermission()
 
     if (status === 'granted') {

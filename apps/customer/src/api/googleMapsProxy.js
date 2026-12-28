@@ -13,10 +13,6 @@ const normalizeBaseUrl = (baseUrl) => {
 const buildUrl = (baseUrl, path) => `${normalizeBaseUrl(baseUrl)}/maps${path}`
 
 const createProxyError = (fallbackMessage, error) => {
-  if (axios.isCancel(error)) {
-    throw error
-  }
-
   if (error?.response?.data?.error?.message) {
     return new Error(error.response.data.error.message)
   }
@@ -30,50 +26,6 @@ const createProxyError = (fallbackMessage, error) => {
   }
 
   return new Error(fallbackMessage)
-}
-
-export const fetchPlaceAutocomplete = async ({
-  baseUrl,
-  input,
-  language = 'en',
-  types = 'geocode',
-  cancelToken
-}) => {
-  try {
-    const response = await axios.get(buildUrl(baseUrl, '/autocomplete'), {
-      params: {
-        input,
-        language,
-        types
-      },
-      timeout: DEFAULT_TIMEOUT_MS,
-      cancelToken
-    })
-
-    return response.data.data
-  } catch (error) {
-    throw createProxyError('Search failed', error)
-  }
-}
-
-export const fetchPlaceDetails = async ({
-  baseUrl,
-  placeId,
-  language = 'en'
-}) => {
-  try {
-    const response = await axios.get(buildUrl(baseUrl, '/place-details'), {
-      params: {
-        placeId,
-        language
-      },
-      timeout: DEFAULT_TIMEOUT_MS
-    })
-
-    return response.data.data
-  } catch (error) {
-    throw createProxyError('Unable to load location details', error)
-  }
 }
 
 export const fetchReverseGeocode = async ({
