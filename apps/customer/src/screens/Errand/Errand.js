@@ -67,6 +67,8 @@ export default function Errand({ navigation, route }) {
   const [lastRecipient, setLastRecipient] = useState(null)
   const [payer, setPayer] = useState('SENDER')
   const [scheduledFor, setScheduledFor] = useState(null)
+  // A time already sent is not re-checked: the server may have the order, and a new time would place a second one
+  const sentTime = useRef(null)
   const [runAt, setRunAt] = useState(null)
   const [fieldErrors, setFieldErrors] = useState({})
 
@@ -160,7 +162,7 @@ export default function Errand({ navigation, route }) {
       FlashMessage({ message: t('dsRunNone') })
       return false
     }
-    if (isScheduled && !isRun && scheduledFor < Date.now() + SCHEDULE_MIN_LEAD_MIN * 60000) {
+    if (isScheduled && !isRun && scheduledFor !== sentTime.current && scheduledFor < Date.now() + SCHEDULE_MIN_LEAD_MIN * 60000) {
       setScheduledFor(null)
       FlashMessage({ message: t('dsScheduleHint') })
       return false
@@ -172,6 +174,7 @@ export default function Errand({ navigation, route }) {
     if (!validate()) return
     const input = { kind, details: details.trim(), address: toAddress(location, configuration) }
     if (comment.trim()) input.instructions = comment.trim()
+    sentTime.current = scheduledFor
     if (isScheduled) input.scheduledFor = isRun ? runAt : new Date(scheduledFor).toISOString()
     if (parcel) {
       input.pickup = { address: pickupAddress.trim(), latitude: pickupPoint.latitude, longitude: pickupPoint.longitude }

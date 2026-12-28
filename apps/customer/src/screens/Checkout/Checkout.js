@@ -83,6 +83,8 @@ function Checkout(props) {
   const [minimumOrder, setMinimumOrder] = useState('')
   const [orderDate, setOrderDate] = useState(new Date())
   const [scheduledFor, setScheduledFor] = useState(null)
+  // A time already sent is not re-checked: the server may have the order, and a new time would place a second one
+  const sentTime = useRef(null)
   const [isModalOpen, setIsModalOpen] = useState(false)
   const [localDelivery, setLocalDelivery] = useState(0)
   const [runAt, setRunAt] = useState(null)
@@ -471,7 +473,7 @@ function Checkout(props) {
       FlashMessage({ message: t('dsRunNone') })
       return false
     }
-    if (isScheduled && !isRun && scheduledFor < Date.now() + SCHEDULE_MIN_LEAD_MIN * 60000) {
+    if (isScheduled && !isRun && scheduledFor !== sentTime.current && scheduledFor < Date.now() + SCHEDULE_MIN_LEAD_MIN * 60000) {
       setScheduledFor(null)
       FlashMessage({ message: t('dsScheduleHint') })
       return false
@@ -545,6 +547,7 @@ function Checkout(props) {
         deliveryCharges: isPickup ? 0 : deliveryCharges,
         instructions
       }
+      sentTime.current = scheduledFor
       if (isScheduled) orderVariables.scheduledFor = isRun ? runAt : new Date(scheduledFor).toISOString()
 
       if (forOther) {
