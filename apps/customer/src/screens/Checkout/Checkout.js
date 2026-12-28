@@ -15,6 +15,7 @@ import { useRestaurant } from '../../ui/hooks'
 import useCartPricing from '../../ui/hooks/useCartPricing'
 import analytics from '../../utils/analytics'
 import { isOpen } from '../../utils/customFunctions'
+import { closedText } from '../../utils/availability'
 import { formatScheduledAt } from '../../utils/schedule'
 import { populateCart } from '../../utils/populateCart'
 import { changeNotes, missingField, orderAddress, orderInstructions, orderItems } from '../../utils/checkoutFlow'
@@ -103,11 +104,12 @@ function Checkout({ navigation }) {
   })
   // An error stays next to its part until the reason is gone
   const shown = tried && tried === findProblem() ? tried : null
+  const closedPickTime = t('dsClosedPickTime', { closed: closedText(restaurant, t) })
   const errors = {
     zone: quote?.message || t('dsNoDelivery'),
     address: t('dsChooseAddress'),
     landmark: t('landmarkRequired'),
-    closed: t('dsClosedPickTime'),
+    closed: closedPickTime,
     run: t('dsRunNone'),
     time: t(isPickup ? 'dsPickupHint' : 'dsScheduleHint')
   }
@@ -137,13 +139,13 @@ function Checkout({ navigation }) {
   }, [data])
 
   useEffect(() => {
-    if (cart && cartCount > 0 && restaurant && (!restaurant.isAvailable || closed)) showAvailablityMessage()
+    if (cart && cartCount > 0 && restaurant && !restaurant.isAvailable) showAvailablityMessage()
   }, [data])
 
   function showAvailablityMessage() {
     Alert.alert(
       restaurant?.name || '',
-      t('restaurantClosed'),
+      closedText(restaurant, t),
       [
         { text: t('backToRestaurants'), onPress: () => navigation.navigate({ name: 'Main', merge: true, pop: true }), style: 'cancel' },
         { text: t('close'), onPress: () => {}, style: 'cancel' }
@@ -292,6 +294,7 @@ function Checkout({ navigation }) {
                 areaTitle={quote?.areaTitle}
                 minutes={restaurant?.deliveryTime}
                 closed={closed}
+                closedHint={closedPickTime}
                 onAsap={() => time.setScheduledFor(null)}
                 onPickTime={() => scheduleRef.current?.open()}
                 error={errorIn('when')}

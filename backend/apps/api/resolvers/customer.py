@@ -17,6 +17,7 @@ from apps.api import inputs, pubsub
 from apps.api import serializers as S
 from apps.api.auth import issue_session, revoke_refresh, rotate_refresh, session_payload
 from apps.catalog.models import Restaurant, Review
+from apps.core.funnel import count_step
 from apps.core.models import Configuration
 from apps.core.validators import is_id, parse_point
 from apps.orders import services
@@ -232,6 +233,12 @@ def resolve_push_token(obj, info, token=None):
 def resolve_update_language(obj, info, language):
     ctx(info).require_user().remember_language(language)
     return True
+
+
+@mutation.field("countStep")
+@guarded
+def resolve_count_step(obj, info, step):
+    return count_step(step)
 
 
 @mutation.field("updateNotificationStatus")

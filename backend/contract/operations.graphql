@@ -244,6 +244,11 @@ mutation UpdateLanguage($language: String!) {
 }
 
 # customer: customer/src/apollo/mutations.js
+mutation CountStep($step: String!) {
+  countStep(step: $step)
+}
+
+# customer: customer/src/apollo/mutations.js
 mutation PushToken($token: String) {
   pushToken(token: $token) {
     _id

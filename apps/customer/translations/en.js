@@ -793,7 +793,7 @@ export const en = {
   dsReadyWhen: 'Ready {{when}}',
   dsWhen: 'When',
   dsPickTime: 'Choose a time',
-  dsClosedPickTime: 'Closed now. Choose a time',
+  dsClosedPickTime: '{{closed}}. Choose a time for the order',
   dsPickupHint: 'Choose the day and time you will collect it',
   dsPayCourier: 'Pay in cash when the courier brings the order',
   dsPayPickup: 'Pay in cash when you collect the order',

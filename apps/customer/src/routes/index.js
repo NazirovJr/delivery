@@ -7,6 +7,8 @@ import { NavigationContainer, DefaultTheme } from '@react-navigation/native'
 import * as Linking from 'expo-linking'
 import { CardStyleInterpolators, createStackNavigator } from '@react-navigation/stack'
 import navigationService from './navigationService'
+import useFunnel from '../mode/useFunnel'
+import { reachStep, routeStep } from '../utils/funnel'
 import * as Notifications from 'expo-notifications'
 import Login from '../screens/Login/Login'
 import Register from '../screens/Register/Register'
@@ -289,6 +291,8 @@ function AppContainer() {
   const { location, isLocationLoaded } = useContext(LocationContext)
   const configuration = useContext(ConfigurationContext)
   const { isLoggedIn } = useContext(UserContext)
+  const navigationRef = useRef(null)
+  useFunnel()
   const isConfigurationLoaded = configuration?.isConfigurationLoaded
   // Remount only on sign-out: signing in keeps the open screens and what was typed on them
   const wasLoggedIn = useRef(isLoggedIn)
@@ -328,8 +332,10 @@ function AppContainer() {
         theme={navigationTheme}
         linking={linking}
         ref={(ref) => {
+          navigationRef.current = ref
           navigationService.setGlobalRef(ref)
         }}
+        onStateChange={() => reachStep(routeStep(navigationRef.current?.getCurrentRoute()?.name))}
       >
         {!location ? <LocationStack /> : <MainNavigator key={signOuts.current} />}
 

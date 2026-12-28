@@ -5,7 +5,8 @@ from leaflet.admin import LeafletGeoAdminMixin
 from modeltranslation.admin import TabbedTranslationAdmin
 from unfold.admin import ModelAdmin
 
-from .models import Banner, Configuration, Cuisine, DeliveryArea, LegalPage, Section, ShopType, Tipping, Zone
+from .funnel import STEPS
+from .models import Banner, Configuration, Cuisine, DeliveryArea, FunnelDay, LegalPage, Section, ShopType, Tipping, Zone
 
 
 def call_link(phone):
@@ -83,6 +84,25 @@ class SectionAdmin(TranslatedAdmin):
 @admin.register(Tipping)
 class TippingAdmin(ModelAdmin):
     list_display = ["tip_variations", "enabled"]
+
+
+@admin.register(FunnelDay)
+class FunnelDayAdmin(ModelAdmin):
+    list_display = ["day", *STEPS, "result"]
+    date_hierarchy = "day"
+
+    @admin.display(description=_("orders per 100 visits"))
+    def result(self, obj):
+        return f"{obj.ordered * 100 // obj.opened}%" if obj.opened else "–"
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
 
 
 @admin.register(LegalPage)

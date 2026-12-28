@@ -149,6 +149,8 @@ type Mutation {
   pushToken(token: String): User
   "Language of pushes and SMS to the signed-in user: ru, tg or en; other values are ignored."
   updateLanguage(language: String!): Boolean!
+  "One more visit reached this step on the way to an order; no sign-in, nothing about the person is stored."
+  countStep(step: String!): Boolean!
   updateNotificationStatus(offerNotification: Boolean!, orderNotification: Boolean!): User
 
   # customer: addresses, favourites
