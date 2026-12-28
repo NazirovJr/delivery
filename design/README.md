@@ -19,7 +19,7 @@ Each app wraps its root once in `DastrasThemeProvider scheme="light|dark"` (by i
 ## Rules, in short
 
 - Two colors. Blue is the brand, navigation, the selected state and statuses. Yellow (`saffron`) is only the main action and what leads to payment: the main button, the "+" on a card, the cart, the active tab, a discount. Everything else is neutral `surface`, `ink`, `line`. Red is only for errors and cancellation.
-- One main button per screen, large and at the bottom. Touch targets are at least 44px.
+- One main button per screen, large and at the bottom. Touch targets are at least 48px (by size or `hitSlop`; on Android `hitSlop` does not reach past the parent view). Never turn font scaling off; `maxFontSizeMultiplier` (1.3 or more) only where the place cannot grow (tab bar, badges).
 - The atlas is a material, not a background: never under text, no more than one piece of fabric per screen.
 - Prices: "45 somoni" through `formatPrice`. Time "25–35 min", estimate "≈ 12:31". No emoji, only icons from the set.
 - Buttons: verb first — "Add to cart", "Place order", "Call the courier".

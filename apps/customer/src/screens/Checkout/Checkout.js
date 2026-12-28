@@ -314,7 +314,7 @@ function Checkout({ navigation }) {
             </View>
           </ScrollView>
           <View style={[ds.bottom, { backgroundColor: c.surfaceRaised, paddingBottom: Math.max(inset.bottom, space[3]) }, shadow.float]}>
-            <DText variant='caption' numberOfLines={2}>{[where, whenText(time, t)].filter(Boolean).join(' · ')}</DText>
+            <DText variant='caption' numberOfLines={3}>{[where, whenText(time, t)].filter(Boolean).join(' · ')}</DText>
             <OrderButton
               pricing={pricing}
               label={t('dsOrder')}
