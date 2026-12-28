@@ -34,6 +34,8 @@ Check key parity with `node scripts/check-i18n.mjs`.
 | `payUsingGooglePay` | Оплата через Google Pay | Пардохт тавассути Google Pay |
 | `payUsingPaypal` | Оплата через PayPal | Пардохт тавассути PayPal |
 | `cart` | Корзина | Сабад |
+| `reorderNothing` | Из этого заказа сейчас ничего нет | Аз ин фармоиш ҳоло ҳеҷ чиз нест |
+| `reorderStoreGone` | Это кафе или магазин сейчас недоступны | Ин қаҳвахона ё мағоза ҳоло дастрас нест |
 | `yourItems` | Ваши товары | Маҳсулоти шумо |
 | `yourCartIsEmpty` | Корзина пуста | Сабад холӣ аст |
 | `emptyCartDescription` | Добавьте что-нибудь по душе, чтобы начать. | Барои оғоз чизеро, ки ба шумо маъқул аст, илова кунед. |
