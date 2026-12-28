@@ -814,6 +814,8 @@ type Order {
   payer: String
   "what the courier takes from the customer: orderAmount + purchaseAmount"
   amountToCollect: Float
+  "cash still to hand over: less than amountToCollect once a transfer is marked (a purchase stays cash)"
+  cashDue: Float
 }
 
 type OrderAddress {

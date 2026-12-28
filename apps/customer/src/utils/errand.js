@@ -1,4 +1,5 @@
 import { formatPrice } from '../ui/dastras'
+import { cashDue, paidByTransfer } from './payment'
 
 export const ERRAND_SHOPPING = 'SHOPPING'
 export const ERRAND_PARCEL = 'PARCEL'
@@ -11,7 +12,8 @@ export const errandTitle = (order, t) => t(order?.kind === ERRAND_PARCEL ? 'erra
 export const errandAmountText = (order, t) => {
   const fee = formatPrice(Number(order?.orderAmount) || 0)
   if (order?.purchaseAmount != null && order?.kind === ERRAND_SHOPPING) {
-    return t('errandSumDone', { purchase: formatPrice(Number(order.purchaseAmount)), fee, total: formatPrice(Number(order.amountToCollect) || 0) })
+    const paid = paidByTransfer(order)
+    return t(paid ? 'errandSumPaid' : 'errandSumDone', { purchase: formatPrice(Number(order.purchaseAmount)), fee, total: formatPrice(paid ? cashDue(order) : Number(order.amountToCollect) || 0) })
   }
   if (order?.kind === ERRAND_PARCEL) return fee
   const base = t('errandSumPending', { fee })

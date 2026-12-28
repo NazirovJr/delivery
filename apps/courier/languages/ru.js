@@ -505,6 +505,7 @@ export const ru = {
   "Paid by transfer, being checked": "Оплачено переводом · на проверке",
   "Transfer confirmed": "Перевод подтверждён",
   "Transfer rejected": "Перевод отклонён",
+  "Delivery is paid: take cash for the purchase only": "Доставка оплачена: возьмите наличные только за покупки",
   "Do not take cash": "Наличные не брать",
   "The amount is recorded to you as cash": "Сумма записана вам как наличные",
   "The office did not confirm the transfer, take cash": "Офис не подтвердил перевод — возьмите наличные",

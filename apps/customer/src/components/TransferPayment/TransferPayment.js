@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { Button, Card, DText, OptionRow, formatPrice, radius, space } from '../../ui/dastras'
 
 // Collapsible "pay by transfer" details; renders nothing unless the server enabled transfers.
-const TransferPayment = ({ configuration, amount, style }) => {
+const TransferPayment = ({ configuration, amount, deliveryOnly, style }) => {
   const { t } = useTranslation()
   const [open, setOpen] = useState(false)
   if (!configuration?.transferEnabled) return null
@@ -37,6 +37,8 @@ const TransferPayment = ({ configuration, amount, style }) => {
               <DText variant='price'>{formatPrice(amount)}</DText>
             </View>
           )}
+          {deliveryOnly && <DText variant='bodyStrong'>{t('dsTransferDeliveryOnly')}</DText>}
+          <DText>{t('dsTransferShow')}</DText>
           {!!transferNote && <DText variant='caption' color='inkMuted'>{transferNote}</DText>}
         </Card>
       )}

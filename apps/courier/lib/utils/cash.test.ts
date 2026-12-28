@@ -82,6 +82,9 @@ describe("transfer pill and hint", () => {
   it("tells what to do with the money", () => {
     expect(transferHint({ transferStatus: "PENDING" })).toBe("Do not take cash");
     expect(transferHint({ transferStatus: "CONFIRMED" })).toBeNull();
+    expect(transferHint({ transferStatus: "CONFIRMED", kind: "SHOPPING" })).toBe(
+      "Delivery is paid: take cash for the purchase only",
+    );
     expect(transferHint({ transferStatus: "REJECTED", orderStatus: "PICKED" })).toBe(
       "The office did not confirm the transfer, take cash",
     );

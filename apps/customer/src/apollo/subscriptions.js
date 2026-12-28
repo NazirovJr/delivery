@@ -5,7 +5,7 @@ export const subscriptionOrder = `subscription SubscriptionOrder($id:String!){
         reason
         reasonCode
         courierSearchLong
-        kind errandDetails pickupAddress pickupLocation{coordinates} errandBudget purchaseAmount payer amountToCollect
+        kind errandDetails pickupAddress pickupLocation{coordinates} errandBudget purchaseAmount payer amountToCollect cashDue transferStatus paymentStatus
         recipientName
         recipientPhone
         readyAt
@@ -152,7 +152,7 @@ export const orderStatusChanged = `subscription OrderStatusChanged($userId:Strin
       paymentMethod
       paidAmount
       orderAmount
-      kind errandDetails pickupAddress pickupLocation{coordinates} errandBudget purchaseAmount payer amountToCollect
+      kind errandDetails pickupAddress pickupLocation{coordinates} errandBudget purchaseAmount payer amountToCollect cashDue transferStatus paymentStatus
       orderStatus
       paymentStatus
       tipping

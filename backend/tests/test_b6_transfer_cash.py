@@ -6,14 +6,16 @@ from django.contrib.admin.sites import site
 from django.test import RequestFactory
 
 from apps.accounts import push
+from apps.accounts.sms import ConsoleSender
 from apps.core.models import Configuration
 from apps.delivery import services as cash_services
 from apps.delivery.models import CashHandIn
 from apps.delivery.wallet import cash_held_by_rider, rider_wallet
-from apps.orders import dispatch, services, transfers
+from apps.orders import dispatch, events, services, transfers
 from apps.orders.models import Order, PaymentMethod, TransferPayment
 
 from .conftest import token_for
+from .test_b7_errands import addr, service  # noqa: F401
 from .test_office import _run_on_commit_now, _staff_with_role, accepted, make_rider, pushes, set_mode  # noqa: F401
 
 MARK = "mutation($id:String!){riderMarkTransfer(id:$id){_id paymentMethod transferStatus}}"
@@ -310,3 +312,132 @@ def test_cash_limit_blocks_taking_and_auto_assign(zone, restaurant, customer, st
     assert accepted(customer, restaurant, store_user).rider_id == rider.pk  # AUTO picks them again
     # no limit: nothing is blocked
     assert Configuration.objects.get().rider_cash_limit == limit
+
+
+# ---------- cash still due, as the customer and the recipient are told ----------
+
+DUE = "query($id:String!){order(id:$id){cashDue amountToCollect transferStatus}}"
+
+
+def due(api, order, customer):
+    return api(DUE, {"id": str(order.pk)}, token=token_for(customer))["order"]
+
+
+@pytest.fixture
+def heard(customer):
+    customer.language, customer.notification_token = "en", "ExponentPushToken[customer]"
+    customer.save()
+
+
+def last_body():
+    return pushes("order")[-1]["body"]
+
+
+def shopping(customer, dispatcher, recipient=None):
+    order = services.place_errand(customer, kind="SHOPPING", details="bread", address=addr(), recipient=recipient)
+    services.merchant_accept(order.pk, None, dispatcher, 5)
+    return Order.objects.get(pk=order.pk)
+
+
+def test_nothing_changes_while_transfers_are_off(heard, api, config, zone, restaurant, customer, store_user, rider):
+    order = picked(customer, restaurant, store_user, rider)
+    total = float(order.order_amount)
+    assert due(api, order, customer) == {"cashDue": total, "amountToCollect": total, "transferStatus": None}
+    assert "in cash ready" in last_body() and str(order.order_amount) in last_body()
+    services.rider_mark(order.pk, rider, rider.user, "ARRIVED")
+    assert f"to pay {order.order_amount} somoni" in last_body()
+
+
+@pytest.mark.parametrize("confirm", [None, True])
+def test_marked_transfer_asks_for_no_cash(heard, api, on, zone, restaurant, customer, store_user, rider, dispatcher, confirm):
+    order = picked(customer, restaurant, store_user, rider)
+    transfers.rider_mark(order.pk, rider, rider.user)
+    if confirm:
+        transfers.review(TransferPayment.objects.get().pk, dispatcher, True)
+    got = due(api, order, customer)
+    assert got["cashDue"] == 0 and got["amountToCollect"] == float(order.order_amount)
+    services.rider_mark(order.pk, rider, rider.user, "ARRIVED")
+    assert "no cash needed" in last_body()
+    deliver(order, rider)
+    assert held(rider) == 0
+
+
+def test_unmark_and_reject_ask_for_cash_again(heard, api, on, zone, restaurant, customer, store_user, rider, dispatcher):
+    order = picked(customer, restaurant, store_user, rider)
+    total = float(order.order_amount)
+    transfers.rider_mark(order.pk, rider, rider.user)
+    transfers.rider_unmark(order.pk, rider, rider.user)
+    assert due(api, order, customer)["cashDue"] == total
+    transfers.rider_mark(order.pk, rider, rider.user)
+    transfers.review(TransferPayment.objects.get().pk, dispatcher, False)
+    assert due(api, order, customer) == {"cashDue": total, "amountToCollect": total, "transferStatus": "REJECTED"}
+    assert pushes("order")[-1]["title"] == "Transfer not confirmed" and str(order.order_amount) in last_body()
+
+
+def test_no_push_about_cash_when_rejected_after_delivery(heard, on, zone, restaurant, customer, store_user, rider, dispatcher):
+    order = picked(customer, restaurant, store_user, rider)
+    transfers.rider_mark(order.pk, rider, rider.user)
+    deliver(order, rider)
+    push.console_outbox.clear()
+    transfers.review(TransferPayment.objects.get().pk, dispatcher, False)
+    assert not pushes("order")
+
+
+def test_prepaid_order_says_paid_in_pushes(heard, on, zone, restaurant, customer, store_user, rider, dispatcher):
+    order = accepted(customer, restaurant, store_user)
+    transfers.office_mark(order.pk, dispatcher)
+    services.rider_take(order.pk, rider, rider.user)
+    services.rider_set_status(order.pk, rider, rider.user, "PICKED")
+    assert "on the way" in last_body() and "no cash needed" in last_body()
+
+
+def test_prepaid_order_recipient_sms(heard, on, zone, restaurant, customer, store_user, dispatcher):
+    order = accepted(customer, restaurant, store_user)
+    transfers.office_mark(order.pk, dispatcher)
+    order = Order.objects.get(pk=order.pk)
+    order.recipient_phone = "+992900000099"
+    ConsoleSender.sent.clear()
+    events._sms_recipient(order)
+    text = str(ConsoleSender.sent[-1])
+    assert "You have nothing to pay" in text and "Pay the courier" not in text
+
+
+@pytest.mark.parametrize("confirm", [True, False])
+def test_errand_transfer_covers_delivery_only(heard, api, on, service, rider, customer, dispatcher, confirm):  # noqa: F811
+    order = shopping(customer, dispatcher)
+    services.rider_take(order.pk, rider, rider.user)
+    if confirm:  # prepaid to the office, before the courier bought anything
+        transfers.office_mark(order.pk, dispatcher)
+    services.rider_set_status(order.pk, rider, rider.user, "PICKED")
+    if confirm:
+        assert "Pay for the purchases in cash" in last_body()
+    else:  # marked by the courier at the door
+        transfers.rider_mark(order.pk, rider, rider.user)
+    services.rider_set_purchase(order.pk, rider, rider.user, 40)
+    if confirm:
+        assert "Pay 40.00 somoni in cash for the purchases" in last_body()
+    order = Order.objects.get(pk=order.pk)
+    assert TransferPayment.objects.get().amount == order.order_amount
+    assert due(api, order, customer)["cashDue"] == 40
+    services.rider_mark(order.pk, rider, rider.user, "ARRIVED")
+    assert "Pay 40.00 somoni in cash for the purchases" in last_body()
+    deliver(order, rider)
+    assert held(rider) == 0  # the purchase is the courier's own money, never in the till
+    if not confirm:
+        transfers.review(TransferPayment.objects.get().pk, dispatcher, False)
+        assert held(rider) == order.order_amount  # the delivery only
+
+
+@pytest.mark.parametrize("purchase", [None, 40])
+def test_somebody_else_receives_a_prepaid_errand(heard, on, service, rider, customer, dispatcher, purchase):  # noqa: F811
+    order = shopping(customer, dispatcher, recipient={"name": "Anvar", "phone": "+992900000099"})
+    services.rider_take(order.pk, rider, rider.user)
+    transfers.office_mark(order.pk, dispatcher)
+    services.rider_set_status(order.pk, rider, rider.user, "PICKED")
+    assert "to the recipient" in last_body()  # the orderer is not asked for anything on the way
+    if purchase:
+        services.rider_set_purchase(order.pk, rider, rider.user, purchase)
+    ConsoleSender.sent.clear()
+    services.rider_mark(order.pk, rider, rider.user, "ARRIVED")
+    text = ConsoleSender.sent[-1][1]
+    assert ("40.00 somoni in cash for the purchases" if purchase else "Pay for the purchases in cash") in text

@@ -30,6 +30,7 @@ import { useMultivendorTheme } from '../../ui/designSystem'
 import CourierContact from '../../components/CourierContact/CourierContact'
 import CallUs from '../../components/CallUs/CallUs'
 import TransferPayment from '../../components/TransferPayment/TransferPayment'
+import { canTransfer, paidByTransfer, transferNotice } from '../../utils/payment'
 import ConfigurationContext from '../../context/Configuration'
 import { callNumber } from '../../utils/callNumber'
 import { AppBar, Button, Card, DText, Icon, IconButton, OptionRow, OrderTracker, SectionHead, SheetRibbon, formatPrice, radius, space, useDastras } from '../../ui/dastras'
@@ -322,6 +323,7 @@ function OrderDetail(props) {
 
   const subTotal = total - tip - tax - deliveryCharges + (discountAmount || 0)
   const errand = isErrand(order)
+  const payNotice = transferNotice(order)
   const pickupCoordinates = errand ? order?.pickupLocation?.coordinates : restaurant?.location?.coordinates
 
   const status = order?.orderStatus
@@ -416,7 +418,7 @@ function OrderDetail(props) {
                 <View style={[ds.divider, { backgroundColor: c.line }]} />
                 <DText variant='bodyStrong'>{errandAmountText(order, t)}</DText>
                 {order.kind === 'PARCEL' && order.payer === 'RECIPIENT' && <DText color='inkMuted'>{t('errandRecipientPays')}</DText>}
-                {order.kind === 'SHOPPING' && <DText variant='caption' color='inkMuted'>{t('errandCashNote')}</DText>}
+                {order.kind === 'SHOPPING' && !paidByTransfer(order) && <DText variant='caption' color='inkMuted'>{t('errandCashNote')}</DText>}
               </Card>
               )
             : (
@@ -454,11 +456,9 @@ function OrderDetail(props) {
 
         <View style={ds.section}>
           <SectionHead title={t('dsRPayment')} />
-          <OptionRow icon='cash' title={t('dsCashCourier')} checked hideControl />
-          {order?.transferStatus === 'PENDING' && <Notice icon='clock' tone='blue' text={t('dsTransferPending')} />}
-          {order?.transferStatus === 'CONFIRMED' && <Notice icon='check' tone='blue' text={t('dsTransferConfirmed')} />}
-          {order?.transferStatus === 'REJECTED' && <Notice icon='cash' tone='danger' text={t('dsTransferRejected')} />}
-          {!order?.ownDelivery && !isDone && !isCancelled && <TransferPayment configuration={configuration} amount={errand ? Number(order.amountToCollect) : total} style={{ marginTop: space[3] }} />}
+          {!paidByTransfer(order) && <OptionRow icon='cash' title={t('dsCashCourier')} checked hideControl />}
+          {!!payNotice && <Notice icon={payNotice.icon} tone={payNotice.tone} text={payNotice.lines.map(([key, sum]) => t(key, { sum: formatPrice(sum) })).join('. ')} />}
+          {canTransfer(order) && <TransferPayment configuration={configuration} amount={Number(total)} deliveryOnly={order.kind === 'SHOPPING'} style={{ marginTop: space[3] }} />}
           {order?.instructions ? <Card style={{ marginTop: space[3] }}><DText variant='caption' color='inkMuted'>{order.instructions}</DText></Card> : null}
         </View>
 

@@ -144,6 +144,10 @@ The courier share is fixed at delivery: changing the setting does not recalculat
 
 - **Cash held by a courier:** `cash_held` = `CASH_COLLECTED` + `CASH_HANDIN`. The courier brings cash to the office, the dispatcher
   creates `CashHandIn`. `cash_held_by_rider()` returns all couriers at once in one query.
+- **Payment by transfer** (`orders/transfers.py`, off by default): the mark records `order_amount` only. `Order.cash_due`
+  (GraphQL `cashDue`) is what the customer still pays in cash: `amount_to_collect` minus a transfer that is not rejected, so a
+  shopping errand keeps its purchase in cash. Customer pushes, the recipient SMS and the apps ask for that sum only.
+  Ship the courier and customer apps with this rule before switching transfers on: older ones ask nothing for the purchase.
 - **Payable balance:** `current` = earned + refunds + payouts - open request. `cash_lock` blocks a payout request
   when the cash on hand is the obstacle, not the balance.
 - **Payout:** `request_withdraw` (`delivery/services.py`) locks the courier or store row with
