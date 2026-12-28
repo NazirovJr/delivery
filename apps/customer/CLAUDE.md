@@ -77,3 +77,6 @@ installed devices; a migration is needed.
 
 Keys are camelCase (`dsNoConnection`), files `translations/{ru,tg,en}.js` and `support.js`; add a string
 in all three languages at once, check with `node scripts/check-i18n.mjs`.
+
+On the first launch (no `enatega-language` stored, not signed in) `App.js` shows `components/LanguageQuestion`
+instead of the app; its texts are fixed, one per language (`npm run check:first-language`).
