@@ -7,6 +7,8 @@ import { fmtDate } from '@dastras/core'
 import { DText, Button, IconButton, OptionRow, SheetRibbon, formatPrice, radius, space, type, useDastras } from '../../ui/dastras'
 import { createSupportTicket } from '../../apollo/mutations'
 import { errorText } from '../../utils/errorText'
+import useScrollToError from '../../ui/hooks/useScrollToError'
+import { FieldError } from '../Checkout/FieldError'
 
 const NOT_ABOUT_ORDER = 'none'
 const SHOWN_ORDERS = 3
@@ -19,6 +21,8 @@ const SupportTicketModal = ({ visible, onClose, onCreated, order, orders }) => {
   const [about, setAbout] = useState(null)
   const [text, setText] = useState('')
   const [error, setError] = useState(null)
+  const [tried, setTried] = useState(false)
+  const { scrollRef, mark, inputRef, scrollToError } = useScrollToError()
 
   const choices = useMemo(() => {
     const recent = (orders ?? []).filter((item) => item?.orderId && item.orderId !== order?.orderId)
@@ -37,14 +41,26 @@ const SupportTicketModal = ({ visible, onClose, onCreated, order, orders }) => {
   useEffect(() => {
     if (!visible) return
     setError(null)
+    setTried(false)
     setAbout(order?.orderId ?? null)
   }, [visible, order?.orderId])
 
+  // In the order of the screen
+  const missing = {
+    about: choices.length > 0 && !about && t('dsSupportChooseOrder'),
+    text: !text.trim() && t('provide_description_of_issue')
+  }
+  const errorOf = (key) => (tried ? missing[key] || '' : '')
+
   const send = () => {
     const words = text.trim()
-    if (!words) return setError(t('provide_description_of_issue'))
-    if (choices.length && !about) return setError(t('dsSupportChooseOrder'))
+    const first = Object.keys(missing).find((key) => missing[key])
     setError(null)
+    if (first) {
+      setTried(true)
+      scrollToError(first)
+      return
+    }
     const orderId = about && about !== NOT_ABOUT_ORDER ? about : null
     submit({
       variables: {
@@ -62,7 +78,7 @@ const SupportTicketModal = ({ visible, onClose, onCreated, order, orders }) => {
   return (
     <Modal animationType='slide' transparent visible={visible} onRequestClose={onClose}>
       <Pressable style={ds.backdrop} onPress={onClose} />
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={ds.sheetWrap} pointerEvents='box-none'>
+      <KeyboardAvoidingView behavior='padding' style={ds.sheetWrap} pointerEvents='box-none'>
         <View style={[ds.sheet, { backgroundColor: c.surfaceRaised }, shadow.float]}>
           <SheetRibbon />
           <View style={ds.header}>
@@ -70,9 +86,9 @@ const SupportTicketModal = ({ visible, onClose, onCreated, order, orders }) => {
             <IconButton icon='close' variant='ghost' label={t('dsClose')} onPress={onClose} />
           </View>
 
-          <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={ds.body} keyboardShouldPersistTaps='handled'>
+          <ScrollView ref={scrollRef} showsVerticalScrollIndicator={false} contentContainerStyle={ds.body} keyboardShouldPersistTaps='handled'>
             {choices.length > 0 && (
-              <View style={ds.field}>
+              <View style={ds.field} onLayout={mark('about')}>
                 <DText variant='bodyStrong'>{t('whats_your_issue_about_label')}</DText>
                 {choices.map((item) => (
                   <OptionRow
@@ -84,26 +100,29 @@ const SupportTicketModal = ({ visible, onClose, onCreated, order, orders }) => {
                   />
                 ))}
                 <OptionRow title={t('others_label')} checked={about === NOT_ABOUT_ORDER} onPress={() => setAbout(NOT_ABOUT_ORDER)} />
+                <FieldError message={errorOf('about')} />
               </View>
             )}
-            <View style={ds.field}>
+            <View style={ds.field} onLayout={mark('text')}>
               <DText variant='bodyStrong'>{t('tell_us_more_about_issue_label')}</DText>
               <TextInput
+                ref={inputRef('text')}
                 value={text}
                 onChangeText={setText}
                 accessibilityLabel={t('tell_us_more_about_issue_label')}
                 placeholder={t('describe_issue_in_detail_placeholder')}
                 placeholderTextColor={c.inkMuted}
-                style={[ds.input, { backgroundColor: c.surfaceSunken, color: c.ink, borderColor: c.line }]}
+                style={[ds.input, { backgroundColor: c.surfaceSunken, color: c.ink, borderColor: errorOf('text') ? c.danger : c.line }]}
                 multiline
                 maxLength={2000}
                 textAlignVertical='top'
               />
+              <FieldError message={errorOf('text')} />
             </View>
           </ScrollView>
 
           <View style={[ds.footer, { borderTopColor: c.line, paddingBottom: Math.max(insets.bottom, space[4]) }]}>
-            {error ? <DText variant='body' color='danger' accessibilityRole='alert'>{error}</DText> : null}
+            <FieldError message={error} />
             <Button variant='primary' size='lg' block label={t('send_button')} loading={loading} disabled={loading} onPress={send} />
           </View>
         </View>

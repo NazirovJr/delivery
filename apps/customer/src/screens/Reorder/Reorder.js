@@ -13,6 +13,7 @@ import { isOpen } from '../../utils/customFunctions'
 import { closedText } from '../../utils/availability'
 import { AppBar, Button, DText, Spinner, space, useDastras } from '../../ui/dastras'
 import useReorder from './useReorder'
+import { FieldError } from '../../components/Checkout/FieldError'
 
 // Today's name, photo and price of a line that can be ordered now.
 function describe(line, restaurant) {
@@ -36,6 +37,7 @@ function Reorder({ navigation, route }) {
   const { addToCart, adding } = useReorder(order.restaurant._id, navigation)
   // Everything available goes in; the customer only takes away what is not needed
   const [excluded, setExcluded] = useState([])
+  const [emptyTried, setEmptyTried] = useState(false)
 
   useFocusEffect(() => {
     if (Platform.OS === 'android') {
@@ -78,9 +80,10 @@ function Reorder({ navigation, route }) {
         </ScrollView>
         {!!restaurant && (
           <View style={ds.footer}>
+            <FieldError message={emptyTried && !selected.length && !closed && available ? t('dsReorderPick') : ''} />
             {closed || !available
               ? <Button variant='primary' size='lg' block label={t('seeMenu')} onPress={() => navigation.navigate('Restaurant', { _id: restaurant._id })} />
-              : <Button variant='primary' size='lg' block label={t('addToCart')} loading={adding} disabled={adding || !selected.length} onPress={() => addToCart(selected)} />}
+              : <Button variant='primary' size='lg' block label={t('addToCart')} loading={adding} disabled={adding} onPress={() => (selected.length ? addToCart(selected) : setEmptyTried(true))} />}
           </View>
         )}
       </>
