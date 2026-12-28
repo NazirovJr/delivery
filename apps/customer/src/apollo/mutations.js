@@ -504,6 +504,9 @@ export const cancelOrder = `
             abortOrder(id: $abortOrderId) {
               _id
               orderStatus
+              reason
+              reasonCode
+              cancelledAt
             }
           }`
 

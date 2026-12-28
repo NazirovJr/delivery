@@ -37,7 +37,7 @@ export function orderStatus(order, { now = Date.now(), riderLocation } = {}) {
   const result = (title, index, extra) => ({ title, step: index, steps, ...extra })
 
   if (status === 'CANCELLEDBYREST') return result(errand ? 'dsStRefusedErrand' : `dsStRefused${placeWord(order)}`, 0, { pill: 'dsRCancelled' })
-  if (status === 'CANCELLED') return result(order.reason === 'cancelled by customer' ? 'dsStCancelledByYou' : 'dsRCancelled', 0, { pill: 'dsRCancelled' })
+  if (status === 'CANCELLED') return result(order.reasonCode === 'CANCELLED_BY_CUSTOMER' ? 'dsStCancelledByYou' : 'dsRCancelled', 0, { pill: 'dsRCancelled' })
   if (status === 'DELIVERED' || status === 'COMPLETED') {
     return flow === 'pickup'
       ? result('dsStPickedUp', steps.length, { pill: 'dsStepPickedUp' })

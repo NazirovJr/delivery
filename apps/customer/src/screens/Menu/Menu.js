@@ -35,6 +35,7 @@ import CollectionCard from '../../components/CollectionCard/CollectionCard'
 import { AppBar, Button, DText, IconButton, SectionHead, Spinner, StatusPill, radius, space, useDastras } from '../../ui/dastras'
 import FloatingCartBar from '../../components/Main/FloatingCartBar/FloatingCartBar'
 import { logger } from '@dastras/core'
+import { moveToEnd } from '../../utils/orderCancel'
 
 const SELECT_ADDRESS = gql`
   ${selectAddress}
@@ -418,8 +419,8 @@ function Menu({ route, props }) {
   }
 
   const renderedRestaurants = useMemo(
-    () => sortRestaurantsByOpenStatus(restaurantData || []),
-    [restaurantData]
+    () => moveToEnd(sortRestaurantsByOpenStatus(restaurantData || []), route.params?.notFirst),
+    [restaurantData, route.params?.notFirst]
   )
 
   const renderRestaurantItem = useCallback(({ item }) => {

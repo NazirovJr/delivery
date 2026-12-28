@@ -73,7 +73,7 @@ direct assignment raises an exception, change it only through transitions.
 | `accept` | `PENDING` | `merchant_accept` | Store; office and the admin action (with `restaurant=None`) | Sets `accepted_at`, the ready time (1-240 minutes, default is the store's `delivery_time`), `is_ringed=False`, and the arrival `completion_time` = ready time + `Order.ride_time`. Event `update` |
 | `reject` | `PENDING` | `merchant_reject` | Store, office | Status `CANCELLEDBYREST`, reason, `cancelled_at`. Event `remove` |
 | `cancel` | `PENDING`, `ACCEPTED`, `ASSIGNED`, `PICKED` | `merchant_reject` on `ACCEPTED` (store) or on any active order (office) | Store, office | Status `CANCELLED`. A store cannot cancel an order that already has a courier |
-| `cancel` | same | `customer_cancel` | Customer, own order in `PENDING` only | Reason `cancelled by customer` |
+| `cancel` | same | `customer_cancel` | Customer, own order in `PENDING`, or `ACCEPTED` for a time and not yet released | Reason `cancelled by customer` |
 | `cancel` | same | `staff_cancel` | Office, admin action | Any active order |
 | `cancel` | same | `deactivate_account` | Customer deletes the account | Cancels open orders except `PICKED`: an order in transit blocks the deletion |
 | `assign` | `ACCEPTED` | `rider_take` | Courier (mode is not `RECOMMEND`, own zone, online, order is not pickup) | `rider`, `assigned_at`, `is_rider_ringed=False`. The first wins: the others see `ASSIGNED` |
@@ -83,6 +83,10 @@ direct assignment raises an exception, change it only through transitions.
 | `pick` | same | `merchant_handed_to_customer` | Store, office | A delivery order needs a courier, otherwise `OrderError` |
 | `deliver` | `PICKED`, `ACCEPTED` | `rider_set_status("DELIVERED")` | Assigned courier | `paid_amount=order_amount`, `payment_status=PAID`, wallet entry. Event `remove` |
 | `deliver` | same | `merchant_handed_to_customer` | Store, office, pickup order | Same, straight from `ACCEPTED` |
+
+`Order.reason` is free text in the language of whoever tapped. `orders/reasons.py` recognises the fixed texts of the
+customer flow, the store app and the office app and returns them as `reasonCode` in GraphQL; a new or changed preset
+needs its text there (`tests/test_ord_reason_codes.py` checks the language files).
 
 Special cases:
 

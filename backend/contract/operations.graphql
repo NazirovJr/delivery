@@ -596,6 +596,9 @@ mutation ($abortOrderId: String!) {
   abortOrder(id: $abortOrderId) {
     _id
     orderStatus
+    reason
+    reasonCode
+    cancelledAt
   }
 }
 
@@ -1006,6 +1009,7 @@ query Orders($offset: Int) {
     deliveredAt
     cancelledAt
     reason
+    reasonCode
     assignedAt
     instructions
     discountAmount
@@ -1711,6 +1715,7 @@ subscription SubscriptionOrder($id: String!) {
     _id
     orderStatus
     reason
+    reasonCode
     kind
     errandDetails
     pickupAddress
@@ -4821,6 +4826,7 @@ fragment RestaurantFields on Restaurant {
         paymentStatus
         orderStatus
         reason
+        reasonCode
         isActive
         createdAt
         updatedAt
