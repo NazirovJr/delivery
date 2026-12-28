@@ -49,7 +49,7 @@ export default function Errand({ navigation, route }) {
   const { c, shadow } = useDastras()
   const inset = useSafeAreaInsets()
   const configuration = useContext(ConfigurationContext)
-  const { profile } = useContext(UserContext)
+  const { profile, isLoggedIn } = useContext(UserContext)
   const { reFetchOrders } = useContext(OrdersContext)
   const { location } = useContext(LocationContext)
   const askPushPermission = usePushPermission()
@@ -76,18 +76,20 @@ export default function Errand({ navigation, route }) {
   const maxPurchase = Number(configuration?.errandMaxPurchase) || 0
   const latitude = Number(location?.latitude)
   const longitude = Number(location?.longitude)
+  // The courier needs a saved address with a landmark, as in Checkout
+  const addressReady = !!(location?._id || configuration?.enableCustomerDemoMode)
   const hasLocation = Number.isFinite(latitude) && Number.isFinite(longitude) && !!(latitude || longitude)
 
   useEffect(() => {
     loadLastRecipient().then(setLastRecipient)
   }, [])
 
-  // The parcel starts from the selected address; the point can be moved on the map.
+  // The parcel starts from a saved address only; a city or raw point must be picked explicitly.
   useEffect(() => {
-    if (!parcel || pickupPoint || !hasLocation) return
+    if (!parcel || !location?._id || !hasLocation) return
     setPickupPoint({ latitude, longitude })
     if (location.deliveryAddress && location.deliveryAddress !== 'Current Location') setPickupAddress(location.deliveryAddress)
-  }, [parcel, hasLocation, latitude, longitude])
+  }, [])
 
   useFocusEffect(
     useCallback(() => {
@@ -128,7 +130,9 @@ export default function Errand({ navigation, route }) {
   })
 
   const openAddressPicker = () => {
-    if (profile?.addresses && !profile.addresses.length) {
+    if (!isLoggedIn) {
+      navigation.navigate('CreateAccount')
+    } else if (profile?.addresses && !profile.addresses.length) {
       navigation.navigate('AddNewAddress', { prevScreen: route.name, latitude: location?.latitude, longitude: location?.longitude })
     } else {
       navigation.navigate('CartAddress', { address: location, returnTo: route.name })
@@ -154,7 +158,7 @@ export default function Errand({ navigation, route }) {
       ok = ok && !rErrors.name && !rErrors.phone
     }
     if (!ok) return false
-    if (!hasLocation) {
+    if (!hasLocation || !addressReady) {
       openAddressPicker()
       return false
     }
@@ -250,7 +254,7 @@ export default function Errand({ navigation, route }) {
 
         <View style={ds.block}>
           <DText variant='h3'>{t(parcel ? 'errandTo' : 'dsWhere')}</DText>
-          <OptionRow icon='pin' title={addressLabel || t('dsChooseAddress')} sub={t('dsChange')} hideControl onPress={openAddressPicker} />
+          <OptionRow icon='pin' title={(addressReady && addressLabel) || t('dsChooseAddress')} sub={t('dsChange')} hideControl onPress={openAddressPicker} />
         </View>
 
         <RecipientFields

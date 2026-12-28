@@ -58,11 +58,8 @@ function SaveAddress(props) {
       longitude: locationData.longitude,
       city: locationData.city
     })
-    if (locationData.prevScreen) {
-      navigation.navigate(locationData.prevScreen)
-    } else {
-      navigation.navigate('Main')
-    }
+    // pop: back to the open form with everything typed in it, not a second empty copy
+    navigation.navigate({ name: locationData.prevScreen || 'Main', merge: true, pop: true })
   }
 
   function onError(error) {

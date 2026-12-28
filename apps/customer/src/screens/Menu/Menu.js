@@ -4,7 +4,6 @@ import { View, Animated, StatusBar, Platform, RefreshControl, FlatList, StyleShe
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useQuery, useMutation } from '@apollo/client'
 import gql from 'graphql-tag'
-import { useLocation } from '../../ui/hooks'
 import UserContext from '../../context/User'
 import { getCuisines, RestaurantCuisines } from '../../apollo/queries'
 import { selectAddress } from '../../apollo/mutations'
@@ -29,7 +28,7 @@ import AppliedFilters from '../../components/Filter/AppliedFilters'
 import NetInfo from '@react-native-community/netinfo'
 import useNetworkStatus from '../../utils/useNetworkStatus'
 import { isOpen, sortRestaurantsByOpenStatus } from '../../utils/customFunctions'
-import useGeocoding from '../../ui/hooks/useGeocoding'
+import useSetCurrentLocation from '../../ui/hooks/useSetCurrentLocation'
 import { FlashMessage } from '../../ui/FlashMessage/FlashMessage'
 import CollectionCard from '../../components/CollectionCard/CollectionCard'
 import { AppBar, Button, DText, IconButton, SectionHead, Spinner, StatusPill, radius, space, useDastras } from '../../ui/dastras'
@@ -81,8 +80,6 @@ function Menu({ route, props }) {
   const collection = route.params?.collection
   const isShopType = route.params?.isShopType
   const { t, i18n } = useTranslation()
-  const { getAddress } = useGeocoding()
-  const [busy, setBusy] = useState(false)
   const { loadingOrders, isLoggedIn, profile, cartCount } = useContext(UserContext)
   const { location, setLocation } = useContext(LocationContext)
   const [filters, setFilters] = useState(() => cloneFilterState(FILTER_VALUES))
@@ -111,7 +108,6 @@ function Menu({ route, props }) {
     return () => unsubscribe()
   }, [])
 
-  const { getCurrentLocation } = useLocation()
 
   const locationData = location
   const [filterApplied, setfilterApplied] = useState(false)
@@ -367,44 +363,8 @@ function Menu({ route, props }) {
     return () => clearTimeout(scrollTimer)
   }, [collection, collectionData])
 
-  const setCurrentLocation = async () => {
-    setBusy(true)
+  const { busy, setCurrentLocation } = useSetCurrentLocation(() => modalRef.current?.close())
 
-    const { error, coords } = await getCurrentLocation()
-
-    if (!coords || !coords.latitude || !coords.longitude) {
-      logger.error('Invalid coordinates')
-      setBusy(false)
-      return
-    }
-    // Get the address function from the hook
-
-    try {
-      // Fetch the address using the geocoding hook
-      const { formattedAddress, city } = await getAddress(coords.latitude, coords.longitude)
-
-      let address = formattedAddress || 'Unknown Address'
-
-      if (address.length > 21) {
-        address = address.substring(0, 21) + '...'
-      }
-
-      if (error) {
-        navigation.navigate('SelectLocation')
-      } else {
-        modalRef.current?.close()
-        setLocation({
-          label: 'currentLocation',
-          latitude: coords.latitude,
-          longitude: coords.longitude,
-          deliveryAddress: address
-        })
-        setBusy(false)
-      }
-    } catch (fetchError) {
-      logger.error('Error fetching address using Google Maps API', fetchError)
-    }
-  }
   // const setCurrentLocation = async () => {
   //   setBusy(true)
   //   const { error, coords } = await getCurrentLocation()
@@ -466,13 +426,8 @@ function Menu({ route, props }) {
         label={t('addAddress')}
         block
         onPress={() => {
-          if (isLoggedIn) {
-            navigation.navigate('AddNewAddress', { ...locationData })
-          } else {
-            const modal = modalRef.current
-            modal?.close()
-            navigation.navigate({ name: 'CreateAccount' })
-          }
+          modalRef.current?.close()
+          navigation.navigate('AddNewAddress', { ...locationData })
         }}
       />
     </View>

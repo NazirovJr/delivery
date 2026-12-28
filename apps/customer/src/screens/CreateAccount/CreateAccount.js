@@ -6,6 +6,7 @@ import { useCreateAccount } from './useCreateAccount'
 import useNetworkStatus from '../../utils/useNetworkStatus'
 import ErrorView from '../../components/ErrorView/ErrorView'
 import { dismissSessionExpiredModal } from '../../utils/session'
+import { getModeHomeRoute } from '../../mode/navigation'
 import { Atlas, Button, DText, StatusPill, Wordmark, radius, space, useDastras } from '../../ui/dastras'
 
 // Welcome / sign-in entry. Social sign-in was dropped; customers use phone + SMS code.
@@ -47,7 +48,7 @@ const CreateAccount = (props) => {
         </View>
         <View style={{ marginTop: 'auto', gap: space[2] }}>
           <Button variant='primary' size='lg' block label={t('dsRSignInPhone')} onPress={() => navigation.navigate('PhoneNumber', { signIn: true })} />
-          <Button variant='ghost' block label={t('dsRBrowse')} onPress={() => navigation.navigate('Discovery')} />
+          <Button variant='ghost' block label={t('dsRBrowse')} onPress={() => navigation.navigate({ ...getModeHomeRoute(), pop: true })} />
         </View>
       </View>
     </View>
