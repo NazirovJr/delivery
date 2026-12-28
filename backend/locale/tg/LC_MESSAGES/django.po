@@ -2326,3 +2326,33 @@ msgstr ""
 
 msgid "Complaint reviewed"
 msgstr "Шикоят баррасӣ шуд"
+
+msgid "steps to an order"
+msgstr "қадамҳо то фармоиш"
+
+msgid "day"
+msgstr "рӯз"
+
+msgid "opened the app"
+msgstr "барномаро кушоданд"
+
+msgid "opened a merchant"
+msgstr "қаҳвахона ё мағозаро кушоданд"
+
+msgid "added to the cart"
+msgstr "ба сабад илова карданд"
+
+msgid "opened the cart"
+msgstr "сабадро кушоданд"
+
+msgid "saw the sign-in"
+msgstr "то воридшавӣ бо SMS расиданд"
+
+msgid "opened the checkout"
+msgstr "барасмиятдарориро кушоданд"
+
+msgid "ordered"
+msgstr "фармоиш доданд"
+
+msgid "orders per 100 visits"
+msgstr "фармоиш ба 100 кушодан"

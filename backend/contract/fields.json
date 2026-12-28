@@ -182,6 +182,23 @@
    "customer/src/apollo/mutations.js"
   ]
  },
+ "mutation.countStep": {
+  "apps": [
+   "customer"
+  ],
+  "args": {
+   "step": [
+    "\"String!\""
+   ]
+  },
+  "selection": {},
+  "ops": [
+   "CountStep"
+  ],
+  "files": [
+   "customer/src/apollo/mutations.js"
+  ]
+ },
  "mutation.coupon": {
   "apps": [
    "customer"
