@@ -1,4 +1,5 @@
-import { createCachePersistor, startAutoSave, type PersistStorage } from "@dastras/core";
+import { gql, InMemoryCache } from "@apollo/client";
+import { createCachePersistor, startAutoSave, withoutOldMenus, type PersistStorage } from "@dastras/core";
 
 jest.mock("expo-secure-store", () => ({}));
 
@@ -167,6 +168,77 @@ describe("createCachePersistor", () => {
     await p.restore();
     await p.save();
     expect(storage.setItem).not.toHaveBeenCalled();
+  });
+});
+
+describe("an oversized cache of menus", () => {
+  const MENU = gql`
+    query Restaurant($id: String) {
+      restaurant(id: $id) {
+        __typename
+        _id
+        name
+        categories { __typename _id title foods { __typename _id title } }
+        options { __typename _id title }
+      }
+    }
+  `;
+  const HOME = gql`
+    query Home {
+      recent { __typename _id name categories { __typename _id title } }
+    }
+  `;
+  const merchant = (id: string) => ({
+    __typename: "Restaurant",
+    _id: id,
+    name: id,
+    categories: [
+      {
+        __typename: "Category",
+        _id: `c-${id}`,
+        title: "Soups",
+        foods: Array.from({ length: 20 }, (_, i) => ({ __typename: "Food", _id: `${id}-${i}`, title: "x".repeat(50) })),
+      },
+    ],
+    options: [{ __typename: "Option", _id: `o-${id}`, title: "bread" }],
+  });
+  const read = (cache: InMemoryCache, id: string) => cache.readQuery({ query: MENU, variables: { id } });
+
+  it("keeps the menus visited last and the lists that name the others", async () => {
+    const storage = fakeStorage();
+    const cache = new InMemoryCache();
+    for (const id of ["a", "b", "c"]) cache.writeQuery({ query: MENU, variables: { id }, data: { restaurant: merchant(id) } });
+    cache.writeQuery({
+      query: HOME,
+      data: { recent: [{ __typename: "Restaurant", _id: "b", name: "b", categories: merchant("b").categories }] },
+    });
+    const visited: Record<string, number> = { a: 3, b: 1, c: 2 };
+    const before = JSON.stringify(cache.extract());
+    const maxBytes = Math.round(before.length * 0.5);
+
+    await createCachePersistor(cache, { storage, key: KEY, maxBytes, shrink: withoutOldMenus((id) => visited[id]) }).save();
+
+    expect(storage.data.get(KEY)!.length).toBeLessThanOrEqual(maxBytes);
+    expect(JSON.stringify(cache.extract())).toBe(before);
+    const restored = new InMemoryCache();
+    expect(await createCachePersistor(restored, { storage, key: KEY }).restore()).toBe(true);
+    expect(read(restored, "a")).toEqual({ restaurant: merchant("a") });
+    expect(read(restored, "b")).toBeNull();
+    expect(read(restored, "c")).toBeNull();
+    expect(restored.readQuery({ query: HOME })).not.toBeNull();
+    expect(Object.keys(restored.extract()).filter((key) => /^(Food|Option):/.test(key))).toHaveLength(21);
+  });
+
+  it("still drops the record when the menus are not what is large", async () => {
+    const storage = fakeStorage();
+    const p = createCachePersistor(fakeCache({ ROOT_QUERY: { big: "x".repeat(500) } }), {
+      storage,
+      key: KEY,
+      maxBytes: 200,
+      shrink: withoutOldMenus(() => 0),
+    });
+    await p.save();
+    expect(storage.data.has(KEY)).toBe(false);
   });
 });
 

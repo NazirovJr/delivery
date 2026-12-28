@@ -16,7 +16,7 @@ const ShimmerImage = ({ imageUrl, style, resizeMode = 'cover', defaultSource, fa
   const displayUrl = useCachedMediaUri(imageUrl, 'image')
 
   useEffect(() => {
-    const nextUri = displayUrl || imageUrl || null
+    const nextUri = displayUrl || null
     if (previousUriRef.current !== nextUri) {
       previousUriRef.current = nextUri
       setRenderUri(nextUri)
@@ -130,24 +130,26 @@ const ShimmerImage = ({ imageUrl, style, resizeMode = 'cover', defaultSource, fa
       )}
 
       {/* Main image */}
-      <Animated.Image
-        source={renderUri ? { uri: renderUri } : undefined}
-        onLoad={handleImageLoad}
-        // onLoadEnd fires even for cached images where onLoad may be skipped
-        // on iOS; this guarantees the image is revealed after navigating back.
-        onLoadEnd={() => {
-          if (!imageError) handleImageLoad()
-        }}
-        onError={handleImageError}
-        style={[
-          StyleSheet.absoluteFill,
-          {
-            opacity: imageLoaded ? fadeAnim : 0
-          }
-        ]}
-        resizeMode={resizeMode}
-        // Remove defaultSource prop as it can cause flashing
-      />
+      {renderUri && (
+        <Animated.Image
+          source={{ uri: renderUri }}
+          onLoad={handleImageLoad}
+          // onLoadEnd fires even for cached images where onLoad may be skipped
+          // on iOS; this guarantees the image is revealed after navigating back.
+          onLoadEnd={() => {
+            if (!imageError) handleImageLoad()
+          }}
+          onError={handleImageError}
+          style={[
+            StyleSheet.absoluteFill,
+            {
+              opacity: imageLoaded ? fadeAnim : 0
+            }
+          ]}
+          resizeMode={resizeMode}
+          // Remove defaultSource prop as it can cause flashing
+        />
+      )}
     </View>
   )
 }

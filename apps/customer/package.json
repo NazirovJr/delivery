@@ -18,6 +18,7 @@
     "check:errand-draft": "node scripts/check-errand-draft.js",
     "check:data-time": "node scripts/check-data-time.js",
     "check:funnel": "node scripts/check-funnel.js",
+    "check:first-language": "node scripts/check-first-language.js",
     "check:reorder": "node scripts/check-reorder.js",
     "check:availability": "node scripts/check-availability.js",
     "check:menu": "node scripts/check-menu.js",

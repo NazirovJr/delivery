@@ -37,6 +37,17 @@ export const currentLanguage = () => {
   return code in languageResources ? code : 'ru'
 }
 
+// The user's own choice: kept for the next starts and applied at once
+export const chooseLanguage = async(code, name) => {
+  try {
+    await AsyncStorage.setItem('enatega-language', code)
+    await AsyncStorage.setItem('enatega-language-name', name)
+  } catch (error) {
+    logger.error('Error saving the language', error)
+  }
+  await i18next.changeLanguage(code)
+}
+
 // Async function to detect and set language
 const detectAndSetLanguage = async() => {
   try {

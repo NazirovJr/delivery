@@ -1,4 +1,4 @@
-import React, { ReactNode } from "react";
+import React, { ReactNode, createContext, useContext, useState } from "react";
 import { Image, ImageSourcePropType, Pressable, StyleProp, StyleSheet, View, ViewStyle } from "react-native";
 import { Atlas } from "./Atlas";
 import { Button, IconButton, Press, QuantityLabels, QuantityStepper } from "./controls";
@@ -36,6 +36,9 @@ export function CategoryTile({ icon, label, tone = "blue", onPress }: { icon: Ic
   );
 }
 
+// A hook the app may provide to serve pictures from its own disk cache; by default the address is used as is.
+export const PhotoUriContext = createContext<(uri?: string | null) => string | null | undefined>((uri) => uri);
+
 export function PhotoSlot({
   source,
   uri,
@@ -59,8 +62,13 @@ export function PhotoSlot({
 }) {
   const { c } = useDastras();
   const frame = [{ width: "100%" as const, aspectRatio: ratio, borderRadius: rounded ? radius.sm : 0, overflow: "hidden" as const }, style];
-  const src = source ?? (uri ? { uri } : null);
-  if (src) return <View style={frame}><Image source={src} style={{ width: "100%", height: "100%" }} resizeMode="cover" /></View>;
+  const usePhotoUri = useContext(PhotoUriContext);
+  const saved = usePhotoUri(uri);
+  // A saved copy that does not open gives way to the address
+  const [broken, setBroken] = useState<string>();
+  const shown = saved && saved === broken ? uri : saved;
+  const src = source ?? (shown ? { uri: shown } : null);
+  if (src) return <View style={frame}><Image source={src} style={{ width: "100%", height: "100%" }} resizeMode="cover" onError={saved ? () => setBroken(saved) : undefined} /></View>;
   const t = { neutral: [c.surfaceSunken, c.inkMuted], blue: [c.blueSoft, c.blue], saffron: [c.saffronSoft, c.ink] }[tone];
   return (
     <View style={[frame, { backgroundColor: t[0], alignItems: "center", justifyContent: "center", gap: space[1] }]}>
