@@ -542,7 +542,7 @@ T.update({
     "The customer has not answered the previous offer yet": ("Клиент ещё не ответил на прошлое предложение", "Мизоҷ ҳанӯз ба пешниҳоди пештара ҷавоб надодааст"),
     "Offer not found": ("Предложение не найдено", "Пешниҳод ёфт нашуд"),
     "This offer is already closed": ("Это предложение уже закрыто", "Ин пешниҳод аллакай пӯшида шудааст"),
-    "The merchant offers a replacement": ("Кафе предлагает замену", "Қаҳвахона ивазкуниро пешниҳод мекунад"),
+    "The merchant offers a replacement": ("Предлагаем замену", "Иваз пешниҳод мекунем"),
     "An item is not available": ("Одной позиции нет", "Як мол нест"),
     "Extra cost: your answer is needed": ("Нужна доплата: ответьте, пожалуйста", "Пардохти иловагӣ лозим: лутфан ҷавоб диҳед"),
     "Order %(order)s: instead of %(line)s: %(text)s, %(amount)s somoni.": ("Заказ %(order)s: вместо %(line)s — %(text)s, %(amount)s сомони.", "Фармоиши %(order)s: ба ҷои %(line)s — %(text)s, %(amount)s сомонӣ."),

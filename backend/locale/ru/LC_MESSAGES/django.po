@@ -2428,7 +2428,7 @@ msgid "This offer is already closed"
 msgstr "Это предложение уже закрыто"
 
 msgid "The merchant offers a replacement"
-msgstr "Кафе предлагает замену"
+msgstr "Предлагаем замену"
 
 msgid "An item is not available"
 msgstr "Одной позиции нет"

@@ -2446,7 +2446,7 @@ msgid "This offer is already closed"
 msgstr "Ин пешниҳод аллакай пӯшида шудааст"
 
 msgid "The merchant offers a replacement"
-msgstr "Қаҳвахона ивазкуниро пешниҳод мекунад"
+msgstr "Иваз пешниҳод мекунем"
 
 msgid "An item is not available"
 msgstr "Як мол нест"
