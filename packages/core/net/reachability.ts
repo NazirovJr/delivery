@@ -14,6 +14,8 @@ export function configureReachability(httpUri: string | null | undefined): void 
   if (!url) return;
   try {
     NetInfo.configure({
+      // Android otherwise trusts its own check against Google and never requests the URL below.
+      useNativeReachability: false,
       reachabilityUrl: url,
       reachabilityMethod: "GET",
       reachabilityTest: async (response) => response.status === 200,
