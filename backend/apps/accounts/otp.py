@@ -14,7 +14,11 @@ from .sms import get_sender
 
 
 class OtpError(Exception):
-    pass
+    """`reason` reaches the app as `extensions.reason`, so it does not have to read the text."""
+
+    def __init__(self, message, reason=None):
+        super().__init__(message)
+        self.reason = reason
 
 
 def normalize_phone(raw: str) -> str:
@@ -39,9 +43,9 @@ def send_code(raw_phone: str, ip: str | None = None) -> OtpCode:
     fixed = settings.OTP_TEST_NUMBERS.get(phone)
     real = OtpCode.objects.filter(created_at__gte=now - settings.OTP_SEND_WINDOW).exclude(provider="test-number")
     if not fixed and real.filter(phone=phone).count() >= settings.OTP_MAX_SENDS_PER_WINDOW:
-        raise OtpError(_("Too many codes requested. Try again in a few minutes."))
+        raise OtpError(_("Too many codes requested. Try again in a few minutes."), "OTP_TOO_MANY_SENDS")
     if not fixed and ip and real.filter(ip_address=ip).count() >= settings.OTP_MAX_SENDS_PER_WINDOW * 5:
-        raise OtpError(_("Too many codes requested. Try again in a few minutes."))
+        raise OtpError(_("Too many codes requested. Try again in a few minutes."), "OTP_TOO_MANY_SENDS")
 
     code = fixed or "".join(secrets.choice("0123456789") for _ in range(settings.OTP_LENGTH))
     otp = OtpCode.objects.create(
@@ -76,9 +80,9 @@ def verify_code(raw_phone: str, code: str, user=None) -> str:
             .first()
         )
         if otp is None:
-            raise OtpError(_("The code has expired. Request a new one."))
+            raise OtpError(_("The code has expired. Request a new one."), "OTP_EXPIRED")
         if otp.attempts >= settings.OTP_MAX_ATTEMPTS:
-            raise OtpError(_("Too many wrong attempts. Request a new code."))
+            raise OtpError(_("Too many wrong attempts. Request a new code."), "OTP_TOO_MANY_ATTEMPTS")
         if not hmac.compare_digest(otp.code_hash, _hash(phone, str(code).strip())):
             otp.attempts += 1
             otp.save(update_fields=["attempts"])
@@ -88,5 +92,5 @@ def verify_code(raw_phone: str, code: str, user=None) -> str:
             otp.verified_by = user
             otp.save(update_fields=["used_at", "verified_by"])
     if wrong:
-        raise OtpError(_("Wrong code"))
+        raise OtpError(_("Wrong code"), "OTP_WRONG")
     return phone

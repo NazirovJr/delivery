@@ -239,8 +239,8 @@ export const UserProvider = (props) => {
       await dismissSessionExpiredModal()
 
       // Do NOT navigate here. The root navigator is auth-gated with
-      // key={isLoggedIn ? 'authed' : 'guest'}; clearing the token above flips
-      // that key and remounts the navigator straight to the guest Discovery
+      // key that changes on sign-out; clearing the token above changes it
+      // and remounts the navigator straight to the guest Discovery
       // screen. Navigating imperatively as well caused a double transition
       // (Login flash -> Main) and a visible refresh — the logout jank.
     } catch (error) {

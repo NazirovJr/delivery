@@ -49,6 +49,15 @@ export function toE164(input, region) {
   }
 }
 
+// '+992931234567' -> '+992 93 123 4567'
+export function formatE164(phone) {
+  try {
+    return phoneUtil.format(phoneUtil.parse(phone), PhoneNumberFormat.INTERNATIONAL)
+  } catch {
+    return phone
+  }
+}
+
 // An example national number for the region, used in friendly error messages.
 export function getPhoneExample(region) {
   if (!region) return ''

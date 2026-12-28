@@ -11,7 +11,7 @@ import ConfigurationContext from '../../context/Configuration'
 import { useTranslation } from 'react-i18next'
 import { useCountryFromIP } from '../../utils/useCountryFromIP'
 import { getPhoneExample, isValidPhoneNumber, toE164 } from '../../utils/phone'
-import { getModeProfileTabRoute } from '../../mode/navigation'
+import { leaveSignIn } from '../../utils/leaveSignIn'
 import AuthContext from '../../context/Auth'
 
 const UPDATEUSER = gql`
@@ -72,8 +72,7 @@ const useRegister = () => {
 
   async function onCompleted() {
     await refetchProfile()
-    const profileRoute = getModeProfileTabRoute()
-    navigation.navigate(profileRoute.name, profileRoute.params)
+    leaveSignIn(navigation)
   }
   function onError(error) {
     const message =
@@ -110,8 +109,7 @@ const useRegister = () => {
         merge: true,
         params: {
           phone: toE164(phone, country?.cca2),
-          signIn: true,
-          screen: route?.params?.screen
+          signIn: true
         }
       })
       return
@@ -128,9 +126,7 @@ const useRegister = () => {
       merge: true,
       params: {
         name: profile?.name?.trim() || name?.trim() || '',
-        phone: concatPhone,
-        screen: route?.params?.screen,
-        prevScreen: route?.params?.prevScreen
+        phone: concatPhone
       }
     })
   }

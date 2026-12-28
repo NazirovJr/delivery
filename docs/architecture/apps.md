@@ -150,6 +150,10 @@ in [design/README.md](../../design/README.md).
   successful send) and `background-location.ts` flush it. `shouldSendFix` decides what to send: accuracy up to 50 m,
   no more often than every 8 s and no closer than 20 m to the previous point.
 - Customer has no `lockKey`: its exchange is shared only within one client.
+- Customer sign-in screens are pushed over the screen the person came from. After sign-in `leaveSignIn`
+  (`src/utils/leaveSignIn.js`) removes them, so no screen passes a return address. The navigator is remounted only on
+  sign-out (`src/routes/index.js`): signing in keeps the open screens and the text typed on them.
+- Sign-in errors are worded by `otpErrorText` (`src/utils/signInFlow.js`) from `extensions.reason`.
 
 ## 7. Push
 
