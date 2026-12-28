@@ -1,9 +1,8 @@
-import React, { useEffect, useLayoutEffect, useState } from 'react'
+import React, { useLayoutEffect, useState } from 'react'
 import { View, StatusBar, Platform, FlatList, StyleSheet } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useFocusEffect } from '@react-navigation/native'
 import { useTranslation } from 'react-i18next'
-import Analytics from '../../utils/analytics'
 import CallUs from '../../components/CallUs/CallUs'
 import MyQuestions from '../../components/Help/MyQuestions'
 import { AppBar, Card, DText, Icon, space, useDastras } from '../../ui/dastras'
@@ -41,17 +40,6 @@ const Help = (props) => {
     if (Platform.OS === 'android') StatusBar.setBackgroundColor(c.surface)
     StatusBar.setBarStyle(scheme === 'dark' ? 'light-content' : 'dark-content')
   })
-
-  useEffect(() => {
-    async function Track() {
-      try {
-        await Analytics.track('NAVIGATE_TO_FAQS')
-      } catch (err) {
-        // ignore analytics failure
-      }
-    }
-    Track()
-  }, [])
 
   useLayoutEffect(() => {
     props?.navigation.setOptions({ headerShown: false })

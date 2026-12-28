@@ -10,7 +10,6 @@ import { selectAddress } from '../../apollo/mutations'
 import { scale } from '../../utils/scaling'
 import { useNavigation, useFocusEffect, useRoute } from '@react-navigation/native'
 import { LocationContext } from '../../context/Location'
-import analytics from '../../utils/analytics'
 import { useTranslation } from 'react-i18next'
 import { FILTER_TYPE } from '../../utils/enums'
 import CustomHomeIcon from '../../assets/SVG/imageComponents/CustomHomeIcon'
@@ -71,19 +70,18 @@ const cloneFilterState = (filters = {}) =>
     return acc
   }, {})
 function Menu({ route, props }) {
-  const Analytics = analytics()
   const selectedType = route.params?.selectedType
   const queryType = route.params?.queryType
   const collection = route.params?.collection
   const isShopType = route.params?.isShopType
   const { t, i18n } = useTranslation()
-  const { loadingOrders, isLoggedIn, profile, cartCount } = useContext(UserContext)
+  const { loadingOrders, isLoggedIn, profile } = useContext(UserContext)
   const { location, setLocation } = useContext(LocationContext)
   const [filters, setFilters] = useState(() => cloneFilterState(FILTER_VALUES))
   const [filterSectionApplied, setfilterSectionApplied] = useState(false)
   const [appliedFilters, setAppliedFilters] = useState(() => cloneFilterState(FILTER_VALUES))
   const [activeCollection, setActiveCollection] = useState()
-  const [isConnected, setIsConnected] = useState(false)
+  const [, setIsConnected] = useState(false)
   const modalRef = useRef(null)
   const filtersModalRef = useRef()
   const flatListRef = useRef(null)
@@ -118,7 +116,6 @@ function Menu({ route, props }) {
     restaurantData,
     setRestaurantData,
     heading,
-    subHeading,
     allData,
     fetchMoreRestaurants,
     hasMore,
@@ -134,7 +131,7 @@ function Menu({ route, props }) {
   const restaurantsCuisinsVariables = isShopType ? { latitude: location.latitude || null, longitude: location.longitude || null, shopType: collection } : {}
 
 
-  const { data: cuisinesData, refetch: refetchCuisines, error: cuisinesError } = useQuery(isShopType ? GET_RESTAURANTS_CUISINES : GET_CUISINES, { variables: restaurantsCuisinsVariables })
+  const { data: cuisinesData, refetch: refetchCuisines } = useQuery(isShopType ? GET_RESTAURANTS_CUISINES : GET_CUISINES, { variables: restaurantsCuisinsVariables })
 
   // const allCuisines = useRef(isShopType ? { cuisines: cuisinesData?.nearByRestaurantsCuisines } : cuisinesData).current
 
@@ -173,12 +170,6 @@ function Menu({ route, props }) {
     }
     StatusBar.setBarStyle(scheme === 'dark' ? 'light-content' : 'dark-content')
   })
-  useEffect(() => {
-    async function Track() {
-      await Analytics.track(Analytics.events.NAVIGATE_TO_MAIN)
-    }
-    Track()
-  }, [])
   useLayoutEffect(() => {
     navigation.setOptions({ headerShown: false })
   }, [navigation])
@@ -259,23 +250,6 @@ function Menu({ route, props }) {
     })
     mutate({ variables: { id: address._id } })
     modalRef.current.close()
-  }
-
-  const cus = new Set()
-  const filterCusinies = () => {
-    if (restaurantData) {
-      for (let cui of restaurantData) {
-        if (cui.cuisine) {
-          for (let cuisine of cui.cuisines) {
-            cus.add(cuisine)
-          }
-        }
-      }
-      let allfilter = allCuisines?.cuisines?.filter((cuisine) => {
-        return cus.has(cuisine.name)
-      })
-      return allfilter
-    }
   }
 
   // const collectionData = useMemo(() => {
@@ -442,7 +416,7 @@ function Menu({ route, props }) {
     )
   }, [isFetchingMore, isNearbyPaginatedQuery])
 
-  const { isConnected: connect, setIsConnected: setConnect } = useNetworkStatus()
+  const { isConnected: connect } = useNetworkStatus()
 
   // const searchRestaurants = (searchText) => {
   //   const data = []

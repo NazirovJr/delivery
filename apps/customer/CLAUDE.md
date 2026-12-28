@@ -33,18 +33,11 @@ file in the app root, with `registerRootComponent` and `registerLiveActivityBack
 of this chain: neither `package.json` nor `app.config.js` refers to it. Change the root component in
 `App.js`; the code in `index.js` does not run.
 
-## Unused
-
-- The screens `Login`, `Register`, `ForgotPassword`, `SetYourPassword`, `EmailOtp`, `ForgotPasswordOtp` are
-  registered in `src/routes/index.js`, but login is by phone only (`CreateAccount`, `PhoneNumber`, `PhoneOtp`).
-  `useCreateAccount.android.js` and `.ios.js` still lead to `Login` and `Register`. Delete them only in
-  a separate PR that checks every `navigate(...)`.
-
 ## Do not copy
 
 - Large files: `src/screens/Menu/Menu.js`,
   `src/apollo/queries.js`. Do not grow them: move new logic to a hook or a separate component next to them.
-- `splash_claud_assets/`, `AnimatedSplash`.
+- `AnimatedSplash`.
 
 ## Order status and time
 

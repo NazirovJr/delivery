@@ -1,5 +1,5 @@
 /* eslint-disable react/display-name */
-import React, { useRef, useContext, useState, useEffect, useCallback, useMemo } from 'react'
+import React, { useRef, useContext, useState, useCallback, useMemo } from 'react'
 import { View, StyleSheet, StatusBar, Platform, FlatList, RefreshControl, InteractionManager } from 'react-native'
 import { useMutation, useQuery, gql } from '@apollo/client'
 import UserContext from '../../context/User'
@@ -14,7 +14,6 @@ import HomeHeader from '../../components/Main/HomeHeader/HomeHeader'
 import FloatingCartBar from '../../components/Main/FloatingCartBar/FloatingCartBar'
 import { Button, DText, Spinner, space, useDastras } from '../../ui/dastras'
 import { LocationContext } from '../../context/Location'
-import analytics from '../../utils/analytics'
 import { useTranslation } from 'react-i18next'
 import MainRestaurantCard from '../../components/Main/MainRestaurantCard/MainRestaurantCard'
 import CustomHomeIcon from '../../assets/SVG/imageComponents/CustomHomeIcon'
@@ -53,7 +52,6 @@ const sectionKeyExtractor = (item) => item
 const menuParams = (type, menuTitle) => ({ selectedType: type, queryType: type, shopType: type, menuTitle })
 
 function Main(props) {
-  const Analytics = analytics()
 
   const { t, i18n } = useTranslation()
   const { isLoggedIn, profile } = useContext(UserContext)
@@ -106,12 +104,6 @@ function Main(props) {
       StatusBar.setBarStyle(scheme === 'dark' ? 'light-content' : 'dark-content')
     }, [c, scheme])
   )
-  useEffect(() => {
-    async function Track() {
-      await Analytics.track(Analytics.events.NAVIGATE_TO_MAIN)
-    }
-    Track()
-  }, [])
   const onOpen = () => {
     modalRef.current?.open()
   }

@@ -1,5 +1,5 @@
 // Sign-in screens sit on top of the screen the person came from; leaving sign-in removes them
-const SIGN_IN_ROUTES = ['CreateAccount', 'Login', 'Register', 'PhoneNumber', 'PhoneOtp', 'EmailOtp', 'EditName']
+const SIGN_IN_ROUTES = ['CreateAccount', 'PhoneNumber', 'PhoneOtp', 'EditName']
 
 export const routesAfterSignIn = (routes, next) => {
   let end = routes.length

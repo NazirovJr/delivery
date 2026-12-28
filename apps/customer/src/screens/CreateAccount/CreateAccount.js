@@ -2,7 +2,7 @@ import React, { useEffect, useLayoutEffect } from 'react'
 import { View, ScrollView, StatusBar, StyleSheet, useWindowDimensions } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useTranslation } from 'react-i18next'
-import { useCreateAccount } from './useCreateAccount'
+import { useNavigation } from '@react-navigation/native'
 import useNetworkStatus from '../../utils/useNetworkStatus'
 import ErrorView from '../../components/ErrorView/ErrorView'
 import CallUs from '../../components/CallUs/CallUs'
@@ -10,9 +10,9 @@ import { dismissSessionExpiredModal } from '../../utils/session'
 import { getModeHomeRoute } from '../../mode/navigation'
 import { Atlas, Button, DText, StatusPill, Wordmark, radius, space, useDastras } from '../../ui/dastras'
 
-// Welcome / sign-in entry. Social sign-in was dropped; customers use phone + SMS code.
+// Welcome / sign-in entry: customers use phone + SMS code.
 const CreateAccount = (props) => {
-  const { navigation } = useCreateAccount()
+  const navigation = useNavigation()
   const { t } = useTranslation()
   const { c, shadow } = useDastras()
   const insets = useSafeAreaInsets()

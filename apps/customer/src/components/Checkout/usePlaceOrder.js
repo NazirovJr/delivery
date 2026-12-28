@@ -7,7 +7,6 @@ import { placeOrder } from '../../apollo/mutations'
 import OrdersContext from '../../context/Orders'
 import UserContext from '../../context/User'
 import { PUSH_MOMENT, usePushPermission } from '../../mode/usePushPermission'
-import analytics from '../../utils/analytics'
 import LiveActivityService from '../../utils/liveActivityService'
 import useOrderSubmit from '../../utils/useOrderSubmit'
 import { reachStep } from '../../utils/funnel'
@@ -19,7 +18,6 @@ const WRONG_ADDRESS = ["Sorry! we can't deliver to your address.", 'Delivery zon
 
 // Sends a food order once and leaves for its screen. `onRefused` runs when the server answered with a reason.
 export default function usePlaceOrder({ navigation, onWrongAddress, onRefused }) {
-  const Analytics = analytics()
   const { reFetchOrders } = useContext(OrdersContext)
   const { clearCart, setIsPickup } = useContext(UserContext)
   const askPushPermission = usePushPermission()
@@ -41,21 +39,6 @@ export default function usePlaceOrder({ navigation, onWrongAddress, onRefused })
     askPushPermission(PUSH_MOMENT.FIRST_ORDER)
     reFetchOrders()
     reachStep('ordered')
-    Analytics.track(Analytics.events.ORDER_PLACED, {
-      userId: order.user._id,
-      orderId: order.orderId,
-      name: order.user.name,
-      email: order.user.email,
-      restaurantName: order.restaurant.name,
-      restaurantAddress: order.restaurant.address,
-      orderPaymentMethod: order.paymentMethod,
-      orderItems: order.items,
-      orderAmount: order.orderAmount,
-      orderPaidAmount: order.paidAmount,
-      tipping: order.tipping,
-      orderStatus: order.orderStatus,
-      orderDate: order.orderDate
-    })
     if (order._id && !order.isPickedUp) {
       LiveActivityService.initiateForOrder({
         orderId: order._id.toString(),

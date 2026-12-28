@@ -129,7 +129,6 @@ Columns: "Where" is `settings.py` (read by Django, all processes: `web`, `worker
 | `EXPO_PUBLIC_GRAPHQL_URL`, `EXPO_PUBLIC_WS_GRAPHQL_URL`, `EXPO_PUBLIC_SINGLE_VENDOR_GRAPHQL_URL`, `EXPO_PUBLIC_SINGLE_VENDOR_WS_GRAPHQL_URL` | `courier`, `store` (`environment.ts`) | Override the addresses. Defaults are `<API_URL>/graphql` and `ws…/graphql`; the single mode also goes to our API |
 | `EXPO_PUBLIC_VENDOR_MODE` | `courier`, `store` (`lib/mode/`) | `MULTI`; the value is set in each `eas.json` profile |
 | `EXPO_PUBLIC_GOOGLE_MAPS_API_KEY_ANDROID`, `…_IOS` | `app.config.js`, `environment.*`, `packages/core/maps-config.js` | Map keys. Without the Android key the `staging` and `production` builds fail; locally a warning and a text replacement of the map (`docs/release.md`, "Google Maps key") |
-| `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID`, `…_ANDROID_CLIENT_ID`, `…_IOS_CLIENT_ID`, `…_IOS_REVERSED_CLIENT_ID` | `customer` (`environment.js`, `app.config.js`) | Google sign-in; without `WEB` and the platform id the sign-up screen does not start Google sign-in (`useCreateAccount.*.js`) |
 | `EXPO_PUBLIC_SENTRY_DSN` | `courier`, `admin` | Empty means nothing is sent |
 | `EXPO_PUBLIC_WEBSITE_URL`, `EXPO_PUBLIC_IOS_APP_STORE_ID` | `customer` | Links "About us", "Terms", "Privacy"; the app id for a forced update |
 | `APP_ENV` | `customer` (`eas.json`, `app.config.js`) | `development`, `staging`, `production`; set in the profile's `env` |
