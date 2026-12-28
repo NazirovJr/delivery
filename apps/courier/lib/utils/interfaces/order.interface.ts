@@ -84,6 +84,7 @@ export interface IOrder {
   deliveryAddress: {
     deliveryAddress: string;
     details?: string;
+    voiceUrl?: string | null;
     location: {
       coordinates: Array<number>;
     };

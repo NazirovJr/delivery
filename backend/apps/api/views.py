@@ -74,7 +74,8 @@ class GraphQLView(View):
         language = pick_language(request)
         translation.activate(language)
         context = Ctx(user=user, claims=claims, ip=client_ip(request), language=language,
-                      app_language=app_language(request))
+                      app_language=app_language(request),
+                      base_url=request.build_absolute_uri("/"))
         if isinstance(data, list):  # batched
             if len(data) > MAX_BATCH:
                 return JsonResponse({"errors": [{"message": f"At most {MAX_BATCH} operations per request"}]},

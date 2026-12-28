@@ -175,12 +175,15 @@ UNASSIGNED_ALERT_MAX = env.int("UNASSIGNED_ALERT_MAX", default=6)  # reminders p
 OFFICE_REMINDER_MAX = env.int("OFFICE_REMINDER_MAX", default=6)
 OTP_RETENTION_DAYS = env.int("OTP_RETENTION_DAYS", default=7)
 NOTIFICATION_RETENTION_DAYS = env.int("NOTIFICATION_RETENTION_DAYS", default=90)
+VOICE_RETENTION_DAYS = env.int("VOICE_RETENTION_DAYS", default=30)  # after the order ended
+VOICE_URL_TTL = timedelta(minutes=env.int("VOICE_URL_TTL_MINUTES", default=60))  # a signed link to a voice note
 HEARTBEAT_PING_URL = env("HEARTBEAT_PING_URL", default="")  # e.g. a healthchecks.io ping URL; empty = off
 # Static schedule for `celery -A config beat` (the `beat` service); a lost countdown task is recovered by the sweep.
 CELERY_BEAT_SCHEDULE = {
     "sweep-order-reminders": {"task": "apps.orders.tasks.sweep_reminders_task", "schedule": 60.0},
     "heartbeat": {"task": "apps.accounts.tasks.heartbeat_task", "schedule": 300.0},
     "cleanup-old-rows": {"task": "apps.accounts.tasks.cleanup_task", "schedule": crontab(hour=3, minute=30)},
+    "purge-voice-notes": {"task": "apps.orders.tasks.purge_voice_notes_task", "schedule": crontab(hour=3, minute=45)},
 }
 
 # --- Auth tokens (JWT, as the Enatega apps expect: they read the `exp` claim) ---

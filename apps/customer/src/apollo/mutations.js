@@ -272,6 +272,7 @@ export const createAddress = `mutation CreateAddress($addressInput:AddressInput!
         label
         deliveryAddress
         details
+        voiceUrl
         location{coordinates}
         selected
       }
@@ -286,6 +287,7 @@ export const editAddress = `mutation EditAddress($addressInput:AddressInput!){
         label
         deliveryAddress
         details
+        voiceUrl
         location{coordinates}
         selected
       }

@@ -9,6 +9,7 @@ import { useTranslation } from 'react-i18next'
 import { ERRAND_QUOTE } from '../../apollo/queries'
 import { placeErrand } from '../../apollo/mutations'
 import ConfigurationContext from '../../context/Configuration'
+import { savedVoiceUrl } from '../../utils/voiceNote'
 import UserContext from '../../context/User'
 import OrdersContext from '../../context/Orders'
 import { LocationContext } from '../../context/Location'
@@ -34,6 +35,7 @@ const { height: HEIGHT } = Dimensions.get('window')
 const ALL_DAY = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'].map((day) => ({ day, times: [{ startTime: ['00', '00'], endTime: ['23', '59'] }] }))
 
 const toAddress = (location, configuration) => ({
+  ...(location._id ? { _id: location._id } : {}),
   label: location.label,
   deliveryAddress: location.deliveryAddress,
   details: location.details,
@@ -84,6 +86,7 @@ export default function Errand({ navigation, route }) {
   const longitude = Number(location?.longitude)
   // The courier needs a saved address with a landmark
   const addressReady = !!(location?._id || configuration?.enableCustomerDemoMode)
+  const spoken = !!savedVoiceUrl(profile?.addresses, location?._id)
   const hasLocation = Number.isFinite(latitude) && Number.isFinite(longitude) && !!(latitude || longitude)
 
   useEffect(() => {
@@ -228,7 +231,7 @@ export default function Errand({ navigation, route }) {
       saveAddress()
       return false
     }
-    if (location._id && !location.details?.trim()) {
+    if (location._id && !location.details?.trim() && !spoken) {
       setFieldErrors({ address: true })
       scrollToError('address')
       saveAddress(true)
@@ -257,7 +260,7 @@ export default function Errand({ navigation, route }) {
     sendOrder(input, (idempotencyKey) => mutate({ variables: { input: { ...input, idempotencyKey } } }), onPlaced)
   }
 
-  const addressError = fieldErrors.address && !location?.details?.trim()
+  const addressError = fieldErrors.address && !location?.details?.trim() && !spoken
   const input = (error, extra) => [ds.input, extra, { color: c.ink, borderColor: error ? c.danger : c.line, backgroundColor: c.surface }]
   const fee = quote?.available ? Number(quote.fee) : null
 

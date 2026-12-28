@@ -161,6 +161,9 @@ in [design/README.md](../../design/README.md).
   sign-out (`src/routes/index.js`): signing in keeps the open screens and the text typed on them.
 - The customer errand form (`screens/Errand`) is filled without an account; its draft is kept per kind on the device
   (`utils/errandDraft.js`) until the order is placed or the person signs out.
+- The voice note about the house (`components/VoiceNote`, rules in `utils/voiceNote.js`) is shown when the server flag
+  `voiceLandmarkEnabled` is on and the build has `expo-audio`. It replaces the required words on the address screen,
+  checkout and errand. The order gets it by the saved address `_id` sent with the address. The courier plays it in the order sheet.
 - Sign-in errors are worded by `otpErrorText` (`src/utils/signInFlow.js`) from `extensions.reason`.
 
 ## 7. Push

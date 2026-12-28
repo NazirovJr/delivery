@@ -51,11 +51,14 @@ iOS: the same commands with `-p ios` (needs an Apple Developer account; `APPLE_T
 
 Release order: build `staging`, check the APK on a phone, then `production`, `submit` to `internal`, check, and promote the track in the Play console. Updates without a new binary: `eas update --channel production` (the `runtimeVersion` policy in customer: `sdkVersion`).
 
+The customer voice note ("how to find my house") adds the native module `expo-audio`: it needs a new binary.
+An update sent to an older build does not crash it, the field is just not shown there (`components/VoiceNote`).
+
 ## Android permissions
 
-In `courier`, `store` and `admin`, these are blocked in `android.blockedPermissions` (customer already had the first two blocked, plus writing to external storage):
+In `courier`, `store` and `admin`, these are blocked in `android.blockedPermissions` (customer blocks `SYSTEM_ALERT_WINDOW` and writing to external storage; it records the voice note about the house, so `RECORD_AUDIO` is allowed there):
 
-- `RECORD_AUDIO`: the Expo template and `expo-audio` add it, but no app records sound (playback only).
+- `RECORD_AUDIO`: the Expo template and `expo-audio` add it, but these apps do not record sound (playback only).
 - `SYSTEM_ALERT_WINDOW`: the Expo template adds it by default; windows over other apps are not needed (tapjacking risk).
 - `CAMERA`: `expo-image-picker` declares it, but the apps only pick photos from the gallery (`launchCameraAsync` is never called).
 

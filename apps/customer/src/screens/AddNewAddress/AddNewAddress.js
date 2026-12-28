@@ -19,6 +19,8 @@ import { addressLine, samePoint, savedAddressText, stepsAfterSave } from '../../
 import PinMap from '../../components/Address/PinMap'
 import { FieldError } from '../../components/Checkout/FieldError'
 import useScrollToError from '../../ui/hooks/useScrollToError'
+import VoiceNote from '../../components/VoiceNote'
+import { hasNote, savedVoiceUrl, unsent, voiceInput } from '../../utils/voiceNote'
 import ModalDropdown from '../../components/Picker/ModalDropdown'
 import ForceUpdate from '../../components/Update/ForceUpdate'
 import { AppBar, Button, Chip, DText, radius, space, useDastras } from '../../ui/dastras'
@@ -58,7 +60,7 @@ export default function AddNewAddress({ navigation, route }) {
   const { c, scheme, shadow } = useDastras()
   const Analytics = analytics()
   const inset = useSafeAreaInsets()
-  const { isLoggedIn } = useContext(UserContext)
+  const { isLoggedIn, profile } = useContext(UserContext)
   const { location, setLocation, cities } = useContext(LocationContext)
   const { getAddress } = useGeocoding()
   const { getCurrentLocation, getLocationPermission } = useLocation()
@@ -73,6 +75,7 @@ export default function AddNewAddress({ navigation, route }) {
   const [landmark, setLandmark] = useState(source?.details || '')
   const [label, setLabel] = useState((id && params.label) || 'House')
   const [asked, setAsked] = useState(!!params.askLandmark)
+  const [voice, setVoice] = useState(null)
   const [locating, setLocating] = useState(false)
   const [notice, setNotice] = useState('')
   const [cityModalVisible, setCityModalVisible] = useState(false)
@@ -83,8 +86,13 @@ export default function AddNewAddress({ navigation, route }) {
 
   const zone = checkLocationInCities(point, cities)
   const outside = known && cities.length > 0 && !zone
-  const landmarkError = asked && !landmark.trim()
+  const savedVoice = savedVoiceUrl(profile?.addresses, id)
+  // A voice note says how to find the place as well as words do
+  const spoken = hasNote(voice, savedVoice)
+  const landmarkError = asked && !landmark.trim() && !spoken
   const firstChoice = !navigation.canGoBack()
+  // The words put in for a voice-only address are not a street
+  const street = line === t('voiceAddressLine') ? '' : line
 
   useLayoutEffect(() => {
     navigation.setOptions({ headerShown: false })
@@ -169,7 +177,7 @@ export default function AddNewAddress({ navigation, route }) {
       setLocation({
         _id: saved?._id,
         label,
-        deliveryAddress: savedAddressText(line, landmark, source?.details),
+        deliveryAddress: savedAddressText(street, landmark, source?.details) || (spoken ? t('voiceAddressLine') : ''),
         details: landmark.trim(),
         ...point,
         city: zone?.name
@@ -182,7 +190,7 @@ export default function AddNewAddress({ navigation, route }) {
   })
 
   const deliverHere = () => {
-    const text = savedAddressText(line, landmark, source?.details)
+    const text = savedAddressText(street, landmark, source?.details) || (spoken ? t('voiceAddressLine') : '')
     // A guest only chooses a place; saving needs an account
     if (!isLoggedIn) {
       setLocation({ label: 'Location', deliveryAddress: text || t('errandPickTitle'), details: landmark.trim(), ...point, city: zone?.name })
@@ -195,7 +203,12 @@ export default function AddNewAddress({ navigation, route }) {
       scrollRef.current?.scrollTo({ y: 0, animated: true })
       return
     }
-    if (!landmark.trim()) {
+    if (unsent(voice)) {
+      setNotice(t('voiceUnsent'))
+      scrollToError('landmark', null)
+      return
+    }
+    if (!landmark.trim() && !spoken) {
       setAsked(true)
       scrollToError('landmark')
       return
@@ -208,7 +221,8 @@ export default function AddNewAddress({ navigation, route }) {
           longitude: `${point.longitude}`,
           deliveryAddress: text,
           details: landmark.trim(),
-          label
+          label,
+          ...voiceInput(voice)
         }
       }
     })
@@ -269,6 +283,7 @@ export default function AddNewAddress({ navigation, route }) {
             />
           </View>
           <FieldError message={landmarkError ? t('landmarkRequired') : ''} />
+          {isLoggedIn && <VoiceNote draft={voice} savedUrl={savedVoice} onChange={(next) => { setNotice(''); setVoice(next) }} />}
         </View>
         {isLoggedIn && (
           <View style={ds.chips}>

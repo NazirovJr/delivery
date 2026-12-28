@@ -204,6 +204,7 @@ compare-and-swap on the `unassigned_alerts` counter (the countdown task and the 
 | `sweep_reminders_task` | `orders/tasks.py` | Beat, every 60 s | Queues overdue reminders (up to `SWEEP_BATCH`=200 per pass) |
 | `send_pushes_task` | `accounts/tasks.py` | `send_push` when `PUSH_BACKEND == "expo"` | The HTTP call to Expo from a worker, not from a request |
 | `cleanup_task` | `accounts/tasks.py` | Beat, 03:30 every day | Deletes old codes, notifications, tokens, sessions (in chunks) |
+| `purge_voice_notes_task` | `orders/tasks.py` | Beat, 03:45 every day | Deletes voice notes about a house nobody needs (`orders/voice.py: purge`) |
 | `heartbeat_task` | `accounts/tasks.py` | Beat, every 300 s | Pings `HEARTBEAT_PING_URL`: beat, Redis and the worker are alive |
 
 - **Retries:** order tasks use `RETRY` from `orders/tasks.py`: any exception except

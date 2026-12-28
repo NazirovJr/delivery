@@ -44,6 +44,7 @@ import { PurchaseBox } from "./purchase-box";
 import { ConfirmSheet } from "./confirm-sheet";
 import { ReleaseSheet } from "./release-sheet";
 import { TransferSheet } from "./transfer-sheet";
+import { VoiceNoteButton } from "./voice-note-button";
 
 const { height } = Dimensions.get("window");
 
@@ -272,6 +273,9 @@ export function OrderSheet({ order, tab, restaurantAddressPin, onDelivered }: Or
                     <DText variant="caption">
                       {t("Landmark")}: {landmark}
                     </DText>
+                  )}
+                  {!!order?.deliveryAddress?.voiceUrl && (
+                    <VoiceNoteButton url={order.deliveryAddress.voiceUrl} refetch={riderOrdersQuery} />
                   )}
                   {!!order?.instructions?.trim() && (
                     <DText variant="caption">
