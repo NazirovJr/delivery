@@ -198,6 +198,7 @@ Check key parity with `node scripts/check-i18n.mjs`.
 | `dsEtaLate` | Заказ задерживается | Фармоиш дер мешавад |
 | `errandShopping` | Купи и привези | Харед ва биёр |
 | `errandShoppingSub` | Продукты, аптека, базар | Хӯрока, дорухона, бозор |
+| `dsSearchPlaceholder` | Блюдо, кафе или магазин | Таом, кафе ё мағоза |
 | `searchCatalogPlaceholder` | Кафе, блюда, товары | Қаҳвахона, хӯрок, мол |
 | `searchDishes` | Блюда и товары | Хӯрокҳо ва молҳо |
 | `searchPlaces` | Кафе и магазины | Қаҳвахонаҳо ва мағозаҳо |
