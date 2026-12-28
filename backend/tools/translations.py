@@ -169,7 +169,7 @@ T = {
     "Invalid cart item": ("Неверная позиция в корзине", "Мавқеи нодуруст дар сабад"),
     "Invalid quantity": ("Неверное количество", "Миқдори нодуруст"),
     "An item in your cart is no longer available": ("Одного из блюд в корзине больше нет", "Яке аз маҳсулоти сабад дигар дастрас нест"),
-    "%(item)s is out of stock": ("%(item)s закончилось", "%(item)s тамом шуд"),
+    "%(item)s is out of stock": ("Нет в наличии: %(item)s", "%(item)s тамом шуд"),
     "%(item)s: this option is not available": ("%(item)s: этот вариант недоступен", "%(item)s: ин вариант дастрас нест"),
     "Invalid add-on for %(item)s": ("Неверная добавка для %(item)s", "Иловаи нодуруст барои %(item)s"),
     "Invalid add-on option for %(item)s": ("Неверный вариант добавки для %(item)s", "Варианти иловаи нодуруст барои %(item)s"),
@@ -181,6 +181,8 @@ T = {
     "The minimum order is %(amount)s": ("Минимальный заказ %(amount)s сомони", "Фармоиши ҳадди ақал %(amount)s сомонӣ"),
     "The merchant has already accepted this order. Contact support to cancel.": ("Заведение уже приняло заказ. Для отмены обратитесь в поддержку.", "Муассиса фармоишро аллакай қабул кард. Барои бекор кардан ба дастгирӣ муроҷиат кунед."),
     "This order can no longer be changed this way": ("Этот заказ уже нельзя так изменить", "Ин фармоишро дигар чунин тағйир додан мумкин нест"),
+    "You have an order on its way. Delete the account after it is delivered.": (
+        "Ваш заказ в пути. Удалить аккаунт можно после доставки", "Фармоиши шумо дар роҳ аст. Ҳисобро пас аз расонидан нест кардан мумкин аст"),
     "Your account is not active": ("Ваш аккаунт не активен", "Ҳисоби шумо фаъол нест"),
     "Another courier already took this order": ("Этот заказ уже взял другой курьер", "Ин фармоишро хаткашони дигар гирифт"),
     "This is a pickup order": ("Это заказ на самовывоз", "Ин фармоиш барои худ гирифтан аст"),

@@ -95,28 +95,6 @@ const truncateText = (limit, text) => {
   return text.slice(0, limit) + '...'
 }
 
-const getErrorMessage = (error) => {
-  if (!error) return null
-
-  // Check for the specific 429 status
-  const status = error.networkError?.statusCode
-
-  switch (status) {
-    case 400:
-      return 'Invalid request.'
-    case 401:
-      return 'Session expired. Please login.'
-    case 403:
-      return 'Access denied.'
-    case 429:
-      return 'Too many requests. Try later.'
-    case 500:
-      return 'Server error. Try again.'
-    default:
-      return 'Connection failed.'
-  }
-}
-
 // Translation key for the courier/kitchen mark on an active order, or null.
 const getOrderMarkKey = (order) => {
   if (order?.isPickedUp && order?.readyAt) return 'dsLiveReady'
@@ -124,4 +102,4 @@ const getOrderMarkKey = (order) => {
   return null
 }
 
-export { getOrderMarkKey, calculateDistance, calulateRemainingTime, groupAndCount, sortReviews, calculateAmount, isOpen, sortRestaurantsByOpenStatus, truncateText, getErrorMessage }
+export { getOrderMarkKey, calculateDistance, calulateRemainingTime, groupAndCount, sortReviews, calculateAmount, isOpen, sortRestaurantsByOpenStatus, truncateText }

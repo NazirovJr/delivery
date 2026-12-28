@@ -8,6 +8,7 @@ import { useApolloClient, useMutation } from '@apollo/client'
 import { reviewOrder, rateOrder } from '../../apollo/mutations'
 import StarRating from '../StarRating/StarRating'
 import { FlashMessage } from '../../ui/FlashMessage/FlashMessage'
+import { errorText } from '../../utils/errorText'
 import { useTranslation } from 'react-i18next'
 import CachedImage from '../CachedImage'
 import { fmtDateTime, logger } from '@dastras/core'
@@ -105,7 +106,7 @@ function Review({ onOverlayPress, onClosed, onSubmitted, orderId, rating, review
       onCompleted()
     } catch (error) {
       logger.error('Error submitting review', error)
-      FlashMessage({ message: error.message })
+      FlashMessage({ message: errorText(error, t) })
     } finally {
       setLoading(false)
     }

@@ -1076,7 +1076,9 @@ msgstr "Аввал пули нақдро ба дафтар супоред: да�
 #: apps/delivery/admin.py
 #, python-format
 msgid "%(rider)s: hand the cash over to the office first: %(amount)s on hand"
-msgstr "%(rider)s: аввал бояд пули нақд ба дафтар супорида шавад, дар даст %(amount)s"
+msgstr ""
+"%(rider)s: аввал бояд пули нақд ба дафтар супорида шавад, дар даст "
+"%(amount)s"
 
 #: apps/delivery/admin.py:75
 #, python-format
@@ -1665,7 +1667,9 @@ msgid "Too many attempts. Try again in 15 minutes."
 msgstr "Кӯшишҳо хеле зиёд шуданд. Баъд аз 15 дақиқа дубора кӯшиш кунед."
 
 msgid "The courier is already on this order. Contact the office to cancel it"
-msgstr "Курьер аллакай ин фармоишро гирифтааст. Барои бекор кардан бо дафтар тамос гиред"
+msgstr ""
+"Курьер аллакай ин фармоишро гирифтааст. Барои бекор кардан бо дафтар тамос "
+"гиред"
 
 msgid "A delivery order needs a courier before it can be picked up"
 msgstr "Барои фармоиши таҳвилӣ аввал курьер лозим аст"
@@ -1687,8 +1691,12 @@ msgid "The tip cannot be more than %(max)s"
 msgstr "Чойпулӣ аз %(max)s сомонӣ зиёд буда наметавонад"
 
 #: apps/orders/services.py
-msgid "Opening hours must be a list of days with start and end times (hours and minutes)."
-msgstr "Соатҳои корӣ бояд рӯйхати рӯзҳо бо вақти оғоз ва анҷом (соат ва дақиқа) бошад."
+msgid ""
+"Opening hours must be a list of days with start and end times (hours and "
+"minutes)."
+msgstr ""
+"Соатҳои корӣ бояд рӯйхати рӯзҳо бо вақти оғоз ва анҷом (соат ва дақиқа) "
+"бошад."
 
 #: apps/orders/services.py
 msgid "The work schedule must be a list of days with slots like 09:00-22:00."
@@ -1810,11 +1818,19 @@ msgstr "Вақти корӣ"
 msgid "Menu"
 msgstr "Меню"
 
-msgid "Alert the office if a merchant does not accept a new order after (minutes)"
-msgstr "Ба идора хабар додан, агар муассиса фармоиши навро дар давоми (дақиқа) қабул накунад"
+msgid ""
+"Alert the office if a merchant does not accept a new order after (minutes)"
+msgstr ""
+"Ба идора хабар додан, агар муассиса фармоиши навро дар давоми (дақиқа) қабул"
+" накунад"
 
-msgid "0 turns the alert off. For orders only the office can accept (merchants without staff, errands) it is the time between repeated reminders."
-msgstr "0 огоҳиро хомӯш мекунад. Барои фармоишҳое, ки танҳо дафтар қабул мекунад (муассисаҳои бе аккаунт, супоришҳо), ин фосилаи байни ёдраскуниҳои такрорӣ аст."
+msgid ""
+"0 turns the alert off. For orders only the office can accept (merchants "
+"without staff, errands) it is the time between repeated reminders."
+msgstr ""
+"0 огоҳиро хомӯш мекунад. Барои фармоишҳое, ки танҳо дафтар қабул мекунад "
+"(муассисаҳои бе аккаунт, супоришҳо), ин фосилаи байни ёдраскуниҳои такрорӣ "
+"аст."
 
 msgid "Mark that you have arrived first"
 msgstr "Аввал қайд кунед, ки расидаед"
@@ -1936,23 +1952,36 @@ msgstr "Ҳадафи баҳо номаълум аст"
 
 msgid "Rating not found"
 msgstr "Баҳо ёфт нашуд"
+
 msgid "free delivery from"
 msgstr "расонидани ройгон аз"
 
-msgid "Items total (after discount) from which delivery is free for the customer. Empty or 0: off."
-msgstr "Маблағи хӯрокҳо (баъди тахфиф), ки аз он расонидан барои муштарӣ ройгон аст. Холӣ ё 0: хомӯш."
+msgid ""
+"Items total (after discount) from which delivery is free for the customer. "
+"Empty or 0: off."
+msgstr ""
+"Маблағи хӯрокҳо (баъди тахфиф), ки аз он расонидан барои муштарӣ ройгон аст."
+" Холӣ ё 0: хомӯш."
 
 msgid "delivery fee"
 msgstr "нархи расонидан"
 
-msgid "Items total from which delivery here is free. Empty: the platform setting applies."
-msgstr "Маблағи хӯрокҳо, ки аз он расонидан ба ин ҷо ройгон аст. Холӣ: танзими умумӣ амал мекунад."
+msgid ""
+"Items total from which delivery here is free. Empty: the platform setting "
+"applies."
+msgstr ""
+"Маблағи хӯрокҳо, ки аз он расонидан ба ин ҷо ройгон аст. Холӣ: танзими умумӣ"
+" амал мекунад."
 
 msgid "run times"
 msgstr "вақти рейсҳо"
 
-msgid "Delivery here only at these times, for example [\"09:00\", \"15:30\"]. Empty: any time."
-msgstr "Расонидан ба ин ҷо танҳо дар ин вақтҳо, масалан [\"09:00\", \"15:30\"]. Холӣ: дар ҳар вақт."
+msgid ""
+"Delivery here only at these times, for example [\"09:00\", \"15:30\"]. "
+"Empty: any time."
+msgstr ""
+"Расонидан ба ин ҷо танҳо дар ин вақтҳо, масалан [\"09:00\", \"15:30\"]. "
+"Холӣ: дар ҳар вақт."
 
 msgid "sort order"
 msgstr "тартиб"
@@ -1991,8 +2020,12 @@ msgstr "Масалан: Dushanbe City, Alif - бо QR-и ягона."
 msgid "courier cash limit"
 msgstr "ҳадди пули нақд дар дасти курер"
 
-msgid "A courier holding this much cash or more cannot take new orders until they hand it in. Empty: off."
-msgstr "Курере, ки дар дасташ ин қадар пули нақд ё бештар аст, то супоридани он фармоиши нав гирифта наметавонад. Холӣ: хомӯш."
+msgid ""
+"A courier holding this much cash or more cannot take new orders until they "
+"hand it in. Empty: off."
+msgstr ""
+"Курере, ки дар дасташ ин қадар пули нақд ё бештар аст, то супоридани он "
+"фармоиши нав гирифта наметавонад. Холӣ: хомӯш."
 
 msgid "Transfer"
 msgstr "Интиқол"
@@ -2047,6 +2080,7 @@ msgstr "Тасдиқ: пул омад"
 
 msgid "Reject: the courier took cash"
 msgstr "Рад: курер пули нақд гирифт"
+
 msgid "An owner must be on the staff."
 msgstr "Соҳиб бояд аз ҷумлаи кормандон бошад."
 
@@ -2069,7 +2103,9 @@ msgid "owners"
 msgstr "соҳибон"
 
 msgid "Staff accounts that see money and change prices, menu and staff."
-msgstr "Ҳисобҳои кормандоне, ки пулро мебинанд ва нарх, меню ва кормандонро иваз мекунанд."
+msgstr ""
+"Ҳисобҳои кормандоне, ки пулро мебинанд ва нарх, меню ва кормандонро иваз "
+"мекунанд."
 
 msgid "delivers with its own couriers"
 msgstr "бо курерҳои худ мерасонад"
@@ -2107,8 +2143,12 @@ msgstr "Курер барои харид аз пули худ чӣ қадар п
 msgid "errands merchant"
 msgstr "муассиса барои супоришҳо"
 
-msgid "The service merchant (no staff accounts) that carries buy-and-deliver and parcel orders. Empty: errands are off."
-msgstr "Муассисаи хизматӣ (бе кормандон), ки ба он «бихар ва расон» ва баста ба расмият дароварда мешаванд. Холӣ: супоришҳо хомӯшанд."
+msgid ""
+"The service merchant (no staff accounts) that carries buy-and-deliver and "
+"parcel orders. Empty: errands are off."
+msgstr ""
+"Муассисаи хизматӣ (бе кормандон), ки ба он «бихар ва расон» ва баста ба "
+"расмият дароварда мешаванд. Холӣ: супоришҳо хомӯшанд."
 
 msgid "errand surcharge"
 msgstr "иловаи харид"
@@ -2132,7 +2172,9 @@ msgid "Choose where to pick the parcel up on the map"
 msgstr "Дар харита нишон диҳед, ки бастаро аз куҷо гирифтан лозим аст"
 
 msgid "Say where to pick the parcel up and mark it on the map"
-msgstr "Нишон диҳед, ки бастаро аз куҷо гирифтан лозим аст ва ҷойро дар харита қайд кунед"
+msgstr ""
+"Нишон диҳед, ки бастаро аз куҷо гирифтан лозим аст ва ҷойро дар харита қайд "
+"кунед"
 
 msgid "Choose the pickup place on the map"
 msgstr "Ҷойро дар харита қайд кунед"
@@ -2147,7 +2189,9 @@ msgid "Say who receives the parcel"
 msgstr "Нишон диҳед, ки бастаро кӣ мегирад"
 
 msgid "Say who pays for the delivery: the sender or the recipient"
-msgstr "Нишон диҳед, ки хизмати расонидан кӣ пардохт мекунад: фиристанда ё қабулкунанда"
+msgstr ""
+"Нишон диҳед, ки хизмати расонидан кӣ пардохт мекунад: фиристанда ё "
+"қабулкунанда"
 
 msgid "Enter the purchase amount first"
 msgstr "Аввал маблағи харидро ворид кунед"
