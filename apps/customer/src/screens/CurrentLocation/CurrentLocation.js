@@ -1,9 +1,8 @@
-import React, { useContext, useEffect, useState } from 'react'
+import React, { useContext, useEffect, useRef, useState } from 'react'
 import { View, Linking, Platform, StatusBar, ActivityIndicator, StyleSheet, Alert, useWindowDimensions } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useLocation } from '../../ui/hooks'
 import { FlashMessage } from '../../ui/FlashMessage/FlashMessage'
-import { useNavigation } from '@react-navigation/native'
 import analytics from '../../utils/analytics'
 import { useTranslation } from 'react-i18next'
 import MapView, { PROVIDER_DEFAULT, Polygon, Marker } from 'react-native-maps'
@@ -18,7 +17,6 @@ import { checkLocationInCities } from '../../utils/locationUtil'
 import useNetworkStatus from '../../utils/useNetworkStatus'
 import ErrorView from '../../components/ErrorView/ErrorView'
 import useWatchLocation from '../../ui/hooks/useWatchLocation'
-import ConfigurationContext from '../../context/Configuration'
 import { Atlas, Button, DText, Icon, Spinner, Wordmark, radius, space, useDastras } from '../../ui/dastras'
 
 export default function CurrentLocation() {
@@ -27,7 +25,6 @@ export default function CurrentLocation() {
   const { t } = useTranslation()
   const [loading, setLoading] = useState(false)
   const [isCheckingZone, setIsCheckingZone] = useState(false)
-  const navigation = useNavigation()
   const { c, shadow } = useDastras()
   const insets = useSafeAreaInsets()
   const { height } = useWindowDimensions()
@@ -37,10 +34,9 @@ export default function CurrentLocation() {
   const [isInitialLoading, setIsInitialLoading] = useState(true)
 
   const { getAddress } = useGeocoding()
-  const configuration = useContext(ConfigurationContext)
-  const enableCustomerDemoMode = !!configuration?.enableCustomerDemoMode
+  const cityChosen = useRef(false)
 
-  const { cities, location, setLocation, isLocationLoaded, permissionState, setPermissionState } = useContext(LocationContext)
+  const { cities, location, setLocation, isLocationLoaded } = useContext(LocationContext)
 
   const checkLocationPermission = async () => {
     setLoading(true)
@@ -76,67 +72,39 @@ export default function CurrentLocation() {
     return newCities
   }
 
-  const handleMarkerPress = async (coordinates) => {
+  // A chosen zone needs no geocoding: its own name is the address
+  const handleMarkerPress = ({ name, latitude, longitude }) => {
+    cityChosen.current = true
     setCitiesModalVisible(false)
-    setIsCheckingZone(true)
-    const response = await getAddress(coordinates.latitude, coordinates.longitude)
-    setLocation({
-      label: 'Location',
-      deliveryAddress: response.formattedAddress,
-      latitude: coordinates.latitude,
-      longitude: coordinates.longitude,
-      city: response.city
-    })
-    setTimeout(() => {
-      setIsCheckingZone(false)
-      navigation.navigate('Main')
-    }, 100)
+    setLocation({ label: 'Location', deliveryAddress: name, latitude, longitude, city: name })
   }
 
-  async function checkCityMatch(new_location = null) {
-    const cl_p = new_location || currentLocation
-    if (!cl_p || !cities.length) return
-
+  const selectPoint = async ({ latitude, longitude }) => {
     setIsCheckingZone(true)
-
-    const matchingCity = checkLocationInCities(cl_p, filterCities())
-    if (matchingCity) {
-      try {
-        const response = await getAddress(cl_p.latitude, cl_p.longitude)
-        const locationData = {
-          label: 'Location',
-          deliveryAddress: response.formattedAddress,
-          latitude: cl_p.latitude,
-          longitude: cl_p.longitude,
-          city: response.city
-        }
-
-        setLocation(locationData)
-        setTimeout(() => {
-          setIsCheckingZone(false)
-          navigation.navigate('Main')
-        }, 100)
-      } catch (error) {
-        setIsCheckingZone(false)
-      }
-    } else {
-      setIsCheckingZone(false)
+    const fallback = checkLocationInCities({ latitude, longitude }, filterCities() || [])?.name || t('errandPickTitle')
+    let response = { formattedAddress: fallback, city: fallback }
+    try {
+      response = await getAddress(latitude, longitude)
+    } catch {
+      // already logged by getAddress
     }
+    setIsCheckingZone(false)
+    // A city picked meanwhile wins over a slow geocoding answer
+    if (cityChosen.current) return
+    setLocation({ label: 'Location', deliveryAddress: response.formattedAddress, latitude, longitude, city: response.city })
+  }
+
+  function checkCityMatch() {
+    if (currentLocation && checkLocationInCities(currentLocation, filterCities() || [])) selectPoint(currentLocation)
   }
 
   async function getCurrentLocationOnStart() {
     setLoading(true)
 
     // Handle permission request result
-    if (!permissionState || !isLocationLoaded) return
+    if (!permission || !isLocationLoaded) return
 
-    if (enableCustomerDemoMode && location?.isDemoDefaultLocation) {
-      setLoading(false)
-      navigation.navigate('Main')
-      return
-    }
-
-    if (!permissionState?.granted) {
+    if (!permission.granted) {
       setLoading(false)
       return
     }
@@ -166,9 +134,6 @@ export default function CurrentLocation() {
   async function onRequestPermissionHandler() {
     const permission_response = await onRequestPermission()
 
-    setPermissionState(permission_response)
-
-
     // ❌ Permanently denied (cannot ask again)
     if (!permission_response?.canAskAgain) {
       // Optionally prompt user to open settings
@@ -183,21 +148,16 @@ export default function CurrentLocation() {
   }
 
   useEffect(() => {
-    if (enableCustomerDemoMode && location?.isDemoDefaultLocation) {
-      setIsInitialLoading(false)
-      return
-    }
-
     async function Track() {
       await Analytics.track(Analytics.events.NAVIGATE_TO_CURRENTLOCATION)
     }
     Track()
     checkLocationPermission()
-  }, [enableCustomerDemoMode, location?.isDemoDefaultLocation])
+  }, [])
 
   useEffect(() => {
     getCurrentLocationOnStart()
-  }, [permissionState, permission, isLocationLoaded, location, enableCustomerDemoMode])
+  }, [permission, isLocationLoaded, location])
 
   useEffect(() => {
     checkCityMatch()
@@ -248,7 +208,7 @@ export default function CurrentLocation() {
         <View style={ds.map}>
           {!mapsAvailable() ? <MapFallback message={t('mapUnavailableCity')} /> : (
           <MapView style={{ flex: 1 }} provider={PROVIDER_DEFAULT} region={initialRegion}>
-            {currentLocation && <Marker coordinate={currentLocation} onPress={() => handleMarkerPress(currentLocation)} />}
+            {currentLocation && <Marker coordinate={currentLocation} onPress={() => selectPoint(currentLocation)} />}
 
             {filterCities()?.map((city) => (
               <React.Fragment key={city?.id}>
@@ -259,6 +219,7 @@ export default function CurrentLocation() {
                   }}
                   onPress={() =>
                     handleMarkerPress({
+                      name: city?.name,
                       latitude: city?.latitude,
                       longitude: city?.longitude
                     })

@@ -2,7 +2,6 @@ import React, { useCallback, useContext, useEffect, useRef, useState } from 'rea
 import { View, ScrollView, TextInput, Dimensions, StyleSheet } from 'react-native'
 import { useMutation, useQuery } from '@apollo/client'
 import gql from 'graphql-tag'
-import * as Crypto from 'expo-crypto'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Modalize } from 'react-native-modalize'
 import { useFocusEffect, StackActions } from '@react-navigation/native'
@@ -20,8 +19,7 @@ import { RunSheet, ScheduleSheet } from '../../components/Checkout/ScheduleSheet
 import { SCHEDULE_MIN_LEAD_MIN, formatRunAt, formatScheduledAt } from '../../utils/schedule'
 import { DEFAULT_RECIPIENT_PHONE, isValidRecipientPhone, loadLastRecipient, normalizeRecipientPhone, saveLastRecipient } from '../../utils/recipient'
 import { ERRAND_PARCEL, ERRAND_SHOPPING, takePickedPoint } from '../../utils/errand'
-import useNetworkStatus from '../../utils/useNetworkStatus'
-import ErrorView from '../../components/ErrorView/ErrorView'
+import useOrderSubmit from '../../utils/useOrderSubmit'
 import { AppBar, Button, Chip, ChipRow, DText, Icon, OptionRow, SheetRibbon, formatPrice, radius, space, useDastras } from '../../ui/dastras'
 
 const PLACE_ERRAND = gql`
@@ -49,13 +47,12 @@ export default function Errand({ navigation, route }) {
   const { c, shadow } = useDastras()
   const inset = useSafeAreaInsets()
   const configuration = useContext(ConfigurationContext)
-  const { profile } = useContext(UserContext)
+  const { profile, isLoggedIn } = useContext(UserContext)
   const { reFetchOrders } = useContext(OrdersContext)
   const { location } = useContext(LocationContext)
   const askPushPermission = usePushPermission()
   const scheduleRef = useRef(null)
-  const idempotencyRef = useRef(null)
-  const { isConnected } = useNetworkStatus()
+  const { submit: sendOrder, showError } = useOrderSubmit('errand')
 
   const [details, setDetails] = useState('')
   const [where, setWhere] = useState('')
@@ -70,24 +67,28 @@ export default function Errand({ navigation, route }) {
   const [lastRecipient, setLastRecipient] = useState(null)
   const [payer, setPayer] = useState('SENDER')
   const [scheduledFor, setScheduledFor] = useState(null)
+  // A time already sent is not re-checked: the server may have the order, and a new time would place a second one
+  const sentTime = useRef(null)
   const [runAt, setRunAt] = useState(null)
   const [fieldErrors, setFieldErrors] = useState({})
 
   const maxPurchase = Number(configuration?.errandMaxPurchase) || 0
   const latitude = Number(location?.latitude)
   const longitude = Number(location?.longitude)
+  // The courier needs a saved address with a landmark, as in Checkout
+  const addressReady = !!(location?._id || configuration?.enableCustomerDemoMode)
   const hasLocation = Number.isFinite(latitude) && Number.isFinite(longitude) && !!(latitude || longitude)
 
   useEffect(() => {
     loadLastRecipient().then(setLastRecipient)
   }, [])
 
-  // The parcel starts from the selected address; the point can be moved on the map.
+  // The parcel starts from a saved address only; a city or raw point must be picked explicitly.
   useEffect(() => {
-    if (!parcel || pickupPoint || !hasLocation) return
+    if (!parcel || !location?._id || !hasLocation) return
     setPickupPoint({ latitude, longitude })
     if (location.deliveryAddress && location.deliveryAddress !== 'Current Location') setPickupAddress(location.deliveryAddress)
-  }, [parcel, hasLocation, latitude, longitude])
+  }, [])
 
   useFocusEffect(
     useCallback(() => {
@@ -116,19 +117,18 @@ export default function Errand({ navigation, route }) {
     setRunAt((prev) => (prev && nextRuns.includes(prev) ? prev : nextRuns[0] || null))
   }, [quote])
 
-  const [mutate, { loading }] = useMutation(PLACE_ERRAND, {
-    onCompleted: (data) => {
-      idempotencyRef.current = null
-      askPushPermission(PUSH_MOMENT.FIRST_ORDER)
-      reFetchOrders()
-      navigation.dispatch(StackActions.popToTop())
-      navigation.navigate('OrderDetail', { _id: data?.placeErrand?._id, order: data?.placeErrand })
-    },
-    onError: (error) => FlashMessage({ message: error?.graphQLErrors?.[0]?.message || t('networkError'), duration: 4000 })
-  })
+  const [mutate, { loading }] = useMutation(PLACE_ERRAND, { onError: showError })
+  const onPlaced = (data) => {
+    askPushPermission(PUSH_MOMENT.FIRST_ORDER)
+    reFetchOrders()
+    navigation.dispatch(StackActions.popToTop())
+    navigation.navigate('OrderDetail', { _id: data?.placeErrand?._id, order: data?.placeErrand })
+  }
 
   const openAddressPicker = () => {
-    if (profile?.addresses && !profile.addresses.length) {
+    if (!isLoggedIn) {
+      navigation.navigate('CreateAccount')
+    } else if (profile?.addresses && !profile.addresses.length) {
       navigation.navigate('AddNewAddress', { prevScreen: route.name, latitude: location?.latitude, longitude: location?.longitude })
     } else {
       navigation.navigate('CartAddress', { address: location, returnTo: route.name })
@@ -154,7 +154,7 @@ export default function Errand({ navigation, route }) {
       ok = ok && !rErrors.name && !rErrors.phone
     }
     if (!ok) return false
-    if (!hasLocation) {
+    if (!hasLocation || !addressReady) {
       openAddressPicker()
       return false
     }
@@ -166,7 +166,7 @@ export default function Errand({ navigation, route }) {
       FlashMessage({ message: t('dsRunNone') })
       return false
     }
-    if (isScheduled && !isRun && scheduledFor < Date.now() + SCHEDULE_MIN_LEAD_MIN * 60000) {
+    if (isScheduled && !isRun && scheduledFor !== sentTime.current && scheduledFor < Date.now() + SCHEDULE_MIN_LEAD_MIN * 60000) {
       setScheduledFor(null)
       FlashMessage({ message: t('dsScheduleHint') })
       return false
@@ -178,6 +178,7 @@ export default function Errand({ navigation, route }) {
     if (!validate()) return
     const input = { kind, details: details.trim(), address: toAddress(location, configuration) }
     if (comment.trim()) input.instructions = comment.trim()
+    sentTime.current = scheduledFor
     if (isScheduled) input.scheduledFor = isRun ? runAt : new Date(scheduledFor).toISOString()
     if (parcel) {
       input.pickup = { address: pickupAddress.trim(), latitude: pickupPoint.latitude, longitude: pickupPoint.longitude }
@@ -190,13 +191,8 @@ export default function Errand({ navigation, route }) {
       input.recipient = { name: recipientName.trim(), phone: normalizeRecipientPhone(recipientPhone) }
       saveLastRecipient(input.recipient)
     }
-    const fingerprint = JSON.stringify(input)
-    if (idempotencyRef.current?.fingerprint !== fingerprint) idempotencyRef.current = { fingerprint, key: Crypto.randomUUID() }
-    input.idempotencyKey = idempotencyRef.current.key
-    mutate({ variables: { input } })
+    sendOrder(input, (idempotencyKey) => mutate({ variables: { input: { ...input, idempotencyKey } } }), onPlaced)
   }
-
-  if (!isConnected) return <ErrorView refetchFunctions={[]} />
 
   const addressLabel = location?.deliveryAddress === 'Current Location' ? t('currentLocation') : location?.deliveryAddress
   const input = (error, extra) => [ds.input, extra, { color: c.ink, borderColor: error ? c.danger : c.line, backgroundColor: c.surface }]
@@ -250,7 +246,7 @@ export default function Errand({ navigation, route }) {
 
         <View style={ds.block}>
           <DText variant='h3'>{t(parcel ? 'errandTo' : 'dsWhere')}</DText>
-          <OptionRow icon='pin' title={addressLabel || t('dsChooseAddress')} sub={t('dsChange')} hideControl onPress={openAddressPicker} />
+          <OptionRow icon='pin' title={(addressReady && addressLabel) || t('dsChooseAddress')} sub={t('dsChange')} hideControl onPress={openAddressPicker} />
         </View>
 
         <RecipientFields
