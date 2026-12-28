@@ -110,7 +110,7 @@ const ChatScreen = ({ navigation, route }) => {
             <DText variant='caption'>{orderNo}</DText>
           </View>
         </View>
-        <DText variant='label'>{formatPrice(total)}</DText>
+        {total != null && <DText variant='label'>{formatPrice(total)}</DText>}
       </View>
 
       <View style={ds.root}>

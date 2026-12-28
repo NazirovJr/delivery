@@ -91,15 +91,22 @@ const linking = {
   }
 }
 
+const TAP_TARGETS = {
+  order: ({ orderId }) => ['OrderDetail', { _id: orderId }],
+  chat: ({ orderId }) => ['ChatWithRider', { id: orderId }],
+  complaint: () => ['MyComplaints']
+}
+
 // Runs inside MainNavigator: it mounts only when the container is ready and the location is known.
-function useOrderNotificationTap() {
+function useNotificationTap() {
   const { isAuthLoaded } = useContext(AuthContext)
   const { isLoggedIn } = useContext(UserContext)
   const response = Notifications.useLastNotificationResponse()
 
   useEffect(() => {
     const request = response?.notification.request
-    if (!isAuthLoaded || request?.content.data?.type !== 'order' || response.actionIdentifier !== Notifications.DEFAULT_ACTION_IDENTIFIER) return undefined
+    const target = TAP_TARGETS[request?.content.data?.type]
+    if (!isAuthLoaded || !target || response.actionIdentifier !== Notifications.DEFAULT_ACTION_IDENTIFIER) return undefined
 
     let isCancelled = false
     ;(async () => {
@@ -107,7 +114,7 @@ function useOrderNotificationTap() {
         const handledId = await getModeItem('@lastNotificationHandledId')
         if (isCancelled || handledId === request.identifier) return
         // A guest's tap is dropped, so it cannot open the order after a login to another account
-        if (isLoggedIn) navigationService.navigate('OrderDetail', { _id: request.content.data.orderId })
+        if (isLoggedIn) navigationService.navigate(...target(request.content.data))
         await setModeItem('@lastNotificationHandledId', request.identifier)
       } catch (error) {
         logger.error('Notification tap failed', error)
@@ -120,7 +127,7 @@ function useOrderNotificationTap() {
 }
 
 function MainNavigator() {
-  useOrderNotificationTap()
+  useNotificationTap()
   const themeContext = useContext(ThemeContext)
   const currentTheme = theme[themeContext.ThemeValue]
   const { isLoggedIn } = useContext(UserContext)
