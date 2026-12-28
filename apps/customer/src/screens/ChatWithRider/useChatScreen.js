@@ -1,15 +1,33 @@
-import React, { useState, useEffect, useLayoutEffect, useCallback } from 'react'
+import { useState, useEffect, useLayoutEffect, useMemo } from 'react'
 import { callNumber } from '../../utils/callNumber'
 import gql from 'graphql-tag'
 import { chat, order as orderQuery } from '../../apollo/queries'
 import { subscriptionNewMessage } from '../../apollo/subscriptions'
-import { sendChatMessage, uploadImageToS3 } from '../../apollo/mutations'
+import { sendChatMessage } from '../../apollo/mutations'
 import { useMutation, useQuery } from '@apollo/client'
-import { Alert } from 'react-native'
 import { useUserContext } from '../../context/User'
 import { useTranslation } from 'react-i18next'
+import { FlashMessage } from '../../ui/FlashMessage/FlashMessage'
+import { errorText } from '../../utils/errorText'
 
 const ORDER = gql`${orderQuery}`
+const CHAT = gql`${chat}`
+const SEND = gql`${sendChatMessage}`
+const NEW_MESSAGE = gql`${subscriptionNewMessage}`
+
+// Messages the server has not confirmed yet, by order: leaving the chat must not lose them
+const outboxes = new Map()
+
+const toBubble = (message) => ({
+  _id: message.id,
+  text: message.message || '',
+  image: message.image || undefined,
+  createdAt: message.createdAt ? new Date(message.createdAt) : new Date(),
+  user: { _id: message.user.id, name: message.user.name }
+})
+
+const withMessage = (prev, message) =>
+  (prev?.chat ?? []).some((m) => m.id === message.id) ? prev : { chat: [message, ...(prev?.chat ?? [])] }
 
 export const useChatScreen = ({ navigation, route }) => {
   const { id: orderId } = route.params
@@ -22,186 +40,85 @@ export const useChatScreen = ({ navigation, route }) => {
 
   const { t } = useTranslation()
   const { profile } = useUserContext()
-  const { subscribeToMore: subscribeToMessages, data: chatData } = useQuery(
-    gql`
-      ${chat}
-    `,
-    {
-      variables: { order: orderId },
-      fetchPolicy: 'network-only',
-      onError
-    }
-  )
-  const [send] = useMutation(
-    gql`
-      ${sendChatMessage}
-    `,
-    {
-      onCompleted,
-      onError
-    }
-  )
-  const [uploadImage] = useMutation(
-    gql`
-      ${uploadImageToS3}
-    `,
-    { onError }
-  )
-  const [uploading, setUploading] = useState(false)
+  const [inputMessage, setInputMessage] = useState('')
+  const [outbox, setOutbox] = useState(() => outboxes.get(orderId) ?? [])
 
-  const mapChatMessage = useCallback((message) => ({
-    _id: message.id,
-    text: message.message || '',
-    image: message.image || undefined,
-    createdAt: message.createdAt ? new Date(message.createdAt) : new Date(),
-    user: {
-      _id: message.user.id,
-      name: message.user.name
-    }
-  }), [])
+  const onError = (error) => FlashMessage({ message: errorText(error, t) })
+  const { subscribeToMore, updateQuery, data: chatData } = useQuery(CHAT, {
+    variables: { order: orderId },
+    fetchPolicy: 'network-only',
+    onError
+  })
+  const [send] = useMutation(SEND)
 
-  useEffect(() => {
-    if (chatData) {
-      setMessages(chatData.chat.map(mapChatMessage))
-    }
-  }, [chatData, mapChatMessage])
+  const messages = useMemo(() => [...outbox, ...(chatData?.chat ?? []).map(toBubble)], [outbox, chatData])
 
-  function onCompleted({ sendChatMessage: messageResult }) {
-    if (!messageResult?.success) {
-      Alert.alert('Error', messageResult.message)
-    }
-  }
-  function onError(error) {
-    Alert.alert('Error', error.message)
-  }
-  const [messages, setMessages] = useState([])
-  const [inputMessage, setInputMessage] = useState(null)
-  const [image, setImage] = useState([])
   useLayoutEffect(() => {
     navigation.setOptions({ headerShown: false })
   }, [navigation])
-  useEffect(() => {
-    const unsubscribe = subscribeToMessages({
-      document: gql`
-        ${subscriptionNewMessage}
-      `,
-      variables: { order: orderId },
 
-      updateQuery: (prev, { subscriptionData }) => {
-        if (!subscriptionData.data) return prev
-        return {
-          chat: [subscriptionData.data.subscriptionNewMessage, ...prev.chat]
-        }
-      }
-    })
-    return unsubscribe
-  }, [orderId, subscribeToMessages])
-  const onSend = () => {
-    if (!inputMessage?.trim()) return
+  useEffect(() => subscribeToMore({
+    document: NEW_MESSAGE,
+    variables: { order: orderId },
+    updateQuery: (prev, { subscriptionData }) =>
+      subscriptionData.data ? withMessage(prev, subscriptionData.data.subscriptionNewMessage) : prev
+  }), [orderId, subscribeToMore])
 
-    const newMessage = {
-      _id: Date.now().toString(),
-      text: inputMessage.trim(),
-      createdAt: new Date(),
-      user: {
-        _id: profile._id,
-        name: profile.name
-      }
-    }
-
-    // Optimistically update messages
-    setMessages(previousMessages => [newMessage, ...previousMessages])
-
-    send({
-      variables: {
-        orderId: orderId,
-        messageInput: {
-          message: inputMessage.trim(),
-          user: {
-            id: profile._id,
-            name: profile.name
-          }
-        }
-      }
-    })
-    setInputMessage('')
-    setImage([])
+  const changeOutbox = (change) => {
+    const next = change(outboxes.get(orderId) ?? [])
+    outboxes.set(orderId, next)
+    setOutbox(next)
   }
+  const mark = (id, status) => changeOutbox((list) => list.map((m) => (m._id === id ? { ...m, status } : m)))
 
-  // Optimistically add an image-only message, then persist it.
-  const sendImageMessage = (imageUrl, localPreviewUri) => {
-    const newMessage = {
-      _id: Date.now().toString(),
-      text: '',
-      image: imageUrl,
-      localImage: localPreviewUri || undefined,
-      createdAt: new Date(),
-      user: {
-        _id: profile._id,
-        name: profile.name
-      }
-    }
-    setMessages(previousMessages => [newMessage, ...previousMessages])
-    send({
-      variables: {
-        orderId: orderId,
-        messageInput: {
-          message: '',
-          image: imageUrl,
-          user: {
-            id: profile._id,
-            name: profile.name
-          }
+  const deliver = async (message) => {
+    try {
+      const { data } = await send({
+        variables: {
+          orderId,
+          messageInput: { message: message.text, user: { id: profile?._id, name: profile?.name } }
         }
+      })
+      const result = data?.sendChatMessage
+      if (!result?.success) {
+        mark(message._id, 'failed')
+        FlashMessage({ message: result?.message || t('dsErrServer') })
+        return
       }
-    })
-  }
-
-  // Pick from gallery -> upload to S3 -> send the returned URL.
-  const pickImage = async () => {
-    // Lazy-require so merely opening the chat never touches the native module.
-    // (It throws at import if the dev client wasn't rebuilt with expo-image-picker.)
-    let ImagePicker
-    try {
-      ImagePicker = require('expo-image-picker')
-    } catch (e) {
-      Alert.alert(t('permissionRequired'), t('imagePickerUnavailable'))
-      return
-    }
-    const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync()
-    if (status !== 'granted') {
-      Alert.alert(t('permissionRequired'), t('galleryPermissionMessage'))
-      return
-    }
-    const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ImagePicker.MediaTypeOptions.Images,
-      quality: 0.6,
-      base64: true
-    })
-    if (result.canceled) return
-    const asset = result.assets?.[0]
-    if (!asset?.base64) return
-    try {
-      setUploading(true)
-      const { data } = await uploadImage({ variables: { image: `data:image/jpeg;base64,${asset.base64}` } })
-      const imageUrl = data?.uploadImageToS3?.imageUrl
-      if (!imageUrl) throw new Error(t('imageUploadFailed'))
-      sendImageMessage(imageUrl, asset.uri)
+      if (result.data) updateQuery((prev) => withMessage(prev, result.data))
+      changeOutbox((list) => list.filter((m) => m._id !== message._id))
     } catch (error) {
-      Alert.alert('Error', error.message)
-    } finally {
-      setUploading(false)
+      mark(message._id, 'failed')
+      onError(error)
     }
+  }
+
+  const onSend = () => {
+    const text = inputMessage?.trim()
+    if (!text) return
+    const message = {
+      _id: `local-${Date.now()}`,
+      text,
+      createdAt: new Date(),
+      user: { _id: profile?._id, name: profile?.name },
+      status: 'sending'
+    }
+    changeOutbox((list) => [message, ...list])
+    setInputMessage('')
+    deliver(message)
+  }
+
+  const onRetry = (message) => {
+    mark(message._id, 'sending')
+    deliver(message)
   }
 
   return {
     messages,
     onSend,
-    pickImage,
-    uploading,
+    onRetry,
     onCall: () => callNumber(riderPhone),
-    image,
-    setImage,
+    canCall: !!riderPhone,
     inputMessage,
     setInputMessage,
     profile,
