@@ -40,8 +40,6 @@
     "src/screens/ChatWithRider/styles.js|hardcoded-light-border|borderColor: '#E5E7EB',",
     "src/screens/ChatWithRider/styles.js|solid-separator-width|borderBottomWidth: 1,",
     "src/screens/ChatWithRider/styles.js|solid-separator-width|borderTopWidth: 1,",
-    "src/screens/Checkout/styles.js|hardcoded-light-border|borderColor: '#E5E7EB',",
-    "src/screens/Checkout/styles.js|solid-separator-width|borderTopWidth: 1,",
     "src/screens/Favourite/screenOptions.js|hardcoded-light-border|borderColor: 'white',",
     "src/screens/Favourite/styles.js|hardcoded-light-surface|backgroundColor: 'white',",
     "src/screens/ForgotPassword/styles.js|hardcoded-light-border|borderColor: props !== null ? props?.borderColor : '#efefef',",

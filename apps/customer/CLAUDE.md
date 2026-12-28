@@ -42,7 +42,7 @@ of this chain: neither `package.json` nor `app.config.js` refers to it. Change t
 
 ## Do not copy
 
-- Large files: `src/screens/Checkout/Checkout.js`, `src/screens/Menu/Menu.js`,
+- Large files: `src/screens/Menu/Menu.js`,
   `src/components/SubCategoryPage/SubCategoryPage.js`, `src/screens/Restaurant/Restaurant.js`,
   `src/apollo/queries.js`. Do not grow them: move new logic to a hook or a separate component next to them.
 - `splash_claud_assets/`, `AnimatedSplash`.
@@ -59,6 +59,13 @@ One screen chooses it: `screens/AddNewAddress` (route `AddNewAddress`, also the 
 stored). Without params it adds a place, with `id` and the saved fields it edits one, `askLandmark` focuses the
 words. `Addresses` is the only saved list; callers that only choose a place open it with `{ pick: true }`. Rules of
 the address text are in `utils/address.js` (`check:address`): the point plus words, never coordinates.
+
+## Checkout
+
+Three parts, one button: `components/Checkout/{WhereSection,WhenSection,PaySection}`; `screens/Checkout` only wires
+them. What stops an order, the change-from-banknote line (first line of `instructions`, always Russian) and the
+`placeOrder` address are in `utils/checkoutFlow.js` (`check:checkout`). A chosen time is sent as `scheduledFor`,
+for pickup too.
 
 ## Money in the cart
 
