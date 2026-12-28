@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useLayoutEffect, useCallback } from 'react'
 import { callNumber } from '../../utils/callNumber'
 import gql from 'graphql-tag'
-import { chat } from '../../apollo/queries'
+import { chat, order as orderQuery } from '../../apollo/queries'
 import { subscriptionNewMessage } from '../../apollo/subscriptions'
 import { sendChatMessage, uploadImageToS3 } from '../../apollo/mutations'
 import { useMutation, useQuery } from '@apollo/client'
@@ -9,8 +9,16 @@ import { Alert } from 'react-native'
 import { useUserContext } from '../../context/User'
 import { useTranslation } from 'react-i18next'
 
+const ORDER = gql`${orderQuery}`
+
 export const useChatScreen = ({ navigation, route }) => {
-  const { id: orderId, orderNo, total, riderPhone } = route.params
+  const { id: orderId } = route.params
+  // Opened from a push: only the order id is known
+  const { data: orderData } = useQuery(ORDER, { variables: { id: orderId }, skip: !!route.params.orderNo })
+  const order = orderData?.order
+  const orderNo = route.params.orderNo ?? order?.orderId
+  const total = route.params.total ?? order?.orderAmount
+  const riderPhone = route.params.riderPhone ?? order?.rider?.phone
 
   const { t } = useTranslation()
   const { profile } = useUserContext()

@@ -19,7 +19,7 @@ import { CancelModal } from '../../components/OrderDetail/CancelModal'
 import { gql, useMutation, useQuery, useSubscription } from '@apollo/client'
 import { cancelOrder as cancelOrderMutation } from '../../apollo/mutations'
 import { subscriptionOrder, subscriptionNewMessage, subscriptionOrderTracking } from '../../apollo/subscriptions'
-import { orderTracking } from '../../apollo/queries'
+import { order as orderQuery, orderTracking } from '../../apollo/queries'
 import { useUserContext } from '../../context/User'
 import { FlashMessage } from '../../ui/FlashMessage/FlashMessage'
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake'
@@ -39,6 +39,9 @@ import { errandAmountText, errandStatusText, errandTitle, isErrand } from '../..
 
 const CANCEL_ORDER = gql`
   ${cancelOrderMutation}
+`
+const ORDER = gql`
+  ${orderQuery}
 `
 const SUBSCRIPTION_ORDER = gql`
   ${subscriptionOrder}
@@ -136,7 +139,7 @@ function OrderDetail(props) {
   const { t, i18n } = useTranslation()
   const id = props?.route.params ? props?.route.params?._id || props?.route.params?.id : null
   const orderData = props?.route.params ? props?.route.params?.order : null
-  const { loadingOrders, errorOrders, orders, reFetchOrders } = useContext(OrdersContext)
+  const { orders, reFetchOrders } = useContext(OrdersContext)
   const themeContext = useContext(ThemeContext)
   const configuration = useContext(ConfigurationContext)
   const { tokens } = useMultivendorTheme()
@@ -182,6 +185,16 @@ function OrderDetail(props) {
 
   if (!order) {
     order = orderData
+  }
+
+  // Opened from a push or a link: the order may be older than the loaded pages of the lists
+  const { data: singleData, error: singleError, refetch: refetchSingle } = useQuery(ORDER, {
+    variables: { id },
+    skip: !id || !!order,
+    fetchPolicy: 'network-only'
+  })
+  if (!order) {
+    order = singleData?.order
   }
 
   // When an order becomes DELIVERED, the active and past order lists refetch
@@ -325,16 +338,20 @@ function OrderDetail(props) {
     }
   }, [order?.orderStatus])
 
-  // Only show the full-screen spinner on the initial load, before we have any
-  // order to display. On a status-change refetch (loadingOrders flips true
-  // because both order lists refetch with notifyOnNetworkStatusChange), we
-  // already have `order` from the list/route param/lastKnownOrderRef, so keep
-  // the screen mounted and let it update in place instead of a circular reload.
-  if (loadingOrders && !order) {
-    return <Spinner backColor={currentTheme.themeBackground} spinnerColor={currentTheme.main} />
+  if (!order && (!id || singleError?.graphQLErrors?.length)) {
+    return (
+      <View style={{ flex: 1, backgroundColor: c.surface, paddingTop: insets.top }}>
+        <AppBar title={t('dsOrderNotFound')} onBack={() => navigation.goBack()} backLabel={t('dsBack')} />
+        <View style={ds.notFound}>
+          <Icon name='search' size={40} color={c.inkMuted} />
+          <DText align='center'>{t('dsOrderNotFoundText')}</DText>
+          <Button variant='primary' size='lg' block label={t('dsOrderNotFoundAll')} onPress={() => navigation.navigate({ name: 'Main', params: { screen: 'Orders' }, pop: true })} />
+        </View>
+      </View>
+    )
   }
-  if (errorOrders) {
-    return <ErrorView refetchFunctions={reFetchOrders ? [reFetchOrders] : []} errorMessage={t('orderLoadError')} />
+  if (!order && singleError) {
+    return <ErrorView refetchFunctions={[refetchSingle, reFetchOrders]} errorMessage={t('orderLoadError')} />
   }
 
   // Order still resolving (e.g. mid-refetch after status change) — show the
@@ -518,6 +535,7 @@ function OrderDetail(props) {
 }
 
 const ds = StyleSheet.create({
+  notFound: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: space[4], padding: space[5] },
   map: { height: 270, marginHorizontal: space[4], borderRadius: radius.lg, overflow: 'hidden' },
   sheet: { borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl, borderRadius: radius.lg, padding: space[5], paddingTop: space[6], overflow: 'hidden' },
   notice: { marginTop: space[4], padding: space[3], borderRadius: radius.md, gap: space[3] },

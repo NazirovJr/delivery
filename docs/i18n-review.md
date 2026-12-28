@@ -26,6 +26,9 @@ Check key parity with `node scripts/check-i18n.mjs`.
 | `payUsingApplePay` | Оплата через Apple Pay | Пардохт тавассути Apple Pay |
 | `payUsingGooglePay` | Оплата через Google Pay | Пардохт тавассути Google Pay |
 | `payUsingPaypal` | Оплата через PayPal | Пардохт тавассути PayPal |
+| `dsOrderNotFound` | Заказ не найден | Фармоиш ёфт нашуд |
+| `dsOrderNotFoundText` | Возможно, он оформлен с другого номера телефона. | Шояд он бо рақами телефони дигар дода шудааст. |
+| `dsOrderNotFoundAll` | Мои заказы | Фармоишҳои ман |
 | `cart` | Корзина | Сабад |
 | `yourItems` | Ваши товары | Маҳсулоти шумо |
 | `yourCartIsEmpty` | Корзина пуста | Сабад холӣ аст |
