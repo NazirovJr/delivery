@@ -1,10 +1,10 @@
 import { useContext, useRef, useState } from 'react'
-import { Alert } from 'react-native'
 import { useTranslation } from 'react-i18next'
 import { v1 as uuidv1 } from 'uuid'
 import { logger } from '@dastras/core'
 import UserContext from '../../context/User'
 import { mergeCart } from '../../utils/reorder'
+import askReplaceCart from '../../utils/askReplaceCart'
 
 export default function useReorder(restaurantId, navigation) {
   const { t } = useTranslation()
@@ -35,10 +35,7 @@ export default function useReorder(restaurantId, navigation) {
     busy.current = true
     setAdding(true)
     if (cart.length > 0 && cartRestaurant !== restaurantId) {
-      Alert.alert('', t('cartClearWarning'), [
-        { text: t('Cancel'), style: 'cancel', onPress: release },
-        { text: t('okText'), onPress: () => save(lines, true) }
-      ], { cancelable: false })
+      askReplaceCart(t, () => save(lines, true), release)
     } else {
       save(lines, false)
     }

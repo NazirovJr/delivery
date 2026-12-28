@@ -1,4 +1,4 @@
-import { View, Alert, StatusBar, Platform, KeyboardAvoidingView, TextInput, StyleSheet } from 'react-native'
+import { View, StatusBar, Platform, KeyboardAvoidingView, TextInput, StyleSheet } from 'react-native'
 import FrequentlyBoughtTogether from '../Cart/Section'
 import { theme } from '../../utils/themeColors'
 import analytics from '../../utils/analytics'
@@ -9,6 +9,8 @@ import ErrorView from '../../components/ErrorView/ErrorView'
 import { useFavorite } from '../../components/FavButton/useFavorite'
 import { useRestaurant } from '../../ui/hooks'
 import { isOpen } from '../../utils/customFunctions'
+import { closedText, isSoldOut } from '../../utils/availability'
+import askReplaceCart from '../../utils/askReplaceCart'
 import { Button, Chip, ChipRow, DText, IconButton, OptionRow, PhotoSlot, QuantityStepper, StatusPill, formatPrice, formatRating, radius, space, useDastras, stepperLabels } from '../../ui/dastras'
 
 // Hooks
@@ -50,14 +52,14 @@ function ItemDetail(props) {
 
   // States
   const [specialInstructions, setSpecialInstructions] = useState(editCartItem?.specialInstructions || '')
-  const [selectedVariation, setSelectedVariation] = useState(getVariationWithAddons(food?.variations?.find((variation) => variation._id === editCartItem?.variation?._id) || food?.variations[0]))
+  const [selectedVariation, setSelectedVariation] = useState(getVariationWithAddons(food?.variations?.find((variation) => variation._id === editCartItem?.variation?._id) || food?.variations?.find((variation) => !variation.isOutOfStock) || food?.variations[0]))
   const [selectedAddons, setSelectedAddons] = useState(getSelectedAddons)
   const [quantity, setQuantity] = useState(editCartItem?.quantity || 1)
 
   const { t, i18n } = useTranslation()
   const navigation = useNavigation()
   const Analytics = analytics()
-  const { restaurant: restaurantCart, setCartRestaurant, cart, updateCart, addQuantity, addCartItem } = useContext(UserContext)
+  const { restaurant: restaurantCart, setCartRestaurant, cart, clearCart, updateCart, addQuantity, addCartItem } = useContext(UserContext)
   const themeContext = useContext(ThemeContext)
   const inset = useSafeAreaInsets()
   const { isConnected: connect } = useNetworkStatus()
@@ -126,30 +128,15 @@ function ItemDetail(props) {
       if (!restaurantCart || restaurant === restaurantCart) {
         await addToCart(quantity, restaurant !== restaurantCart)
       } else if (food?.restaurant !== restaurantCart) {
-        Alert.alert(
-          '',
-          t('cartClearWarning'),
-          [
-            {
-              text: t('Cancel'),
-              onPress: () => logger.debug('Cancel Pressed'),
-              style: 'cancel'
-            },
-            {
-              text: t('okText'),
-              onPress: async() => {
-                await addToCart(quantity, true)
-              }
-            }
-          ],
-          { cancelable: false }
-        )
+        askReplaceCart(t, () => addToCart(quantity, true))
       }
     }
   }
 
   // Add to cart
   const addToCart = async(quantity, clearFlag) => {
+    // The code and the comment belong to the other merchant too
+    if (clearFlag && restaurantCart) await clearCart()
     const addons = selectedAddons.map((addon) => ({
       ...addon,
       options: addon?.options?.map(({ _id }) => ({
@@ -276,6 +263,9 @@ function ItemDetail(props) {
 
   const unitPrice = Number(calculatePrice())
   const oldUnitPrice = selectedVariation?.discounted > 0 ? unitPrice + Number(selectedVariation.discounted) : 0
+  const blocked = isSoldOut(food) || selectedVariation?.isOutOfStock
+    ? t('dsOutOfStock')
+    : restaurantInfo && !isOpen(restaurantInfo) ? closedText(restaurantInfo, t) : null
   const minutes = restaurantInfo?.estimatedDeliveryMinutes ?? restaurantInfo?.deliveryTime
 
   const renderAddon = (addon) => {
@@ -330,7 +320,7 @@ function ItemDetail(props) {
             {!!minutes && <StatusPill icon='clock' label={`${minutes} ${t('dsMin')}`} />}
             {!!restaurantInfo && (isOpen(restaurantInfo)
               ? <StatusPill tone='blue' icon='check' label={t('Open')} />
-              : <StatusPill tone='danger' icon='close' label={t('Closed')} />)}
+              : <StatusPill tone='danger' icon='close' label={closedText(restaurantInfo, t)} />)}
           </View>
           <DText variant='h1'>{food?.title}</DText>
           <View style={ds.priceRow}>
@@ -347,7 +337,7 @@ function ItemDetail(props) {
                 {food.variations.map((variation) => (
                   <Chip
                     key={variation._id}
-                    label={`${variation.title} · ${formatPrice(variation.price)}`}
+                    label={`${variation.title} · ${variation.isOutOfStock ? t('dsOutOfStock') : formatPrice(variation.price)}`}
                     selected={selectedVariation?._id === variation._id}
                     onPress={() => onSelectVariation(variation)}
                   />
@@ -383,8 +373,9 @@ function ItemDetail(props) {
           variant='primary'
           size='lg'
           style={{ flex: 1 }}
-          label={t('dsAddToCart')}
-          trailing={formatPrice(unitPrice * quantity)}
+          label={blocked ?? t('dsAddToCart')}
+          trailing={blocked ? undefined : formatPrice(unitPrice * quantity)}
+          disabled={!!blocked}
           onPress={() => onPressAddToCart(quantity)}
         />
       </View>

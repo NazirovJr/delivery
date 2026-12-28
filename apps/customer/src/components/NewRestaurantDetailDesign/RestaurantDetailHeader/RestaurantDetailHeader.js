@@ -8,6 +8,8 @@ import DeliveryTerms from '../../Cart/DeliveryTerms'
 import { Button, DText, IconButton, StatusPill, formatRating, radius, space, useDastras } from '../../../ui/dastras'
 import { resolveRestaurantImage } from '../../../utils/resolveImageUrl'
 import { scale } from '../../../utils/scaling'
+import { isOpen } from '../../../utils/customFunctions'
+import { closedText } from '../../../utils/availability'
 
 export const HERO_HEIGHT = scale(200)
 
@@ -27,7 +29,6 @@ function RestaurantDetailHeader({ restaurant, configuration, t, navigation, onOp
     navigation.navigate('About', { restaurantObject: { ...restaurant } })
   }, [navigation, restaurant])
 
-  const isOpen = restaurant?.isOpen ?? restaurant?.isAvailable
   const cuisineText = restaurant?.cuisines?.join(', ') ?? ''
   const hasReviews = restaurant?.reviewData?.total > 0
   const hours = todayOpeningTimes?.times?.length
@@ -72,9 +73,9 @@ function RestaurantDetailHeader({ restaurant, configuration, t, navigation, onOp
             />
           </Pressable>
           <StatusPill icon='clock' label={`${restaurant?.deliveryTime ?? '...'} ${t('dsMin')}`} />
-          {isOpen
+          {isOpen(restaurant)
             ? <StatusPill tone='blue' icon='check' label={t('Open')} />
-            : <StatusPill tone='danger' icon='close' label={t('Closed')} />}
+            : <StatusPill tone='danger' icon='close' label={closedText(restaurant, t)} />}
         </View>
 
         <DeliveryTerms restaurantId={restaurant?._id} />

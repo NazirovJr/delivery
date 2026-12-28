@@ -1,11 +1,11 @@
 import React from 'react'
-import { Alert, FlatList, StyleSheet, View } from 'react-native'
+import { FlatList, StyleSheet, View } from 'react-native'
 import { useTranslation } from 'react-i18next'
 import { useRestaurantQueries } from '../../../ui/hooks/useRestaurantScreenNewDesign'
 import ShimmerImage from '../../ShimmerImage/ShimmerImage'
 import { SkeletonBlock } from '../../../ui/designSystem'
-import { Card, DText, ProductCard, SectionHead, radius, space, stepperLabels } from '../../../ui/dastras'
-import { isOpen } from '../../../utils/customFunctions'
+import { Card, DText, ProductCard, SectionHead, StatusPill, radius, space, stepperLabels } from '../../../ui/dastras'
+import { isSoldOut } from '../../../utils/availability'
 import { calculateDiscountedPrice } from '../../../utils/calculateDiscountedPrice'
 import { scale } from '../../../utils/scaling'
 
@@ -37,13 +37,7 @@ const RestaurantSections = ({ restaurantId, navigation, restaurant }) => {
   const { t } = useTranslation()
   const { popularItems, categories } = useRestaurantQueries(restaurantId)
 
-  const isRestaurantClosed = !restaurant?.isAvailable || !isOpen(restaurant)
-
   const handleItemClick = (item) => {
-    if (isRestaurantClosed) {
-      Alert.alert('', t('restaurantClosed'), [{ text: t('okText') }], { cancelable: true })
-      return
-    }
     navigation.navigate('ItemDetail', {
       food: { ...item, restaurant: restaurantId, restaurantName: restaurant?.name },
       addons: restaurant?.addons || [],
@@ -53,18 +47,11 @@ const RestaurantSections = ({ restaurantId, navigation, restaurant }) => {
   }
 
   const handleCategoryClick = (category) => {
-    if (isRestaurantClosed) {
-      Alert.alert('', t('restaurantClosed'), [
-        { text: t('close'), onPress: () => {}, style: 'cancel' },
-        { text: t('seeMenu'), onPress: () => {} }
-      ], { cancelable: true })
-      return
-    }
     navigation.navigate('CategoryPage', {
       category,
       restaurantId,
       restaurantName: restaurant?.name,
-      deliveryTime: restaurant?.deliveryTime || '15-20'
+      deliveryTime: restaurant?.deliveryTime
     })
   }
 
@@ -81,10 +68,11 @@ const RestaurantSections = ({ restaurantId, navigation, restaurant }) => {
         price={price}
         oldPrice={discount > 0 ? calculateDiscountedPrice(price, discount) : null}
         image={item?.image && String(item.image).trim() !== '' ? item.image : null}
+        badge={isSoldOut(item) ? <StatusPill tone='neutral' label={t('dsOutOfStock')} /> : null}
         addLabel={t('dsAdd')}
         stepperLabels={stepperLabels(t)}
         onPress={() => handleItemClick(item)}
-        onAdd={() => handleItemClick(item)}
+        onAdd={isSoldOut(item) ? undefined : () => handleItemClick(item)}
       />
     )
   }

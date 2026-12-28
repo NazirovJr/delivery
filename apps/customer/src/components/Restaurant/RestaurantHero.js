@@ -8,6 +8,7 @@ import { scale } from '../../utils/scaling'
 import FavoriteButton from '../FavButton/FavouriteButton'
 import ShimmerImage from '../ShimmerImage/ShimmerImage'
 import DeliveryTerms from '../Cart/DeliveryTerms'
+import { closedText } from '../../utils/availability'
 import { resolveRestaurantImage } from '../../utils/resolveImageUrl'
 import { Button, DText, StatusPill, formatRating, radius, space, useDastras } from '../../ui/dastras'
 
@@ -63,7 +64,7 @@ function RestaurantHero({ aboutObject, displayedDeliveryMinutes, scrollY, fadeDi
           <StatusPill icon='clock' label={`${displayedDeliveryMinutes} ${t('dsMin')}`} />
           {aboutObject?.IsOpen
             ? <StatusPill tone='blue' icon='check' label={t('Open')} />
-            : <StatusPill tone='danger' icon='close' label={t('Closed')} />}
+            : <StatusPill tone='danger' icon='close' label={closedText(aboutObject, t)} />}
         </View>
 
         <DeliveryTerms restaurantId={aboutObject?.restaurantId} />

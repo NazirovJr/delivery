@@ -155,6 +155,19 @@ export const isOpenAt = (openingTimes: OpeningTimes | null | undefined, now: num
   return windows(openingTimes, yesterday).some(([start, end]) => end < start && minutes <= end);
 };
 
+// The next moment the merchant opens, within a week; null without hours.
+export const nextOpening = (openingTimes: OpeningTimes | null | undefined, now: number = Date.now()): number | null => {
+  const midnight = Math.floor((now + BUSINESS_OFFSET_MS) / 86_400_000) * 86_400_000 - BUSINESS_OFFSET_MS;
+  for (let i = 0; i <= 7; i++) {
+    const start = midnight + i * 86_400_000;
+    const opens = windows(openingTimes, businessClock(start).day)
+      .map(([from]) => start + from * 60_000)
+      .filter((at) => at > now);
+    if (opens.length) return Math.min(...opens);
+  }
+  return null;
+};
+
 // ---------- relative time ----------
 
 type Unit = "minute" | "hour" | "day" | "month" | "year";
