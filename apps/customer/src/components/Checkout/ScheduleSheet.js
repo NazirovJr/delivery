@@ -4,9 +4,10 @@ import { fmtTime } from '@dastras/core'
 import { Button, Chip, ChipRow, DText, space } from '../../ui/dastras'
 import { buildScheduleSlots, formatRunAt, formatScheduleDay } from '../../utils/schedule'
 
-export const ScheduleSheet = ({ openingTimes, value, onApply, t }) => {
+export const ScheduleSheet = ({ openingTimes, value, onApply, hint, noAsap, t }) => {
   const days = useMemo(() => buildScheduleSlots(openingTimes), [openingTimes, value])
-  const [scheduled, setScheduled] = useState(!!value)
+  const [wanted, setScheduled] = useState(!!value)
+  const scheduled = noAsap || wanted
   const [picked, setPicked] = useState(value)
   const [dayIndex, setDayIndex] = useState(0)
   const day = days[Math.min(dayIndex, days.length - 1)]
@@ -15,13 +16,13 @@ export const ScheduleSheet = ({ openingTimes, value, onApply, t }) => {
   return (
     <View style={ds.root}>
       <ChipRow style={ds.row}>
-        <Chip label={t('dsAsap')} selected={!scheduled} onPress={() => setScheduled(false)} />
+        {!noAsap && <Chip label={t('dsAsap')} selected={!scheduled} onPress={() => setScheduled(false)} />}
         <Chip label={t('dsScheduleFor')} icon='clock' selected={scheduled} onPress={() => setScheduled(true)} />
       </ChipRow>
       {scheduled && (day
         ? (
           <>
-            <DText variant='caption' color='inkMuted'>{t('dsScheduleHint')}</DText>
+            <DText variant='caption' color='inkMuted'>{hint || t('dsScheduleHint')}</DText>
             <ChipRow style={ds.row}>
               {days.map((item, index) => (
                 <Chip key={item.day} label={formatScheduleDay(item.day, t)} selected={item === day} onPress={() => setDayIndex(index)} />

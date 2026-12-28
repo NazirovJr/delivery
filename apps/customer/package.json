@@ -11,6 +11,7 @@
     "lint:fix": "eslint . --ext .js --fix",
     "lint:console": "eslint --no-inline-config --no-eslintrc -c .eslintrc.no-console.json --ext .js,.jsx src App.js i18next.js index.js",
     "check:order-pricing": "node scripts/check-order-pricing.js",
+    "check:checkout": "node scripts/check-checkout.js",
     "check:search": "node scripts/check-search.js",
     "check:order-key": "node scripts/check-order-key.js",
     "check:order-status": "node scripts/check-order-status.js",
