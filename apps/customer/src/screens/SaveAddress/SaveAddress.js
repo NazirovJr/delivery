@@ -8,6 +8,7 @@ import { createAddress, editAddress } from '../../apollo/mutations'
 import gql from 'graphql-tag'
 import { useMutation } from '@apollo/client'
 import { FlashMessage } from '../../ui/FlashMessage/FlashMessage'
+import { errorText } from '../../utils/errorText'
 import { AppBar, Button, Card, Chip, DText, Icon, radius, space, useDastras } from '../../ui/dastras'
 
 const CREATE_ADDRESS = gql`
@@ -64,7 +65,7 @@ function SaveAddress(props) {
 
   function onError(error) {
     FlashMessage({
-      message: `${t('errorOccured')} ${error.message}`
+      message: errorText(error, t)
     })
   }
 

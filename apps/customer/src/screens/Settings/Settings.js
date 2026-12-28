@@ -28,6 +28,7 @@ import ThemeContext from '../../ui/ThemeContext/ThemeContext'
 import { theme } from '../../utils/themeColors'
 import UserContext from '../../context/User'
 import { FlashMessage } from '../../ui/FlashMessage/FlashMessage'
+import { errorText } from '../../utils/errorText'
 import * as Constants from 'expo-constants'
 import * as Device from 'expo-device'
 import analytics from '../../utils/analytics'
@@ -194,11 +195,7 @@ function Settings(props) {
   }
 
   function onError(error) {
-    try {
-      FlashMessage({
-        message: error.networkError.result.errors[0].message
-      })
-    } catch (err) {}
+    FlashMessage({ message: errorText(error, t) })
   }
 
   async function updateNotificationStatus(notificationCheck) {
