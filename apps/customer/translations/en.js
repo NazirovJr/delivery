@@ -732,6 +732,7 @@ export const en = {
   dsStCooking: 'Preparing',
   dsStCookingFindCourier: 'Preparing, finding a courier',
   dsStFindCourier: 'Finding a courier',
+  dsStFindCourierLong: 'It is taking longer than usual. We will write as soon as a courier takes the order',
   dsStReady: 'Your order is ready',
   dsStReadyHint: 'Your order is ready and waiting for the courier',
   dsStToCafe: 'The courier is going to the cafe',

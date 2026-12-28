@@ -2428,7 +2428,7 @@ msgid "This offer is already closed"
 msgstr "Это предложение уже закрыто"
 
 msgid "The merchant offers a replacement"
-msgstr "Кафе предлагает замену"
+msgstr "Предлагаем замену"
 
 msgid "An item is not available"
 msgstr "Одной позиции нет"
@@ -2463,3 +2463,44 @@ msgstr "Клиент отказался"
 
 msgid "Office"
 msgstr "Офис"
+
+msgid ""
+"Dastras: order %(order)s from %(restaurant)s is coming to you. You have "
+"nothing to pay. The courier will call."
+msgstr ""
+"Dastras: вам везут заказ %(order)s из %(restaurant)s. Платить ничего не "
+"нужно. Курьер позвонит."
+
+msgid "Order %(order)s is on the way to the recipient."
+msgstr "Курьер везёт заказ %(order)s получателю."
+
+msgid "Courier %(rider)s has arrived to the recipient. Order %(order)s."
+msgstr "Курьер %(rider)s приехал к получателю. Заказ %(order)s."
+
+msgid ""
+"Dastras: the courier is here with order %(order)s. Pay %(amount)s somoni in "
+"cash."
+msgstr ""
+"Dastras: курьер приехал с заказом %(order)s. Заплатите %(amount)s сомони "
+"наличными."
+
+msgid ""
+"Dastras: the courier is here with order %(order)s. You have nothing to pay."
+msgstr "Dastras: курьер приехал с заказом %(order)s. Платить ничего не нужно."
+
+msgid "The courier cannot reach the recipient"
+msgstr "Курьер не может дозвониться до получателя"
+
+msgid ""
+"The courier is waiting with order %(order)s. Please call the recipient."
+msgstr "Курьер ждёт с заказом %(order)s. Позвоните, пожалуйста, получателю."
+
+msgid "Still looking for a courier"
+msgstr "Ищем курьера дольше обычного"
+
+msgid ""
+"All couriers are busy now. We keep looking and will write when one takes "
+"order %(order)s."
+msgstr ""
+"Сейчас все курьеры заняты. Продолжаем искать и напишем, когда курьер возьмёт"
+" заказ %(order)s."

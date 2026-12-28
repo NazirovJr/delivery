@@ -28,6 +28,9 @@ const flowOf = (order) => {
   return order?.isPickedUp ? 'pickup' : 'delivery'
 }
 
+// The server has already told the office that nobody takes the order.
+const searchHint = (order) => (order.courierSearchLong ? { hint: 'dsStFindCourierLong' } : undefined)
+
 // `riderLocation` is passed only where the courier is tracked (null = no position yet).
 export function orderStatus(order, { now = Date.now(), riderLocation } = {}) {
   const flow = flowOf(order)
@@ -54,7 +57,7 @@ export function orderStatus(order, { now = Date.now(), riderLocation } = {}) {
     }
     if (status === 'ASSIGNED') return result(flow === 'parcel' ? 'dsStToParcel' : 'dsStShopping', 1)
     if (scheduled) return result('dsDeliverWhen', 0, { at: order.scheduledFor })
-    return result('dsStFindCourier', 0)
+    return result('dsStFindCourier', 0, searchHint(order))
   }
 
   if (flow === 'pickup') {
@@ -81,7 +84,7 @@ export function orderStatus(order, { now = Date.now(), riderLocation } = {}) {
   // preparationTime is the time the merchant promised; readyAt is the merchant's "ready" button
   const promised = order.preparationTime ? new Date(order.preparationTime).getTime() : null
   if (order.readyAt || (promised && now >= promised)) {
-    return result('dsStFindCourier', 1, order.readyAt ? { hint: 'dsStReady' } : undefined)
+    return result('dsStFindCourier', 1, searchHint(order) ?? (order.readyAt ? { hint: 'dsStReady' } : undefined))
   }
-  return result('dsStCookingFindCourier', 1)
+  return result('dsStCookingFindCourier', 1, searchHint(order))
 }

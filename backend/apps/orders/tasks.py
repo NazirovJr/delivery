@@ -35,6 +35,14 @@ def fan_out_order_event(order_pk, origin, skip=()):
 
 
 @shared_task(**RETRY)
+def courier_marked_task(order_pk, mark):
+    """Push and SMS after "at the address" / "no answer"; queued on commit by events.courier_marked."""
+    from . import events
+
+    events._courier_marked(order_pk, mark)
+
+
+@shared_task(**RETRY)
 def merchant_sms_fallback_task(order_pk):
     """If the merchant has not reacted to a new order, text them (the loud ring may be off)."""
     from apps.accounts.sms import get_sender
@@ -160,10 +168,10 @@ def unassigned_alert_task(order_pk):
     from apps.core.models import Configuration
 
     from . import dispatch
-    from .events import _push_office, _push_zone_riders
+    from .events import _push_office, _push_zone_riders, courier_search_long
     from .models import Order, OrderStatus
 
-    order = Order.objects.select_related("restaurant").filter(pk=order_pk).first()
+    order = Order.objects.select_related("restaurant", "user").filter(pk=order_pk).first()
     if order is None or order.order_status != OrderStatus.ACCEPTED or order.rider_id or order.is_picked_up or order.is_held:
         return "skipped"
     config = Configuration.get()
@@ -180,6 +188,8 @@ def unassigned_alert_task(order_pk):
     mode = config.dispatch_mode
     if mode == Configuration.DispatchMode.AUTO and dispatch.auto_assign(order):
         return "assigned"
+    if order.unassigned_alerts == 0:
+        courier_search_long(order)
     if mode == Configuration.DispatchMode.RECOMMEND:  # couriers are not offered the order, only the office is told
         _push_office(order, "Заказ всё ещё без курьера", f"{order.restaurant.name}: {order.order_id}")
     else:
