@@ -16,29 +16,21 @@ const FALLBACK_CONFIGURATION = {
   deliveryRate: 10,
   costType: 'perKM',
   enableCustomerDemoMode: false,
-  customerDemoZoneId: null,
-  isConfigurationLoaded: true
+  customerDemoZoneId: null
 }
 
 const ConfigurationContext = React.createContext({})
 
 export const ConfigurationProvider = props => {
-  const { loading, data, error } = useQuery(GETCONFIGURATION)
+  const { loading, data } = useQuery(GETCONFIGURATION)
 
+  // The saved copy is enough to open the app; the fresh one replaces it when the server answers
   const configuration = useMemo(
     () =>
-      loading
-        ? {
-            ...FALLBACK_CONFIGURATION,
-            isConfigurationLoaded: false
-          }
-        : error || !data?.configuration
-          ? FALLBACK_CONFIGURATION
-          : {
-              ...data.configuration,
-              isConfigurationLoaded: true
-            },
-    [loading, error, data?.configuration]
+      data?.configuration
+        ? { ...data.configuration, isConfigurationLoaded: true }
+        : { ...FALLBACK_CONFIGURATION, isConfigurationLoaded: !loading },
+    [loading, data?.configuration]
   )
 
   return (
