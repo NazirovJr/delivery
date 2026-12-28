@@ -2,6 +2,11 @@
 const BY_ID = ['Restaurant', 'Order']
 const WHOLE = ['GetUsersActiveOrders', 'GetUsersPastOrders']
 const MAX_KEYS = 40
+// A menu just fetched (the dish screen, the cart, the screen under it) is not downloaded again
+const MENU_FRESH_MS = 60 * 1000
+
+export const menuFetchPolicy = (fetchedAt, now = Date.now()) =>
+  fetchedAt && now - fetchedAt < MENU_FRESH_MS ? 'cache-first' : 'cache-and-network'
 
 export function dataTimeKey(operationName, variables) {
   if (BY_ID.includes(operationName)) return variables?.id ? `${operationName}:${variables.id}` : null

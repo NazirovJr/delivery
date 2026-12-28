@@ -20,6 +20,8 @@ export interface PersistOptions {
   owner?: string;
   // Android's AsyncStorage rejects strings near 2 MB.
   maxBytes?: number;
+  // Smaller copies of an oversized cache, tried in order until one fits (see shrink.ts).
+  shrink?: (data: NormalizedCacheObject) => Iterable<NormalizedCacheObject>;
   // How long a start may wait for the disk before it goes on with an empty cache.
   restoreTimeoutMs?: number;
   now?: () => number;
@@ -115,10 +117,19 @@ export const createCachePersistor = (
 
     async save() {
       try {
-        const data = JSON.stringify(cache.extract());
+        const extracted = cache.extract();
+        const data = JSON.stringify(extracted);
         if (data === lastData) return;
         // The data string is spliced in as is, so it is serialized once.
-        const raw = JSON.stringify({ v: version, savedAt: now(), owner, data: "@@" }).replace('"@@"', () => data);
+        const wrap = (json: string) =>
+          JSON.stringify({ v: version, savedAt: now(), owner, data: "@@" }).replace('"@@"', () => json);
+        let raw = wrap(data);
+        if (raw.length > maxBytes && options.shrink) {
+          for (const smaller of options.shrink(extracted)) {
+            raw = wrap(JSON.stringify(smaller));
+            if (raw.length <= maxBytes) break;
+          }
+        }
         if (raw.length > maxBytes) {
           lastData = null;
           logger.warn(`Cache is too large to persist (${raw.length} chars)`);

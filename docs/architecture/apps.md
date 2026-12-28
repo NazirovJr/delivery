@@ -126,6 +126,9 @@ in [design/README.md](../../design/README.md).
 - Offline in customer: the cache is kept on disk for 7 days (12 hours by default) and erased on logout. Cart, the cafe
   screens, MyOrders, OrderDetail and Checkout show the saved data with `OfflineNote` (time of the last fetch,
   `src/apollo/dataTimes.js`) instead of the app-wide banner; `ErrorView` replaces a screen only when nothing is saved.
+  A cache over the size limit forgets the menus visited longest ago (`persist.shrink`, `packages/core/apollo/shrink.ts`).
+  `useRestaurant` shows a saved menu at once and asks the server again unless it was fetched in the last minute.
+- Customer pictures share one disk cache (`src/utils/mediaCache.js`); the kit's `PhotoSlot` uses it through `PhotoUriContext`.
 
 ## 6. Session and background processes
 
@@ -169,6 +172,7 @@ in [design/README.md](../../design/README.md).
 | store | its own code in `lib/hooks/useNotification.ts` and `useLogin.ts` (not `registerForPush`); the channel is `setupNewOrderChannel` |
 | admin | `lib/utils/push.ts` (`setupNotificationHandler`, `registerForPush`), called from `lib/context/auth.tsx` and `app/login.tsx` |
 
+- Customer: the first launch asks for the language before anything else (`components/LanguageQuestion`); signed-in users and saved choices skip it.
 - Customer: `src/mode/useLanguageSync.js` sends `updateLanguage` for a signed-in user at start, after sign-in and on a language change, so pushes and SMS come in that language.
 - The Android channel `new-order` (`NEW_ORDER_CHANNEL`) and the sound `beep3.mp3` (`NEW_ORDER_SOUND`) are set in
   `packages/core/device/push.ts` and must match `NEW_ORDER` in `backend/apps/accounts/push.py`.

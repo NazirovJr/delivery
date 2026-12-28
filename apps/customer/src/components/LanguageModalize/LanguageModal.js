@@ -1,9 +1,7 @@
 import React, { useState, useEffect } from 'react'
 import { View, Modal, Pressable, ScrollView, StyleSheet } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { currentLanguage } from '../../../i18next'
-import AsyncStorage from '@react-native-async-storage/async-storage'
-import i18next from 'i18next'
+import { chooseLanguage, currentLanguage } from '../../../i18next'
 import { useTranslation } from 'react-i18next'
 import { Button, DText, IconButton, OptionRow, SheetRibbon, radius, space, useDastras } from '../../ui/dastras'
 import { logger } from '@dastras/core'
@@ -50,12 +48,7 @@ const LanguageModal = ({ modalVisible, setModalVisible, showCrossButton, dontClo
       const languageCode = languageTypes[languageInd].code
       const languageVal = languageTypes[languageInd].value
 
-      // Save language preferences
-      await AsyncStorage.setItem('enatega-language', languageCode)
-      await AsyncStorage.setItem('enatega-language-name', languageVal)
-
-      // Change app language
-      i18next.changeLanguage(languageCode)
+      await chooseLanguage(languageCode, languageVal)
       languageNameSetter(languageVal)
     } catch (error) {
       logger.error('Error during language selection', error)
