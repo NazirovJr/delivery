@@ -533,7 +533,7 @@ export const myOrders = `query Orders($offset:Int){
     transferStatus
     paidAmount
     orderAmount
-    kind errandDetails pickupAddress pickupLocation{coordinates} errandBudget purchaseAmount payer amountToCollect
+    kind errandDetails pickupAddress pickupLocation{coordinates} errandBudget purchaseAmount payer amountToCollect cashDue
     orderStatus
     paymentStatus
     tipping
@@ -647,7 +647,7 @@ const ordersFieldsBody = `
     transferStatus
     paidAmount
     orderAmount
-    kind errandDetails pickupAddress pickupLocation{coordinates} errandBudget purchaseAmount payer amountToCollect
+    kind errandDetails pickupAddress pickupLocation{coordinates} errandBudget purchaseAmount payer amountToCollect cashDue
     orderStatus
     paymentStatus
     tipping
@@ -1124,7 +1124,7 @@ export const orderFragment = `fragment NewOrder on Order {
   transferStatus
   paidAmount
   orderAmount
-  kind errandDetails pickupAddress pickupLocation{coordinates} errandBudget purchaseAmount payer amountToCollect
+  kind errandDetails pickupAddress pickupLocation{coordinates} errandBudget purchaseAmount payer amountToCollect cashDue
   orderStatus
   orderDate
   expectedTime

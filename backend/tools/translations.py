@@ -281,6 +281,32 @@ T = {
     "Order %(order)s: purchases %(purchase)s + delivery %(delivery)s = %(total)s somoni in cash.": (
         "Заказ %(order)s: покупки %(purchase)s + доставка %(delivery)s = %(total)s сомони наличными.",
         "Фармоиши %(order)s: харид %(purchase)s + расондан %(delivery)s = %(total)s сомонӣ пули нақд."),
+    "Delivery is paid by transfer. Pay for the purchases in cash.": (
+        "Доставка оплачена переводом. За покупки заплатите наличными.",
+        "Расондан бо интиқол пардохт шуд. Пули харидро нақд диҳед."),
+    "Delivery is paid by transfer. Pay %(amount)s somoni in cash for the purchases.": (
+        "Доставка оплачена переводом. За покупки заплатите наличными %(amount)s сомони.",
+        "Расондан бо интиқол пардохт шуд. Барои харид %(amount)s сомонӣ нақд диҳед."),
+    "It is paid by transfer, no cash needed.": (
+        "Оплачено переводом, наличные не нужны.",
+        "Бо интиқол пардохт шуд, пули нақд лозим нест."),
+    "Courier %(rider)s is at your address. Order %(order)s. %(payment)s": (
+        "Курьер %(rider)s у вашего адреса. Заказ %(order)s. %(payment)s",
+        "Хаткашон %(rider)s дар назди суроғаи шумост. Фармоиш %(order)s. %(payment)s"),
+    "Dastras: order %(order)s from %(restaurant)s was placed for you. %(payment)s The courier will call.": (
+        "Dastras: вам оформили заказ %(order)s из %(restaurant)s. %(payment)s Курьер позвонит.",
+        "Dastras: барои шумо аз %(restaurant)s фармоиши %(order)s доданд. %(payment)s Хаткашон занг мезанад."),
+    "Dastras: the courier is here with order %(order)s. %(payment)s": (
+        "Dastras: курьер приехал с заказом %(order)s. %(payment)s",
+        "Dastras: хаткашон фармоиши %(order)s-ро овард. %(payment)s"),
+    "Order %(order)s is on the way. %(payment)s": (
+        "Заказ %(order)s уже в пути. %(payment)s",
+        "Фармоиши %(order)s дар роҳ аст. %(payment)s"),
+    "Order %(order)s. %(payment)s": ("Заказ %(order)s. %(payment)s", "Фармоиши %(order)s. %(payment)s"),
+    "Transfer not confirmed": ("Перевод не подтверждён", "Интиқол тасдиқ нашуд"),
+    "Order %(order)s: please pay the courier %(amount)s somoni in cash.": (
+        "Заказ %(order)s: заплатите курьеру наличными %(amount)s сомони.",
+        "Фармоиши %(order)s: ба хаткашон %(amount)s сомонӣ нақд диҳед."),
     "Complaint reviewed": ("Жалоба рассмотрена", "Шикоят баррасӣ шуд"),
 }
 

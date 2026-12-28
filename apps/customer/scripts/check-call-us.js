@@ -13,7 +13,7 @@ function load(relativePath) {
   const loaded = new Module(filename)
   loaded.filename = filename
   loaded.paths = module.paths
-  loaded.require = (id) => id === './errand' ? load('../src/utils/errand.js') : id === '../ui/dastras' ? {} : require(id)
+  loaded.require = (id) => id === './errand' ? load('../src/utils/errand.js') : id === './payment' ? load('../src/utils/payment.js') : id === '../ui/dastras' ? {} : require(id)
   loaded._compile(code, filename)
   return loaded.exports
 }

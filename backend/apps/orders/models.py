@@ -1,5 +1,6 @@
 import math
 from datetime import timedelta
+from decimal import Decimal
 
 from django.conf import settings
 from django.contrib.gis.db import models
@@ -173,6 +174,21 @@ class Order(FSMModelMixin, models.Model):
     def amount_to_collect(self):
         """What the courier takes from the customer: the delivery plus what they paid out for the purchase."""
         return self.order_amount + (self.purchase_amount or 0)
+
+    @property
+    def paid_by_transfer(self):
+        """A transfer to the company is marked and not rejected."""
+        try:
+            return self.transfer.status != TransferPayment.Status.REJECTED
+        except TransferPayment.DoesNotExist:
+            return False
+
+    @property
+    def cash_due(self):
+        """Cash the customer still has to hand over: a transfer covers its recorded sum, never a purchase made later."""
+        if self.paid_by_transfer:
+            return max(self.amount_to_collect - self.transfer.amount, Decimal(0))
+        return Decimal(0) if self.payment_status == PaymentStatus.PAID else self.amount_to_collect
 
     @property
     def is_errand(self):

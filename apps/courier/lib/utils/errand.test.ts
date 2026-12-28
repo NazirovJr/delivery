@@ -100,7 +100,12 @@ describe("payer and amount to collect", () => {
 
   it("prefers the server amountToCollect", () => {
     expect(amountToCollect({ orderAmount: 15, amountToCollect: 95, paymentStatus: "PENDING" })).toBe(95);
-    expect(amountToCollect({ orderAmount: 15, amountToCollect: 95, transferStatus: "PENDING" })).toBe(0);
+    // the transfer covers the delivery, the purchase stays cash
+    expect(amountToCollect({ orderAmount: 15, amountToCollect: 95, purchaseAmount: 80, transferStatus: "PENDING" })).toBe(80);
+    expect(
+      amountToCollect({ orderAmount: 15, purchaseAmount: 80, transferStatus: "CONFIRMED", paymentStatus: "PAID" }),
+    ).toBe(80);
+    expect(amountToCollect({ orderAmount: 15, amountToCollect: 15, transferStatus: "PENDING" })).toBe(0);
     expect(amountToCollect({ orderAmount: 15, amountToCollect: null })).toBe(15);
   });
 });

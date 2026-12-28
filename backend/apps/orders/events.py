@@ -14,7 +14,7 @@ from django.utils.translation import gettext_lazy, override
 
 from apps.api import pubsub
 
-from .models import ErrandPayer, OrderEvent, OrderStatus
+from .models import ErrandPayer, OrderEvent, OrderKind, OrderStatus
 
 log = logging.getLogger(__name__)
 
@@ -54,6 +54,19 @@ RECIPIENT_MESSAGES = {
     OrderStatus.PICKED: (gettext_lazy("The courier is on the way"),
                          gettext_lazy("Order %(order)s is on the way to the recipient.")),
 }
+
+
+def _transfer_note(order):
+    """What to say instead of asking for the whole sum once a transfer is marked; None: ask for order.cash_due."""
+    if not order.paid_by_transfer:
+        return None
+    if order.kind == OrderKind.SHOPPING:
+        if order.purchase_amount is None:
+            return _("Delivery is paid by transfer. Pay for the purchases in cash.")
+        if order.cash_due:
+            return _("Delivery is paid by transfer. Pay %(amount)s somoni in cash for the purchases.") % {
+                "amount": order.cash_due}
+    return None if order.cash_due else _("It is paid by transfer, no cash needed.")
 
 
 def order_changed(order, origin, actor=None, note="", skip=()):
@@ -200,19 +213,22 @@ def _courier_marked(order_pk, mark):
     order = Order.objects.select_related("restaurant", "rider__user", "user").get(pk=order_pk)
     if order.order_status != OrderStatus.PICKED:  # already handed over
         return
-    names = {"order": order.order_id, "rider": order.rider.user.name if order.rider_id else "", "amount": order.amount_to_collect}
+    names = {"order": order.order_id, "rider": order.rider.user.name if order.rider_id else "", "amount": order.cash_due}
     other, sms, recipient_sms = _other_recipient(order), "", ""
     # the office push stays outside: it keeps its own language
     with override(order.user.message_language):
+        names["payment"] = note = _transfer_note(order)
         if mark == "ARRIVED":
             title = _("The courier is here")
             if other:
                 body = _("Courier %(rider)s has arrived to the recipient. Order %(order)s.") % names
-                recipient_sms = (_("Dastras: the courier is here with order %(order)s. Pay %(amount)s somoni in cash.")
-                                 if _recipient_pays(order) else
+                pays = _("Dastras: the courier is here with order %(order)s. %(payment)s") if note else \
+                    _("Dastras: the courier is here with order %(order)s. Pay %(amount)s somoni in cash.")
+                recipient_sms = (pays if _recipient_pays(order) else
                                  _("Dastras: the courier is here with order %(order)s. You have nothing to pay.")) % names
             else:
-                body = _("Courier %(rider)s is at your address. Order %(order)s, to pay %(amount)s somoni.") % names
+                body = (_("Courier %(rider)s is at your address. Order %(order)s. %(payment)s") if note else
+                        _("Courier %(rider)s is at your address. Order %(order)s, to pay %(amount)s somoni.")) % names
         else:
             sms = _("Dastras: the courier is at your address and cannot reach you. Please answer the call.")
             if other:
@@ -237,7 +253,9 @@ def _other_recipient(order):
 
 
 def _recipient_pays(order):
-    return order.payer != ErrandPayer.SENDER and order.amount_to_collect > 0
+    # a transfer may cover the delivery while the purchase, not yet entered, is still paid in cash
+    unpriced = order.kind == OrderKind.SHOPPING and order.purchase_amount is None
+    return order.payer != ErrandPayer.SENDER and (order.cash_due > 0 or (unpriced and order.paid_by_transfer))
 
 
 def courier_search_long(order):
@@ -260,6 +278,19 @@ def transfer_marked(order, rider):
     """A courier marked an order as paid by transfer: the office has to check it."""
     transaction.on_commit(lambda: _push_office(order, "Перевод на проверку", f"{order.order_id}: {order.order_amount} "
                                                f"сомони, курьер {rider.user.name}"), robust=True)
+
+
+def transfer_rejected(order):
+    """The customer was told no cash was needed: say that the courier takes it after all."""
+    from apps.accounts.push import notify_user
+
+    with override(order.user.message_language):
+        title = _("Transfer not confirmed")
+        body = _("Order %(order)s: please pay the courier %(amount)s somoni in cash.") % {
+            "order": order.order_id, "amount": order.amount_to_collect}
+    transaction.on_commit(lambda: notify_user(
+        order.user, title, body,
+        {"type": "order", "orderId": str(order.pk), "status": order.order_status}), robust=True)
 
 
 def cash_accepted(rider, amount, left):
@@ -292,11 +323,17 @@ def _sms_recipient(order):
         return
     # the recipient has no account: the person who ordered knows what they read
     with override(order.user.message_language):
-        text = (_("Dastras: order %(order)s from %(restaurant)s was placed for you. "
-                  "Pay the courier %(amount)s somoni. The courier will call.") if _recipient_pays(order) else
-                _("Dastras: order %(order)s from %(restaurant)s is coming to you. "
-                  "You have nothing to pay. The courier will call.")) % {
-            "order": order.order_id, "restaurant": order.restaurant.name, "amount": order.amount_to_collect}
+        note = _transfer_note(order)
+        if not _recipient_pays(order):
+            text = _("Dastras: order %(order)s from %(restaurant)s is coming to you. "
+                     "You have nothing to pay. The courier will call.")
+        elif note:
+            text = _("Dastras: order %(order)s from %(restaurant)s was placed for you. %(payment)s The courier will call.")
+        else:
+            text = _("Dastras: order %(order)s from %(restaurant)s was placed for you. "
+                     "Pay the courier %(amount)s somoni. The courier will call.")
+        text %= {"order": order.order_id, "restaurant": order.restaurant.name, "amount": order.cash_due,
+                 "payment": note}
     try:
         get_sender().send(order.recipient_phone, text, f"rcp{order.pk}")
     except Exception:
@@ -324,8 +361,12 @@ def _push_customer(order):
     rider_name = order.rider.user.name if order.rider_id else ""
     with override(order.user.message_language):
         title, body = (str(t) for t in texts)
+        note = (_transfer_note(order)
+                if order.order_status == OrderStatus.PICKED and not _other_recipient(order) else None)
+        if note:
+            body = _("Order %(order)s is on the way. %(payment)s")
         body %= {"restaurant": order.restaurant.name, "order": order.order_id, "rider": rider_name,
-                 "amount": order.amount_to_collect, "reason": order.reason}
+                 "amount": order.cash_due, "reason": order.reason, "payment": note}
     notify_user(order.user, title, body, {"type": "order", "orderId": str(order.pk), "status": order.order_status})
 
 
@@ -335,9 +376,11 @@ def purchase_made(order):
 
     with override(order.user.message_language):
         title = _("Purchase made")
-        body = _("Order %(order)s: purchases %(purchase)s + delivery %(delivery)s = %(total)s somoni in cash.") % {
+        note = _transfer_note(order)
+        body = (_("Order %(order)s. %(payment)s") if note else
+                _("Order %(order)s: purchases %(purchase)s + delivery %(delivery)s = %(total)s somoni in cash.")) % {
             "order": order.order_id, "purchase": order.purchase_amount, "delivery": order.order_amount,
-            "total": order.amount_to_collect}
+            "total": order.cash_due, "payment": note}
     transaction.on_commit(lambda: notify_user(
         order.user, title, body,
         {"type": "order", "orderId": str(order.pk), "status": order.order_status}), robust=True)

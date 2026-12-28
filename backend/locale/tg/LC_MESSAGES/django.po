@@ -2324,6 +2324,51 @@ msgstr ""
 "Фармоиши %(order)s: харид %(purchase)s + расондан %(delivery)s = %(total)s "
 "сомонӣ пули нақд."
 
+msgid "Delivery is paid by transfer. Pay for the purchases in cash."
+msgstr "Расондан бо интиқол пардохт шуд. Пули харидро нақд диҳед."
+
+#, python-format
+msgid ""
+"Delivery is paid by transfer. Pay %(amount)s somoni in cash for the "
+"purchases."
+msgstr ""
+"Расондан бо интиқол пардохт шуд. Барои харид %(amount)s сомонӣ нақд диҳед."
+
+msgid "It is paid by transfer, no cash needed."
+msgstr "Бо интиқол пардохт шуд, пули нақд лозим нест."
+
+#, python-format
+msgid "Courier %(rider)s is at your address. Order %(order)s. %(payment)s"
+msgstr ""
+"Хаткашон %(rider)s дар назди суроғаи шумост. Фармоиш %(order)s. %(payment)s"
+
+msgid "Transfer not confirmed"
+msgstr "Интиқол тасдиқ нашуд"
+
+#, python-format
+msgid "Order %(order)s: please pay the courier %(amount)s somoni in cash."
+msgstr "Фармоиши %(order)s: ба хаткашон %(amount)s сомонӣ нақд диҳед."
+
+#, python-format
+msgid ""
+"Dastras: order %(order)s from %(restaurant)s was placed for you. %(payment)s"
+" The courier will call."
+msgstr ""
+"Dastras: барои шумо аз %(restaurant)s фармоиши %(order)s доданд. %(payment)s"
+" Хаткашон занг мезанад."
+
+#, python-format
+msgid "Order %(order)s is on the way. %(payment)s"
+msgstr "Фармоиши %(order)s дар роҳ аст. %(payment)s"
+
+#, python-format
+msgid "Order %(order)s. %(payment)s"
+msgstr "Фармоиши %(order)s. %(payment)s"
+
+#, python-format
+msgid "Dastras: the courier is here with order %(order)s. %(payment)s"
+msgstr "Dastras: хаткашон фармоиши %(order)s-ро овард. %(payment)s"
+
 msgid "Complaint reviewed"
 msgstr "Шикоят баррасӣ шуд"
 
