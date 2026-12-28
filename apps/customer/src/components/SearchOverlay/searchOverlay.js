@@ -2,11 +2,11 @@ import React, { useEffect, useMemo, useState } from 'react'
 import { FlatList, StyleSheet, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useTranslation } from 'react-i18next'
-import { DText, Icon, IconButton, ProductCard, SearchField, radius, space, useDastras, stepperLabels } from '../../ui/dastras'
+import { DText, Icon, IconButton, SearchField, radius, space, useDastras } from '../../ui/dastras'
 import { matchesText } from '../../utils/searchText'
-import { isSoldOut } from '../../utils/availability'
+import DishCard from '../Restaurant/DishCard'
 
-const SearchOverlay = ({ isVisible, onClose, restaurant, navigation }) => {
+const SearchOverlay = ({ isVisible, onClose, restaurant, onOpen }) => {
   const { t } = useTranslation()
   const { c } = useDastras()
   const insets = useSafeAreaInsets()
@@ -21,35 +21,16 @@ const SearchOverlay = ({ isVisible, onClose, restaurant, navigation }) => {
     return all.filter((food) => matchesText(search, food.title, food.description))
   }, [search, restaurant])
 
-  const onPressItem = (food) => {
-    navigation.navigate('ItemDetail', {
-      food: { ...food, restaurant: restaurant?._id, restaurantName: restaurant?.name },
-      addons: restaurant?.addons || [],
-      options: restaurant?.options || [],
-      restaurant: restaurant?._id
-    })
-    onClose()
-  }
-
-  const renderItem = ({ item }) => {
-    const variation = item.variations?.[0] ?? {}
-    return (
-      <ProductCard
-        layout='row'
-        title={item.title}
-        meta={isSoldOut(item) ? t('dsOutOfStock') : item.description}
-        image={item.image}
-        icon='basket'
-        price={variation.price ?? 0}
-        oldPrice={variation.discounted > 0 ? variation.price + variation.discounted : null}
-        addLabel={t('dsAdd')}
-        stepperLabels={stepperLabels(t)}
-        onPress={() => onPressItem(item)}
-        onAdd={isSoldOut(item) ? undefined : () => onPressItem(item)}
-        style={isSoldOut(item) ? { opacity: 0.5 } : null}
-      />
-    )
-  }
+  const renderItem = ({ item }) => (
+    <DishCard
+      food={item}
+      restaurant={restaurant}
+      onOpen={() => {
+        onOpen(item)
+        onClose()
+      }}
+    />
+  )
 
   if (!isVisible) return null
 
@@ -72,7 +53,7 @@ const SearchOverlay = ({ isVisible, onClose, restaurant, navigation }) => {
         data={foods}
         renderItem={renderItem}
         keyExtractor={(item, index) => `food-item-${item._id || index}`}
-        contentContainerStyle={[ds.list, { paddingBottom: insets.bottom + space[6] }]}
+        contentContainerStyle={[ds.list, { paddingBottom: insets.bottom + space[10] * 3 }]}
         showsVerticalScrollIndicator={false}
         initialNumToRender={10}
         windowSize={10}

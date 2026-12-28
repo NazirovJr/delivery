@@ -15,6 +15,8 @@ import { useRestaurantQueries } from '../../ui/hooks/useRestaurantQueries'
 import { logger } from '@dastras/core'
 import useCatalogSearch from './useCatalogSearch'
 import SearchResults from './SearchResults'
+import UserContext from '../../context/User'
+import CartButton from '../../components/Cart/CartButton'
 
 const RESTAURANTS = gql`
   ${restaurantListPreview}
@@ -36,6 +38,7 @@ const SearchScreen = () => {
   const { t } = useTranslation()
   const [search, setSearch] = useState('')
   const { location } = useContext(LocationContext)
+  const { cartCount } = useContext(UserContext)
   const navigation = useNavigation()
   const { c } = useDastras()
   const catalog = useCatalogSearch(search, location)
@@ -238,6 +241,12 @@ const SearchScreen = () => {
             {renderTagsOrSearches()}
           </ScrollView>
       }
+
+      {cartCount > 0 && (
+        <View style={ds.cartBar}>
+          <CartButton />
+        </View>
+      )}
     </SafeAreaView>
   )
 }
@@ -247,6 +256,7 @@ const ds = StyleSheet.create({
   searchBar: { padding: space[4], paddingBottom: space[2] },
   searchList: { flex: 1, paddingHorizontal: space[4], paddingTop: space[2] },
   recent: { padding: space[4], gap: space[2] },
+  cartBar: { paddingHorizontal: space[4], paddingVertical: space[2] },
   tags: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2], padding: space[4] }
 })
 

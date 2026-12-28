@@ -6594,6 +6594,7 @@
       "_id": {},
       "price": {},
       "discounted": {},
+      "addons": {},
       "isOutOfStock": {}
      }
     },
