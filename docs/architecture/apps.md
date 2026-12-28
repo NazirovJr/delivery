@@ -166,6 +166,8 @@ in [design/README.md](../../design/README.md).
   in their `app.config.js`.
 - Never change the channel id: Android freezes a channel's sound at creation. A new sound or importance
   means a new channel id, and the old one stays on installed apps. So the server and the client change together.
+- Customer: `useOrderNotificationTap` in `src/routes/index.js` opens `OrderDetail` from a tapped order push (`data.orderId`).
+  It runs inside `MainNavigator` and waits for `isAuthLoaded`, so a cold start does not lose the tap; a guest's tap is dropped.
 - A token is issued only on a physical device and with `extra.eas.projectId` set; otherwise
   `registerForPush` returns `null`.
 

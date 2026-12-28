@@ -24,7 +24,6 @@ export const LocationProvider = ({ children }) => {
   const [location, setLocation] = useState(null)
   const [isLocationLoaded, setIsLocationLoaded] = useState(false)
   const [cities, setCities] = useState([])
-  const [permissionState, setPermissionState] = useState(null)
   const [isConnected, setIsConnected] = useState(false)
   const {
     loading: zonesLoading,
@@ -154,10 +153,8 @@ export const LocationProvider = ({ children }) => {
     isLocationLoaded,
     cities,
     loading: zonesLoading,
-    isConnected,
-    permissionState,
-    setPermissionState
-  }), [location, isLocationLoaded, cities, zonesLoading, isConnected, permissionState])
+    isConnected
+  }), [location, isLocationLoaded, cities, zonesLoading, isConnected])
 
   return (
     <LocationContext.Provider value={locationContextValue}>

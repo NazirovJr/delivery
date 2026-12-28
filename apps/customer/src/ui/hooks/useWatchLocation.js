@@ -27,7 +27,7 @@ const useWatchLocation = () => {
   //   }, [])
 
   useEffect(() => {
-    if (permission && !permission.granted) return
+    if (!permission?.granted) return
     let locationSubscription = null
     ;(async () => {
       locationSubscription = await Location.watchPositionAsync(

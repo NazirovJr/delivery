@@ -1,7 +1,7 @@
-import React, { useCallback, useContext, useEffect } from 'react'
+import React, { useContext, useEffect } from 'react'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
 import { useTranslation } from 'react-i18next'
-import { OfflineBanner } from '@dastras/core'
+import { logger, OfflineBanner } from '@dastras/core'
 import { NavigationContainer, DefaultTheme } from '@react-navigation/native'
 import * as Linking from 'expo-linking'
 import { CardStyleInterpolators, createStackNavigator } from '@react-navigation/stack'
@@ -57,6 +57,7 @@ import Collection from '../screens/Collection/Collection'
 import Account from '../screens/Account/Account'
 import EditName from '../components/Account/EditName/EditName'
 import UserContext from '../context/User'
+import AuthContext from '../context/Auth'
 import ConfigurationContext from '../context/Configuration'
 import { ActivityIndicator, View } from 'react-native'
 import { SLIDE_RIGHT_WITH_CURVE_ANIM, SLIDE_UP_RIGHT_ANIMATION, AIMATE_FROM_CENTER, SLIDE_UP_RIGHT_ANIMATION_FIXED_HEADER } from '../utils/constants'
@@ -90,7 +91,36 @@ const linking = {
   }
 }
 
+// Runs inside MainNavigator: it mounts only when the container is ready and the location is known.
+function useOrderNotificationTap() {
+  const { isAuthLoaded } = useContext(AuthContext)
+  const { isLoggedIn } = useContext(UserContext)
+  const response = Notifications.useLastNotificationResponse()
+
+  useEffect(() => {
+    const request = response?.notification.request
+    if (!isAuthLoaded || request?.content.data?.type !== 'order' || response.actionIdentifier !== Notifications.DEFAULT_ACTION_IDENTIFIER) return undefined
+
+    let isCancelled = false
+    ;(async () => {
+      try {
+        const handledId = await getModeItem('@lastNotificationHandledId')
+        if (isCancelled || handledId === request.identifier) return
+        // A guest's tap is dropped, so it cannot open the order after a login to another account
+        if (isLoggedIn) navigationService.navigate('OrderDetail', { _id: request.content.data.orderId })
+        await setModeItem('@lastNotificationHandledId', request.identifier)
+      } catch (error) {
+        logger.error('Notification tap failed', error)
+      }
+    })()
+    return () => {
+      isCancelled = true
+    }
+  }, [response, isAuthLoaded, isLoggedIn])
+}
+
 function MainNavigator() {
+  useOrderNotificationTap()
   const themeContext = useContext(ThemeContext)
   const currentTheme = theme[themeContext.ThemeValue]
   const { isLoggedIn } = useContext(UserContext)
@@ -107,10 +137,10 @@ function MainNavigator() {
         options={SLIDE_UP_RIGHT_ANIMATION}
       />
       <NavigationStack.Screen name='CartAddress' component={CartAddress} options={SLIDE_RIGHT_WITH_CURVE_ANIM} />
-      <NavigationStack.Screen name='AddNewAddress' component={AddNewAddress} />
       <NavigationStack.Screen name='SaveAddress' component={SaveAddress} />
       <NavigationStack.Screen
         name='OrderDetail'
+        getId={({ params }) => params?._id ?? params?.id}
         getComponent={() => require('../screens/OrderDetail/OrderDetail').default}
         options={{
           headerBackImage: () =>
@@ -205,8 +235,8 @@ function MainNavigator() {
           cardStyle: { backgroundColor: currentTheme.themeBackground }
         }}
       />
-      <NavigationStack.Screen name='ErrandShopping' component={Errand} initialParams={{ kind: 'SHOPPING' }} options={SLIDE_RIGHT_WITH_CURVE_ANIM} />
-      <NavigationStack.Screen name='ErrandParcel' component={Errand} initialParams={{ kind: 'PARCEL' }} options={SLIDE_RIGHT_WITH_CURVE_ANIM} />
+      <NavigationStack.Screen name='ErrandShopping' component={Errand} initialParams={{ kind: 'SHOPPING' }} options={{ ...SLIDE_RIGHT_WITH_CURVE_ANIM, headerShown: false }} />
+      <NavigationStack.Screen name='ErrandParcel' component={Errand} initialParams={{ kind: 'PARCEL' }} options={{ ...SLIDE_RIGHT_WITH_CURVE_ANIM, headerShown: false }} />
       <NavigationStack.Screen name='PickPoint' component={PickPoint} options={SLIDE_RIGHT_WITH_CURVE_ANIM} />
       <NavigationStack.Screen name='Help' component={Help} options={SLIDE_RIGHT_WITH_CURVE_ANIM} />
       <NavigationStack.Screen name='Collection' component={Collection} options={SLIDE_RIGHT_WITH_CURVE_ANIM} />
@@ -237,6 +267,8 @@ function MainNavigator() {
       <NavigationStack.Screen name='PhoneOtp' component={PhoneOtp} />
       <NavigationStack.Screen name='ForgotPasswordOtp' component={ForgotPasswordOtp} />
       <NavigationStack.Screen name='SelectLocation' component={SelectLocation} options={SLIDE_RIGHT_WITH_CURVE_ANIM} />
+      {/* Guests place a pin to browse */}
+      <NavigationStack.Screen name='AddNewAddress' component={AddNewAddress} />
       {protectedScreens}
     </NavigationStack.Navigator>
   )
@@ -246,21 +278,6 @@ function LocationStack() {
   return (
     <Location.Navigator>
       <Location.Screen name='CurrentLocation' component={CurrentLocation} options={{ header: () => null }} />
-      <Location.Screen name='SelectLocation' component={SelectLocation} />
-      <Location.Screen name='AddNewAddress' component={AddNewAddress} options={SLIDE_RIGHT_WITH_CURVE_ANIM} />
-      {/* Must be a Location.Screen — a child of the Location navigator must be
-          that navigator's own Screen, otherwise 'Main' is never registered here
-          and navigation.navigate('Main') throws "No navigator for screen 'Main'"
-          after address selection / OTP (QUAL-001). */}
-      <Location.Screen
-        name='Main'
-        component={BottomTabNavigator}
-        options={{
-          headerShown: false,
-          gestureDirection: 'vertical-inverted',
-          cardStyleInterpolator: CardStyleInterpolators.forScaleFromCenterAndroid
-        }}
-      />
     </Location.Navigator>
   )
 }
@@ -291,12 +308,10 @@ function AppContainer() {
   const { t } = useTranslation()
   const themeContext = useContext(ThemeContext)
   const currentTheme = theme[themeContext.ThemeValue]
-  const { permissionState, setPermissionState, location, isLocationLoaded } = useContext(LocationContext)
+  const { location, isLocationLoaded } = useContext(LocationContext)
   const configuration = useContext(ConfigurationContext)
   const { isLoggedIn } = useContext(UserContext)
-  const lastNotificationResponse = Notifications.useLastNotificationResponse()
   const isConfigurationLoaded = configuration?.isConfigurationLoaded
-  const enableCustomerDemoMode = !!configuration?.enableCustomerDemoMode
 
   // React Navigation's DefaultTheme paints the scene background white. During a
   // scale/zoom push transition (e.g. Discovery -> Restaurant) the area around
@@ -310,48 +325,7 @@ function AppContainer() {
     }
   }
 
-  const [isLoadingPermission, setIsLoadingPermission] = React.useState(true)
-
-  const handleNotification = useCallback(
-    async (response) => {
-      const { _id } = response.notification.request.content.data
-      const lastNotificationHandledId = await getModeItem(
-        '@lastNotificationHandledId'
-      )
-      const identifier = response.notification.request.identifier
-      if (lastNotificationHandledId === identifier) return
-      await setModeItem('@lastNotificationHandledId', identifier)
-      navigationService.navigate('OrderDetail', {
-        _id
-      })
-    },
-    []
-  )
-
-  // Handlers
-  const init = async () => {
-    try {
-      const Location = await import('expo-location')
-      const permission_state = await Location.getForegroundPermissionsAsync()
-
-      setPermissionState(permission_state)
-      setIsLoadingPermission(false)
-    } finally {
-      setIsLoadingPermission(false)
-    }
-  }
-
-  useEffect(() => {
-    init()
-  }, [])
-
-  useEffect(() => {
-    if (lastNotificationResponse && lastNotificationResponse.notification.request.content.data?.type === 'order' && lastNotificationResponse.actionIdentifier === Notifications.DEFAULT_ACTION_IDENTIFIER) {
-      handleNotification(lastNotificationResponse)
-    }
-  }, [lastNotificationResponse])
-
-  if (isLoadingPermission || !isConfigurationLoaded || !isLocationLoaded) {
+  if (!isConfigurationLoaded || !isLocationLoaded) {
     return (
       <View
         style={{
@@ -365,10 +339,6 @@ function AppContainer() {
       </View>
     )
   }
-  const shouldShowLocationStack = enableCustomerDemoMode
-    ? !location
-    : !permissionState?.granted || !location
-
   return (
     <SafeAreaProvider>
       <NavigationContainer
@@ -378,7 +348,7 @@ function AppContainer() {
           navigationService.setGlobalRef(ref)
         }}
       >
-        {shouldShowLocationStack ? <LocationStack /> : <MainNavigator key={isLoggedIn ? 'authed' : 'guest'} />}
+        {!location ? <LocationStack /> : <MainNavigator key={isLoggedIn ? 'authed' : 'guest'} />}
 
         {/* {<LocationStack />}
         <MainNavigator /> */}

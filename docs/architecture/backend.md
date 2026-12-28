@@ -155,7 +155,7 @@ The courier share is fixed at delivery: changing the setting does not recalculat
 |---|---|---|
 | Status change | `orders/services.py`: `_locked` | `select_for_update(of=("self",))` on the order: two couriers, or a customer and a store, line up in a queue |
 | Order number and creation | `place_order` | Locks the store row (`select_for_update`), the number comes from `next_order_id` of the store's `order_seq` counter |
-| Repeated checkout | `place_order`, `Order.idempotency_key` | The customer sends a key with every attempt. The same `(user, key)` returns the earlier order. The unique constraint `order_user_idempotency_key_uniq` and `IntegrityError` in a savepoint close the race |
+| Repeated checkout | `place_order`, `Order.idempotency_key` | The customer sends a key with every attempt. The same `(user, key)` returns the earlier order. The unique constraint `order_user_idempotency_key_uniq` and `IntegrityError` in a savepoint close the race. The customer app keeps the key in storage until the server confirms the order and reuses it for the same choices for 30 minutes (`apps/customer/src/utils/orderKey.js`) |
 | Auto-assign | `dispatch.auto_assign` | Transactional advisory lock `pg_advisory_xact_lock` per zone: the load is read and the order is assigned under it |
 | Payout | `request_withdraw` | Lock on the wallet owner plus the unique constraints `withdraw_one_open_per_*` |
 | Refund | `Refund._validate_against_order` | Order lock until the refund is saved |

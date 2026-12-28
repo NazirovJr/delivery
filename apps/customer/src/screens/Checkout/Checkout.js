@@ -3,7 +3,6 @@ import React, { useState, useEffect, useContext, useRef, useCallback, useMemo } 
 import { View, ScrollView, StatusBar, Platform, Alert, TextInput, Dimensions, StyleSheet } from 'react-native'
 import { useMutation, useQuery } from '@apollo/client'
 import gql from 'graphql-tag'
-import * as Crypto from 'expo-crypto'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Modalize } from 'react-native-modalize'
 import { DELIVERY_QUOTE, getTipping } from '../../apollo/queries'
@@ -41,7 +40,7 @@ import { populateCart } from '../../utils/populateCart'
 import LiveActivityService from '../../utils/liveActivityService'
 import { DEFAULT_RECIPIENT_PHONE, isValidRecipientPhone, loadLastRecipient, normalizeRecipientPhone, saveLastRecipient } from '../../utils/recipient'
 
-import useNetworkStatus from '../../utils/useNetworkStatus'
+import useOrderSubmit from '../../utils/useOrderSubmit'
 import ErrorView from '../../components/ErrorView/ErrorView'
 import useMultivendorTheme from '../../ui/designSystem/useMultivendorTheme'
 import { SkeletonBlock } from '../../ui/designSystem'
@@ -84,6 +83,8 @@ function Checkout(props) {
   const [minimumOrder, setMinimumOrder] = useState('')
   const [orderDate, setOrderDate] = useState(new Date())
   const [scheduledFor, setScheduledFor] = useState(null)
+  // A time already sent is not re-checked: the server may have the order, and a new time would place a second one
+  const sentTime = useRef(null)
   const [isModalOpen, setIsModalOpen] = useState(false)
   const [localDelivery, setLocalDelivery] = useState(0)
   const [runAt, setRunAt] = useState(null)
@@ -230,13 +231,9 @@ function Checkout(props) {
     notifyOnNetworkStatusChange: true
   })
 
-  // One key per distinct checkout: a double tap or retry resends it, a changed cart/address/payment gets a new one
-  const idempotencyRef = useRef(null)
+  const { isOffline, submit, showError } = useOrderSubmit('food')
   const askPushPermission = usePushPermission()
-  const [mutateOrder, { loading: mutateOrderLoading }] = useMutation(PLACEORDER, {
-    onCompleted,
-    onError
-  })
+  const [mutateOrder, { loading: mutateOrderLoading }] = useMutation(PLACEORDER, { onError })
 
   const [selectedTip, setSelectedTip] = useState()
   const itemsTotal = useMemo(
@@ -341,8 +338,6 @@ function Checkout(props) {
     }
   }, [data])
 
-  const { isConnected: connect, setIsConnected: setConnect } = useNetworkStatus()
-  if (!connect) return <ErrorView refetchFunctions={[]} />
   const showAvailablityMessage = () => {
     Alert.alert(
       data?.restaurant?.name || '',
@@ -369,7 +364,6 @@ function Checkout(props) {
   }
 
   function onCompleted(data) {
-    idempotencyRef.current = null
     const placedOrder = data?.placeOrder
     askPushPermission(PUSH_MOMENT.FIRST_ORDER)
     setOrderConfirmedTime(new Date())
@@ -410,6 +404,7 @@ function Checkout(props) {
       })
       clearCart()
     }
+    setIsPickup(false)
   }
   function onError(error) {
     setLoadingOrder(false)
@@ -419,7 +414,7 @@ function Checkout(props) {
       return
     }
     // Order errors (closed, out of stock, minimum order, zone) come from the server already translated
-    FlashMessage({ message: message || t('networkError'), duration: 4000 })
+    showError(error)
   }
 
   function calculateTip() {
@@ -478,7 +473,7 @@ function Checkout(props) {
       FlashMessage({ message: t('dsRunNone') })
       return false
     }
-    if (isScheduled && !isRun && scheduledFor < Date.now() + SCHEDULE_MIN_LEAD_MIN * 60000) {
+    if (isScheduled && !isRun && scheduledFor !== sentTime.current && scheduledFor < Date.now() + SCHEDULE_MIN_LEAD_MIN * 60000) {
       setScheduledFor(null)
       FlashMessage({ message: t('dsScheduleHint') })
       return false
@@ -552,6 +547,7 @@ function Checkout(props) {
         deliveryCharges: isPickup ? 0 : deliveryCharges,
         instructions
       }
+      sentTime.current = scheduledFor
       if (isScheduled) orderVariables.scheduledFor = isRun ? runAt : new Date(scheduledFor).toISOString()
 
       if (forOther) {
@@ -591,17 +587,11 @@ function Checkout(props) {
         }
       }
 
-      const fingerprint = JSON.stringify({ ...orderVariables, orderDate: null })
-      if (idempotencyRef.current?.fingerprint !== fingerprint) {
-        idempotencyRef.current = { fingerprint, key: Crypto.randomUUID() }
-      }
-      orderVariables.idempotencyKey = idempotencyRef.current.key
-
-      await mutateOrder({ variables: orderVariables })
-      setLoadingOrder(false)
-      setIsPickup(false)
+      await submit(orderVariables, (idempotencyKey) => mutateOrder({ variables: { ...orderVariables, idempotencyKey } }), onCompleted)
     } catch (error) {
       logger.error('Error placing order', error)
+    } finally {
+      setLoadingOrder(false)
     }
   }
 
@@ -667,6 +657,7 @@ function Checkout(props) {
   }
   let deliveryTime = Math.floor((orderDate - Date.now()) / 1000 / 60)
   if (deliveryTime < 1) deliveryTime += restaurant?.deliveryTime
+  if (!restaurant && isOffline) return <ErrorView refetchFunctions={[]} />
   const shouldShowInitialLoader = !restaurant && (loading || loadingData)
   if (shouldShowInitialLoader) {
     return (
