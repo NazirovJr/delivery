@@ -1052,6 +1052,8 @@ query Configuration {
     transferNote
     errandEnabled
     errandMaxPurchase
+    officePhone
+    officeHours
   }
 }
 

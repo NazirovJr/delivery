@@ -287,8 +287,10 @@ type Configuration {
   restaurantAppSentryUrl: String
   enableCustomerDemoMode: Boolean
   customerDemoZoneId: String
-  "Office phone for the courier app (empty: none)"
+  "Office phone for the courier and customer apps (empty: none)"
   officePhone: String
+  "Working hours of the office, free text (empty: not set)"
+  officeHours: String
   "payment by transfer to the company wallet (otherwise cash only)"
   transferEnabled: Boolean
   transferQr: String
