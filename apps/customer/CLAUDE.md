@@ -47,6 +47,12 @@ of this chain: neither `package.json` nor `app.config.js` refers to it. Change t
   `src/apollo/queries.js`. Do not grow them: move new logic to a hook or a separate component next to them.
 - `splash_claud_assets/`, `AnimatedSplash`.
 
+## Order status and time
+
+What the customer reads about an order has one source: `utils/orderStatus.js` (title, hint, tracker steps) and
+`utils/orderTime.js` (clock time from the server's ETA, late), checked by `npm run check:order-status`. Screens that show
+them refresh with `utils/useFocusedNow`. Do not map `orderStatus` to texts in a screen.
+
 ## Money in the cart
 
 Cart sums have one source: `utils/orderPricing.js` (the server's rules), used through `ui/hooks/useCartPricing` and
