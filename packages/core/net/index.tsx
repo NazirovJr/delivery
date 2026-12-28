@@ -8,20 +8,43 @@ import { onApiAnswer } from "./reachability";
 export const isOnlineState = (state: Pick<NetInfoState, "isConnected" | "isInternetReachable">) =>
   state.isConnected !== false && state.isInternetReachable !== false;
 
+const onlineListeners = new Set<(online: boolean) => void>();
+let lastOnline: boolean | undefined;
+let stopWatching: (() => void) | undefined;
+
 // On every network change Android reports its own Google check, and NetInfo does not correct it if our API was
-// already answering. So a successful probe is listened to directly. Returns the unsubscribe function.
-export function subscribeOnline(fn: (online: boolean) => void): () => void {
+// already answering. So a successful probe is listened to directly.
+function watchOnline(): () => void {
   let connected = true;
+  const publish = (online: boolean) => {
+    lastOnline = online;
+    onlineListeners.forEach((listener) => listener(online));
+  };
   const stopState = NetInfo.addEventListener((state) => {
     connected = state.isConnected !== false;
-    fn(isOnlineState(state));
+    publish(isOnlineState(state));
   });
   const stopAnswer = onApiAnswer(() => {
-    if (connected) fn(true);
+    if (connected) publish(true);
   });
   return () => {
     stopState();
     stopAnswer();
+  };
+}
+
+// One watcher for all: NetInfo would hand a screen opened later the stale state. Returns the unsubscribe function.
+export function subscribeOnline(fn: (online: boolean) => void): () => void {
+  const listener = (online: boolean) => fn(online);
+  onlineListeners.add(listener);
+  if (!stopWatching) stopWatching = watchOnline();
+  else if (lastOnline !== undefined) fn(lastOnline);
+  return () => {
+    onlineListeners.delete(listener);
+    if (onlineListeners.size) return;
+    stopWatching?.();
+    stopWatching = undefined;
+    lastOnline = undefined;
   };
 }
 

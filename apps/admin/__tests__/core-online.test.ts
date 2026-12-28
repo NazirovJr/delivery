@@ -87,6 +87,15 @@ describe("online state where Google is blocked", () => {
     expect(seen).not.toContain(true);
   });
 
+  it("tells a screen opened after the switch that we are online", async () => {
+    mockNative.emit(unvalidated("cellular"));
+    await flush();
+    const late: boolean[] = [];
+    stop.push(subscribeOnline((online) => late.push(online)));
+    await flush();
+    expect(late).toEqual([true]);
+  });
+
   it("stops after unsubscribe", async () => {
     stop.forEach((fn) => fn());
     const count = seen.length;
