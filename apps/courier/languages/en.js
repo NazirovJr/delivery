@@ -503,6 +503,7 @@ export const en = {
   "Paid by transfer, being checked": "Paid by transfer, being checked",
   "Transfer confirmed": "Transfer confirmed",
   "Transfer rejected": "Transfer rejected",
+  "Delivery is paid: take cash for the purchase only": "Delivery is paid: take cash for the purchase only",
   "Do not take cash": "Do not take cash",
   "The amount is recorded to you as cash": "The amount is recorded to you as cash",
   "The office did not confirm the transfer, take cash": "The office did not confirm the transfer, take cash",

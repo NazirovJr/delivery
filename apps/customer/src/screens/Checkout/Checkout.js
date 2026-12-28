@@ -302,7 +302,7 @@ function Checkout({ navigation }) {
               />
             </View>
             {isLoggedIn && profile && (
-              <PaySection isPickup={isPickup} total={pricing.total} change={changeFrom} onChange={setChange} transferHint={configuration?.transferEnabled && !restaurant?.ownDelivery} />
+              <PaySection isPickup={isPickup} total={pricing.total} change={changeFrom} onChange={setChange} transferHint={configuration?.transferEnabled && !isPickup && !restaurant?.ownDelivery} />
             )}
             <Instructions theme={{ isRTL: i18n.dir() === 'rtl' }} title={t('orderComment')} message={instructions} />
             <PromoRow coupon={coupon} setCoupon={setCoupon} discount={pricing.discount} restaurantId={restaurant?._id} />

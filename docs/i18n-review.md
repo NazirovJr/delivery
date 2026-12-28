@@ -299,6 +299,7 @@ Check key parity with `node scripts/check-i18n.mjs`.
 | `errandSumPending` | Покупки по чеку + доставка {{fee}} | Харид аз рӯи чек + расонидан {{fee}} |
 | `errandApprox` | примерно {{budget}} | тахминан {{budget}} |
 | `errandSumDone` | Покупки {{purchase}} + доставка {{fee}} = к оплате {{total}} | Харид {{purchase}} + расонидан {{fee}} = барои пардохт {{total}} |
+| `errandSumPaid` | Покупки {{purchase}} + доставка {{fee}} (оплачена переводом). Наличными {{total}} | Харид {{purchase}} + расонидан {{fee}} (бо интиқол пардохт шуд). Нақд {{total}} |
 
 ## customer support (`apps/customer/translations/support.js`, new `tg` block; was falling back to ru)
 
@@ -751,9 +752,18 @@ Check key parity with `node scripts/check-i18n.mjs`.
 | `dsTransferRecipient` | Получатель | Қабулкунанда |
 | `dsTransferAmount` | Сумма к переводу | Маблағи интиқол |
 | `dsTransferCopy` | Скопировать номер | Нусхабардории рақам |
-| `dsTransferPending` | Оплата переводом: проверяется | Пардохт бо интиқол: санҷида мешавад |
+| `dsTransferPending` | Перевод проверяем, наличные не нужны | Интиқолро месанҷем, пули нақд лозим нест |
 | `dsTransferConfirmed` | Оплачено переводом | Бо интиқол пардохт шуд |
-| `dsTransferRejected` | Перевод не подтверждён — оплатите курьеру наличными | Интиқол тасдиқ нашуд — ба курьер бо пули нақд пардохт кунед |
+| `dsTransferChecking` | Перевод проверяем | Интиқолро месанҷем |
+| `dsTransferPendingFee` | Перевод за доставку проверяем | Интиқол барои расонданро месанҷем |
+| `dsTransferConfirmedFee` | Доставка оплачена переводом | Расондан бо интиқол пардохт шуд |
+| `dsCashPurchases` | Покупки по чеку оплатите курьеру наличными | Пули харидро аз рӯи чек ба курьер нақд диҳед |
+| `dsCashPurchasesSum` | За покупки отдайте курьеру наличными {{sum}} | Барои харид ба курьер {{sum}} нақд диҳед |
+| `dsTransferRejected` | Перевод не подтверждён. Заплатите курьеру наличными | Интиқол тасдиқ нашуд. Ба курьер пули нақд диҳед |
+| `dsTransferRejectedSum` | Перевод не подтверждён. Заплатите курьеру наличными {{sum}} | Интиқол тасдиқ нашуд. Ба курьер {{sum}} нақд диҳед |
+| `dsTransferRejectedDone` | Перевод не подтверждён. Позвоните нам | Интиқол тасдиқ нашуд. Ба мо занг занед |
+| `dsTransferDeliveryOnly` | Переводом — только доставка. Покупки — наличными по чеку. | Бо интиқол — танҳо расондан. Пули харид — нақд, аз рӯи чек. |
+| `dsTransferShow` | После перевода покажите чек курьеру. | Баъди интиқол чекро ба курьер нишон диҳед. |
 ## courier: cash and payment by transfer (`apps/courier/languages/tg.js`)
 
 | Key | ru | tg |
@@ -782,6 +792,7 @@ Check key parity with `node scripts/check-i18n.mjs`.
 | `Paid by transfer, being checked` | Оплачено переводом · на проверке | Бо интиқол пардохт шуд · дар санҷиш |
 | `Transfer confirmed` | Перевод подтверждён | Интиқол тасдиқ шуд |
 | `Transfer rejected` | Перевод отклонён | Интиқол рад шуд |
+| `Delivery is paid: take cash for the purchase only` | Доставка оплачена: возьмите наличные только за покупки | Расондан пардохт шуд: пули нақдро танҳо барои харид гиред |
 | `Do not take cash` | Наличные не брать | Пули нақд нагиред |
 | `The amount is recorded to you as cash` | Сумма записана вам как наличные | Маблағ ба шумо ҳамчун пули нақд сабт шуд |
 | `The office did not confirm the transfer, take cash` | Офис не подтвердил перевод — возьмите наличные | Дафтар интиқолро тасдиқ накард — пули нақд гиред |

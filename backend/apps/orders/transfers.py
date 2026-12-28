@@ -121,6 +121,8 @@ def review(transfer_id, actor, confirm, note=""):
     tp.save()
     if not confirm:
         _to_cod(order, actor, "transfer rejected")
+        if order.order_status in ACTIVE_STATUSES:
+            events.transfer_rejected(order)
         if order.order_status == OrderStatus.DELIVERED and order.rider_id:
             record_cash_collected(order, order.delivered_at)
     return tp

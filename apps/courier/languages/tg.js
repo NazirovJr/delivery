@@ -468,6 +468,7 @@ export const tg = {
   "Paid by transfer, being checked": "Бо интиқол пардохт шуд · дар санҷиш",
   "Transfer confirmed": "Интиқол тасдиқ шуд",
   "Transfer rejected": "Интиқол рад шуд",
+  "Delivery is paid: take cash for the purchase only": "Расондан пардохт шуд: пули нақдро танҳо барои харид гиред",
   "Do not take cash": "Пули нақд нагиред",
   "The amount is recorded to you as cash": "Маблағ ба шумо ҳамчун пули нақд сабт шуд",
   "The office did not confirm the transfer, take cash": "Дафтар интиқолро тасдиқ накард — пули нақд гиред",

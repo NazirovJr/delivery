@@ -26,6 +26,7 @@
     "check:sign-in": "node scripts/check-sign-in.js",
     "check:call-us": "node scripts/check-call-us.js",
     "check:order-cancel": "node scripts/check-order-cancel.js",
+    "check:payment": "node scripts/check-payment.js",
     "check:ios-privacy": "node scripts/check-ios-privacy.js",
     "check:touch": "node scripts/check-touch.js",
     "check:multivendor-design": "node scripts/check-multivendor-design.js",

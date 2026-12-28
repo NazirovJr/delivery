@@ -1005,6 +1005,7 @@ query Orders($offset: Int) {
     purchaseAmount
     payer
     amountToCollect
+    cashDue
     orderStatus
     paymentStatus
     tipping
@@ -1750,6 +1751,9 @@ subscription SubscriptionOrder($id: String!) {
     purchaseAmount
     payer
     amountToCollect
+    cashDue
+    transferStatus
+    paymentStatus
     recipientName
     recipientPhone
     readyAt
@@ -1952,6 +1956,9 @@ subscription OrderStatusChanged($userId: String!) {
       purchaseAmount
       payer
       amountToCollect
+      cashDue
+      transferStatus
+      paymentStatus
       orderStatus
       paymentStatus
       tipping
@@ -5199,6 +5206,7 @@ fragment NewOrder on Order {
   purchaseAmount
   payer
   amountToCollect
+  cashDue
   orderStatus
   orderDate
   expectedTime

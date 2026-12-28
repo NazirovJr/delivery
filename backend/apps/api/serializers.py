@@ -597,6 +597,7 @@ def order(o):
         "purchaseAmount": money(o.purchase_amount),
         "payer": o.payer or None,
         "amountToCollect": money(o.amount_to_collect),
+        "cashDue": lambda *_a, **_k: money(o.cash_due),
         "tipping": money(o.tipping),
         "taxationAmount": money(o.taxation_amount),
         "discountAmount": money(o.discount_amount),

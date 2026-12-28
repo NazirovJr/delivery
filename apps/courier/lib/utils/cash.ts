@@ -28,6 +28,8 @@ type TransferOrder = {
   transferStatus?: string | null;
   orderAmount?: number | string | null;
   amountToCollect?: number | string | null;
+  kind?: string | null;
+  purchaseAmount?: number | string | null;
 };
 
 export type TransferPill = { label: string; tone: "blue" | "saffron" | "neutral" | "danger" };
@@ -40,10 +42,13 @@ export const transferActions = (order: TransferOrder, transferEnabled?: boolean 
   canUnmark: order.orderStatus === "PICKED" && order.transferStatus === "PENDING",
 });
 
-// What the courier takes from the customer: nothing when paid or paid by transfer.
+// What the courier takes from the customer. A transfer to the company never covers the purchase:
+// the courier paid for it with their own money.
 export const amountToCollect = (order: TransferOrder): number => {
+  if (order.transferStatus === "PENDING" || order.transferStatus === "CONFIRMED") {
+    return Number(order.purchaseAmount) || 0;
+  }
   if (order.paymentStatus === "PAID") return 0;
-  if (order.transferStatus === "PENDING" || order.transferStatus === "CONFIRMED") return 0;
   const amount = Number(order.amountToCollect ?? order.orderAmount);
   return Number.isFinite(amount) ? amount : 0;
 };
@@ -64,6 +69,8 @@ export const transferPill = (order: TransferOrder): TransferPill | null => {
 
 // Hint under the pill: what to do with the money.
 export const transferHint = (order: TransferOrder): string | null => {
+  const covered = order.transferStatus === "PENDING" || order.transferStatus === "CONFIRMED";
+  if (covered && order.kind === "SHOPPING") return "Delivery is paid: take cash for the purchase only";
   if (order.transferStatus === "PENDING") return "Do not take cash";
   if (order.transferStatus === "REJECTED") {
     return order.orderStatus === "DELIVERED"
