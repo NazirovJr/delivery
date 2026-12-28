@@ -2,7 +2,6 @@
 import React, { useRef, useContext, useState, useEffect, useCallback, useMemo } from 'react'
 import { View, StyleSheet, StatusBar, Platform, FlatList, RefreshControl, InteractionManager } from 'react-native'
 import { useMutation, useQuery, gql } from '@apollo/client'
-import { useLocation } from '../../ui/hooks'
 import UserContext from '../../context/User'
 import { FetchAllShopTypes, getBanners, getCuisines, restaurantListPreview } from '../../apollo/queries'
 import { selectAddress } from '../../apollo/mutations'
@@ -30,7 +29,7 @@ import ErrandTiles from '../../components/Main/ErrandTiles/ErrandTiles'
 import CustomApartmentIcon from '../../assets/SVG/imageComponents/CustomApartmentIcon'
 import MainModalize from '../../components/Main/Modalize/MainModalize'
 import { getErrorMessage, sortRestaurantsByOpenStatus } from '../../utils/customFunctions'
-import useGeocoding from '../../ui/hooks/useGeocoding'
+import useSetCurrentLocation from '../../ui/hooks/useSetCurrentLocation'
 import ForceUpdate from '../../components/Update/ForceUpdate'
 
 import useNetworkStatus from '../../utils/useNetworkStatus'
@@ -84,7 +83,6 @@ function Main(props) {
   const Analytics = analytics()
 
   const { t, i18n } = useTranslation()
-  const [busy, setBusy] = useState(false)
   const { isLoggedIn, profile } = useContext(UserContext)
   const { location, setLocation } = useContext(LocationContext)
   const configuration = useContext(ConfigurationContext)
@@ -103,8 +101,6 @@ function Main(props) {
   const [activeFilters, setActiveFilters] = useState({})
   const toggleFilter = useCallback((key) => setActiveFilters((prev) => ({ ...prev, [key]: !prev[key] })), [])
   const themedStyles = useMemo(() => styles(currentTheme), [currentTheme])
-  const { getCurrentLocation } = useLocation()
-  const { getAddress } = useGeocoding()
   const { isConnected: connect, setIsConnected: setConnect } = useNetworkStatus()
 
   const locationData = location
@@ -243,60 +239,12 @@ function Main(props) {
     })
   }
 
-  const setCurrentLocation = async () => {
-    setBusy(true)
+  const { busy, setCurrentLocation } = useSetCurrentLocation(() => modalRef.current?.close())
 
-    const { error, coords } = await getCurrentLocation()
-
-    if (!coords || !coords.latitude || !coords.longitude) {
-      logger.error('Invalid coordinates')
-      setBusy(false)
-      return
-    }
-
-    try {
-      // Fetch the address using the geocoding hook
-      const { formattedAddress, city } = await getAddress(coords.latitude, coords.longitude)
-
-      let address = formattedAddress || 'Unknown Address'
-
-      if (address.length > 21) {
-        address = address.substring(0, 21) + '...'
-      }
-
-      if (error) {
-        navigation.navigate('SelectLocation')
-      } else {
-        modalRef.current?.close()
-        setLocation({
-          label: 'currentLocation',
-          latitude: coords.latitude,
-          longitude: coords.longitude,
-          deliveryAddress: address
-        })
-        setBusy(false)
-      }
-    } catch (fetchError) {
-      logger.error('Error fetching address using Google Maps API', fetchError)
-    }
-  }
-
-  const handleMarkerPress = async (coordinates) => {
+  const handleMarkerPress = ({ name, latitude, longitude }) => {
     setCitiesModalVisible(false)
-    // setIsCheckingZone(true)
-    const response = await getAddress(coordinates.latitude, coordinates.longitude)
-    setLocation({
-      label: 'Location',
-      deliveryAddress: response.formattedAddress,
-      latitude: coordinates.latitude,
-      longitude: coordinates.longitude,
-      city: response.city
-    })
-    setTimeout(() => {
-      // setIsCheckingZone(false)
-      reloadScreen()
-      // navigation.navigate('Main')
-    }, 100)
+    setLocation({ label: 'Location', deliveryAddress: name, latitude, longitude, city: name })
+    setTimeout(reloadScreen, 100)
   }
 
   // Function to reload screen
@@ -320,18 +268,11 @@ function Main(props) {
         label={t('addAddress')}
         block
         onPress={() => {
-          if (isLoggedIn) {
-            navigation.navigate('AddNewAddress', {
-              prevScreen: 'Main',
-              ...locationData
-            })
-          } else {
-            const modal = modalRef.current
-            modal?.close()
-            props?.navigation.navigate({
-              name: 'CreateAccount'
-            })
-          }
+          modalRef.current?.close()
+          navigation.navigate('AddNewAddress', {
+            prevScreen: 'Main',
+            ...locationData
+          })
         }}
       />
     </View>

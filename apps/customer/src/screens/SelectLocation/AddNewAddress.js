@@ -12,6 +12,7 @@ import MapView, { PROVIDER_GOOGLE } from 'react-native-maps'
 import { useLocation } from '../../ui/hooks'
 import UserContext from '../../context/User'
 import useGeocoding from '../../ui/hooks/useGeocoding'
+import { requestLocationOrExplain } from '../../ui/hooks/useSetCurrentLocation'
 import { AppBar, Button, DText, Icon, IconButton, Press, SheetRibbon, radius, space, useDastras } from '../../ui/dastras'
 import { logger, mapsAvailable } from '@dastras/core'
 import MapFallback from '../../components/MapFallback/MapFallback'
@@ -35,9 +36,13 @@ export default function AddNewAddress(props) {
   const savedAddress = id ? params.deliveryAddress : undefined
   const savedDetails = id ? params.details : undefined
 
-  const [initialLocation, setInitialLocation] = useState({
-    latitude: latitude || DEFAULT_LATITUDE,
-    longitude: longitude || DEFAULT_LONGITUDE
+  const { setLocation, location, cities } = useContext(LocationContext)
+  const [initialLocation, setInitialLocation] = useState(() => {
+    const start = latitude && longitude ? { latitude, longitude } : location || cities?.[0]
+    return {
+      latitude: Number(start?.latitude) || DEFAULT_LATITUDE,
+      longitude: Number(start?.longitude) || DEFAULT_LONGITUDE
+    }
   })
 
   // Weak geocoding (ZERO_RESULTS, no network) must not block the pin: the address is typed on the next screen
@@ -57,7 +62,6 @@ export default function AddNewAddress(props) {
     latitude: initialLocation.latitude,
     longitude: initialLocation.longitude
   })
-  const { setLocation } = useContext(LocationContext)
   const mapRef = useRef()
   const geocodeSeq = useRef(0)
   const { t } = useTranslation()
@@ -66,10 +70,12 @@ export default function AddNewAddress(props) {
 
   const inset = useSafeAreaInsets()
   const navigation = useNavigation()
-  const { getCurrentLocation } = useLocation()
+  const { getCurrentLocation, getLocationPermission } = useLocation()
 
-  const setCurrentLocation = async () => {
+  // silent: the automatic jump on open, which never asks or complains
+  const setCurrentLocation = async (silent) => {
     try {
+      if (!silent && !(await requestLocationOrExplain(t))) return
       const { coords, error } = await getCurrentLocation()
       if (!error && coords) {
         // Update initial location and map view
@@ -100,7 +106,7 @@ export default function AddNewAddress(props) {
             longitudeDelta: LONGITUDE_DELTA
           }, 1000)
         }
-      } else {
+      } else if (!silent) {
         // Handle error getting location
         Alert.alert(
           t('locationError'),
@@ -110,6 +116,7 @@ export default function AddNewAddress(props) {
       }
     } catch (error) {
       logger.error('Error setting current location', error)
+      if (silent) return
       Alert.alert(
         t('locationError'),
         t('unableToGetLocation'),
@@ -122,9 +129,12 @@ export default function AddNewAddress(props) {
     navigation.setOptions({ headerShown: false })
   }, [navigation])
 
-  // A new address starts at the device location; an edited one stays on its saved point
+  // A new address starts at the device location if already allowed; an edited one stays on its saved point
   useEffect(() => {
-    if (!id) setCurrentLocation()
+    if (id) return
+    getLocationPermission()
+      .then(({ status }) => status === 'granted' && setCurrentLocation(true))
+      .catch((error) => logger.error('Error reading location permission', error))
   }, [])
 
   const onSelectCity = (item) => {
@@ -182,7 +192,8 @@ export default function AddNewAddress(props) {
   const onSelectLocation = () => {
     setLocation({
       label: 'Location',
-      deliveryAddress: selectedValue.address,
+      // A guest only browses, so a point without geocoding text still needs a readable label
+      deliveryAddress: selectedValue.address || (isLoggedIn ? '' : t('errandPickTitle')),
       latitude: selectedValue.latitude,
       longitude: selectedValue.longitude,
       city: selectedValue.city
@@ -202,6 +213,8 @@ export default function AddNewAddress(props) {
             : null
         }
       })
+    } else if (navigation.canGoBack()) {
+      navigation.goBack()
     } else {
       navigation.navigate('Main')
     }
@@ -234,7 +247,7 @@ export default function AddNewAddress(props) {
           title={t('addAddress')}
           onBack={goBack}
           backLabel={t('dsBack')}
-          actions={<IconButton icon='pin' variant='ghost' label={t('useCurrentLocation')} onPress={setCurrentLocation} />}
+          actions={<IconButton icon='pin' variant='ghost' label={t('useCurrentLocation')} onPress={() => setCurrentLocation(false)} />}
         />
       </View>
       {!mapsAvailable() ? (
