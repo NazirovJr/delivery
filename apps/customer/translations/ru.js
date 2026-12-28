@@ -812,6 +812,7 @@ export const ru ={
   dsStCooking: 'Готовят',
   dsStCookingFindCourier: 'Готовят, ищем курьера',
   dsStFindCourier: 'Ищем курьера',
+  dsStFindCourierLong: 'Ищем дольше обычного. Напишем, как только курьер возьмёт заказ',
   dsStReady: 'Заказ готов',
   dsStReadyHint: 'Заказ готов и ждёт курьера',
   dsStToCafe: 'Курьер едет в кафе',

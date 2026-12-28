@@ -762,6 +762,8 @@ type Order {
   reason: String
   "why it was cancelled, to show in the viewer's language: CANCELLED_BY_CUSTOMER | NO_PRODUCTS | TOO_BUSY | CLOSING | CLOSED | CUSTOMER_REQUEST | OTHER; null for a free text in `reason` and for orders not cancelled"
   reasonCode: String
+  "nobody has taken the accepted order for longer than usual; the office already knows"
+  courierSearchLong: Boolean
   isPickedUp: Boolean
   deliveryType: String
   instructions: String

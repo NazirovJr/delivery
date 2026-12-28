@@ -195,7 +195,8 @@ compare-and-swap on the `unassigned_alerts` counter (the countdown task and the 
 | `fan_out_order_event` | `orders/tasks.py` | Queued by `events.order_changed` on commit | Push, SMS, notification, courier assignment |
 | `merchant_sms_fallback_task` | `orders/tasks.py` | `countdown` after a new order | SMS to the store if the order is still `PENDING` |
 | `office_reminder_task` | `orders/tasks.py` | `countdown` while an order only the office can accept (merchant without staff, errand) is `PENDING` | Push to the office and SMS to the dispatcher (or office) phone, every `unaccepted_alert_minutes`, up to `OFFICE_REMINDER_MAX`. A scheduled order starts after the "not accepted" warning before its time. A failed SMS is not retried: the next repeat sends again |
-| `unassigned_alert_task` | `orders/tasks.py` | `countdown` after an order is accepted without a courier | Reminder to the zone's couriers or the office, SMS to the dispatcher. Repeats up to `UNASSIGNED_ALERT_MAX` |
+| `courier_marked_task` | `orders/tasks.py` | On commit of `rider_mark` | "At the address" / "no answer": push to the customer, SMS to the recipient of somebody else's order with the sum they owe, office alert |
+| `unassigned_alert_task` | `orders/tasks.py` | `countdown` after an order is accepted without a courier | Reminder to the zone's couriers or the office, SMS to the dispatcher. The first one also tells the customer (`Order.courierSearchLong`). Repeats up to `UNASSIGNED_ALERT_MAX` |
 | `sweep_reminders_task` | `orders/tasks.py` | Beat, every 60 s | Queues overdue reminders (up to `SWEEP_BATCH`=200 per pass) |
 | `send_pushes_task` | `accounts/tasks.py` | `send_push` when `PUSH_BACKEND == "expo"` | The HTTP call to Expo from a worker, not from a request |
 | `cleanup_task` | `accounts/tasks.py` | Beat, 03:30 every day | Deletes old codes, notifications, tokens, sessions (in chunks) |

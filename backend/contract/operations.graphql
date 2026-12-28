@@ -1031,6 +1031,7 @@ query Orders($offset: Int) {
     cancelledAt
     reason
     reasonCode
+    courierSearchLong
     assignedAt
     instructions
     discountAmount
@@ -1738,6 +1739,7 @@ subscription SubscriptionOrder($id: String!) {
     orderStatus
     reason
     reasonCode
+    courierSearchLong
     kind
     errandDetails
     pickupAddress
@@ -4974,6 +4976,7 @@ fragment RestaurantFields on Restaurant {
         orderStatus
         reason
         reasonCode
+        courierSearchLong
         isActive
         createdAt
         updatedAt

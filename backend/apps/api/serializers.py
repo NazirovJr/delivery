@@ -606,6 +606,7 @@ def order(o):
         "isActive": o.is_active,
         "reason": o.reason,
         "reasonCode": reason_code(o),
+        "courierSearchLong": o.order_status == "ACCEPTED" and not o.rider_id and o.unassigned_alerts > 0,
         "isPickedUp": o.is_picked_up,
         "deliveryType": "PICKUP" if o.is_picked_up else "DELIVERY",
         "instructions": o.instructions,

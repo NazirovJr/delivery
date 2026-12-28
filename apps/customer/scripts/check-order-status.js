@@ -49,6 +49,8 @@ assert.strictEqual(title(order('PICKED', { arrivedAt: at(0) })), 'dsCourierArriv
 assert.strictEqual(title(order('ACCEPTED', { kind: 'SHOPPING' })), 'dsStFindCourier')
 assert.strictEqual(title(order('ASSIGNED', { kind: 'SHOPPING' })), 'dsStShopping')
 assert.strictEqual(title(order('ASSIGNED', { kind: 'PARCEL' })), 'dsStToParcel')
+assert.strictEqual(orderStatus(order('ACCEPTED', { courierSearchLong: true }), { now }).hint, 'dsStFindCourierLong')
+assert.strictEqual(orderStatus(order('ACCEPTED'), { now }).hint, undefined)
 assert.strictEqual(title(order('CANCELLEDBYREST')), 'dsStRefusedCafe')
 assert.strictEqual(title(order('CANCELLED', { reasonCode: 'CANCELLED_BY_CUSTOMER' })), 'dsStCancelledByYou')
 assert.strictEqual(title(order('CANCELLED', { reason: 'other' })), 'dsRCancelled')
