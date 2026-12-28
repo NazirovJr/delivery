@@ -150,6 +150,16 @@ Check key parity with `node scripts/check-i18n.mjs`.
 | `dsFreeDeliveryFrom` | Бесплатная доставка от {{amount}} | Расонидани ройгон аз {{amount}} |
 | `dsFreeDeliveryAdd` | Добавьте ещё {{amount}} — и доставка бесплатна | Боз {{amount}} илова кунед — расонидан ройгон мешавад |
 | `dsFree` | бесплатно | ройгон |
+| `dsOrder` | Заказать | Фармоиш додан |
+| `dsToCheckout` | К оформлению | Ба расмият |
+| `dsApprox` | примерно {{amount}} | тахминан {{amount}} |
+| `dsCounting` | Считаем… | Ҳисоб мекунем… |
+| `dsDeliveryLater` | Доставку посчитаем, когда укажете место | Нархи расониданро баъди нишон додани ҷой ҳисоб мекунем |
+| `dsTotalNoDelivery` | Итого без доставки | Ҷамъ бе расонидан |
+| `dsMinOrderMissing` | До минимального заказа ещё {{amount}} | То фармоиши ҳадди ақал боз {{amount}} |
+| `dsDeliveryPrice` | Доставка {{amount}} | Расонидан {{amount}} |
+| `dsDeliveryApprox` | Доставка примерно {{amount}} | Расонидан тахминан {{amount}} |
+| `dsItemsOne / Few / Many` | {{count}} товар / товара / товаров | {{count}} мол |
 | `dsRunDelivery` | Доставка в {{area}} — рейсами | Расонидан ба {{area}} — бо рейсҳо |
 | `dsRunPick` | Выберите рейс | Рейсро интихоб кунед |
 | `dsRunNone` | Ближайших рейсов нет, оформить заказ сейчас нельзя | Рейси наздик нест, ҳозир фармоиш додан мумкин нест |

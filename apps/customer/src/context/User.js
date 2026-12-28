@@ -148,9 +148,13 @@ export const UserProvider = (props) => {
       .map((c) => (c.key === key ? { ...c, quantity: c.quantity - 1 } : c))
       .filter((c) => c.quantity > 0)
     setCart(items)
-    if (items.length === 0) setRestaurant(null)
+    if (items.length === 0) {
+      setRestaurant(null)
+      // A code may be valid at one merchant only; the server silently ignores it at another
+      await saveCoupon(null)
+    }
     await setModeItem('cartItems', JSON.stringify(items))
-  }, [cart])
+  }, [cart, saveCoupon])
 
   const checkItemCart = useCallback((itemId) => {
     const cartIndex = cart.findIndex((c) => c._id === itemId)

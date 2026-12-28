@@ -12,7 +12,7 @@ import RestaurantCompactHeader from './RestaurntCompactHeader/RestaurantCompactH
 import RestaurantDetailSkeleton from './RestaurantDetailSkeleton'
 import SearchOverlay from '../SearchOverlay/searchOverlay'
 import { CartBar, space, useDastras } from '../../ui/dastras'
-import { populateCart } from '../../utils/populateCart'
+import CartButton from '../Cart/CartButton'
 import { scale } from '../../utils/scaling'
 
 const HEADER_FALLBACK_HEIGHT = scale(440)
@@ -87,11 +87,6 @@ function NewRestaurantDetailDesign(props) {
     isOpen: isRestaurantOpen,
     isAvailable
   }
-
-  const cartTotal = useMemo(
-    () => populateCart(restaurantData?.restaurant, cart).reduce((sum, item) => sum + Number(item.price) * item.quantity, 0),
-    [cart, restaurantData]
-  )
 
   const statusBar = (
     <StatusBar
@@ -172,13 +167,7 @@ function NewRestaurantDetailDesign(props) {
 
       {cartCount > 0 && cartRestaurant === restaurantId && (
         <View pointerEvents='box-none' style={styles.cartBar}>
-          <CartBar
-            count={cartCount}
-            total={cartTotal}
-            eta={`${mergedRestaurant?.deliveryTime ?? '...'} ${t('dsMin')}`}
-            label={t('dsCart')}
-            onPress={() => navigation.navigate('Cart')}
-          />
+          <CartButton eta={`${mergedRestaurant?.deliveryTime ?? '...'} ${t('dsMin')}`} />
         </View>
       )}
     </SafeAreaView>
