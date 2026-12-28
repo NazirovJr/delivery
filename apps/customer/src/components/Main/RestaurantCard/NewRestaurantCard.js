@@ -1,7 +1,6 @@
 import { useNavigation } from '@react-navigation/native'
 import React, { useCallback, useContext } from 'react'
 import { Alert, Pressable, View } from 'react-native'
-import ConfigurationContext from '../../../context/Configuration'
 import { useTranslation } from 'react-i18next'
 import { addFavouriteRestaurant } from '../../../apollo/mutations'
 import UserContext from '../../../context/User'
@@ -13,7 +12,7 @@ import { storeSearch } from '../../../utils/recentSearch'
 import { useCachedMediaUri } from '../../../utils/mediaCache'
 import { resolveRestaurantImage } from '../../../utils/resolveImageUrl'
 import { RESTAURANT } from '../../../ui/hooks/useRestaurant'
-import { Card, DText, formatPrice, formatRating, IconButton, PhotoSlot, space, StatusPill } from '../../../ui/dastras'
+import { Card, DText, formatRating, IconButton, PhotoSlot, space, StatusPill } from '../../../ui/dastras'
 import { RESTAURANT_CARD_WIDTH } from './styles'
 
 const ADD_FAVOURITE = gql`
@@ -28,7 +27,6 @@ const FAVOURITERESTAURANTS = gql`
 
 function NewRestaurantCard(props) {
   const { t } = useTranslation()
-  const configuration = useContext(ConfigurationContext)
   const client = useApolloClient()
   const navigation = useNavigation()
 
@@ -101,13 +99,10 @@ function NewRestaurantCard(props) {
     }
   }
 
-  const fee = props?.freeDelivery || Number(configuration.deliveryRate) === 0
-    ? t('dsDeliveryFree')
-    : formatPrice(Number(configuration.deliveryRate))
+  // No delivery price here: it depends on the address and is quoted in the cart
   const meta = [
     rating > 0 ? formatRating(rating) : null,
-    props?.deliveryTime ? `${props.deliveryTime} ${t('min')}` : null,
-    fee
+    props?.deliveryTime ? `${props.deliveryTime} ${t('min')}` : null
   ].filter(Boolean).join(' · ')
 
   const widthStyle = props?.fullWidth

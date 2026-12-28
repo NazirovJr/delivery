@@ -52,11 +52,6 @@ export const FILTER_VALUES = {
     values: ['Relevance (Default)', 'Fast Delivery', 'Distance'],
     selected: []
   },
-  Offers: {
-    selected: [],
-    type: FILTER_TYPE.CHECKBOX,
-    values: ['Free Delivery', 'Accept Vouchers', 'Deal']
-  },
   Rating: {
     selected: [],
     type: FILTER_TYPE.CHECKBOX,
@@ -135,28 +130,6 @@ function Menu({ route, props }) {
     onError
   })
 
-  // QUAL-012: Only offer the "Free Delivery" / "Accept Vouchers" filters when at
-  // least one restaurant in the current list actually has that flag. Otherwise
-  // selecting them would always clear the list (the backend can return these
-  // fields as false/null for every restaurant). This is self-healing: as soon as
-  // the backend serves restaurants with the flag set, the option reappears.
-  const availableOffers = useMemo(() => {
-    const list = allData || []
-    return FILTER_VALUES.Offers.values.filter((offer) => {
-      if (offer === 'Free Delivery') return list.some((r) => r?.freeDelivery)
-      if (offer === 'Accept Vouchers') return list.some((r) => r?.acceptVouchers)
-      return true // other offer types are unaffected
-    })
-  }, [allData])
-
-  const displayFilters = useMemo(
-    () => ({
-      ...filters,
-      Offers: { ...filters.Offers, values: availableOffers }
-    }),
-    [filters, availableOffers]
-  )
-
   const restaurantsCuisinsVariables = isShopType ? { latitude: location.latitude || null, longitude: location.longitude || null, shopType: collection } : {}
 
 
@@ -184,15 +157,11 @@ function Menu({ route, props }) {
   const restaurantSectionTitle = menuPageTitle
   const emptyCuisineTitle = isComingSoonShop
     ? t('dsEmptyTitle')
-    : activeCollection
-    ? `No ${activeCollection} ${selectedType === 'grocery' ? 'stores' : 'restaurants'} yet`
     : !filterApplied
       ? t('notAvailableinYourArea')
       : t('noMatchingResults')
   const emptyCuisineDescription = isComingSoonShop
     ? t('dsEmptyText')
-    : activeCollection
-    ? `Try another cuisine or clear the selection to explore more ${selectedType === 'grocery' ? 'stores' : 'restaurants'}.`
     : !filterApplied
       ? emptyViewDesc
       : t('noMatchingResultsDesc')
@@ -323,7 +292,7 @@ function Menu({ route, props }) {
   //   }
   // }, [routeData, allCuisines])
 
-  const collectionData = useMemo(() => {
+  const shopTypeCuisines = useMemo(() => {
     if (isShopType) {
       return allCuisines?.cuisines
     }
@@ -342,6 +311,12 @@ function Menu({ route, props }) {
 
     return allCuisines?.cuisines
   }, [allCuisines, isShopType, routeData, selectedType])
+
+  // Once every merchant is loaded, a cuisine that none of them has is not offered
+  const collectionData = useMemo(() => {
+    if (hasMore || !isNearbyPaginatedQuery) return shopTypeCuisines
+    return shopTypeCuisines?.filter((cuisine) => allData?.some((item) => item?.cuisines?.includes(cuisine.name)))
+  }, [shopTypeCuisines, allData, hasMore, isNearbyPaginatedQuery])
 
   useEffect(() => {
     if (!collection || !collectionData?.length) return
@@ -543,7 +518,6 @@ function Menu({ route, props }) {
 
       const ratings = nextFilters.Rating
       const sort = nextFilters.Sort
-      const offers = nextFilters.Offers
       const cuisines = nextFilters.Cuisines
 
       if (ratings?.selected?.length > 0) {
@@ -556,15 +530,6 @@ function Menu({ route, props }) {
           filteredData.sort((a, b) => a.deliveryTime - b.deliveryTime)
         } else if (sort.selected[0] === 'Distance') {
           filteredData.sort((a, b) => a.distanceWithCurrentLocation - b.distanceWithCurrentLocation)
-        }
-      }
-
-      if (offers?.selected?.length > 0) {
-        if (offers.selected.includes('Free Delivery')) {
-          filteredData = filteredData.filter((item) => item?.freeDelivery)
-        }
-        if (offers.selected.includes('Accept Vouchers')) {
-          filteredData = filteredData.filter((item) => item?.acceptVouchers)
         }
       }
 
@@ -584,7 +549,6 @@ function Menu({ route, props }) {
     const anyFilterSelected = Boolean(activeCollection) ||
       appliedFilters?.Rating?.selected?.length > 0 ||
       appliedFilters?.Sort?.selected?.length > 0 ||
-      appliedFilters?.Offers?.selected?.length > 0 ||
       appliedFilters?.Cuisines?.selected?.length > 0
 
     setfilterApplied(anyFilterSelected)
@@ -596,7 +560,6 @@ function Menu({ route, props }) {
     const filteredData = buildVisibleRestaurantData(allData, normalizedFilters, activeCollection)
     const ratings = normalizedFilters.Rating
     const sort = normalizedFilters.Sort
-    const offers = normalizedFilters.Offers
     const cuisines = normalizedFilters.Cuisines
 
     // Set filtered data
@@ -608,7 +571,7 @@ function Menu({ route, props }) {
     setFilters(normalizedFilters)
 
     // **Check if any filters are applied**
-    const anyFilterSelected = !!activeCollection || ratings?.selected?.length > 0 || sort?.selected?.length > 0 || offers?.selected?.length > 0 || cuisines?.selected?.length > 0
+    const anyFilterSelected = !!activeCollection || ratings?.selected?.length > 0 || sort?.selected?.length > 0 || cuisines?.selected?.length > 0
 
     setfilterApplied(anyFilterSelected)
     setfilterSectionApplied(anyFilterSelected)
@@ -770,7 +733,7 @@ function Menu({ route, props }) {
         }}
       >
         <Filters
-          filters={displayFilters}
+          filters={filters}
           setFilters={setFilters}
           applyFilters={applyFilters}
           onClose={() => {

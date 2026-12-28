@@ -1,9 +1,6 @@
 import { useQuery } from '@apollo/client'
 import { useContext, useMemo } from 'react'
-import {
-  recentOrderRestaurantsQuery,
-  mostOrderedRestaurantsQuery
-} from '../../apollo/queries'
+import { recentOrderRestaurantsQuery } from '../../apollo/queries'
 import { LocationContext } from '../../context/Location'
 import UserContext from '../../context/User'
 
@@ -14,11 +11,6 @@ export default function useHomeRestaurants() {
     latitude: location?.latitude,
     longitude: location?.longitude
   }), [location?.latitude, location?.longitude])
-  const mostOrderedVariables = useMemo(() => ({
-    ...locationVariables,
-    page: 1,
-    limit: 15
-  }), [locationVariables])
 
   const recentOrderRestaurants = useQuery(recentOrderRestaurantsQuery, {
     variables: locationVariables,
@@ -26,34 +18,10 @@ export default function useHomeRestaurants() {
     fetchPolicy: 'cache-and-network'
   })
 
-  // Fetch a larger set once (no shopType) so the Discovery screen can derive
-  // both the "Popular right now" and grocery "Top picks" sections client-side
-  // from this single call, instead of firing a second grocery-filtered request.
-  const mostOrderedRestaurants = useQuery(mostOrderedRestaurantsQuery, {
-    variables: mostOrderedVariables,
-    fetchPolicy: 'cache-and-network'
-  })
-  const mostOrderedGroceryStores = useQuery(mostOrderedRestaurantsQuery, {
-    variables: { ...mostOrderedVariables, shopType: 'grocery', limit: 10 },
-    fetchPolicy: 'cache-and-network'
-  })
-
-  const orderLoading =
-    recentOrderRestaurants?.loading || mostOrderedRestaurants?.loading || mostOrderedGroceryStores?.loading
-
-  const orderError =
-    recentOrderRestaurants?.error || mostOrderedRestaurants?.error || mostOrderedGroceryStores?.error
-
   return {
-    orderLoading,
-    orderError,
+    orderLoading: recentOrderRestaurants.loading,
     orderData: {
-      recentOrderRestaurants:
-        recentOrderRestaurants?.data?.recentOrderRestaurantsPreview,
-      mostOrderedRestaurants:
-        mostOrderedRestaurants?.data?.mostOrderedRestaurantsPreview,
-      mostOrderedGroceryStores:
-        mostOrderedGroceryStores?.data?.mostOrderedRestaurantsPreview
+      recentOrderRestaurants: recentOrderRestaurants.data?.recentOrderRestaurantsPreview
     }
   }
 }

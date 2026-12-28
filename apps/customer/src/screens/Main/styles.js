@@ -43,14 +43,6 @@ const styles = (props = null) =>
     root: {
       flex: 1
     },
-    promoGap: {
-      marginTop: scale(16)
-    },
-    emptyFilter: {
-      paddingHorizontal: scale(16),
-      paddingVertical: scale(24),
-      gap: scale(4)
-    },
     // Bottom padding clears the floating cart bar.
     discoveryContent: {
       paddingBottom: scale(96)
