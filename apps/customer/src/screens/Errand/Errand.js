@@ -131,7 +131,7 @@ export default function Errand({ navigation, route }) {
     } else if (profile?.addresses && !profile.addresses.length) {
       navigation.navigate('AddNewAddress', { prevScreen: route.name, latitude: location?.latitude, longitude: location?.longitude })
     } else {
-      navigation.navigate('CartAddress', { address: location, returnTo: route.name })
+      navigation.navigate('CartAddress', { address: location })
     }
   }
 

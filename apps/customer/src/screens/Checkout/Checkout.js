@@ -454,6 +454,8 @@ function Checkout(props) {
   }
 
   useEffect(() => {
+    // No quote yet (the address has just changed): keep the time the customer picked
+    if (!quote) return
     setRunAt((prev) => (prev && nextRuns.includes(prev) ? prev : nextRuns[0] || null))
   }, [quote])
 
