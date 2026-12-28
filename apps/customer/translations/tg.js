@@ -6,6 +6,8 @@ import { ru } from './ru'
 export const tg = {
   ...ru,
   dsNoConnection: 'Пайвастшавӣ нест',
+  dsOffline: 'Интернет нест',
+  dsOfflineDataAt: 'Интернет нест. Маълумот аз {{time}}',
   welcomeText: 'Хуш омадед ба Dastras',
   createAccountDesc: 'Аз беҳтарин тарабхонаҳо ва мағозаҳои наздик фармоиш диҳед, мо ба дари хонаатон мерасонем',
   continueWithPhone: 'Бо рақами телефон ворид шавед',

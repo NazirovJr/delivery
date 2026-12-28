@@ -164,7 +164,7 @@ export const useRestaurantQueries = (queryType, location, selectedType) => {
   }, [currentPage, data, isNearbyPaginatedQuery, queryType, selectedType])
 
   const handleRefresh = () => {
-    if (networkStatus === 7) {
+    if (networkStatus >= 7) {
       if (isNearbyPaginatedQuery) {
         setCurrentPage(1)
         setHasMore(true)

@@ -42,6 +42,7 @@ import LiveActivityService from '../../utils/liveActivityService'
 import { DEFAULT_RECIPIENT_PHONE, isValidRecipientPhone, loadLastRecipient, normalizeRecipientPhone, saveLastRecipient } from '../../utils/recipient'
 
 import useOrderSubmit from '../../utils/useOrderSubmit'
+import OfflineNote from '../../components/OfflineNote/OfflineNote'
 import ErrorView from '../../components/ErrorView/ErrorView'
 import useMultivendorTheme from '../../ui/designSystem/useMultivendorTheme'
 import { SkeletonBlock } from '../../ui/designSystem'
@@ -693,6 +694,7 @@ function Checkout(props) {
             onBack={() => props?.navigation.goBack()}
             backLabel={t('dsBack')}
           />
+          <OfflineNote keys={[`Restaurant:${cartRestaurant}`]} />
         </View>
         {!!cart.length && (
           <>
@@ -873,7 +875,8 @@ function Checkout(props) {
                   variant='primary'
                   size='lg'
                   block
-                  loading={loadingOrder}
+                  // The saved prices and hours are not final while the fresh ones are on the way
+                  loading={loadingOrder || loading}
                   label={t('dsPlaceOrder')}
                   trailing={formatPrice(pricing.total)}
                   onPress={() => {

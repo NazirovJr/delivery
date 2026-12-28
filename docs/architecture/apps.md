@@ -74,7 +74,7 @@ The package has no tests of its own: `apps/admin/__tests__/core-*.test.ts`, `log
 | `device/maps.ts` | `mapsAvailable`, `mapsUrls` | customer, courier (`mapsAvailable`, `mapsUrls`), admin |
 | `device/call-number.ts` | `callNumber(phone, keys)`: a call through `tel:`, the app passes the translation keys | customer, courier, admin |
 | `device/upload.ts` | `pickAndUploadImage`, `PermissionDenied` | admin |
-| `net/index.tsx` | `OfflineBanner`, `useIsOnline`, `useOnReconnect`, `subscribeReconnect`, `isOnlineState` | the banner: all four; `useOnReconnect`: admin, courier |
+| `net/index.tsx` | `OfflineBanner`, `useIsOnline`, `useOnReconnect`, `subscribeReconnect`, `isOnlineState` | the banner: all four; `useOnReconnect`: admin, courier, customer; `useIsOnline`: customer (`OfflineNote`) |
 | `net/reachability.ts` | `configureReachability`, `livezUrl`: NetInfo checks the internet with `GET /livez` on our API, not with Google; `useNativeReachability: false` is what makes Android use this check | `createApolloClient`, so all four |
 | `net/queue.ts` | `createBoundedQueue` | courier (`lib/services/location-queue.ts`) |
 | `net/location-throttle.ts` | `shouldSendFix`, `distanceMeters`, the `LOCATION_*` thresholds | courier: `location.context.tsx` and `background-location.ts` |
@@ -123,6 +123,9 @@ in [design/README.md](../../design/README.md).
   [apps/README.md](../../apps/README.md); they are not duplicated here.
 - Cache: customer has an `InMemoryCache` with policies in `src/apollo/index.js`; courier has `createCache()`; store has
   `new InMemoryCache()` without policies; admin has `createCache()` with page-by-page merging of office lists.
+- Offline in customer: the cache is kept on disk for 7 days (12 hours by default) and erased on logout. Cart, the cafe
+  screens, MyOrders, OrderDetail and Checkout show the saved data with `OfflineNote` (time of the last fetch,
+  `src/apollo/dataTimes.js`) instead of the app-wide banner; `ErrorView` replaces a screen only when nothing is saved.
 
 ## 6. Session and background processes
 
