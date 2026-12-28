@@ -14,7 +14,6 @@ import HomeHeader from '../../components/Main/HomeHeader/HomeHeader'
 import FloatingCartBar from '../../components/Main/FloatingCartBar/FloatingCartBar'
 import { Button, DText, Spinner, space, useDastras } from '../../ui/dastras'
 import { LocationContext } from '../../context/Location'
-import ConfigurationContext from '../../context/Configuration'
 import analytics from '../../utils/analytics'
 import { useTranslation } from 'react-i18next'
 import MainRestaurantCard from '../../components/Main/MainRestaurantCard/MainRestaurantCard'
@@ -60,7 +59,6 @@ function Main(props) {
   const { isLoggedIn, profile } = useContext(UserContext)
   const { reFetchOrders } = useContext(OrdersContext)
   const { location, setLocation } = useContext(LocationContext)
-  const configuration = useContext(ConfigurationContext)
   const [isRefreshing, setIsRefreshing] = useState(false)
   const modalRef = useRef(null)
   const navigation = useNavigation()
@@ -176,7 +174,6 @@ function Main(props) {
     if (isEmpty) return ['header', 'empty', 'errands', 'changeAddress']
     return merchants ? ['header', ...MERCHANT_SECTIONS] : ['header', 'loading', 'errands']
   }, [merchants, isEmpty])
-  const isCustomerDemoMode = !!configuration?.enableCustomerDemoMode
 
   const openRestaurantCuisine = useCallback((item) => {
     navigation.navigate('Menu', { collection: item.name, ...menuParams('restaurant', 'dsCatFood') })
@@ -199,21 +196,17 @@ function Main(props) {
         return (
           <View style={ds.message}>
             <DText variant='h3' align='center'>
-              {isCustomerDemoMode
-                ? t('No restaurants are available for the selected demo zone right now.')
-                : t('We are currently not available in your location.')}
+              {t('notAvailableinYourArea')}
             </DText>
             <DText variant='body' color='inkMuted' align='center'>
-              {isCustomerDemoMode
-                ? t('Please verify the configured demo zone contains active restaurants.')
-                : t('Please check back later or try a different location.')}
+              {t('dsTryOtherPlace')}
             </DText>
           </View>
         )
       case 'changeAddress':
         return (
           <View style={ds.message}>
-            <Button variant='primary' label={t('Select different location')} onPress={onOpen} />
+            <Button variant='primary' label={t('changeAddress')} onPress={onOpen} />
           </View>
         )
       case 'errands':

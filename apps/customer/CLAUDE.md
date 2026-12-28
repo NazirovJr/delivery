@@ -98,5 +98,9 @@ installed devices; a migration is needed.
 Keys are camelCase (`dsNoConnection`), files `translations/{ru,tg,en}.js` and `support.js`; add a string
 in all three languages at once, check with `node scripts/check-i18n.mjs`.
 
+One thing has one word: «кафе» (food) / «магазин» (goods), or both when the type is unknown (`utils/storeCall.js`, the
+`placeWord` suffixes), «промокод», «вопрос или жалоба», «Купим и привезём», «Заберу сам», «курьер» (tg «хаткашон»).
+`npm run check:words` fails on the other words in the Russian texts and on duplicate keys.
+
 On the first launch (no `enatega-language` stored, not signed in) `App.js` shows `components/LanguageQuestion`
 instead of the app; its texts are fixed, one per language (`npm run check:first-language`).

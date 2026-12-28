@@ -10,7 +10,7 @@ const Collection = ({ navigation, route }) => {
   const { c, scheme } = useDastras()
   const data = route?.params?.data ?? []
   const collectionType = route?.params?.collectionType ?? 'default'
-  const pageTitle = route?.params?.title || 'Browse Cuisines'
+  const pageTitle = route?.params?.title || 'BrowseCuisines'
   const showHeader = route?.params?.showHeader ?? false
   const { t } = useTranslation()
 
