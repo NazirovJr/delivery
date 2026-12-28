@@ -153,6 +153,8 @@ in [design/README.md](../../design/README.md).
 - Customer sign-in screens are pushed over the screen the person came from. After sign-in `leaveSignIn`
   (`src/utils/leaveSignIn.js`) removes them, so no screen passes a return address. The navigator is remounted only on
   sign-out (`src/routes/index.js`): signing in keeps the open screens and the text typed on them.
+- The customer errand form (`screens/Errand`) is filled without an account; its draft is kept per kind on the device
+  (`utils/errandDraft.js`) until the order is placed or the person signs out.
 - Sign-in errors are worded by `otpErrorText` (`src/utils/signInFlow.js`) from `extensions.reason`.
 
 ## 7. Push

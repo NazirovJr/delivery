@@ -17,6 +17,7 @@ import {
   removeModeItem,
   setModeItem
 } from '../mode/storage'
+import { clearErrandDrafts } from '../utils/errandDraftStorage'
 import { getAuthSession, logger } from '@dastras/core'
 
 const v1options = {
@@ -216,6 +217,8 @@ export const UserProvider = (props) => {
       }
       await clearCart()
       await removeModeItem('lastRecipient')
+      // An expired session keeps what was typed; signing out does not
+      if (clearStoredToken) await clearErrandDrafts()
       await clearPublicToken()
       setToken(null)
       setCoupon(null)
