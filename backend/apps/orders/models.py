@@ -72,6 +72,9 @@ class Order(FSMModelMixin, models.Model):
     delivery_details = models.CharField(max_length=255, blank=True)
     delivery_label = models.CharField(max_length=60, blank=True)
     delivery_location = models.PointField(geography=True)
+    # The note of the saved address at the time of ordering (a new recording is a new row)
+    delivery_voice = models.ForeignKey("accounts.VoiceNote", null=True, blank=True, on_delete=models.SET_NULL,
+                                       related_name="orders")
 
     # Someone else receives the order (a relative abroad orders for parents); blank when the customer does
     recipient_name = models.CharField(max_length=120, blank=True)

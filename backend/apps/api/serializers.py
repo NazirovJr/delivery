@@ -14,7 +14,7 @@ from apps.orders.models import ACTIVE_STATUSES, OrderChange, Rating
 from apps.orders.reasons import reason_code
 from apps.orders.services import change_total
 
-from . import compat
+from . import compat, voice
 
 
 def money(v):
@@ -185,6 +185,20 @@ def _viewer(info):
     return getattr(getattr(info, "context", None), "user", None)
 
 
+def _voice_url(note_id, allowed, order=None):
+    """A signed link to the voice note, only for a viewer who may hear it; null while the feature is off."""
+    if note_id is None:
+        return None
+
+    def get(info, **_k):
+        u = _viewer(info)
+        if u is None or not allowed(u) or not voice.enabled():
+            return None
+        return voice.signed_url(note_id, u, order, info.context.base_url)
+
+    return get
+
+
 def _sees_restaurant(r):
     """The merchant's own staff, or office staff who manage merchants."""
     def allowed(info):
@@ -342,6 +356,7 @@ def address(a):
         "label": a.label,
         "deliveryAddress": a.delivery_address,
         "details": a.details,
+        "voiceUrl": _voice_url(a.voice_id, lambda u: u.pk == a.user_id or voice.is_office(u)),
         "location": point(a.location),
         "selected": a.selected,
     }
@@ -573,6 +588,7 @@ def order(o):
             "location": point(o.delivery_location),
             "deliveryAddress": o.delivery_address,
             "details": o.delivery_details,
+            "voiceUrl": _voice_url(o.delivery_voice_id, lambda u: voice.may_hear_order(u, o), order=o.pk),
             "label": o.delivery_label,
         },
         "items": lambda *_a, **_k: [order_item(i) for i in o.items.all()],

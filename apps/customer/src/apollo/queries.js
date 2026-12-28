@@ -418,6 +418,7 @@ export const profile = `
               label
               deliveryAddress
               details
+              voiceUrl
               location{coordinates}
               selected
             }
@@ -721,6 +722,7 @@ export const getConfiguration = `query Configuration{
     transferNote
     errandEnabled
     errandMaxPurchase
+    voiceLandmarkEnabled
     officePhone
     officeHours
   }

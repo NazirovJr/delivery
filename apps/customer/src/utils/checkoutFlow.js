@@ -24,7 +24,7 @@ export function missingField(state) {
   if (state.belowMinimum) return 'minimum'
   if (state.isPickup || state.demoPlace) return null
   if (!state.location?._id) return 'address'
-  return state.location.details?.trim() ? null : 'landmark'
+  return state.location.details?.trim() || state.hasVoice ? null : 'landmark'
 }
 
 // The `address` of placeOrder. A pickup needs only some point: the current place, else the merchant's
@@ -39,6 +39,8 @@ export function orderAddress({ isPickup, location, merchantCoordinates, demo, de
     }
   }
   return {
+    // The server takes the voice note of this saved address
+    ...(location._id ? { _id: location._id } : {}),
     label: location.label,
     deliveryAddress: location.deliveryAddress,
     details: location.details,

@@ -173,6 +173,7 @@ class Ctx:
     ip: str | None = None
     language: str = "ru"
     app_language: str = ""  # exactly what the app chose (ru, tg, en), empty if it did not say
+    base_url: str = ""  # scheme and host of the request, for links when PUBLIC_BASE_URL is not set
     cache: dict = field(default_factory=dict)
 
     @property

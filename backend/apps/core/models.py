@@ -39,6 +39,10 @@ class Configuration(models.Model):
     terms_and_conditions = models.URLField(blank=True)
     privacy_policy = models.URLField(blank=True)
     skip_mobile_verification = models.BooleanField(default=False)
+    voice_landmark_enabled = models.BooleanField(
+        _("voice note about the house"), default=False,
+        help_text=_("Customers may record how to find their house; the courier of the order plays it."),
+    )
     skip_email_verification = models.BooleanField(default=True)
     support_phone = models.CharField(max_length=32, blank=True)
     customer_app_version_android = models.CharField(max_length=16, blank=True)

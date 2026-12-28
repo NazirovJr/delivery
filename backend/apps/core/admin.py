@@ -34,6 +34,7 @@ class ConfigurationAdmin(ModelAdmin):
         ("Errands", {"fields": ["errand_restaurant", "errand_fee", "errand_max_purchase"]}),
         ("Payment by transfer", {"fields": ["transfer_enabled", "transfer_qr", "transfer_account", "transfer_recipient",
                                             "transfer_note"]}),
+        ("Address", {"fields": ["voice_landmark_enabled"]}),
         ("Apps", {"fields": ["customer_app_version_android", "customer_app_version_ios", "rider_app_version",
                              "restaurant_app_version", "terms_and_conditions", "privacy_policy", "support_phone"]}),
     ]

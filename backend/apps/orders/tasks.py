@@ -15,6 +15,14 @@ from django.utils import timezone
 
 log = logging.getLogger(__name__)
 
+
+@shared_task(autoretry_for=(Exception,), retry_backoff=60, max_retries=3)
+def purge_voice_notes_task():
+    """Beat, daily: delete voice notes about a house that are no longer needed."""
+    from . import voice
+
+    return voice.purge()
+
 # Transient failures (database, broker, provider) are retried with backoff. acks_late and the time limits are global
 # (settings.CELERY_TASK_*), so a worker killed mid-task hands the task back to the queue.
 RETRY = dict(

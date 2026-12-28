@@ -104,6 +104,7 @@ Columns: "Where" is `settings.py` (read by Django, all processes: `web`, `worker
 | `LOG_LEVEL`* | `settings.py` | no | `INFO` | `DEBUG` once during troubleshooting |
 | `SENTRY_DSN`* | `settings.py` | no | empty: Sentry is off | its own project per environment or empty |
 | `SENTRY_ENVIRONMENT`*, `SENTRY_RELEASE`*, `SENTRY_TRACES_SAMPLE_RATE`* | `settings.py` | no | empty, empty, `0.0` | `SENTRY_ENVIRONMENT` tells S from P |
+| `VOICE_RETENTION_DAYS`, `VOICE_URL_TTL_MINUTES` | `settings.py` | no | `30` days a voice note stays with an ended order; a signed link lives `60` minutes | keep the defaults |
 | `HEARTBEAT_PING_URL`* | `settings.py` | no | empty: heartbeat is off. The `heartbeat` task pings it every 5 minutes | its own URL per environment |
 | `STUCK_ORDERS_PING_URL`* | `check_stuck_orders` (`apps/core/management/commands/`) | no | empty. Read by the command process, not by `settings.py`; from host cron pass `--ping-url` | its own URL per environment |
 

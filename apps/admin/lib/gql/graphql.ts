@@ -14,7 +14,7 @@ export type Scalars = {
   Boolean: { input: boolean; output: boolean; }
   Int: { input: number; output: number; }
   Float: { input: number; output: number; }
-  AddressInput: { input: { _id?: string; label?: string; deliveryAddress?: string; details?: string; latitude?: string | number; longitude?: string | number }; output: { _id?: string; label?: string; deliveryAddress?: string; details?: string; latitude?: string | number; longitude?: string | number }; }
+  AddressInput: { input: { _id?: string; label?: string; deliveryAddress?: string; details?: string; latitude?: string | number; longitude?: string | number; voiceId?: string }; output: { _id?: string; label?: string; deliveryAddress?: string; details?: string; latitude?: string | number; longitude?: string | number; voiceId?: string }; }
   BussinessDetailsInput: { input: { bankName?: string | number | null; accountName?: string | number | null; accountCode?: string | number | null; accountNumber?: string | number | null }; output: { bankName?: string | number | null; accountName?: string | number | null; accountCode?: string | number | null; accountNumber?: string | number | null }; }
   ChatMessageInput: { input: { message?: string }; output: { message?: string }; }
   DateFilter: { input: Record<string, unknown>; output: Record<string, unknown>; }

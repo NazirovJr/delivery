@@ -20,6 +20,7 @@ import { closedText } from '../../utils/availability'
 import { formatScheduledAt } from '../../utils/schedule'
 import { populateCart } from '../../utils/populateCart'
 import { changeNotes, missingField, orderAddress, orderInstructions, orderItems } from '../../utils/checkoutFlow'
+import { savedVoiceUrl } from '../../utils/voiceNote'
 import { DEFAULT_RECIPIENT_PHONE, isValidRecipientPhone, loadLastRecipient, normalizeRecipientPhone, saveLastRecipient } from '../../utils/recipient'
 import { CheckoutSkeleton } from '../../components/Checkout/CheckoutSkeleton'
 import { Instructions } from '../../components/Checkout/Instructions'
@@ -86,6 +87,7 @@ function Checkout({ navigation }) {
 
   // Read again on press: closing time and the 45 minute lead move on while the screen is open
   const findProblem = () => missingField({
+    hasVoice: !!savedVoiceUrl(profile?.addresses, location?._id),
     forOther,
     recipientOk: !!recipientName.trim() && isValidRecipientPhone(recipientPhone),
     available: !!restaurant?.isAvailable,

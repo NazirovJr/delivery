@@ -67,6 +67,7 @@ export const SUBSCRIPTION_ZONE_ORDERS = gql`
           deliveryAddress
           label
           details
+          voiceUrl
         }
         items {
           _id
@@ -272,6 +273,7 @@ export const SUBSCRIPTION_ASSIGNED_RIDER = gql`
           deliveryAddress
           label
           details
+          voiceUrl
         }
         items {
           _id
