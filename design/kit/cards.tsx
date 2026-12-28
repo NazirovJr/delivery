@@ -176,9 +176,9 @@ export function ProductCard({
             ) : null}
           </View>
           {showStepper && stepperLabels ? (
-            <QuantityStepper {...stepperLabels} value={quantity} onChange={onQuantityChange} size="sm" />
+            <QuantityStepper {...stepperLabels} value={quantity} onChange={onQuantityChange} size="lg" />
           ) : onAdd ? (
-            <IconButton icon="plus" label={`${addLabel}: ${title}`} variant="saffron" size="sm" onPress={onAdd} />
+            <IconButton icon="plus" label={`${addLabel}: ${title}`} variant="saffron" onPress={onAdd} style={styles.add} />
           ) : null}
         </View>
       </View>
@@ -327,8 +327,9 @@ const styles = StyleSheet.create({
   promoBody: { width: "60%", padding: space[5], gap: space[2], alignItems: "flex-start" },
   kicker: { paddingHorizontal: space[2], paddingVertical: 2, borderRadius: radius.pill },
   card: { borderRadius: radius.md, overflow: "hidden" },
+  add: { width: 48, height: 48, marginLeft: "auto" },
   badge: { position: "absolute", left: space[4], top: space[4] },
-  foot: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space[2], marginTop: "auto", paddingTop: space[2] },
+  foot: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: space[2], marginTop: "auto", paddingTop: space[2] },
   cartbar: { flexDirection: "row", alignItems: "center", gap: space[3], minHeight: 60, paddingVertical: space[2], paddingLeft: space[2], paddingRight: space[4], borderRadius: radius.lg },
   cartCount: { width: 44, height: 44, borderRadius: radius.md, alignItems: "center", justifyContent: "center" },
   option: { flexDirection: "row", alignItems: "center", gap: space[3], minHeight: 56, paddingVertical: space[2], paddingHorizontal: space[4], borderRadius: radius.md },

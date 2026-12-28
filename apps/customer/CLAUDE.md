@@ -43,7 +43,7 @@ of this chain: neither `package.json` nor `app.config.js` refers to it. Change t
 ## Do not copy
 
 - Large files: `src/screens/Checkout/Checkout.js`, `src/screens/Menu/Menu.js`,
-  `src/components/SubCategoryPage/SubCategoryPage.js`, `src/screens/Restaurant/Restaurant.js`,
+  `src/screens/Restaurant/Restaurant.js`,
   `src/apollo/queries.js`. Do not grow them: move new logic to a hook or a separate component next to them.
 - `splash_claud_assets/`, `AnimatedSplash`.
 
@@ -59,6 +59,12 @@ One screen chooses it: `screens/AddNewAddress` (route `AddNewAddress`, also the 
 stored). Without params it adds a place, with `id` and the saved fields it edits one, `askLandmark` focuses the
 words. `Addresses` is the only saved list; callers that only choose a place open it with `{ pick: true }`. Rules of
 the address text are in `utils/address.js` (`check:address`): the point plus words, never coordinates.
+
+## Merchant screen
+
+A cafe and a shop use one screen, route `Restaurant`; never pick a route by `shopType`. A dish or product is drawn by
+`components/Restaurant/DishCard` (menu, its search, global search): it owns − 1 + and the question about another
+cart. The list, subcategory headings and «popular» rules are in `utils/menu.js` (`check:menu`).
 
 ## Money in the cart
 

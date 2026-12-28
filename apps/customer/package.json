@@ -18,6 +18,7 @@
     "check:data-time": "node scripts/check-data-time.js",
     "check:reorder": "node scripts/check-reorder.js",
     "check:availability": "node scripts/check-availability.js",
+    "check:menu": "node scripts/check-menu.js",
     "check:address": "node scripts/check-address.js",
     "check:sign-in": "node scripts/check-sign-in.js",
     "check:call-us": "node scripts/check-call-us.js",

@@ -4,7 +4,8 @@ import { useNavigation } from '@react-navigation/native'
 import { useTranslation } from 'react-i18next'
 import NewRestaurantCard from '../../components/Main/RestaurantCard/NewRestaurantCard'
 import ConfigurationContext from '../../context/Configuration'
-import { Button, DText, ProductCard, SectionHead, Spinner, space, useDastras } from '../../ui/dastras'
+import DishCard from '../../components/Restaurant/DishCard'
+import { Button, DText, SectionHead, Spinner, space, useDastras } from '../../ui/dastras'
 import { isOpen, sortRestaurantsByOpenStatus } from '../../utils/customFunctions'
 import { closedText, isSoldOut } from '../../utils/availability'
 import { errorText } from '../../utils/errorText'
@@ -48,18 +49,13 @@ const SearchResults = ({ search, state, found, error, refetch }) => {
 
   const renderDish = (hit) => {
     const { food, restaurant } = hit
-    const variation = food.variations?.find((item) => !item.isOutOfStock) ?? food.variations?.[0]
     const status = isSoldOut(food) ? t('dsOutOfStock') : !isOpen(restaurant) ? closedText(restaurant, t) : null
     return (
-      <ProductCard
-        layout='row'
-        title={food.title}
+      <DishCard
+        food={food}
+        restaurant={restaurant}
         meta={[status, restaurant.name].filter(Boolean).join(' · ')}
-        image={food.image}
-        icon='basket'
-        price={variation?.price ?? 0}
-        oldPrice={variation?.discounted > 0 ? variation.price + variation.discounted : null}
-        onPress={() => {
+        onOpen={() => {
           storeSearch(search.trim())
           openDish(hit)
         }}

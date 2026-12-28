@@ -1,5 +1,5 @@
 import React, { memo, useMemo } from 'react'
-import { Pressable, StyleSheet, View } from 'react-native'
+import { Linking, Pressable, StyleSheet, View } from 'react-native'
 import Animated, { Extrapolation, interpolate, useAnimatedStyle } from 'react-native-reanimated'
 import { useNavigation } from '@react-navigation/native'
 import { useTranslation } from 'react-i18next'
@@ -10,6 +10,7 @@ import ShimmerImage from '../ShimmerImage/ShimmerImage'
 import DeliveryTerms from '../Cart/DeliveryTerms'
 import { closedText } from '../../utils/availability'
 import { resolveRestaurantImage } from '../../utils/resolveImageUrl'
+import { storeCall } from '../../utils/storeCall'
 import { Button, DText, StatusPill, formatRating, radius, space, useDastras } from '../../ui/dastras'
 
 const HERO_TRANSLATE_DISTANCE = scale(18)
@@ -42,10 +43,12 @@ function RestaurantHero({ aboutObject, displayedDeliveryMinutes, scrollY, fadeDi
   const hours = todayOpeningTimes?.times?.length
     ? todayOpeningTimes.times.map((tm) => `${tm.startTime[0]}:${tm.startTime[1]} - ${tm.endTime[0]}:${tm.endTime[1]}`).join(', ')
     : null
+  const hasReviews = aboutObject?.total > 0
+  const call = storeCall({ restaurant: aboutObject })
 
   return (
     <Animated.View style={[{ backgroundColor: c.surface }, heroAnimatedStyle]}>
-      <ShimmerImage imageUrl={heroImageUrl} style={styles.heroImage} resizeMode='cover' fallbackIcon='bowl' fallbackIconSize={48} />
+      <ShimmerImage imageUrl={heroImageUrl} style={styles.heroImage} resizeMode='cover' fallbackIcon={aboutObject?.shopType === 'grocery' ? 'basket' : 'bowl'} fallbackIconSize={48} />
 
       <View style={[styles.sheet, { backgroundColor: c.surface }]}>
         <View style={styles.titleRow}>
@@ -58,8 +61,8 @@ function RestaurantHero({ aboutObject, displayedDeliveryMinutes, scrollY, fadeDi
         )}
 
         <View style={styles.pills}>
-          <Pressable accessibilityRole='button' onPress={openReviews} hitSlop={8}>
-            <StatusPill icon='star' label={`${aboutObject?.average > 0 ? formatRating(aboutObject.average) : '–'} · ${aboutObject?.reviewsCount ?? 0}`} />
+          <Pressable accessibilityRole='button' disabled={!hasReviews} onPress={openReviews} hitSlop={8}>
+            <StatusPill icon='star' label={hasReviews ? `${formatRating(aboutObject.average)} · ${aboutObject.total}` : t('dsNoReviews')} />
           </Pressable>
           <StatusPill icon='clock' label={`${displayedDeliveryMinutes} ${t('dsMin')}`} />
           {aboutObject?.IsOpen
@@ -69,15 +72,14 @@ function RestaurantHero({ aboutObject, displayedDeliveryMinutes, scrollY, fadeDi
 
         <DeliveryTerms restaurantId={aboutObject?.restaurantId} />
 
-        {!!hours && <DText variant='caption' color='inkMuted'>{t('dsToday')}: {hours}</DText>}
+        {!!todayOpeningTimes && <DText variant='caption' color='inkMuted'>{t('dsToday')}: {hours ?? t('ClosedAllDay')}</DText>}
+
+        {!!call && (
+          <Button variant='ghost' label={t(call.labelKey)} onPress={() => Linking.openURL(`tel:${call.phone}`).catch(() => {})} />
+        )}
 
         <View style={styles.links}>
-          <Button
-            variant='ghost'
-            size='sm'
-            label={t('seeReviews')}
-            onPress={openReviews}
-          />
+          {hasReviews && <Button variant='ghost' size='sm' label={t('seeReviews')} onPress={openReviews} />}
           <Button
             variant='ghost'
             size='sm'
@@ -104,7 +106,7 @@ const styles = StyleSheet.create({
   titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space[2] },
   title: { flex: 1 },
   pills: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2], alignItems: 'center' },
-  links: { flexDirection: 'row', gap: space[2], marginLeft: -space[3] }
+  links: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2], marginLeft: -space[3] }
 })
 
 export default memo(RestaurantHero)
