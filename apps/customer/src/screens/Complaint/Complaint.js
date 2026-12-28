@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next'
 import { fileComplaint } from '../../apollo/mutations'
 import { myComplaints } from '../../apollo/queries'
 import { FlashMessage } from '../../ui/FlashMessage/FlashMessage'
+import { errorText } from '../../utils/errorText'
 import { AppBar, Button, Chip, ChipRow, DText, Icon, radius, space, type, useDastras } from '../../ui/dastras'
 
 const FILE_COMPLAINT = gql`${fileComplaint}`
@@ -28,7 +29,7 @@ function Complaint({ navigation, route }) {
   const [mutate, { loading }] = useMutation(FILE_COMPLAINT, {
     refetchQueries: [{ query: MY_COMPLAINTS, variables: { limit: 50, offset: 0 } }],
     onCompleted: () => setSent(true),
-    onError: (error) => FlashMessage({ message: error.message })
+    onError: (error) => FlashMessage({ message: errorText(error, t) })
   })
 
   useLayoutEffect(() => {

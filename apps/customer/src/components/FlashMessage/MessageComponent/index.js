@@ -6,8 +6,8 @@ const MESSAGE_TOP = HEIGHT / 2
 export const MessageComponent = props => {
   const { c, shadow } = useDastras()
   return (
-    <View style={[styles.flashMessage, { backgroundColor: c.navy }, shadow.float]}>
-      <DText variant='bodyStrong' align='center' numberOfLines={3} style={{ color: c.onNavy }}>
+    <View accessibilityRole='alert' accessibilityLiveRegion='polite' style={[styles.flashMessage, { backgroundColor: c.navy }, shadow.float]}>
+      <DText variant='bodyStrong' align='center' numberOfLines={8} style={{ color: c.onNavy }}>
         {props?.message.message}
       </DText>
     </View>

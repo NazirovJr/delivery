@@ -8,6 +8,7 @@ import { useMutation } from '@apollo/client'
 import { theme } from '../../utils/themeColors'
 import ThemeContext from '../../ui/ThemeContext/ThemeContext'
 import { FlashMessage } from '../../ui/FlashMessage/FlashMessage'
+import { errorText } from '../../utils/errorText'
 import { alignment } from '../../utils/alignment'
 import TextDefault from '../../components/Text/TextDefault/TextDefault'
 import {useTranslation} from 'react-i18next'
@@ -34,15 +35,7 @@ function ChangePassword(props) {
   })
 
   function onError(error) {
-    if (error.networkError) {
-      FlashMessage({
-        message: error.networkError.result.errors[0].message
-      })
-    } else if (error.graphQLErrors) {
-      FlashMessage({
-        message: error.graphQLErrors[0].message
-      })
-    }
+    FlashMessage({ message: errorText(error, t) })
   }
   function clearFields() {
     setOldPassword('')
