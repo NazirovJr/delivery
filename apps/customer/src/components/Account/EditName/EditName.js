@@ -104,7 +104,7 @@ const EditName = (props) => {
 
 const ds = StyleSheet.create({
   body: { padding: space[4], paddingTop: space[2] },
-  field: { height: 56, borderWidth: 1, borderRadius: radius.md, paddingHorizontal: space[3], justifyContent: 'center', marginTop: space[6] },
+  field: { minHeight: 56, borderWidth: 1, borderRadius: radius.md, paddingHorizontal: space[3], justifyContent: 'center', marginTop: space[6] },
   input: { fontFamily: 'Onest-Medium', fontSize: 18, paddingVertical: 0 },
   footer: { padding: space[4] }
 })

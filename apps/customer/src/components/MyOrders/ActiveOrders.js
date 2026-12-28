@@ -59,7 +59,7 @@ const Item = ({ item, navigation }) => {
       <View style={[ds.divider, { backgroundColor: c.line }]} />
       <View style={ds.row}>
         <View style={{ flex: 1 }}>
-          <DText variant='h3' numberOfLines={1}>{errand ? errandTitle(item, t) : item?.restaurant?.name}</DText>
+          <DText variant='h3' numberOfLines={2}>{errand ? errandTitle(item, t) : item?.restaurant?.name}</DText>
           <DText variant='caption' color='inkMuted' numberOfLines={3}>{errand ? item.errandDetails : getItems(item.items)}</DText>
           {errand && <DText variant='caption' color='inkMuted' numberOfLines={2}>{errandAmountText(item, t)}</DText>}
         </View>

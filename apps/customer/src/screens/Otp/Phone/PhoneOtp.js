@@ -1,5 +1,5 @@
 import React, { useContext, useEffect, useLayoutEffect, useRef } from 'react'
-import { View, StatusBar, KeyboardAvoidingView, ScrollView, Platform, StyleSheet } from 'react-native'
+import { View, StatusBar, KeyboardAvoidingView, ScrollView, Platform, StyleSheet, useWindowDimensions } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import OTPInputView from '@twotalltotems/react-native-otp-input'
 import { useTranslation } from 'react-i18next'
@@ -27,6 +27,7 @@ function PhoneOtp(props) {
 
   const { t } = useTranslation()
   const { c, scheme } = useDastras()
+  const { fontScale } = useWindowDimensions()
 
   useLayoutEffect(() => {
     props?.navigation.setOptions({ headerShown: false })
@@ -42,6 +43,30 @@ function PhoneOtp(props) {
   useEffect(() => {
     if (otpError && !isDemoOtpEnabled) codeInput.current?.focusField(0)
   }, [otpError])
+
+  // With a large font the pinned footer would hide the code field, so it scrolls with the screen
+  const scrollFooter = fontScale >= 1.3
+  const footer = !isDemoOtpEnabled
+    ? (
+      <View style={[ds.footer, scrollFooter && ds.scrolled]}>
+        {seconds !== 0
+          ? <DText variant='caption' color='inkMuted' align='center' style={{ marginBottom: space[2] }}>{`${t('dsRRetryIn')} 0:${String(seconds).padStart(2, '0')}`}</DText>
+          : null}
+        <Button variant='secondary' size='lg' block label={t('dsRResend')} disabled={seconds !== 0 || busy} onPress={() => resendOtp()} />
+        {officePhone
+          ? (
+            <>
+              <DText variant='caption' color='inkMuted' align='center' style={{ marginTop: space[3] }}>{t('dsOtpNoCode')}</DText>
+              <Button variant='ghost' size='md' block label={t('dsOtpCallUs')} onPress={() => callNumber(officePhone)} />
+              {configuration?.officeHours
+                ? <DText variant='caption' color='inkMuted' align='center'>{configuration.officeHours}</DText>
+                : null}
+            </>
+            )
+          : null}
+      </View>
+      )
+    : null
 
   return (
     <SafeAreaView edges={['top', 'bottom', 'left', 'right']} style={{ flex: 1, backgroundColor: c.surface }}>
@@ -83,28 +108,9 @@ function PhoneOtp(props) {
             {errorText ? <DText variant='body' color='danger' accessibilityLiveRegion='polite' style={{ marginTop: space[2] }}>{errorText}</DText> : null}
           </View>
           {busy ? <View style={{ marginTop: space[5] }}><Spinner size='small' /></View> : null}
+          {scrollFooter && footer}
         </ScrollView>
-        {!isDemoOtpEnabled
-          ? (
-            <View style={ds.footer}>
-              {seconds !== 0
-                ? <DText variant='caption' color='inkMuted' align='center' style={{ marginBottom: space[2] }}>{`${t('dsRRetryIn')} 0:${String(seconds).padStart(2, '0')}`}</DText>
-                : null}
-              <Button variant='secondary' size='lg' block label={t('dsRResend')} disabled={seconds !== 0 || busy} onPress={() => resendOtp()} />
-              {officePhone
-                ? (
-                  <>
-                    <DText variant='caption' color='inkMuted' align='center' style={{ marginTop: space[3] }}>{t('dsOtpNoCode')}</DText>
-                    <Button variant='ghost' size='md' block label={t('dsOtpCallUs')} onPress={() => callNumber(officePhone)} />
-                    {configuration?.officeHours
-                      ? <DText variant='caption' color='inkMuted' align='center'>{configuration.officeHours}</DText>
-                      : null}
-                  </>
-                  )
-                : null}
-            </View>
-            )
-          : null}
+        {!scrollFooter && footer}
       </KeyboardAvoidingView>
     </SafeAreaView>
   )
@@ -115,7 +121,8 @@ const ds = StyleSheet.create({
   change: { alignSelf: 'flex-start', marginTop: space[1] },
   otp: { height: 64, width: '100%' },
   box: { width: 48, height: 60, borderWidth: 1, borderRadius: radius.md, fontFamily: 'Onest-Bold', fontSize: 22 },
-  footer: { padding: space[4] }
+  footer: { padding: space[4] },
+  scrolled: { paddingHorizontal: 0 }
 })
 
 export default PhoneOtp

@@ -25,7 +25,7 @@ const ChatScreen = ({ navigation, route }) => {
   const renderSend = (props) => {
     const empty = !inputMessage || inputMessage.trim().length === 0
     return (
-      <Send {...props} sendButtonProps={{ ...props, accessibilityLabel: t('send_button'), onPress: () => !empty && onSend() }}>
+      <Send {...props} sendButtonProps={{ ...props, accessibilityRole: 'button', accessibilityLabel: t('send_button'), onPress: () => !empty && onSend() }}>
         <View style={[ds.send, { backgroundColor: c.saffron, opacity: empty ? 0.4 : 1 }]}>
           <Icon name='chevron-right' size={24} strokeWidth={2.4} color={c.onSaffron} />
         </View>
@@ -130,10 +130,10 @@ const ds = StyleSheet.create({
   orderNo: { flexDirection: 'row', alignItems: 'center', gap: space[2] },
   orderPill: { paddingHorizontal: space[3], paddingVertical: space[1], borderRadius: radius.pill },
   name: { paddingLeft: space[2], marginBottom: 2 },
-  failed: { minHeight: 44, justifyContent: 'center' },
+  failed: { minHeight: 48, justifyContent: 'center' },
   toolbar: { borderTopWidth: StyleSheet.hairlineWidth, paddingVertical: space[2], paddingHorizontal: space[2] },
-  send: { width: 44, height: 44, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', marginHorizontal: space[1] },
-  input: { flex: 1, minHeight: 44, maxHeight: 110, borderRadius: radius.md, borderWidth: 1, paddingHorizontal: space[3], paddingVertical: space[2], marginLeft: 0, ...type.body }
+  send: { width: 48, height: 48, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', marginHorizontal: space[1] },
+  input: { flex: 1, minHeight: 48, maxHeight: 110, borderRadius: radius.md, borderWidth: 1, paddingHorizontal: space[3], paddingVertical: space[2], marginLeft: 0, ...type.body }
 })
 
 export default ChatScreen

@@ -27,5 +27,5 @@ export const RecipientFields = ({ forOther, onToggle, always, name, setName, pho
 
 const ds = StyleSheet.create({
   block: { gap: space[2] },
-  input: { height: 48, borderWidth: 1, borderRadius: radius.sm, paddingHorizontal: space[3], fontFamily: 'Onest-Regular', fontSize: 15 }
+  input: { minHeight: 48, borderWidth: 1, borderRadius: radius.sm, paddingHorizontal: space[3], fontFamily: 'Onest-Regular', fontSize: 15 }
 })

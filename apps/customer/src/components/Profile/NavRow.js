@@ -10,8 +10,8 @@ export default function NavRow({ icon, title, value, onPress, danger }) {
       <View style={[ds.tile, { backgroundColor: danger ? c.dangerSoft : c.blueSoft }]}>
         <Icon name={icon} size={22} color={danger ? c.danger : c.blue} />
       </View>
-      <DText variant='bodyStrong' style={{ flex: 1, color: danger ? c.danger : c.ink }} numberOfLines={1}>{title}</DText>
-      {value ? <DText variant='caption' color='inkMuted' numberOfLines={1}>{value}</DText> : null}
+      <DText variant='bodyStrong' style={{ flex: 1, color: danger ? c.danger : c.ink }} numberOfLines={2}>{title}</DText>
+      {value ? <DText variant='caption' color='inkMuted' numberOfLines={2} style={{ flexShrink: 1 }}>{value}</DText> : null}
       <Icon name='chevron-right' size={20} color={c.inkMuted} />
     </Card>
   )

@@ -24,8 +24,8 @@ const ErrandTiles = () => {
           <View style={[ds.icon, { backgroundColor: c.saffronSoft }]}>
             <Icon name={tile.icon} size={24} color={c.ink} />
           </View>
-          <DText variant='h3' numberOfLines={2}>{t(tile.title)}</DText>
-          <DText variant='caption' color='inkMuted' numberOfLines={2}>{t(tile.sub)}</DText>
+          <DText variant='h3'>{t(tile.title)}</DText>
+          <DText variant='caption' color='inkMuted'>{t(tile.sub)}</DText>
         </Card>
       ))}
     </View>

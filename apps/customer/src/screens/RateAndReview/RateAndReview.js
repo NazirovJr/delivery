@@ -122,7 +122,7 @@ function RateAndReview(props) {
 
 const ds = StyleSheet.create({
   body: { padding: space[4], paddingTop: space[2], gap: space[4] },
-  stars: { flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: space[2] },
+  stars: { flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: space[2], paddingVertical: 2 },
   field: { minHeight: 120, borderWidth: 1, borderRadius: radius.md, padding: space[3] },
   input: { fontFamily: 'Onest-Regular', fontSize: 15, lineHeight: 22, minHeight: 96, paddingVertical: 0 },
   footer: { padding: space[4] }

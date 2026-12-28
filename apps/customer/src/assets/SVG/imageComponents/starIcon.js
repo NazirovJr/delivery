@@ -1,8 +1,8 @@
 import * as React from 'react'
 import Svg, { Path } from 'react-native-svg'
 import { View, TouchableOpacity } from 'react-native'
-const StarIcon = ({ isFilled = false, onPress, height, width, disabled }) => (
-  <TouchableOpacity disabled={disabled} onPress={onPress}>
+const StarIcon = ({ isFilled = false, onPress, height, width, disabled, label }) => (
+  <TouchableOpacity accessibilityRole='button' accessibilityLabel={label} disabled={disabled} onPress={onPress} style={{ width: 48, height: 48, alignItems: 'center', justifyContent: 'center' }}>
     <View>
     <Svg
       width={24}

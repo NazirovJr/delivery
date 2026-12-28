@@ -96,15 +96,16 @@ function NewRestaurantCard(props) {
             ) : null}
           </View>
           <View style={{ paddingHorizontal: space[3], paddingBottom: space[3], paddingTop: space[1], gap: 2 }}>
-            <DText variant='bodyStrong' numberOfLines={1}>{props?.name}</DText>
+            <DText variant='bodyStrong' numberOfLines={2}>{props?.name}</DText>
             {categoryLabel ? <DText variant='caption' color='inkMuted' numberOfLines={1}>{categoryLabel}</DText> : null}
-            <DText variant='caption' color={isRestaurantClosed ? 'danger' : 'inkMuted'} numberOfLines={1}>
+            <DText variant='caption' color={isRestaurantClosed ? 'danger' : 'inkMuted'} numberOfLines={2}>
               {isRestaurantClosed ? closedText(props, t) : meta}
             </DText>
           </View>
         </Card>
       </Pressable>
-      <View style={{ position: 'absolute', top: space[3], right: space[3] }}>
+      {/* The padding keeps the heart's hitSlop inside its parent */}
+      <View style={{ position: 'absolute', top: space[3] - 6, right: space[3] - 6, padding: 6 }}>
         <IconButton
           icon='heart'
           size='sm'

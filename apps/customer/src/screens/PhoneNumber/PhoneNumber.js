@@ -80,7 +80,7 @@ function PhoneNumber(props) {
 const ds = StyleSheet.create({
   body: { padding: space[4], paddingTop: space[2] },
   row: { flexDirection: 'row', gap: space[2] },
-  field: { height: 56, borderWidth: 1, borderRadius: radius.md, paddingHorizontal: space[3], flexDirection: 'row', alignItems: 'center', gap: space[1] },
+  field: { minHeight: 56, borderWidth: 1, borderRadius: radius.md, paddingHorizontal: space[3], flexDirection: 'row', alignItems: 'center', gap: space[1] },
   country: { minWidth: 104, justifyContent: 'center' },
   input: { flex: 1, fontFamily: 'Onest-Medium', fontSize: 20, paddingVertical: 0 },
   footer: { padding: space[4] }

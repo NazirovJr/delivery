@@ -67,25 +67,25 @@ const Item = ({ item, navigation, onPressReview }) => {
       style={{ gap: space[3] }}
       onPress={() => navigation.navigate('OrderDetail', { _id: item._id, restaurant: item.restaurant, user: item.user })}
     >
-      <View style={ds.row}>
-        <View style={{ flex: 1 }}>
-          <DText variant='h3' numberOfLines={1}>{errand ? errandTitle(item, t) : item.restaurant.name}</DText>
+      <View style={[ds.row, ds.wrap]}>
+        <View style={ds.name}>
+          <DText variant='h3' numberOfLines={2}>{errand ? errandTitle(item, t) : item.restaurant.name}</DText>
           <DText variant='caption' color='inkMuted'>{formatDate(cancelled ? item.cancelledAt || item.completionTime : item.deliveredAt)}</DText>
         </View>
         <StatusPill tone={cancelled ? 'danger' : 'blue'} icon={cancelled ? 'close' : 'check'} label={t(status.pill ?? status.title)} />
       </View>
       {cancelled && status.title !== status.pill && <DText variant='bodyStrong'>{statusTitle(status, t)}</DText>}
       <DText variant='caption' color='inkMuted' numberOfLines={2}>{errand ? item.errandDetails : getItems(item.items)}</DText>
-      <View style={[ds.row, { justifyContent: 'space-between' }]}>
+      <View style={[ds.row, ds.wrap, { justifyContent: 'space-between' }]}>
         <DText variant='price'>{formatPrice(parseFloat(errand ? item.amountToCollect : item.orderAmount))}</DText>
         {!errand && <Button variant='secondary' size='sm' label={t('dsRRepeat')} onPress={() => navigation.navigate('Reorder', { item })} />}
       </View>
       {!cancelled && !errand && (
-        <View style={[ds.row, ds.rate, { borderTopColor: c.line }]}>
+        <View style={[ds.row, ds.wrap, ds.rate, { borderTopColor: c.line }]}>
           <DText variant='caption' color='inkMuted'>{t('tapToRate')}</DText>
-          <View style={{ flexDirection: 'row', gap: 10 }}>
+          <View style={{ flexDirection: 'row' }}>
             {[1, 2, 3, 4, 5].map((index) => (
-              <StarIcon disabled={Boolean(item?.review)} key={`star-icon-${index}`} isFilled={index <= item?.review?.rating} onPress={() => onPressReview(item, index)} />
+              <StarIcon label={`${t('dsRate')} ${index}`} disabled={Boolean(item?.review)} key={`star-icon-${index}`} isFilled={index <= item?.review?.rating} onPress={() => onPressReview(item, index)} />
             ))}
           </View>
         </View>
@@ -100,6 +100,8 @@ const Item = ({ item, navigation, onPressReview }) => {
 const ds = StyleSheet.create({
   list: { padding: space[4], gap: space[3] },
   row: { flexDirection: 'row', alignItems: 'center', gap: space[3] },
+  wrap: { flexWrap: 'wrap' },
+  name: { flexGrow: 1, flexShrink: 1, flexBasis: 140 },
   rate: { justifyContent: 'space-between', borderTopWidth: 1, paddingTop: space[3] }
 })
 

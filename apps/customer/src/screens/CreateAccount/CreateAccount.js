@@ -1,5 +1,5 @@
 import React, { useEffect, useLayoutEffect } from 'react'
-import { View, StatusBar, StyleSheet, useWindowDimensions } from 'react-native'
+import { View, ScrollView, StatusBar, StyleSheet, useWindowDimensions } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useTranslation } from 'react-i18next'
 import { useCreateAccount } from './useCreateAccount'
@@ -40,7 +40,8 @@ const CreateAccount = (props) => {
           <DText variant='label' style={{ color: c.onNavy, marginTop: space[1] }}>{t('dsRTrust')}</DText>
         </View>
       </View>
-      <View style={[ds.sheet, { backgroundColor: c.surface, paddingBottom: space[5] + (embedded ? 0 : insets.bottom) }]}>
+      {/* Scrolls when a large font does not fit under the picture */}
+      <ScrollView style={[ds.sheet, { backgroundColor: c.surface }]} contentContainerStyle={[ds.sheetContent, { paddingBottom: space[5] + (embedded ? 0 : insets.bottom) }]}>
         <DText variant='h1'>{t('dsRWelcomeTitle')}</DText>
         <DText variant='bodyLg' color='inkMuted' style={{ marginTop: space[2] }}>{t('dsRWelcomeText')}</DText>
         <View style={ds.pills}>
@@ -52,15 +53,16 @@ const CreateAccount = (props) => {
           <Button variant='ghost' block label={t('dsRBrowse')} onPress={() => navigation.navigate({ ...getModeHomeRoute(), pop: true })} />
           {embedded && <CallUs />}
         </View>
-      </View>
+      </ScrollView>
     </View>
   )
 }
 
 const ds = StyleSheet.create({
-  hero: { height: '60%', flexShrink: 1, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+  hero: { height: '60%', minHeight: 120, flexShrink: 100, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   plaque: { borderRadius: radius.lg, paddingVertical: space[4], paddingHorizontal: space[6], alignItems: 'center' },
-  sheet: { flexGrow: 1, marginTop: -space[8], borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl, padding: space[5], paddingTop: space[8] },
+  sheet: { flexGrow: 1, flexShrink: 1, marginTop: -space[8], borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl },
+  sheetContent: { flexGrow: 1, padding: space[5], paddingTop: space[8] },
   pills: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2], marginTop: space[4] }
 })
 

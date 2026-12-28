@@ -140,7 +140,7 @@ function Review({ onOverlayPress, onClosed, onSubmitted, orderId, rating, review
         <View style={ds.summary}>
           <View style={ds.summaryText}>
             {order?.items?.slice(0, 2).map((item, index) => (
-              <DText key={`${item.food}-${index}`} variant='bodyStrong' numberOfLines={1}>{item.title}</DText>
+              <DText key={`${item.food}-${index}`} variant='bodyStrong' numberOfLines={2}>{item.title}</DText>
             ))}
             {order?.deliveredAt && (
               <DText variant='caption' color='inkMuted' numberOfLines={1}>{fmtDateTime(order?.deliveredAt)}</DText>
