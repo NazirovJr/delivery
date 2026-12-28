@@ -9,7 +9,7 @@ import { useRoute } from '@react-navigation/native'
 import navigationService from '../../../routes/navigationService.js'
 import { FlashMessage } from '../../../ui/FlashMessage/FlashMessage.js'
 import { errorText } from '../../../utils/errorText'
-import { getModeHomeRoute } from '../../../mode/navigation.js'
+import { leaveSignIn } from '../../../utils/leaveSignIn.js'
 import { AppBar, Button, DText, radius, space, useDastras } from '../../../ui/dastras'
 import { logger } from '@dastras/core'
 
@@ -43,8 +43,7 @@ const EditName = (props) => {
     if (onboarding && needsPhone) {
       props.navigation.replace('PhoneNumber', { name: name.trim() })
     } else if (onboarding) {
-      const homeRoute = getModeHomeRoute()
-      props.navigation.navigate(homeRoute.name, homeRoute.params)
+      leaveSignIn(props.navigation)
     } else {
       navigationService.goBack()
     }

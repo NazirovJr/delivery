@@ -16,6 +16,7 @@ import { useQuery } from '@apollo/client'
 import { LocationContext } from '../../context/Location'
 import NewRestaurantCard from '../../components/Main/RestaurantCard/NewRestaurantCard'
 import NavRow from '../../components/Profile/NavRow'
+import CallUs from '../../components/CallUs/CallUs'
 import LogoutModal from '../../components/Sidebar/LogoutModal/LogoutModal'
 import { FlashMessage } from '../../ui/FlashMessage/FlashMessage'
 import OrdersContext from '../../context/Orders'
@@ -202,6 +203,7 @@ function Profile(props) {
             <NavRow icon='document' title={t('cmpMine')} onPress={() => navigation.navigate('MyComplaints')} />
             <NavRow icon='document' title={t('titleFAQ')} onPress={() => navigation.navigate('Help')} />
           </View>
+          <CallUs style={ds.group} />
         </View>
 
         <View style={ds.section}>

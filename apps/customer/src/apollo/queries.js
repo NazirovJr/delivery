@@ -581,6 +581,7 @@ const ordersFieldsBody = `
       address
       phone
       ownDelivery
+      shopType
       location{coordinates}
     }
     deliveryAddress{
@@ -713,6 +714,8 @@ export const getConfiguration = `query Configuration{
     transferNote
     errandEnabled
     errandMaxPurchase
+    officePhone
+    officeHours
   }
 }`
 

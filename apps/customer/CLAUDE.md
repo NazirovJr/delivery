@@ -10,7 +10,7 @@ An Enatega fork in JavaScript: no types, no tests, navigation is React Navigatio
 - There are no types, so `tsc` does not help. The checks are `npm run lint:console` and a bundle build:
   `EXPO_PUBLIC_API_URL=https://api.example.invalid npx expo export --platform android --output-dir .export-check`.
   Only the build catches a broken import or a rename.
-- The scripts `check:order-pricing`, `check:reorder`, `check:ios-privacy`, `check:multivendor-design` check narrow order and iOS invariants.
+- The `check:*` scripts in `package.json` check narrow invariants (order, sign-in, iOS). Run the ones for the code you touched.
 - `npm ci` runs `postinstall` (`patch-package`). The `patches/` folder holds fixes to third-party libraries
   (`@twotalltotems/react-native-otp-input`, `activity-controller`, `react-native-modalize`). Do not delete a
   patch; when you update a library, recreate it (`npx patch-package <package>`).

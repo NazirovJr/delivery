@@ -21,6 +21,10 @@ log = logging.getLogger(__name__)
 class UserError(Exception):
     """A message to show the user as is."""
 
+    def __init__(self, message, reason=None):
+        super().__init__(message)
+        self.reason = reason
+
 
 def ctx(info):
     return info.context
@@ -34,7 +38,9 @@ def guarded(fn):
         try:
             return fn(obj, info, *args, **kwargs)
         except (CatalogError, OrderError, OtpError, UserError) as e:
-            raise GraphQLError(str(e), extensions={"code": "BAD_USER_INPUT"}) from e
+            reason = getattr(e, "reason", None)
+            extensions = {"code": "BAD_USER_INPUT", **({"reason": reason} if reason else {})}
+            raise GraphQLError(str(e), extensions=extensions) from e
         except ValidationError as e:
             raise GraphQLError("; ".join(e.messages), extensions={"code": "BAD_USER_INPUT"}) from e
 
@@ -67,7 +73,7 @@ def _drop(key):
 def rate_limit(scope, ident, limit, window=LOGIN_FAIL_WINDOW):
     """Count one call per (scope, ident) in `window` seconds; refuse past `limit`."""
     if ident and _bump(f"rl:{scope}:{ident}", window) > limit:
-        raise UserError(_("Too many attempts. Try again in 15 minutes."))
+        raise UserError(_("Too many attempts. Try again in 15 minutes."), "RATE_LIMITED")
 
 
 OTP_VERIFY_LIMITS = {"phone": 10, "ip": 30}

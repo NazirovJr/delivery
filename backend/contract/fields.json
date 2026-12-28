@@ -3888,8 +3888,9 @@
    "transferNote": {},
    "errandEnabled": {},
    "errandMaxPurchase": {},
-   "riderAppSentryUrl": {},
    "officePhone": {},
+   "officeHours": {},
+   "riderAppSentryUrl": {},
    "restaurantAppSentryUrl": {}
   },
   "ops": [
