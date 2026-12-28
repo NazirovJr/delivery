@@ -1305,7 +1305,7 @@ msgstr ""
 
 #: apps/orders/models.py:12
 msgid "Courier assigned"
-msgstr ""
+msgstr "Хаткашон таъин шуд"
 
 #: apps/orders/models.py:13
 msgid "Picked up"
@@ -2207,3 +2207,122 @@ msgstr "Аввал маблағи харидро ворид кунед"
 
 msgid "The purchase amount must be more than 0 and at most %(max)s"
 msgstr "Маблағи харид бояд аз 0 зиёд ва на беш аз %(max)s бошад"
+
+#, python-format
+msgid "%(code)s - your Dastras code"
+msgstr "%(code)s - рамзи Dastras-и шумо"
+
+msgid "Order accepted"
+msgstr "Фармоиш қабул шуд"
+
+#, python-format
+msgid "%(restaurant)s is preparing your order %(order)s."
+msgstr "%(restaurant)s фармоиши %(order)s-и шуморо тайёр мекунад."
+
+#, python-format
+msgid "Courier %(rider)s will pick up your order %(order)s."
+msgstr "Хаткашон %(rider)s фармоиши %(order)s-и шуморо мегирад."
+
+msgid "The courier is on the way"
+msgstr "Хаткашон дар роҳ аст"
+
+#, python-format
+msgid "Order %(order)s is on the way. Have %(amount)s somoni in cash ready."
+msgstr ""
+"Фармоиши %(order)s дар роҳ аст. %(amount)s сомонӣ пули нақд тайёр кунед."
+
+msgid "Order delivered"
+msgstr "Фармоиш расонида шуд"
+
+#, python-format
+msgid "Enjoy your meal! Rate order %(order)s."
+msgstr "Нӯши ҷон! Ба фармоиши %(order)s баҳо диҳед."
+
+msgid "Order declined"
+msgstr "Фармоиш рад шуд"
+
+#, python-format
+msgid "%(restaurant)s cannot take order %(order)s: %(reason)s"
+msgstr ""
+"%(restaurant)s фармоиши %(order)s-ро қабул карда наметавонад: %(reason)s"
+
+msgid "Order cancelled"
+msgstr "Фармоиш бекор шуд"
+
+#, python-format
+msgid "Order %(order)s has been cancelled."
+msgstr "Фармоиши %(order)s бекор шуд."
+
+msgid "Request accepted"
+msgstr "Дархост қабул шуд"
+
+#, python-format
+msgid "Request %(order)s is accepted, we are looking for a courier."
+msgstr "Дархости %(order)s қабул шуд, хаткашон меҷӯем."
+
+msgid "Order on the way"
+msgstr "Фармоиш дар роҳ аст"
+
+#, python-format
+msgid ""
+"%(restaurant)s is bringing your order %(order)s. Have %(amount)s somoni in "
+"cash ready."
+msgstr ""
+"%(restaurant)s фармоиши %(order)s-и шуморо меорад. %(amount)s сомонӣ пули "
+"нақд тайёр кунед."
+
+msgid "Order is ready"
+msgstr "Фармоиш тайёр аст"
+
+#, python-format
+msgid "You can collect order %(order)s at %(restaurant)s."
+msgstr "Фармоиши %(order)s-ро аз %(restaurant)s гирифтан мумкин аст."
+
+msgid "The courier is here"
+msgstr "Хаткашон омад"
+
+#, python-format
+msgid ""
+"Courier %(rider)s is at your address. Order %(order)s, to pay %(amount)s "
+"somoni."
+msgstr ""
+"Хаткашон %(rider)s дар назди суроғаи шумост. Фармоиши %(order)s, пардохт "
+"%(amount)s сомонӣ."
+
+msgid "The courier cannot reach you"
+msgstr "Хаткашон ба шумо занг зада натавонист"
+
+#, python-format
+msgid ""
+"The courier is waiting for you with order %(order)s. Please get in touch."
+msgstr ""
+"Хаткашон бо фармоиши %(order)s шуморо интизор аст. Лутфан, ҷавоб диҳед."
+
+msgid ""
+"Dastras: the courier is at your address and cannot reach you. Please answer "
+"the call."
+msgstr ""
+"Dastras: хаткашон дар назди суроғаи шумост ва занг зада натавонист. Ба занг "
+"ҷавоб диҳед."
+
+#, python-format
+msgid ""
+"Dastras: order %(order)s from %(restaurant)s was placed for you. Pay the "
+"courier %(amount)s somoni. The courier will call."
+msgstr ""
+"Dastras: барои шумо аз %(restaurant)s фармоиши %(order)s доданд. Ба хаткашон"
+" %(amount)s сомонӣ медиҳед. Хаткашон занг мезанад."
+
+msgid "Purchase made"
+msgstr "Харид анҷом шуд"
+
+#, python-format
+msgid ""
+"Order %(order)s: purchases %(purchase)s + delivery %(delivery)s = %(total)s "
+"somoni in cash."
+msgstr ""
+"Фармоиши %(order)s: харид %(purchase)s + расондан %(delivery)s = %(total)s "
+"сомонӣ пули нақд."
+
+msgid "Complaint reviewed"
+msgstr "Шикоят баррасӣ шуд"

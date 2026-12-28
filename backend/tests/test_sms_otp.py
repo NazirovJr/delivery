@@ -46,7 +46,7 @@ def test_code_rules(db, settings):
     from apps.accounts.sms import ConsoleSender
 
     otp.send_code("900000002")  # local format is accepted, region TJ
-    code = ConsoleSender.sent[-1][1].split()[1]
+    code = ConsoleSender.sent[-1][1].split()[0]
     with pytest.raises(otp.OtpError):
         otp.verify_code("+992900000002", "000000" if code != "000000" else "111111")
     assert otp.verify_code("+992900000002", code) == "+992900000002"

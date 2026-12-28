@@ -196,6 +196,58 @@ T = {
     "Unknown day": ("Неизвестный день", "Рӯзи номаълум"),
     "Invalid time": ("Неверное время", "Вақти нодуруст"),
     "New order": ("Новый заказ", "Фармоиши нав"),
+    # pushes and SMS to the customer
+    "%(code)s - your Dastras code": ("%(code)s - ваш код Dastras", "%(code)s - рамзи Dastras-и шумо"),
+    "Order accepted": ("Заказ принят", "Фармоиш қабул шуд"),
+    "%(restaurant)s is preparing your order %(order)s.": (
+        "%(restaurant)s готовит ваш заказ %(order)s.", "%(restaurant)s фармоиши %(order)s-и шуморо тайёр мекунад."),
+    "Courier assigned": ("Курьер назначен", "Хаткашон таъин шуд"),
+    "Courier %(rider)s will pick up your order %(order)s.": (
+        "Курьер %(rider)s заберёт ваш заказ %(order)s.", "Хаткашон %(rider)s фармоиши %(order)s-и шуморо мегирад."),
+    "The courier is on the way": ("Курьер в пути", "Хаткашон дар роҳ аст"),
+    "Order %(order)s is on the way. Have %(amount)s somoni in cash ready.": (
+        "Заказ %(order)s в пути. Подготовьте %(amount)s сомони наличными.",
+        "Фармоиши %(order)s дар роҳ аст. %(amount)s сомонӣ пули нақд тайёр кунед."),
+    "Order delivered": ("Заказ доставлен", "Фармоиш расонида шуд"),
+    "Enjoy your meal! Rate order %(order)s.": (
+        "Приятного аппетита! Оцените заказ %(order)s.", "Нӯши ҷон! Ба фармоиши %(order)s баҳо диҳед."),
+    "Order declined": ("Заказ отклонён", "Фармоиш рад шуд"),
+    "%(restaurant)s cannot take order %(order)s: %(reason)s": (
+        "%(restaurant)s не может принять заказ %(order)s: %(reason)s",
+        "%(restaurant)s фармоиши %(order)s-ро қабул карда наметавонад: %(reason)s"),
+    "Order cancelled": ("Заказ отменён", "Фармоиш бекор шуд"),
+    "Order %(order)s has been cancelled.": ("Заказ %(order)s отменён.", "Фармоиши %(order)s бекор шуд."),
+    "Request accepted": ("Заявка принята", "Дархост қабул шуд"),
+    "Request %(order)s is accepted, we are looking for a courier.": (
+        "Заявка %(order)s принята, ищем курьера.", "Дархости %(order)s қабул шуд, хаткашон меҷӯем."),
+    "Order on the way": ("Заказ в пути", "Фармоиш дар роҳ аст"),
+    "%(restaurant)s is bringing your order %(order)s. Have %(amount)s somoni in cash ready.": (
+        "%(restaurant)s везёт ваш заказ %(order)s. Подготовьте %(amount)s сомони наличными.",
+        "%(restaurant)s фармоиши %(order)s-и шуморо меорад. %(amount)s сомонӣ пули нақд тайёр кунед."),
+    "Order is ready": ("Заказ готов", "Фармоиш тайёр аст"),
+    "You can collect order %(order)s at %(restaurant)s.": (
+        "Заказ %(order)s можно забирать в %(restaurant)s.",
+        "Фармоиши %(order)s-ро аз %(restaurant)s гирифтан мумкин аст."),
+    "The courier is here": ("Курьер приехал", "Хаткашон омад"),
+    "Courier %(rider)s is at your address. Order %(order)s, to pay %(amount)s somoni.": (
+        "Курьер %(rider)s у вашего адреса. Заказ %(order)s, к оплате %(amount)s сомони.",
+        "Хаткашон %(rider)s дар назди суроғаи шумост. Фармоиши %(order)s, пардохт %(amount)s сомонӣ."),
+    "The courier cannot reach you": ("Курьер не может до вас дозвониться", "Хаткашон ба шумо занг зада натавонист"),
+    "The courier is waiting for you with order %(order)s. Please get in touch.": (
+        "Курьер ждёт вас с заказом %(order)s. Пожалуйста, выйдите на связь.",
+        "Хаткашон бо фармоиши %(order)s шуморо интизор аст. Лутфан, ҷавоб диҳед."),
+    "Dastras: the courier is at your address and cannot reach you. Please answer the call.": (
+        "Dastras: курьер у вашего адреса и не может дозвониться. Ответьте на звонок.",
+        "Dastras: хаткашон дар назди суроғаи шумост ва занг зада натавонист. Ба занг ҷавоб диҳед."),
+    "Dastras: order %(order)s from %(restaurant)s was placed for you. Pay the courier %(amount)s somoni. The courier will call.": (
+        "Dastras: вам оформили заказ %(order)s из %(restaurant)s. К оплате курьеру %(amount)s сомони. Курьер позвонит.",
+        "Dastras: барои шумо аз %(restaurant)s фармоиши %(order)s доданд. Ба хаткашон %(amount)s сомонӣ медиҳед. "
+        "Хаткашон занг мезанад."),
+    "Purchase made": ("Покупка сделана", "Харид анҷом шуд"),
+    "Order %(order)s: purchases %(purchase)s + delivery %(delivery)s = %(total)s somoni in cash.": (
+        "Заказ %(order)s: покупки %(purchase)s + доставка %(delivery)s = %(total)s сомони наличными.",
+        "Фармоиши %(order)s: харид %(purchase)s + расондан %(delivery)s = %(total)s сомонӣ пули нақд."),
+    "Complaint reviewed": ("Жалоба рассмотрена", "Шикоят баррасӣ шуд"),
 }
 
 # Back-office labels: Russian only (staff use the admin in Russian).

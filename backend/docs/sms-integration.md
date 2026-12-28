@@ -36,7 +36,7 @@ Notes:
 1. One `SmsSender` interface: `send(phone, text, idempotency_key) -> message_id`, `status(message_id)`. Implementations: `OsonSmsSender` (primary), `BudgetSmsSender` (fallback).
 2. OTP flow: generate a 4-6 digit code, store only its hash in Redis with a 3-5 min TTL, max 5 attempts, max ~3 sends per number per 10 min and a per-IP limit. Use our OTP row id as `txn_id`.
 3. Failover: if OsonSMS returns 5xx/599/402, or the status is UNDELIVERABLE/REJECTED/EXPIRED after ~30 s, resend via BudgetSMS. Alert on 402/119 (balance) and 401/114 (IP whitelist).
-4. Keep the text short and Latin so it fits one segment: `Dastras: 4821 - your code`. Cyrillic halves the length (70 chars).
+4. Keep the text within one segment, code first: `4821 - your Dastras code` (translated; Cyrillic allows 70 chars). `SMS_ANDROID_APP_HASH` adds the Android app hash as the last line.
 5. Configure via env: `OSONSMS_LOGIN`, `OSONSMS_TOKEN`, `OSONSMS_SENDER`, `BUDGETSMS_USERNAME`, `BUDGETSMS_USERID`, `BUDGETSMS_HANDLE`.
 
 Minimal Python sketch (httpx):

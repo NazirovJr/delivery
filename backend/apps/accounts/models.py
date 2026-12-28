@@ -4,6 +4,8 @@ from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 from phonenumber_field.modelfields import PhoneNumberField
 
+APP_LANGUAGES = ("ru", "tg", "en")
+
 
 class DastrasUserManager(UserManager):
     def create_customer(self, phone, name=""):
@@ -35,6 +37,7 @@ class User(AbstractUser):
     notification_token = models.CharField(_("push token"), max_length=255, blank=True)
     is_order_notification = models.BooleanField(_("order notifications"), default=True)
     is_offer_notification = models.BooleanField(_("offer notifications"), default=True)
+    language = models.CharField(_("language"), max_length=2, blank=True, default="", db_default="")
     favourites = models.ManyToManyField(
         "catalog.Restaurant", blank=True, related_name="favourited_by", verbose_name=_("favourites")
     )
@@ -51,6 +54,16 @@ class User(AbstractUser):
 
     def __str__(self):
         return self.name or str(self.phone or self.username)
+
+    @property
+    def message_language(self):
+        """For pushes and SMS; old apps and accounts that never told us get Russian."""
+        return self.language or "ru"
+
+    def remember_language(self, code):
+        if code in APP_LANGUAGES and code != self.language:
+            self.language = code
+            self.save(update_fields=["language"])
 
     @property
     def phone_str(self):

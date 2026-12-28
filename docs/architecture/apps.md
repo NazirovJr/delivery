@@ -169,6 +169,7 @@ in [design/README.md](../../design/README.md).
 | store | its own code in `lib/hooks/useNotification.ts` and `useLogin.ts` (not `registerForPush`); the channel is `setupNewOrderChannel` |
 | admin | `lib/utils/push.ts` (`setupNotificationHandler`, `registerForPush`), called from `lib/context/auth.tsx` and `app/login.tsx` |
 
+- Customer: `src/mode/useLanguageSync.js` sends `updateLanguage` for a signed-in user at start, after sign-in and on a language change, so pushes and SMS come in that language.
 - The Android channel `new-order` (`NEW_ORDER_CHANNEL`) and the sound `beep3.mp3` (`NEW_ORDER_SOUND`) are set in
   `packages/core/device/push.ts` and must match `NEW_ORDER` in `backend/apps/accounts/push.py`.
   The sound file is in `lib/assets/sound/beep3.mp3` in courier and store and is connected by the `expo-notifications` plugin

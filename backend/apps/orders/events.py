@@ -10,7 +10,7 @@ import logging
 from django.db import transaction
 from django.db.models import Q
 from django.utils.translation import gettext as _
-from django.utils.translation import override
+from django.utils.translation import gettext_lazy, override
 
 from apps.api import pubsub
 
@@ -18,25 +18,34 @@ from .models import OrderEvent, OrderStatus
 
 log = logging.getLogger(__name__)
 
+# rendered in the customer's language when sent (translation.override)
 CUSTOMER_MESSAGES = {
-    OrderStatus.ACCEPTED: ("Заказ принят", "{restaurant} готовит ваш заказ {order}."),
-    OrderStatus.ASSIGNED: ("Курьер назначен", "Курьер {rider} заберёт ваш заказ {order}."),
-    OrderStatus.PICKED: ("Курьер в пути", "Заказ {order} в пути. Подготовьте {amount} сомони наличными."),
-    OrderStatus.DELIVERED: ("Заказ доставлен", "Приятного аппетита! Оцените заказ {order}."),
-    OrderStatus.CANCELLEDBYREST: ("Заказ отклонён", "{restaurant} не может принять заказ {order}: {reason}"),
-    OrderStatus.CANCELLED: ("Заказ отменён", "Заказ {order} отменён."),
+    OrderStatus.ACCEPTED: (gettext_lazy("Order accepted"),
+                           gettext_lazy("%(restaurant)s is preparing your order %(order)s.")),
+    OrderStatus.ASSIGNED: (gettext_lazy("Courier assigned"),
+                           gettext_lazy("Courier %(rider)s will pick up your order %(order)s.")),
+    OrderStatus.PICKED: (gettext_lazy("The courier is on the way"),
+                         gettext_lazy("Order %(order)s is on the way. Have %(amount)s somoni in cash ready.")),
+    OrderStatus.DELIVERED: (gettext_lazy("Order delivered"), gettext_lazy("Enjoy your meal! Rate order %(order)s.")),
+    OrderStatus.CANCELLEDBYREST: (gettext_lazy("Order declined"),
+                                  gettext_lazy("%(restaurant)s cannot take order %(order)s: %(reason)s")),
+    OrderStatus.CANCELLED: (gettext_lazy("Order cancelled"), gettext_lazy("Order %(order)s has been cancelled.")),
 }
 
 
 # errands go to the service merchant that nobody cooks for: the office takes the request
 ERRAND_MESSAGES = {
-    OrderStatus.ACCEPTED: ("Заявка принята", "Заявка {order} принята, ищем курьера."),
+    OrderStatus.ACCEPTED: (gettext_lazy("Request accepted"),
+                           gettext_lazy("Request %(order)s is accepted, we are looking for a courier.")),
 }
 
 
 # the merchant's own couriers carry these orders: nobody is "assigned"
 OWN_DELIVERY_MESSAGES = {
-    OrderStatus.PICKED: ("Заказ в пути", "{restaurant} везёт ваш заказ {order}. Подготовьте {amount} сомони наличными."),
+    OrderStatus.PICKED: (
+        gettext_lazy("Order on the way"),
+        gettext_lazy("%(restaurant)s is bringing your order %(order)s. Have %(amount)s somoni in cash ready."),
+    ),
 }
 
 
@@ -149,7 +158,11 @@ def order_ready(order):
 
     def send():
         if order.is_picked_up:
-            notify_user(order.user, "Заказ готов", f"Заказ {order.order_id} можно забирать в {order.restaurant.name}",
+            with override(order.user.message_language):
+                title = _("Order is ready")
+                body = _("You can collect order %(order)s at %(restaurant)s.") % {
+                    "order": order.order_id, "restaurant": order.restaurant.name}
+            notify_user(order.user, title, body,
                         {"type": "order", "orderId": str(order.pk), "status": order.order_status})
         elif order.rider_id:
             send_push(order.rider.user.notification_token, "Заказ готов",
@@ -165,13 +178,22 @@ def courier_marked(order, mark):
 
     def send():
         data = {"type": "order", "orderId": str(order.pk), "status": order.order_status}
-        if mark == "ARRIVED":
-            notify_user(order.user, "Курьер на месте", f"Курьер {order.rider.user.name} у вашего адреса. "
-                        f"Заказ {order.order_id}, к оплате {order.amount_to_collect} сомони", data)
+        # the office push stays outside: it keeps its own language
+        with override(order.user.message_language):
+            if mark == "ARRIVED":
+                title = _("The courier is here")
+                body = _("Courier %(rider)s is at your address. Order %(order)s, to pay %(amount)s somoni.") % {
+                    "rider": order.rider.user.name, "order": order.order_id, "amount": order.amount_to_collect}
+                sms = ""
+            else:
+                title = _("The courier cannot reach you")
+                body = _("The courier is waiting for you with order %(order)s. Please get in touch.") % {
+                    "order": order.order_id}
+                sms = _("Dastras: the courier is at your address and cannot reach you. Please answer the call.")
+        notify_user(order.user, title, body, data)
+        if not sms:
             return
-        notify_user(order.user, "Курьер не может до вас дозвониться",
-                    f"Курьер ждёт вас с заказом {order.order_id}. Пожалуйста, выйдите на связь.", data)
-        _sms_customer(order, "Dastras: курьер у вашего адреса и не может дозвониться. Ответьте на звонок.")
+        _sms_customer(order, sms)
         _push_office(order, "Клиент не отвечает", f"{order.restaurant.name}: {order.order_id}")
 
     transaction.on_commit(send, robust=True)
@@ -211,8 +233,11 @@ def _sms_recipient(order):
 
     if not Order.objects.filter(pk=order.pk, recipient_sms_sent_at__isnull=True).update(recipient_sms_sent_at=timezone.now()):
         return
-    text = (f"Dastras: вам оформили заказ {order.order_id} из {order.restaurant.name}. "
-            f"К оплате курьеру {order.order_amount} сомони. Курьер позвонит.")
+    # the recipient has no account: the person who ordered knows what they read
+    with override(order.user.message_language):
+        text = _("Dastras: order %(order)s from %(restaurant)s was placed for you. "
+                 "Pay the courier %(amount)s somoni. The courier will call.") % {
+            "order": order.order_id, "restaurant": order.restaurant.name, "amount": order.order_amount}
     try:
         get_sender().send(order.recipient_phone, text, f"rcp{order.pk}")
     except Exception:
@@ -236,12 +261,11 @@ def _push_customer(order):
              or CUSTOMER_MESSAGES.get(order.order_status))
     if not texts:
         return
-    title, body = texts
     rider_name = order.rider.user.name if order.rider_id else ""
-    body = body.format(
-        restaurant=order.restaurant.name, order=order.order_id, rider=rider_name,
-        amount=order.amount_to_collect, reason=order.reason,
-    )
+    with override(order.user.message_language):
+        title, body = (str(t) for t in texts)
+        body %= {"restaurant": order.restaurant.name, "order": order.order_id, "rider": rider_name,
+                 "amount": order.amount_to_collect, "reason": order.reason}
     notify_user(order.user, title, body, {"type": "order", "orderId": str(order.pk), "status": order.order_status})
 
 
@@ -249,10 +273,13 @@ def purchase_made(order):
     """The courier entered the purchase amount: the customer sees what to pay."""
     from apps.accounts.push import notify_user
 
-    body = (f"Заказ {order.order_id}: покупки {order.purchase_amount} + доставка {order.order_amount} = "
-            f"{order.amount_to_collect} сомони наличными.")
+    with override(order.user.message_language):
+        title = _("Purchase made")
+        body = _("Order %(order)s: purchases %(purchase)s + delivery %(delivery)s = %(total)s somoni in cash.") % {
+            "order": order.order_id, "purchase": order.purchase_amount, "delivery": order.order_amount,
+            "total": order.amount_to_collect}
     transaction.on_commit(lambda: notify_user(
-        order.user, "Покупка сделана", body,
+        order.user, title, body,
         {"type": "order", "orderId": str(order.pk), "status": order.order_status}), robust=True)
 
 

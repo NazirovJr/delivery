@@ -198,6 +198,10 @@ export const placeErrand = `
     }
   }`
 
+export const updateLanguage = `mutation UpdateLanguage($language:String!){
+    updateLanguage(language:$language)
+  }`
+
 export const pushToken = `mutation PushToken($token:String){
     pushToken(token:$token){
       _id
