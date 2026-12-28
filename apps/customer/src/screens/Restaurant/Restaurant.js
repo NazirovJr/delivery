@@ -22,7 +22,7 @@ import styles from './styles'
 import analytics from '../../utils/analytics'
 import { popularItems, food } from '../../apollo/queries'
 import { IMAGE_LINK } from '../../utils/constants'
-import { escapeRegExp } from '../../utils/regex'
+import { matchesText } from '../../utils/searchText'
 import { isOpen } from '../../utils/customFunctions'
 import { resolveRestaurantImage as resolveResolvedRestaurantImage } from '../../utils/resolveImageUrl'
 import OutOfStockModal from '../../components/OutOfStockModal/OutOfStockModal'
@@ -256,8 +256,7 @@ function Restaurant(props) {
 
     if (!deferredSearch.trim()) return sourceRows
 
-    const regex = new RegExp(escapeRegExp(deferredSearch.trim()), 'i')
-    return sourceRows.filter((item) => regex.test(item?.title ?? '') || regex.test(item?.description ?? ''))
+    return sourceRows.filter((item) => matchesText(deferredSearch, item?.title, item?.description))
   }, [deals, deferredSearch])
 
   const flatRows = useMemo(() => {

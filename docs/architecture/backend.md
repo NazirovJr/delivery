@@ -225,6 +225,12 @@ compare-and-swap on the `unassigned_alerts` counter (the countdown task and the 
 
 ## 8. Other things you must know
 
+**Customer search** (`searchCatalog`) looks only at the merchants of the listing (`nearby_qs`). Names are compared
+in Python after `catalog/search.py: normalise` (letter case, spaces, "ё" and the Tajik letters typed as Russian
+ones, "дж"); the app repeats the same rules in `utils/searchText.js` for search inside a menu, so change both.
+A city catalogue is a few thousand names, so there is no normalised column (`bulk_create` and `update` would leave
+it stale) and no `pg_trgm` (not installed). It is public and limited only by the `/graphql` request limit.
+
 - **Singletons:** `Configuration.get()` and `Tipping.get()` (`core/models.py`) do `get_or_create(pk=1)`. Always
   read settings this way, not with `objects.first()`. Values are not cached: in one pass, read once and pass it on.
 - **Coordinates:** `Point(x=lng, y=lat)`. The client sends `latitude`, `longitude`: parse them with `parse_point`
