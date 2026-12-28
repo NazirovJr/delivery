@@ -6502,6 +6502,100 @@
    "admin/lib/apollo/documents.ts"
   ]
  },
+ "query.searchCatalog": {
+  "apps": [
+   "customer"
+  ],
+  "args": {
+   "text": [
+    "\"String!\""
+   ],
+   "latitude": [
+    "\"Float\""
+   ],
+   "longitude": [
+    "\"Float\""
+   ]
+  },
+  "selection": {
+   "restaurants": {
+    "_id": {},
+    "name": {},
+    "image": {},
+    "logo": {},
+    "deliveryTime": {},
+    "ownDelivery": {},
+    "minimumOrder": {},
+    "isAvailable": {},
+    "tax": {},
+    "shopType": {},
+    "cuisines": {},
+    "tags": {},
+    "reviewCount": {},
+    "reviewAverage": {},
+    "freeDelivery": {},
+    "acceptVouchers": {},
+    "location": {
+     "coordinates": {}
+    },
+    "openingTimes": {
+     "day": {},
+     "times": {
+      "startTime": {},
+      "endTime": {}
+     }
+    }
+   },
+   "foods": {
+    "food": {
+     "_id": {},
+     "title": {},
+     "image": {},
+     "isOutOfStock": {},
+     "variations": {
+      "_id": {},
+      "price": {},
+      "discounted": {},
+      "isOutOfStock": {}
+     }
+    },
+    "restaurant": {
+     "_id": {},
+     "name": {},
+     "image": {},
+     "logo": {},
+     "deliveryTime": {},
+     "ownDelivery": {},
+     "minimumOrder": {},
+     "isAvailable": {},
+     "tax": {},
+     "shopType": {},
+     "cuisines": {},
+     "tags": {},
+     "reviewCount": {},
+     "reviewAverage": {},
+     "freeDelivery": {},
+     "acceptVouchers": {},
+     "location": {
+      "coordinates": {}
+     },
+     "openingTimes": {
+      "day": {},
+      "times": {
+       "startTime": {},
+       "endTime": {}
+      }
+     }
+    }
+   }
+  },
+  "ops": [
+   "SearchCatalog"
+  ],
+  "files": [
+   "customer/src/apollo/searchQueries.js"
+  ]
+ },
  "query.storeCourierReviews": {
   "apps": [
    "store"

@@ -3,7 +3,7 @@ import { Alert, FlatList, StyleSheet, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useTranslation } from 'react-i18next'
 import { DText, Icon, IconButton, ProductCard, SearchField, radius, space, useDastras, stepperLabels } from '../../ui/dastras'
-import { escapeRegExp } from '../../utils/regex'
+import { matchesText } from '../../utils/searchText'
 import { isOpen } from '../../utils/customFunctions'
 import OutOfStockModal from '../OutOfStockModal/OutOfStockModal'
 
@@ -20,9 +20,7 @@ const SearchOverlay = ({ isVisible, onClose, restaurant, navigation }) => {
 
   const foods = useMemo(() => {
     const all = (restaurant?.categories ?? []).flatMap((category) => category.foods ?? [])
-    if (!search) return all
-    const regex = new RegExp(escapeRegExp(search), 'i')
-    return all.filter((food) => regex.test(food.title ?? '') || regex.test(food.description ?? ''))
+    return all.filter((food) => matchesText(search, food.title, food.description))
   }, [search, restaurant])
 
   const isRestaurantOpen = restaurant?.isOpen || (restaurant?.isAvailable && isOpen(restaurant))

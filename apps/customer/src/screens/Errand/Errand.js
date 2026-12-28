@@ -56,7 +56,8 @@ export default function Errand({ navigation, route }) {
   const scheduleRef = useRef(null)
   const { submit: sendOrder, showError } = useOrderSubmit('errand')
 
-  const [details, setDetails] = useState('')
+  // What was searched for and not found, if the form is opened from search
+  const [details, setDetails] = useState(route.params?.details || '')
   const [where, setWhere] = useState('')
   const [budget, setBudget] = useState('')
   const [comment, setComment] = useState('')
@@ -105,6 +106,7 @@ export default function Errand({ navigation, route }) {
     // Without a saved pickup point the words filled in from the address stay
     if (saved.pickupPoint) Object.assign(setters, { pickupPoint: setPickupPoint, pickupAddress: setPickupAddress, pickupLandmark: setPickupLandmark })
     else Object.assign(setters, saved.pickupAddress && { pickupAddress: setPickupAddress }, saved.pickupLandmark && { pickupLandmark: setPickupLandmark })
+    if (route.params?.details) delete setters.details
     sentTime.current = saved.sentFor || null
     for (const [key, set] of Object.entries(setters)) {
       if (saved[key] !== undefined) set(saved[key])
