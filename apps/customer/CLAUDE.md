@@ -53,6 +53,13 @@ What the customer reads about an order has one source: `utils/orderStatus.js` (t
 `utils/orderTime.js` (clock time from the server's ETA, late), checked by `npm run check:order-status`. Screens that show
 them refresh with `utils/useFocusedNow`. Do not map `orderStatus` to texts in a screen.
 
+## Delivery place
+
+One screen chooses it: `screens/AddNewAddress` (route `AddNewAddress`, also the first screen while no place is
+stored). Without params it adds a place, with `id` and the saved fields it edits one, `askLandmark` focuses the
+words. `Addresses` is the only saved list; callers that only choose a place open it with `{ pick: true }`. Rules of
+the address text are in `utils/address.js` (`check:address`): the point plus words, never coordinates.
+
 ## Money in the cart
 
 Cart sums have one source: `utils/orderPricing.js` (the server's rules), used through `ui/hooks/useCartPricing` and
