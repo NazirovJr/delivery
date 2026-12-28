@@ -36,6 +36,7 @@ export function populateCart(restaurant, cart = []) {
       ...updatedCartItem,
       cartItem: updatedCartItem,
       food,
+      soldOut: !!(food.isOutOfStock || variation.isOutOfStock),
       image: food.image,
       addons: addons.filter((addon) => food.variations[0]?.addons?.includes(addon._id))
     }

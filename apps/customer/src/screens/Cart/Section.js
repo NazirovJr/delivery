@@ -7,6 +7,7 @@ import { useNavigation } from '@react-navigation/native'
 import { useTranslation } from 'react-i18next'
 import { DText, ProductCard, space, stepperLabels } from '../../ui/dastras'
 import { IMAGE_LINK } from '../../utils/constants'
+import { isSoldOut } from '../../utils/availability'
 
 const RELATED_ITEMS = gql`${relatedItemsQuery}`
 const RESTAURANT = gql`${restaurantQuery}`
@@ -20,12 +21,13 @@ const Section = ({ itemId, restaurantId, title, excludeIds = [] }) => {
   if (loading) return <View />
   if (error) return <View />
   const relatedItems = (data?.relatedItems ?? []).filter((id) => !excludeIds.includes(id))
+    .map((id) => client.readFragment({ id: `Food:${id}`, fragment: FOOD }))
+    .filter((item) => item && !isSoldOut(item))
   if (relatedItems.length < 1) return <View />
   const result = client.readQuery({ query: RESTAURANT, variables: { id: restaurantId } })
   const slicedItems = relatedItems.length > 3 ? relatedItems.slice(0, 3) : relatedItems
   const restaurant = result?.restaurant
-  const renderItem = ({ item }) => {
-    const food = client.readFragment({ id: `Food:${item}`, fragment: FOOD })
+  const renderItem = ({ item: food }) => {
     const imageUrl = food?.image && food?.image.trim() !== '' ? food?.image : IMAGE_LINK
 
     const onAdd = () => {

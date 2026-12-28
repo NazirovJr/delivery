@@ -23,6 +23,8 @@ import ErrorView from '../../components/ErrorView/ErrorView'
 import OfflineNote from '../../components/OfflineNote/OfflineNote'
 import errorText from '../../utils/errorText'
 import { populateCart } from '../../utils/populateCart'
+import { checkCart } from '../../utils/availability'
+import CartProblems from '../../components/Cart/CartProblems'
 import useCartPricing from '../../ui/hooks/useCartPricing'
 import PriceSummary from '../../components/Cart/PriceSummary'
 import OrderButton from '../../components/Cart/OrderButton'
@@ -37,7 +39,7 @@ const TIPPING = gql`
 function Cart(props) {
   const Analytics = analytics()
   const navigation = useNavigation()
-  const { isLoggedIn, profile, restaurant: cartRestaurant, cart, addQuantity, removeQuantity, clearCart, instructions, setInstructions } = useContext(UserContext)
+  const { isLoggedIn, profile, restaurant: cartRestaurant, cart, addQuantity, removeQuantity, clearCart, updateCart, instructions, setInstructions } = useContext(UserContext)
   const { location } = useContext(LocationContext)
   const { c, shadow } = useDastras()
   const insets = useSafeAreaInsets()
@@ -56,6 +58,8 @@ function Cart(props) {
   const foods = useMemo(() => restaurant?.categories?.flatMap((category) => category.foods) ?? [], [restaurant])
   const populatedCart = useMemo(() => populateCart(restaurant, cart), [cart, restaurant])
   const { pricing, quote } = useCartPricing()
+  const problems = useMemo(() => checkCart(restaurant ? cart : [], populatedCart), [cart, populatedCart, restaurant])
+  const blocked = problems.soldOut.length > 0 || problems.gone > 0
 
   const { data: dataTip } = useQuery(TIPPING, {
     fetchPolicy: 'cache-and-network'
@@ -96,43 +100,6 @@ function Cart(props) {
     }
     Track()
   }, [])
-  // useEffect(() => {
-  //   if (cart && cartCount > 0) {
-  //     if (
-  //       data &&
-  //       data?.restaurant &&
-  //       (!data?.restaurant?.isAvailable || !isOpen(data?.restaurant))
-  //     ) {
-  //       showAvailablityMessage()
-  //     }
-  //   }
-  // }, [data])
-
-  const showAvailablityMessage = () => {
-    Alert.alert(
-      data?.restaurant?.name || '',
-      t('restaurantClosed'),
-      [
-        {
-          text: t('backToRestaurants'),
-          onPress: () => {
-            props?.navigation.navigate({
-              name: 'Main',
-              merge: true, pop: true
-            })
-          },
-          style: 'cancel'
-        },
-        {
-          text: isLoggedIn && profile ? t('continueBtn') : t('close'),
-          onPress: () => {},
-          style: 'cancel'
-        }
-      ],
-      { cancelable: true }
-    )
-  }
-
   function didFocus() {
     setLoadingData(false)
   }
@@ -218,6 +185,8 @@ function Cart(props) {
     )
   }
 
+  const removeProblems = () => (problems.keep.length ? updateCart(problems.keep) : clearCart())
+
   const openAddressPicker = () => {
     if (!isLoggedIn) {
       navigation.navigate('CreateAccount')
@@ -248,13 +217,15 @@ function Cart(props) {
       {cart?.length > 0 && (
         <>
           <ScrollView showsVerticalScrollIndicator={false} style={styles().flex} contentContainerStyle={ds.content}>
+            <CartProblems soldOut={problems.soldOut} gone={problems.gone} onRemove={removeProblems} />
             <View style={ds.items}>
               {populatedCart.map((food, index) => (
                 <ProductCard
                   key={food.key || food._id + index}
                   layout='row'
                   title={food.title}
-                  meta={food.optionsTitle?.join(', ')}
+                  meta={food.soldOut ? t('dsOutOfStock') : food.optionsTitle?.join(', ')}
+                  style={food.soldOut ? { opacity: 0.5 } : null}
                   price={parseFloat(food.price) * food.quantity}
                   image={food.image && food.image.trim() !== '' ? food.image : null}
                   quantity={food.quantity}
@@ -293,7 +264,7 @@ function Cart(props) {
           </ScrollView>
 
           <View style={[ds.bottom, { backgroundColor: c.surfaceRaised, paddingBottom: Math.max(insets.bottom, space[3]) }, shadow.float]}>
-            {isLoggedIn && profile && <OrderButton pricing={pricing} label={t('dsToCheckout')} onPress={() => navigation.navigate('Checkout')} />}
+            {isLoggedIn && profile && <OrderButton pricing={pricing} label={t('dsToCheckout')} disabled={blocked} onPress={() => navigation.navigate('Checkout')} />}
             {!(isLoggedIn && profile) && pricing.missing > 0 && (
               <DText variant='caption' color='danger'>{t('dsMinOrderMissing', { amount: formatPrice(pricing.missing) })}</DText>
             )}

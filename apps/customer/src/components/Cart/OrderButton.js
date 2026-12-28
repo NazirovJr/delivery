@@ -4,7 +4,7 @@ import { Button, DText, formatPrice } from '../../ui/dastras'
 import { totalKind } from '../../utils/orderPricing'
 
 // The bottom button of the cart and the checkout: missing amount above, the sum to pay on the button.
-function OrderButton({ pricing, label, loading, onPress }) {
+function OrderButton({ pricing, label, loading, disabled, onPress }) {
   const { t } = useTranslation()
   const kind = totalKind(pricing)
   const total = formatPrice(pricing.total)
@@ -18,7 +18,7 @@ function OrderButton({ pricing, label, loading, onPress }) {
         label={label}
         trailing={kind === 'exact' ? total : kind === 'approximate' ? t('dsApprox', { amount: total }) : undefined}
         loading={loading || pricing.deliveryState === 'loading'}
-        disabled={pricing.missing > 0}
+        disabled={disabled || pricing.missing > 0}
         onPress={onPress}
       />
     </>

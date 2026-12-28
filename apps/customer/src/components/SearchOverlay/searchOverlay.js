@@ -1,18 +1,16 @@
 import React, { useEffect, useMemo, useState } from 'react'
-import { Alert, FlatList, StyleSheet, View } from 'react-native'
+import { FlatList, StyleSheet, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useTranslation } from 'react-i18next'
 import { DText, Icon, IconButton, ProductCard, SearchField, radius, space, useDastras, stepperLabels } from '../../ui/dastras'
 import { matchesText } from '../../utils/searchText'
-import { isOpen } from '../../utils/customFunctions'
-import OutOfStockModal from '../OutOfStockModal/OutOfStockModal'
+import { isSoldOut } from '../../utils/availability'
 
 const SearchOverlay = ({ isVisible, onClose, restaurant, navigation }) => {
   const { t } = useTranslation()
   const { c } = useDastras()
   const insets = useSafeAreaInsets()
   const [search, setSearch] = useState('')
-  const [outOfStockVisible, setOutOfStockVisible] = useState(false)
 
   useEffect(() => {
     if (!isVisible) setSearch('')
@@ -23,20 +21,7 @@ const SearchOverlay = ({ isVisible, onClose, restaurant, navigation }) => {
     return all.filter((food) => matchesText(search, food.title, food.description))
   }, [search, restaurant])
 
-  const isRestaurantOpen = restaurant?.isOpen || (restaurant?.isAvailable && isOpen(restaurant))
-
   const onPressItem = (food) => {
-    if (food.isOutOfStock) {
-      setOutOfStockVisible(true)
-      return
-    }
-    if (!isRestaurantOpen) {
-      Alert.alert('', t('restaurantClosed'), [
-        { text: t('close'), onPress: onClose, style: 'cancel' },
-        { text: t('seeMenu') }
-      ], { cancelable: true })
-      return
-    }
     navigation.navigate('ItemDetail', {
       food: { ...food, restaurant: restaurant?._id, restaurantName: restaurant?.name },
       addons: restaurant?.addons || [],
@@ -52,7 +37,7 @@ const SearchOverlay = ({ isVisible, onClose, restaurant, navigation }) => {
       <ProductCard
         layout='row'
         title={item.title}
-        meta={item.isOutOfStock ? t('dsOutOfStock') : item.description}
+        meta={isSoldOut(item) ? t('dsOutOfStock') : item.description}
         image={item.image}
         icon='basket'
         price={variation.price ?? 0}
@@ -60,8 +45,8 @@ const SearchOverlay = ({ isVisible, onClose, restaurant, navigation }) => {
         addLabel={t('dsAdd')}
         stepperLabels={stepperLabels(t)}
         onPress={() => onPressItem(item)}
-        onAdd={item.isOutOfStock ? undefined : () => onPressItem(item)}
-        style={item.isOutOfStock ? { opacity: 0.5 } : null}
+        onAdd={isSoldOut(item) ? undefined : () => onPressItem(item)}
+        style={isSoldOut(item) ? { opacity: 0.5 } : null}
       />
     )
   }
@@ -101,7 +86,6 @@ const SearchOverlay = ({ isVisible, onClose, restaurant, navigation }) => {
           </View>
         }
       />
-      <OutOfStockModal visible={outOfStockVisible} onClose={() => setOutOfStockVisible(false)} />
     </View>
   )
 }
