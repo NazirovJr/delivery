@@ -65,7 +65,11 @@ class Configuration(models.Model):
     )
     office_phone = models.CharField(
         _("Office phone for couriers"), max_length=32, blank=True,
-        help_text=_("Shown to couriers for calls. Empty: the alert phone above is used."),
+        help_text=_("Shown to couriers and customers for calls. Empty: the alert phone above is used."),
+    )
+    office_hours = models.CharField(
+        _("Office working hours"), max_length=64, blank=True,
+        help_text=_("Shown to customers under the call button, for example 09:00–23:00."),
     )
     max_rider_load = models.PositiveSmallIntegerField(
         _("Orders a courier can carry at once"), default=2,

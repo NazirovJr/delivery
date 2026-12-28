@@ -4,8 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useFocusEffect } from '@react-navigation/native'
 import { useTranslation } from 'react-i18next'
 import Analytics from '../../utils/analytics'
-import useNetworkStatus from '../../utils/useNetworkStatus'
-import ErrorView from '../../components/ErrorView/ErrorView'
+import CallUs from '../../components/CallUs/CallUs'
 import { AppBar, Card, DText, Icon, space, useDastras } from '../../ui/dastras'
 
 const FAQs = [
@@ -57,15 +56,13 @@ const Help = (props) => {
     props?.navigation.setOptions({ headerShown: false })
   }, [props?.navigation])
 
-  const { isConnected: connect } = useNetworkStatus()
-  if (!connect) return <ErrorView refetchFunctions={[]} />
-
   return (
     <View style={{ flex: 1, backgroundColor: c.surface, paddingTop: insets.top }}>
       <AppBar title={t('titleFAQ')} onBack={() => props.navigation.goBack()} backLabel={t('dsBack')} />
       <FlatList
         data={FAQs}
         keyExtractor={(item) => `Faq-${item.id}`}
+        ListHeaderComponent={<CallUs style={ds.call} />}
         showsVerticalScrollIndicator={false}
         contentContainerStyle={[ds.list, { paddingBottom: Math.max(insets.bottom, space[4]) }]}
         renderItem={({ item }) => (
@@ -78,6 +75,7 @@ const Help = (props) => {
 
 const ds = StyleSheet.create({
   list: { padding: space[4], gap: space[2] },
+  call: { marginBottom: space[3] },
   faq: { gap: space[2] },
   faqHead: { flexDirection: 'row', alignItems: 'center', gap: space[2] },
   faqBody: { paddingTop: space[1] }

@@ -67,7 +67,7 @@ class OfficeMessage(models.Model):          # apps.delivery
 
 - The courier sees it as «Офис» (Help screen: «Написать в офис», «Позвонить в
   офис»). Office phone: `Configuration.office_phone` (shown to couriers; empty →
-  `dispatcher_phone`).
+  `dispatcher_phone`). The customer app shows the same number as «Позвонить нам» with `Configuration.office_hours`.
 - Staff see a thread per courier, newest first, unread counts.
 - Push: courier → all office staff with a token; office → the courier.
 - Web admin: «Чаты с курьерами» page (list + thread + reply form, refresh every 10 s)
@@ -307,7 +307,7 @@ extend type Subscription {
 }
 ```
 
-`Configuration` (public type) gains `officePhone: String` for the courier app.
+`Configuration` (public type) gains `officePhone: String` for the courier and customer apps and `officeHours: String`.
 `Restaurant` (the type of `Order.restaurant`) gains `officeRun: Boolean` (no staff account)
 and `createdByName: String`, so the admin app can badge an order without extra queries.
 

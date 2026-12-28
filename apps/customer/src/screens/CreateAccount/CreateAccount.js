@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { useCreateAccount } from './useCreateAccount'
 import useNetworkStatus from '../../utils/useNetworkStatus'
 import ErrorView from '../../components/ErrorView/ErrorView'
+import CallUs from '../../components/CallUs/CallUs'
 import { dismissSessionExpiredModal } from '../../utils/session'
 import { getModeHomeRoute } from '../../mode/navigation'
 import { Atlas, Button, DText, StatusPill, Wordmark, radius, space, useDastras } from '../../ui/dastras'
@@ -49,6 +50,7 @@ const CreateAccount = (props) => {
         <View style={{ marginTop: 'auto', gap: space[2] }}>
           <Button variant='primary' size='lg' block label={t('dsRSignInPhone')} onPress={() => navigation.navigate('PhoneNumber', { signIn: true })} />
           <Button variant='ghost' block label={t('dsRBrowse')} onPress={() => navigation.navigate({ ...getModeHomeRoute(), pop: true })} />
+          {embedded && <CallUs />}
         </View>
       </View>
     </View>
@@ -56,9 +58,9 @@ const CreateAccount = (props) => {
 }
 
 const ds = StyleSheet.create({
-  hero: { height: '60%', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+  hero: { height: '60%', flexShrink: 1, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   plaque: { borderRadius: radius.lg, paddingVertical: space[4], paddingHorizontal: space[6], alignItems: 'center' },
-  sheet: { flex: 1, marginTop: -space[8], borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl, padding: space[5], paddingTop: space[8] },
+  sheet: { flexGrow: 1, marginTop: -space[8], borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl, padding: space[5], paddingTop: space[8] },
   pills: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2], marginTop: space[4] }
 })
 
