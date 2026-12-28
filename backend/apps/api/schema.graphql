@@ -734,6 +734,8 @@ type Order {
   status: Boolean
   isActive: Boolean
   reason: String
+  "why it was cancelled, to show in the viewer's language: CANCELLED_BY_CUSTOMER | NO_PRODUCTS | TOO_BUSY | CLOSING | CLOSED | CUSTOMER_REQUEST | OTHER; null for a free text in `reason` and for orders not cancelled"
+  reasonCode: String
   isPickedUp: Boolean
   deliveryType: String
   instructions: String

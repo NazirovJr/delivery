@@ -12,8 +12,8 @@ const GETCONFIGURATION = gql`
   ${getConfiguration}
 `
 
-// "Call us" with working hours; for an order from a cafe or shop also a call to it.
-const CallUs = ({ order, style }) => {
+// "Call us" with working hours; for an order from a cafe or shop also a call to it. `note` says why to call.
+const CallUs = ({ order, style, note }) => {
   const { t } = useTranslation()
   // cache-first: the saved number must work without internet (the context drops it on a network error)
   const { data } = useQuery(GETCONFIGURATION, { fetchPolicy: 'cache-first' })
@@ -24,6 +24,7 @@ const CallUs = ({ order, style }) => {
 
   return (
     <View style={[styles.box, style]}>
+      {!!officePhone && !!note && <DText variant='bodyStrong' align='center'>{note}</DText>}
       {!!officePhone && <Button variant='secondary' block icon='phone' label={t('dsCallUs')} onPress={() => callNumber(officePhone)} />}
       {!!officePhone && !!hours && <DText variant='caption' color='inkMuted' align='center'>{t('dsOfficeHours', { hours })}</DText>}
       {!!store && <Button block icon='phone' label={t(store.labelKey)} onPress={() => callNumber(store.phone)} />}

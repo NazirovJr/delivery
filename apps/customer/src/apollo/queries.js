@@ -240,6 +240,7 @@ export const restaurantFragment = gql`
           paymentStatus
           orderStatus
           reason
+          reasonCode
           isActive
           createdAt
           updatedAt
@@ -557,6 +558,7 @@ export const myOrders = `query Orders($offset:Int){
     deliveredAt
     cancelledAt
     reason
+    reasonCode
     assignedAt
     instructions
     discountAmount
@@ -669,6 +671,7 @@ const ordersFieldsBody = `
     deliveredAt
     cancelledAt
     reason
+    reasonCode
     assignedAt
     instructions
     discountAmount

@@ -52,6 +52,8 @@ of this chain: neither `package.json` nor `app.config.js` refers to it. Change t
 What the customer reads about an order has one source: `utils/orderStatus.js` (title, hint, tracker steps) and
 `utils/orderTime.js` (clock time from the server's ETA, late), checked by `npm run check:order-status`. Screens that show
 them refresh with `utils/useFocusedNow`. Do not map `orderStatus` to texts in a screen.
+Cancelling (the server rule), the refusal reason (`reasonCode`) and what is offered afterwards are in
+`utils/orderCancel.js`, checked by `npm run check:order-cancel`.
 
 ## Delivery place
 

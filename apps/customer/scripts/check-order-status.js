@@ -50,7 +50,7 @@ assert.strictEqual(title(order('ACCEPTED', { kind: 'SHOPPING' })), 'dsStFindCour
 assert.strictEqual(title(order('ASSIGNED', { kind: 'SHOPPING' })), 'dsStShopping')
 assert.strictEqual(title(order('ASSIGNED', { kind: 'PARCEL' })), 'dsStToParcel')
 assert.strictEqual(title(order('CANCELLEDBYREST')), 'dsStRefusedCafe')
-assert.strictEqual(title(order('CANCELLED', { reason: 'cancelled by customer' })), 'dsStCancelledByYou')
+assert.strictEqual(title(order('CANCELLED', { reasonCode: 'CANCELLED_BY_CUSTOMER' })), 'dsStCancelledByYou')
 assert.strictEqual(title(order('CANCELLED', { reason: 'other' })), 'dsRCancelled')
 assert.strictEqual(orderStatus(order('PICKED'), { now }).hint, undefined)
 assert.strictEqual(orderStatus(order('PICKED'), { now, riderLocation: null }).hint, 'dsTrkLocStale')
