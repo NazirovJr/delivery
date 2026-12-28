@@ -155,7 +155,7 @@ def test_off_and_inactive(api, customer, config, service):
 def test_closed_service(api, customer, service):
     service.opening_times = []
     service.save()
-    assert "закрыто" in place(api, customer, shopping(), expect_errors=True)["errors"][0]["message"]
+    assert "закрыты" in place(api, customer, shopping(), expect_errors=True)["errors"][0]["message"]
 
 
 def test_idempotency(api, customer, service):

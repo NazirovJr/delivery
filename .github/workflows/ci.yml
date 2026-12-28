@@ -193,6 +193,9 @@ jobs:
         run: npx tsc --noEmit
       - name: No console.* (use @dastras/core logger)
         run: npm run lint:console
+      - name: One word per thing, no duplicate translation keys
+        if: matrix.app == 'customer'
+        run: npm run check:words
       # TODO: courier and store have pre-existing eslint errors; make blocking once fixed
       - name: Lint
         continue-on-error: ${{ matrix.app == 'courier' || matrix.app == 'store' }}

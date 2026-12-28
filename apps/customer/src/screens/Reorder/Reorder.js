@@ -82,7 +82,7 @@ function Reorder({ navigation, route }) {
           <View style={ds.footer}>
             <FieldError message={emptyTried && !selected.length && !closed && available ? t('dsReorderPick') : ''} />
             {closed || !available
-              ? <Button variant='primary' size='lg' block label={t('seeMenu')} onPress={() => navigation.navigate('Restaurant', { _id: restaurant._id })} />
+              ? <Button variant='primary' size='lg' block label={t('See Menu')} onPress={() => navigation.navigate('Restaurant', { _id: restaurant._id })} />
               : <Button variant='primary' size='lg' block label={t('addToCart')} loading={adding} disabled={adding} onPress={() => (selected.length ? addToCart(selected) : setEmptyTried(true))} />}
           </View>
         )}
