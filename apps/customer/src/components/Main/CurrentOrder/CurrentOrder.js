@@ -13,7 +13,7 @@ import CallUs from '../../CallUs/CallUs'
 import CourierContact from '../../CourierContact/CourierContact'
 import { Card, DText, Icon, radius, space, useDastras } from '../../../ui/dastras'
 
-// The newest active order; opens the tracking screen.
+// The newest active order, or the one waiting for an answer; opens the tracking screen.
 function CurrentOrder() {
   const { t } = useTranslation()
   const { c } = useDastras()
@@ -21,7 +21,7 @@ function CurrentOrder() {
   const configuration = useContext(ConfigurationContext)
   const navigation = useNavigation()
   const now = useFocusedNow()
-  const order = activeOrders[0]
+  const order = activeOrders.find((o) => o.pendingChange) ?? activeOrders[0]
   if (!order) return null
 
   const name = isErrand(order) ? errandTitle(order, t) : order.restaurant?.name
@@ -36,6 +36,7 @@ function CurrentOrder() {
         </View>
         <View style={ds.copy}>
           <DText variant='h3'>{statusTitle(status, t)}</DText>
+          {!!order.pendingChange && <DText variant='bodyStrong' color='danger'>{t('orderChangeNeedAnswer')}</DText>}
           {!!time && <DText variant='bodyStrong' color={time.late ? 'danger' : 'ink'}>{time.text}</DText>}
           {!!name && <DText variant='caption' color='inkMuted' numberOfLines={2}>{name}</DText>}
           {activeOrders.length > 1 && <DText variant='caption' color='inkMuted'>{t('dsActiveCount', { count: activeOrders.length })}</DText>}

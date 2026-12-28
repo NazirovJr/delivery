@@ -107,6 +107,32 @@
    "customer/src/apollo/mutations.js"
   ]
  },
+ "mutation.answerOrderChange": {
+  "apps": [
+   "customer"
+  ],
+  "args": {
+   "id": [
+    "\"ID!\""
+   ],
+   "accept": [
+    "\"Boolean!\""
+   ]
+  },
+  "selection": {
+   "_id": {},
+   "orderAmount": {},
+   "pendingChange": {
+    "_id": {}
+   }
+  },
+  "ops": [
+   "AnswerOrderChange"
+  ],
+  "files": [
+   "customer/src/apollo/mutations.js"
+  ]
+ },
  "mutation.assignOrder": {
   "apps": [
    "courier"
@@ -163,6 +189,28 @@
   ],
   "files": [
    "store/lib/apollo/mutations/order.mutation.ts"
+  ]
+ },
+ "mutation.cancelOrderChange": {
+  "apps": [
+   "courier"
+  ],
+  "args": {
+   "id": [
+    "\"ID!\""
+   ]
+  },
+  "selection": {
+   "_id": {},
+   "pendingChange": {
+    "_id": {}
+   }
+  },
+  "ops": [
+   "CancelOrderChange"
+  ],
+  "files": [
+   "courier/lib/apollo/mutations/order.mutation.ts"
   ]
  },
  "mutation.changePassword": {
@@ -2607,6 +2655,45 @@
   ],
   "files": [
    "customer/src/apollo/mutations.js"
+  ]
+ },
+ "mutation.proposeOrderChange": {
+  "apps": [
+   "courier"
+  ],
+  "args": {
+   "orderId": [
+    "\"ID!\""
+   ],
+   "kind": [
+    "\"String!\""
+   ],
+   "text": [
+    "\"String\""
+   ],
+   "amount": [
+    "\"Float\""
+   ],
+   "lineId": [
+    "\"ID\""
+   ]
+  },
+  "selection": {
+   "_id": {},
+   "pendingChange": {
+    "_id": {},
+    "kind": {},
+    "text": {},
+    "lineTitle": {},
+    "amount": {},
+    "askedBy": {}
+   }
+  },
+  "ops": [
+   "ProposeOrderChange"
+  ],
+  "files": [
+   "courier/lib/apollo/mutations/order.mutation.ts"
   ]
  },
  "mutation.pushToken": {
@@ -6463,6 +6550,14 @@
    },
    "errandBudget": {},
    "purchaseAmount": {},
+   "pendingChange": {
+    "_id": {},
+    "kind": {},
+    "text": {},
+    "lineTitle": {},
+    "amount": {},
+    "askedBy": {}
+   },
    "payer": {},
    "paymentStatus": {},
    "orderStatus": {},
@@ -7428,6 +7523,14 @@
     },
     "errandBudget": {},
     "purchaseAmount": {},
+    "pendingChange": {
+     "_id": {},
+     "kind": {},
+     "text": {},
+     "lineTitle": {},
+     "amount": {},
+     "askedBy": {}
+    },
     "payer": {},
     "paymentStatus": {},
     "orderStatus": {},
@@ -7673,6 +7776,52 @@
     "name": {},
     "phone": {}
    },
+   "pendingChange": {
+    "_id": {},
+    "kind": {},
+    "text": {},
+    "lineTitle": {},
+    "lineAmount": {},
+    "amount": {},
+    "newTotal": {}
+   },
+   "orderAmount": {},
+   "taxationAmount": {},
+   "deliveryCharges": {},
+   "deliverySubsidy": {},
+   "discountAmount": {},
+   "items": {
+    "_id": {},
+    "id": {},
+    "title": {},
+    "food": {},
+    "description": {},
+    "quantity": {},
+    "specialInstructions": {},
+    "image": {},
+    "variation": {
+     "_id": {},
+     "id": {},
+     "title": {},
+     "price": {},
+     "discounted": {}
+    },
+    "addons": {
+     "_id": {},
+     "id": {},
+     "options": {
+      "_id": {},
+      "id": {},
+      "title": {},
+      "description": {},
+      "price": {}
+     },
+     "title": {},
+     "description": {},
+     "quantityMinimum": {},
+     "quantityMaximum": {}
+    }
+   },
    "completionTime": {},
    "preparationTime": {},
    "scheduledFor": {},
@@ -7856,6 +8005,14 @@
     },
     "errandBudget": {},
     "purchaseAmount": {},
+    "pendingChange": {
+     "_id": {},
+     "kind": {},
+     "text": {},
+     "lineTitle": {},
+     "amount": {},
+     "askedBy": {}
+    },
     "payer": {},
     "paymentStatus": {},
     "orderStatus": {},

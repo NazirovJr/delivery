@@ -451,3 +451,52 @@ class TransferPayment(models.Model):
 
     def __str__(self):
         return f"{self.order_id} {self.amount} {self.status}"
+
+
+class OrderChange(models.Model):
+    """A replacement, removal or extra cost offered to the customer, who accepts or declines it in the app."""
+
+    class Kind(models.TextChoices):
+        REPLACE = "REPLACE", _("Replacement")
+        REMOVE = "REMOVE", _("Removal")
+        EXTRA_COST = "EXTRA_COST", _("Extra cost")
+
+    class Status(models.TextChoices):
+        PENDING = "PENDING", _("Waiting for the customer")
+        ACCEPTED = "ACCEPTED", _("Accepted by the customer")
+        DECLINED = "DECLINED", _("Declined by the customer")
+        CANCELLED = "CANCELLED", _("Withdrawn")
+
+    class Asker(models.TextChoices):
+        RIDER = "RIDER", _("Courier")
+        MERCHANT = "MERCHANT", _("Merchant")
+        OFFICE = "OFFICE", _("Office")
+
+    order = models.ForeignKey(Order, on_delete=models.CASCADE, related_name="changes", verbose_name=_("order"))
+    kind = models.CharField(_("change"), max_length=10, choices=Kind.choices)
+    line = models.ForeignKey(OrderItem, null=True, blank=True, on_delete=models.SET_NULL, related_name="+",
+                             verbose_name=_("item"))
+    # what the line was: it is deleted when the change is accepted
+    line_title = models.CharField(max_length=170, blank=True)
+    line_total = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
+    text = models.CharField(_("what is offered"), max_length=150, blank=True)
+    # REPLACE: the price of the whole new line; EXTRA_COST: the sum added; REMOVE: empty
+    amount = models.DecimalField(_("price or extra, TJS"), max_digits=12, decimal_places=2, null=True, blank=True)
+    status = models.CharField(_("status"), max_length=10, choices=Status.choices, default=Status.PENDING)
+    asked_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
+                                 related_name="+", verbose_name=_("offered by"))
+    asked_role = models.CharField(max_length=10, choices=Asker.choices)
+    created_at = models.DateTimeField(_("date"), auto_now_add=True)
+    answered_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        verbose_name = _("change to confirm")
+        verbose_name_plural = _("changes to confirm")
+        ordering = ["created_at", "pk"]
+        constraints = [
+            models.UniqueConstraint(fields=["order"], condition=models.Q(status="PENDING"),
+                                    name="orderchange_one_pending"),
+        ]
+
+    def __str__(self):
+        return f"{self.kind} {self.text or self.line_title}"

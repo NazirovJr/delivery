@@ -283,6 +283,50 @@ def purchase_made(order):
         {"type": "order", "orderId": str(order.pk), "status": order.order_status}), robust=True)
 
 
+def change_asked(order, change, total):
+    """Ask the customer about a replacement or an extra cost."""
+    from apps.accounts.push import notify_user
+
+    def send():
+        with override(order.user.message_language):
+            title = {"REPLACE": _("The merchant offers a replacement"), "REMOVE": _("An item is not available"),
+                     "EXTRA_COST": _("Extra cost: your answer is needed")}[change.kind]
+            values = {"order": order.order_id, "line": change.line_title, "text": change.text, "amount": change.amount}
+            if change.kind == "REPLACE" and change.line_title:
+                body = _("Order %(order)s: instead of %(line)s: %(text)s, %(amount)s somoni.") % values
+            elif change.kind == "REMOVE":
+                body = _("Order %(order)s: remove %(line)s.") % values
+            else:
+                body = _("Order %(order)s: %(text)s, extra %(amount)s somoni.") % values
+            if total is not None:
+                body += " " + _("To pay in all: %(total)s somoni.") % {"total": total}
+            body += " " + _("Open the order and answer.")
+        notify_user(order.user, title, body, {"type": "order", "orderId": str(order.pk), "status": order.order_status})
+
+    transaction.on_commit(send, robust=True)
+
+
+def change_answered(order, change):
+    """Tell whoever offered the change what the customer said."""
+    from apps.accounts.push import send_push, send_pushes
+
+    def send():
+        language = change.asked_by.message_language if change.asked_by else "ru"
+        with override(language):
+            title = _("The customer agreed") if change.status == "ACCEPTED" else _("The customer declined")
+        body = f"{order.order_id}: {change.text or change.line_title}"
+        data = {"type": "order_change", "orderId": str(order.pk)}
+        if change.asked_role == "RIDER":
+            if order.rider_id:
+                send_push(order.rider.user.notification_token, title, body, data)
+        elif change.asked_role == "MERCHANT":
+            send_pushes([(t, title, body, data) for t in _restaurant_tokens(order.restaurant)])
+        else:
+            _push_office(order, title, body)
+
+    transaction.on_commit(send, robust=True)
+
+
 def _restaurant_tokens(restaurant):
     tokens = list(restaurant.staff.exclude(notification_token="").values_list("notification_token", flat=True))
     if restaurant.enable_notification and restaurant.notification_token:

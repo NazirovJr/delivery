@@ -75,6 +75,24 @@ export const RIDER_SET_PURCHASE: TypedDocumentNode<G.RiderSetPurchaseMutation, G
   }
 `;
 
+export const PROPOSE_ORDER_CHANGE: TypedDocumentNode<G.ProposeOrderChangeMutation, G.ProposeOrderChangeMutationVariables> = gql`
+  mutation ProposeOrderChange($orderId: ID!, $kind: String!, $text: String, $amount: Float, $lineId: ID) {
+    proposeOrderChange(orderId: $orderId, kind: $kind, text: $text, amount: $amount, lineId: $lineId) {
+      _id
+      pendingChange { _id kind text lineTitle amount askedBy }
+    }
+  }
+`;
+
+export const CANCEL_ORDER_CHANGE: TypedDocumentNode<G.CancelOrderChangeMutation, G.CancelOrderChangeMutationVariables> = gql`
+  mutation CancelOrderChange($id: ID!) {
+    cancelOrderChange(id: $id) {
+      _id
+      pendingChange { _id }
+    }
+  }
+`;
+
 export const cancelOrder = `#graphql
           mutation($abortOrderId: String!){
             abortOrder(id: $abortOrderId) {

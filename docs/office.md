@@ -55,6 +55,16 @@ queue. When a staff account is added later, orders go to the store app as usual.
 - Merchant type is `Restaurant.shop_type` (`core.ShopType`: Рестораны, Продукты,
   Аптеки, …).
 
+### Changes the customer confirms
+
+A missing item or a dearer purchase can be put to the customer instead of only a phone call. On the order page of
+the admin site add a row under «changes to confirm» (kind, item, what is offered, price of the replacement or the
+extra sum); couriers do the same in their app. The customer gets a push and answers on the order screen; whoever
+asked is told. One offer at a time; the list action «Withdraw the offer waiting for the customer» takes it back.
+Nothing is decided by a timer: **no answer means call the customer, as before**. The rules, and when an offer is
+refused, are in [backend.md](architecture/backend.md), "Changes the customer confirms". The store app has no
+button yet (the API already accepts the merchant).
+
 ## 3. Office ↔ courier chat
 
 One permanent thread per courier, not per order.

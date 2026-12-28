@@ -181,6 +181,7 @@ export const RIDER_ORDERS = gql`
       }
       errandBudget
       purchaseAmount
+      pendingChange { _id kind text lineTitle amount askedBy }
       payer
       paymentStatus
       orderStatus
@@ -310,6 +311,7 @@ export const SINGLE_VENDOR_RIDER_ORDERS: TypedDocumentNode<G.SingleVendorRiderOr
       }
       errandBudget
       purchaseAmount
+      pendingChange { _id kind text lineTitle amount askedBy }
       payer
       paymentStatus
       orderStatus

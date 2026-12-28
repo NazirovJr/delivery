@@ -114,6 +114,7 @@ export const SUBSCRIPTION_ZONE_ORDERS = gql`
         }
         errandBudget
         purchaseAmount
+        pendingChange { _id kind text lineTitle amount askedBy }
         payer
         paymentStatus
         orderStatus
@@ -217,6 +218,7 @@ export const SINGLE_VENDOR_SUBSCRIPTION_ZONE_ORDERS = gql`
         }
         errandBudget
         purchaseAmount
+        pendingChange { _id kind text lineTitle amount askedBy }
         payer
         paymentStatus
         orderStatus
@@ -318,6 +320,7 @@ export const SUBSCRIPTION_ASSIGNED_RIDER = gql`
         }
         errandBudget
         purchaseAmount
+        pendingChange { _id kind text lineTitle amount askedBy }
         payer
         paymentStatus
         orderStatus
@@ -420,6 +423,7 @@ export const SINGLE_VENDOR_SUBSCRIPTION_ASSIGNED_RIDER = gql`
         }
         errandBudget
         purchaseAmount
+        pendingChange { _id kind text lineTitle amount askedBy }
         payer
         paymentStatus
         orderStatus

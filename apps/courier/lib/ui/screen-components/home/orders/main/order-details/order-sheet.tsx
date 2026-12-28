@@ -39,6 +39,7 @@ import { OrderFeedback } from "@/lib/ui/ratings/OrderFeedback";
 import { canDeliverOrderForMode, canPickupOrderForMode, isNewOrderForMode } from "@/lib/utils/order-state";
 
 import { isValidCoordinate } from "./coordinates";
+import { ChangeBox } from "./change-box";
 import { PurchaseBox } from "./purchase-box";
 import { ConfirmSheet } from "./confirm-sheet";
 import { ReleaseSheet } from "./release-sheet";
@@ -409,6 +410,8 @@ export function OrderSheet({ order, tab, restaurantAddressPin, onDelivered }: Or
                   onSave={(amount) => mutateSetPurchase({ variables: { id: order._id, amount } })}
                 />
               )}
+
+              {tab === "processing" && <ChangeBox key={order._id} order={order} />}
 
               {!!pill && (
                 <View className="flex-row flex-wrap items-center gap-2">

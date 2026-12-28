@@ -168,6 +168,15 @@ Check key parity with `node scripts/check-i18n.mjs`.
 | `dsOtpServer` | Сервер не отвечает. Попробуйте ещё раз чуть позже | Сервер ҷавоб намедиҳад. Каме дертар боз кӯшиш кунед |
 | `dsCourierArrived` | Курьер на месте | Курйер расид |
 | `dsCourierNoAnswer` | Курьер не может до вас дозвониться | Курйер ба шумо занг зада наметавонад |
+| `orderChangeReplace` | Предлагаем замену | Ивазкуниро пешниҳод мекунем |
+| `orderChangeRemove` | Одной позиции нет | Як мол нест |
+| `orderChangeExtra` | Нужна доплата | Пардохти иловагӣ лозим |
+| `orderChangeWas` | Было | Пештар буд |
+| `orderChangeOffer` | Предлагаем | Пешниҳод мекунем |
+| `orderChangeNewTotal` | Всего к оплате: {{total}} | Ҳамагӣ барои пардохт: {{total}} |
+| `orderChangeYes` | Согласен | Розӣ ҳастам |
+| `orderChangeNo` | Не надо | Лозим нест |
+| `orderChangeNeedAnswer` | Нужен ваш ответ | Ҷавоби шумо лозим |
 | `dsTomorrow` | Завтра | Пагоҳ |
 | `dsByTime` | к {{time}} | то соати {{time}} |
 | `dsTomorrowByTime` | завтра к {{time}} | пагоҳ то соати {{time}} |
@@ -792,6 +801,16 @@ Check key parity with `node scripts/check-i18n.mjs`.
 | `Buy and bring` | Купи и привези | Харед ва биёред |
 | `Parcel` | Посылка | Бастаи почта |
 | `Shopping list` | Список покупок | Рӯйхати харид |
+| `Offer a replacement or extra cost` | Предложить замену / доплату | Иваз ё пардохти иловагӣ пешниҳод кардан |
+| `Waiting for the customer's answer. No answer? Call them.` | Ждём ответа клиента. Не отвечает — позвоните. | Ҷавоби мизоҷро интизорем. Ҷавоб надиҳад — занг занед. |
+| `Withdraw the offer` | Отозвать предложение | Пешниҳодро бозпас гирифтан |
+| `Which item is missing` | Чего нет | Чӣ нест |
+| `Extra cost only` | Только доплата | Танҳо пардохти иловагӣ |
+| `What you offer` | Что предлагаете | Чӣ пешниҳод мекунед |
+| `Price of the replacement in all` | Цена замены за всё | Нархи умумии моли ивазӣ |
+| `Extra sum` | Сумма доплаты | Маблағи иловагӣ |
+| `Leave both fields empty to remove the item` | Чтобы просто убрать позицию, оставьте оба поля пустыми | Барои танҳо хориҷ кардани мол ҳарду майдонро холӣ монед |
+| `Ask the customer` | Спросить клиента | Аз мизоҷ пурсидан |
 | `Parcel details` | Описание посылки | Тавсифи баста |
 | `Approximate amount` | Примерная сумма | Маблағи тахминӣ |
 | `Where to buy` | Где купить | Аз куҷо харидан |

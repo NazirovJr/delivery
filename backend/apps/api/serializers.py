@@ -10,8 +10,9 @@ from django.utils import timezone
 
 from apps.core.utils import haversine_km
 from apps.orders import ratings, transfers
-from apps.orders.models import ACTIVE_STATUSES, Rating
+from apps.orders.models import ACTIVE_STATUSES, OrderChange, Rating
 from apps.orders.reasons import reason_code
+from apps.orders.services import change_total
 
 from . import compat
 
@@ -328,7 +329,9 @@ def orders_qs(qs):
                           Rating.Target.CUSTOMER, "customer_rating", "user_id")
     return qs.select_related("user", "zone", "delivery_area", "rider__user", "rider__zone", "review__restaurant",
                              "transfer").prefetch_related(
-        "items", "ratings", Prefetch("restaurant", queryset=restaurant_qs()))
+        "items", "ratings", Prefetch("restaurant", queryset=restaurant_qs()),
+        Prefetch("changes", queryset=OrderChange.objects.filter(status=OrderChange.Status.PENDING),
+                 to_attr="pending_changes"))
 
 
 # ---------- users ----------
@@ -533,6 +536,20 @@ def order_ratings(o):
     }
 
 
+def pending_change(o):
+    rows = getattr(o, "pending_changes", None)
+    if rows is None:
+        rows = list(o.changes.filter(status=OrderChange.Status.PENDING))
+    if not rows or not o.is_active:
+        return None
+    c = rows[0]
+    return {
+        "_id": str(c.pk), "kind": c.kind, "text": c.text, "lineId": str(c.line_id) if c.line_id else None,
+        "lineTitle": c.line_title or None, "lineAmount": money(c.line_total), "amount": money(c.amount),
+        "newTotal": lambda *_a, **_k: money(change_total(o, c)), "askedBy": c.asked_role, "createdAt": iso(c.created_at),
+    }
+
+
 def order(o):
     from apps.catalog.models import Review
 
@@ -615,6 +632,7 @@ def order(o):
         "isRinged": o.is_ringed,
         "isRiderRinged": o.is_rider_ringed,
         "eta": lambda *_a, **_k: eta(o),
+        "pendingChange": _gated(callers, lambda: pending_change(o)),
     }
 
 
