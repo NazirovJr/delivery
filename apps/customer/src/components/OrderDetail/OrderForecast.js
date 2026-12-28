@@ -7,7 +7,7 @@ import CallUs from '../CallUs/CallUs'
 import { DText, space } from '../../ui/dastras'
 
 // Top of the order sheet: what is happening and when it comes.
-const OrderForecast = ({ order, status, eta, now }) => {
+const OrderForecast = ({ order, status, eta, now, callNote }) => {
   const { t } = useTranslation()
   const time = orderTimeLine(order, t, { now, eta })
   const hint = statusHint(status, t)
@@ -17,7 +17,7 @@ const OrderForecast = ({ order, status, eta, now }) => {
       <DText variant='h2'>{statusTitle(status, t)}</DText>
       {!!hint && <DText variant='caption' color='inkMuted'>{hint}</DText>}
       {!!time && <DText variant='h3' color={time.late ? 'danger' : 'ink'}>{time.text}</DText>}
-      {!!time?.late && <CallUs order={order} style={styles.call} />}
+      {!!time?.late && <CallUs order={order} note={callNote} style={styles.call} />}
     </View>
   )
 }

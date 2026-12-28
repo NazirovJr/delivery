@@ -32,7 +32,10 @@
   },
   "selection": {
    "_id": {},
-   "orderStatus": {}
+   "orderStatus": {},
+   "reason": {},
+   "reasonCode": {},
+   "cancelledAt": {}
   },
   "ops": [
    ""
@@ -5640,6 +5643,7 @@
    "deliveredAt": {},
    "cancelledAt": {},
    "reason": {},
+   "reasonCode": {},
    "assignedAt": {},
    "instructions": {},
    "discountAmount": {}
@@ -7647,6 +7651,7 @@
    "_id": {},
    "orderStatus": {},
    "reason": {},
+   "reasonCode": {},
    "kind": {},
    "errandDetails": {},
    "pickupAddress": {},

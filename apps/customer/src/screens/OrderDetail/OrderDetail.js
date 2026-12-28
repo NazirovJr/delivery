@@ -16,19 +16,16 @@ import { useTranslation } from 'react-i18next'
 import { useNavigation, useFocusEffect } from '@react-navigation/native'
 import { ORDER_STATUS_ENUM } from '../../utils/enums'
 import { CancelModal } from '../../components/OrderDetail/CancelModal'
-import { gql, useMutation, useQuery, useSubscription } from '@apollo/client'
-import { cancelOrder as cancelOrderMutation } from '../../apollo/mutations'
+import { gql, useQuery, useSubscription } from '@apollo/client'
 import { subscriptionOrder, subscriptionNewMessage, subscriptionOrderTracking } from '../../apollo/subscriptions'
 import { order as orderQuery, orderTracking } from '../../apollo/queries'
 import { useUserContext } from '../../context/User'
-import { FlashMessage } from '../../ui/FlashMessage/FlashMessage'
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake'
 
 import useNetworkStatus from '../../utils/useNetworkStatus'
 import { mapsAvailable, useOnReconnect } from '@dastras/core'
 import ErrorView from '../../components/ErrorView/ErrorView'
 import OfflineNote from '../../components/OfflineNote/OfflineNote'
-import errorText from '../../utils/errorText'
 import { useMultivendorTheme } from '../../ui/designSystem'
 import CourierContact from '../../components/CourierContact/CourierContact'
 import CallUs from '../../components/CallUs/CallUs'
@@ -36,7 +33,9 @@ import TransferPayment from '../../components/TransferPayment/TransferPayment'
 import ConfigurationContext from '../../context/Configuration'
 import { callNumber } from '../../utils/callNumber'
 import { AppBar, Button, Card, DText, Icon, IconButton, OptionRow, OrderTracker, SectionHead, SheetRibbon, formatPrice, radius, space, useDastras } from '../../ui/dastras'
-import { isWaitingScheduled } from '../../utils/schedule'
+import { canCancel, cancelReason, isCancelledOrder, lateCancelKey } from '../../utils/orderCancel'
+import useCancelOrder from './useCancelOrder'
+import CancelledActions from '../../components/OrderDetail/CancelledActions'
 import { decodePolyline, trimPolylineToRider } from '../../utils/polyline'
 import { errandAmountText, errandTitle, isErrand } from '../../utils/errand'
 import { orderStatus } from '../../utils/orderStatus'
@@ -45,9 +44,6 @@ import { orderTimeLine } from '../../utils/orderTime'
 import useFocusedNow from '../../utils/useFocusedNow'
 import OrderForecast from '../../components/OrderDetail/OrderForecast'
 
-const CANCEL_ORDER = gql`
-  ${cancelOrderMutation}
-`
 const ORDER = gql`
   ${orderQuery}
 `
@@ -111,7 +107,6 @@ function Notice({ icon, tone, text, children }) {
 }
 
 function OrderDetail(props) {
-  const [cancelModalVisible, setCancelModalVisible] = useState(false)
   // const Analytics = analytics()
   const { t, i18n } = useTranslation()
   const id = props?.route.params ? props?.route.params?._id || props?.route.params?.id : null
@@ -130,14 +125,6 @@ function OrderDetail(props) {
   const insets = useSafeAreaInsets()
   const mapView = useRef(null)
   const { isConnected: connect } = useNetworkStatus()
-  const [cancelOrder, { loading: loadingCancel }] = useMutation(CANCEL_ORDER, {
-    onError,
-    onCompleted: (data) => {
-      setCancelModalVisible(false)
-      navigation.navigate('Main')
-    },
-    variables: { abortOrderId: id }
-  })
   // useEffect(() => {
   //   /* async function Track() {
   //     await Analytics.track(Analytics.events.NAVIGATE_TO_ORDER_DETAIL, {
@@ -147,15 +134,6 @@ function OrderDetail(props) {
   //   Track() */
   // }, [])
 
-  const cancelModalToggle = () => {
-    setCancelModalVisible(!cancelModalVisible)
-  }
-  function onError(error) {
-    setCancelModalVisible(false)
-    FlashMessage({
-      message: errorText(error, t)
-    })
-  }
   let order = orders?.find((o) => {
     return o?._id === id
   })
@@ -231,6 +209,9 @@ function OrderDetail(props) {
   )
 
   order = mergeOrderState(order, screenOrder)
+  const cancel = useCancelOrder(id, (fresh) => {
+    if (fresh) setScreenOrder((current) => mergeOrderState(current, fresh))
+  })
   const [isTrackingFocused, setIsTrackingFocused] = useState(false)
   const [tracking, setTracking] = useState(null)
   const now = useFocusedNow()
@@ -342,11 +323,11 @@ function OrderDetail(props) {
   const errand = isErrand(order)
   const pickupCoordinates = errand ? order?.pickupLocation?.coordinates : restaurant?.location?.coordinates
 
-  const isOrderPending = order?.orderStatus === ORDER_STATUS_ENUM.PENDING
-  const isOrderCancelable = isOrderPending || (order?.orderStatus === ORDER_STATUS_ENUM.ACCEPTED && isWaitingScheduled(order))
-
   const status = order?.orderStatus
-  const isCancelled = [ORDER_STATUS_ENUM.CANCELLED, ORDER_STATUS_ENUM.CANCELLEDBYREST].includes(status)
+  const isCancelled = isCancelledOrder(order)
+  const reasonLine = cancelReason(order, t)
+  const lateKey = lateCancelKey(order)
+  const callNote = lateKey ? t(lateKey) : undefined
   const isDone = [ORDER_STATUS_ENUM.DELIVERED, ORDER_STATUS_ENUM.COMPLETED].includes(status)
   const showMap = mapsAvailable() && !!order?.rider && [ORDER_STATUS_ENUM.ASSIGNED, ORDER_STATUS_ENUM.PICKED].includes(status)
   const noAnswer = order?.noAnswerAt && !isDone && !isCancelled
@@ -403,9 +384,9 @@ function OrderDetail(props) {
         )}
         <View style={[ds.sheet, shadow.float, { backgroundColor: c.surfaceRaised, marginTop: showMap ? -space[6] : space[2] }]}>
           <SheetRibbon />
-          <OrderForecast order={order} status={currentStatus} eta={eta} now={now} />
+          <OrderForecast order={order} status={currentStatus} eta={eta} now={now} callNote={callNote} />
 
-          {isCancelled && !!order?.reason && <Notice icon='close' tone='danger' text={t('dsCancelReason', { reason: order.reason })} />}
+          {!!reasonLine && <Notice icon='close' tone='danger' text={reasonLine} />}
           {!!noAnswer && (
             <Notice icon='phone' tone='danger' text={t('dsCourierNoAnswer')}>
               {!!order?.rider?.phone && <Button variant='primary' size='sm' icon='phone' label={t('dsRCallCourier')} onPress={() => callNumber(order.rider.phone)} />}
@@ -419,7 +400,9 @@ function OrderDetail(props) {
           {!isCancelled && <View style={{ marginTop: space[5] }}><OrderTracker steps={statusSteps(currentStatus, t)} current={currentStatus.step} /></View>}
         </View>
 
-        {!late && <CallUs order={order} style={ds.section} />}
+        <CancelledActions order={order} navigation={navigation} style={ds.section} />
+
+        {!late && <CallUs order={order} note={callNote} style={ds.section} />}
 
         <View style={ds.section}>
           <SectionHead title={t('dsRYourOrder')} />
@@ -477,9 +460,9 @@ function OrderDetail(props) {
           {order?.instructions ? <Card style={{ marginTop: space[3] }}><DText variant='caption' color='inkMuted'>{order.instructions}</DText></Card> : null}
         </View>
 
-        {isOrderCancelable && (
+        {canCancel(order) && (
           <View style={ds.section}>
-            <Button variant='danger' block label={t('cancelOrder')} disabled={!connect} onPress={cancelModalToggle} />
+            <Button variant='danger' block label={t('cancelOrder')} disabled={!connect} onPress={cancel.toggle} />
             {!connect && <DText variant='caption' color='inkMuted' align='center'>{t('networkError')}</DText>}
           </View>
         )}
@@ -487,7 +470,7 @@ function OrderDetail(props) {
           <Button variant='quiet' block label={t('cmpButton')} onPress={() => navigation.navigate('Complaint', { orderId: order?._id, hasRider: !!order?.rider })} />
         </View>
       </ScrollView>
-      <CancelModal theme={currentTheme} modalVisible={cancelModalVisible} setModalVisible={cancelModalToggle} cancelOrder={cancelOrder} loading={loadingCancel} orderStatus={order?.orderStatus} />
+      <CancelModal modalVisible={cancel.visible && !isCancelled} setModalVisible={cancel.toggle} cancelOrder={cancel.cancelOrder} loading={cancel.loading} />
     </View>
   )
 }

@@ -11,6 +11,7 @@ from django.utils import timezone
 from apps.core.utils import haversine_km
 from apps.orders import ratings, transfers
 from apps.orders.models import ACTIVE_STATUSES, Rating
+from apps.orders.reasons import reason_code
 
 from . import compat
 
@@ -587,6 +588,7 @@ def order(o):
         "status": o.order_status not in ("CANCELLED", "CANCELLEDBYREST"),
         "isActive": o.is_active,
         "reason": o.reason,
+        "reasonCode": reason_code(o),
         "isPickedUp": o.is_picked_up,
         "deliveryType": "PICKUP" if o.is_picked_up else "DELIVERY",
         "instructions": o.instructions,
