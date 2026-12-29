@@ -37,7 +37,6 @@ of this chain: neither `package.json` nor `app.config.js` refers to it. Change t
 
 - Large files: `src/screens/Menu/Menu.js`,
   `src/apollo/queries.js`. Do not grow them: move new logic to a hook or a separate component next to them.
-- `AnimatedSplash`.
 
 ## Order status and time
 

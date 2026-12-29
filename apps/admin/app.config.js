@@ -69,7 +69,8 @@ const config = {
       ],
       config: { googleMaps: { ...(googleMapsApiKey ? { apiKey: googleMapsApiKey } : {}) } },
       adaptiveIcon: {
-        foregroundImage: './lib/assets/images/appIcon.png',
+        foregroundImage: './lib/assets/images/adaptive-icon.png',
+        monochromeImage: './lib/assets/images/adaptive-icon.png',
         backgroundColor: '#ffffff',
       },
     },
