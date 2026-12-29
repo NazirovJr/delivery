@@ -303,9 +303,7 @@ export default function App() {
     <ErrorBoundary>
       <GestureHandlerRootView style={styles.flex}>
         <AnimatedSplashScreen
-          ready={appIsReady && askLanguage !== null}
-          themeReady={isThemeReady}
-          themeMode={theme}
+          ready={appIsReady && isThemeReady && askLanguage !== null}
         >
           <ApolloProvider client={client}>
             <ThemeContext.Provider

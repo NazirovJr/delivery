@@ -1,38 +1,37 @@
 import * as SplashScreen from 'expo-splash-screen'
-import React, { useEffect, useState } from 'react'
-import { View } from 'react-native'
-import AnimatedSplash from './AnimatedSplash'
+import React, { useEffect, useRef, useState } from 'react'
+import { Animated, Image, StyleSheet, View } from 'react-native'
+import { colors } from '../../ui/dastras'
 
-// Keep the native OS splash up until our theme-aware JS splash has painted, so
-// there is no black/white flash at the native -> JS handoff.
+// The same picture, size and color as the native splash (app.config.js), so the change is not visible
+const WORDMARK = require('../../../assets/splashWordmark.png')
+
 SplashScreen.preventAutoHideAsync().catch(() => {})
 
-export default function AnimatedSplashScreen({
-  ready = false,
-  themeReady = false,
-  themeMode = 'Pink',
-  children
-}) {
-  const [splashDone, setSplashDone] = useState(false)
+// The app starts under the splash; the splash goes as soon as the app is ready, with no minimum time.
+export default function AnimatedSplashScreen({ ready = false, children }) {
+  const [done, setDone] = useState(false)
+  const opacity = useRef(new Animated.Value(1)).current
 
-  // Keep the native layer visible until the saved app theme has been restored.
-  // Effects run after the correctly themed animated splash has been committed,
-  // avoiding a light splash flash for users who selected dark mode.
   useEffect(() => {
-    if (!themeReady) return
-    SplashScreen.hideAsync().catch(() => {})
-  }, [themeReady])
+    if (!ready) return
+    Animated.timing(opacity, { toValue: 0, duration: 200, useNativeDriver: true }).start(() => setDone(true))
+  }, [ready, opacity])
 
   return (
-    <View style={{ flex: 1 }}>
+    <View style={styles.root}>
       {children}
-      {!splashDone && themeReady && (
-        <AnimatedSplash
-          ready={ready}
-          themeMode={themeMode}
-          onFinish={() => setSplashDone(true)}
-        />
+      {!done && (
+        <Animated.View style={[StyleSheet.absoluteFill, styles.splash, { opacity }]} onLayout={() => SplashScreen.hideAsync().catch(() => {})}>
+          <Image source={WORDMARK} style={styles.wordmark} resizeMode='contain' accessibilityLabel='Dastras' />
+        </Animated.View>
       )}
     </View>
   )
 }
+
+const styles = StyleSheet.create({
+  root: { flex: 1 },
+  splash: { alignItems: 'center', justifyContent: 'center', backgroundColor: colors.light.saffron },
+  wordmark: { width: 180, height: 30 }
+})
