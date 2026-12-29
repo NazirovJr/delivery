@@ -72,5 +72,4 @@ without a contract or without types.
 
 ## Do not copy
 
-- `splash_claud_assets/` (courier), `AnimatedSplash` (customer, courier): Enatega leftovers.
 - `Colors` and `themeColors.js` with the old palettes: take colors from the kit.

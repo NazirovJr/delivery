@@ -3,7 +3,7 @@
 // app-wide (e.g. device nonce generation). Must be imported before first use.
 import "react-native-get-random-values";
 import { useFonts } from "expo-font";
-import { dastrasFonts, useDastras } from "@/lib/ui/dastras";
+import { StartScreen, dastrasFonts, useDastras } from "@/lib/ui/dastras";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import "react-native-reanimated";
@@ -31,7 +31,6 @@ import AppThemeProvidor from "@/lib/context/global/theme.context";
 import RootStackLayout from "@/lib/ui/layouts/root-layout";
 import ErrorBoundary from "@/lib/ui/useable-components/error-boundary";
 import { LocationPermissionComp } from "@/lib/ui/useable-components";
-import AnimatedSplashScreen from "@/lib/ui/useable-components/splash/AnimatedSplashScreen";
 import UnavailableStatus from "@/lib/ui/useable-components/unavailable-status";
 import { requestMediaLibraryPermissionsAsync } from "expo-image-picker";
 import { useEffect, useState } from "react";
@@ -59,8 +58,9 @@ import { useTranslation } from "react-i18next";
 
 initSentry();
 
-// Prevent the splash screen from auto-hiding before asset loading is complete.
-SplashScreen?.preventAutoHideAsync();
+// The native splash stays until StartScreen is drawn over the app.
+SplashScreen.preventAutoHideAsync().catch(() => {});
+const hideNativeSplash = () => void SplashScreen.hideAsync().catch(() => {});
 
 function ModeAwareApp({ fontsLoaded }: { fontsLoaded: boolean }) {
   const { mode, modeReady, riderIdKey, tokenKey, refreshTokenKey } = useRiderMode();
@@ -110,7 +110,7 @@ function ModeAwareApp({ fontsLoaded }: { fontsLoaded: boolean }) {
   const appReady = fontsLoaded && modeReady && isPublicTokenReady && cacheReady;
 
   return (
-    <AnimatedSplashScreen ready={appReady}>
+    <StartScreen ready={appReady} onShown={hideNativeSplash}>
       {appReady ? (
         <ApolloProvider client={client} key={mode}>
           <AuthProvider client={client}>
@@ -135,7 +135,7 @@ function ModeAwareApp({ fontsLoaded }: { fontsLoaded: boolean }) {
           </AuthProvider>
         </ApolloProvider>
       ) : null}
-    </AnimatedSplashScreen>
+    </StartScreen>
   );
 }
 
