@@ -95,6 +95,8 @@ export const orderStatusChanged = `subscription OrderStatusChanged($userId:Strin
       restaurant{
         _id
         name
+        phone
+        shopType
         image
         address
         location{coordinates}
@@ -102,6 +104,7 @@ export const orderStatusChanged = `subscription OrderStatusChanged($userId:Strin
       deliveryAddress{
         location{coordinates}
         deliveryAddress
+        details
         id
       }
       items{

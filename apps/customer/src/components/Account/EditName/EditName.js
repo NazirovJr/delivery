@@ -1,5 +1,5 @@
 import React, { useLayoutEffect, useState } from 'react'
-import { View, TextInput, KeyboardAvoidingView, ScrollView, Platform, StatusBar, StyleSheet } from 'react-native'
+import { View, TextInput, ScrollView, Platform, StatusBar, StyleSheet } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { useTranslation } from 'react-i18next'
 import { updateUser } from '../../../apollo/mutations.js'
@@ -12,7 +12,7 @@ import { errorText } from '../../../utils/errorText'
 import useScrollToError from '../../../ui/hooks/useScrollToError'
 import { FieldError } from '../../Checkout/FieldError'
 import { leaveSignIn } from '../../../utils/leaveSignIn.js'
-import { AppBar, Button, DText, radius, space, useDastras } from '../../../ui/dastras'
+import { AppBar, Button, DText, KeyboardAvoid, radius, space, useDastras } from '../../../ui/dastras'
 import { logger } from '@dastras/core'
 
 const UPDATEUSER = gql`
@@ -80,7 +80,7 @@ const EditName = (props) => {
     <SafeAreaView edges={['top', 'bottom', 'left', 'right']} style={{ flex: 1, backgroundColor: c.surface }}>
       <StatusBar backgroundColor={c.surface} barStyle={scheme === 'dark' ? 'light-content' : 'dark-content'} />
       <AppBar title='' onBack={() => navigationService.goBack()} backLabel={t('dsBack')} />
-      <KeyboardAvoidingView behavior='padding' style={{ flex: 1 }}>
+      <KeyboardAvoid behavior='padding' style={{ flex: 1 }}>
         <ScrollView ref={scrollRef} contentContainerStyle={ds.body} keyboardShouldPersistTaps='handled' showsVerticalScrollIndicator={false}>
           <DText variant='h1'>{t('dsNameTitle')}</DText>
           <DText variant='bodyLg' color='inkMuted' style={{ marginTop: space[2] }}>{t('dsNameText')}</DText>
@@ -104,7 +104,7 @@ const EditName = (props) => {
         <View style={ds.footer}>
           <Button variant='primary' size='lg' block label={t('saveBtn')} loading={loading} disabled={loading} onPress={save} />
         </View>
-      </KeyboardAvoidingView>
+      </KeyboardAvoid>
     </SafeAreaView>
   )
 }

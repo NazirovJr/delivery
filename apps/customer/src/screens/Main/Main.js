@@ -12,6 +12,7 @@ import ThemeContext from '../../ui/ThemeContext/ThemeContext'
 import { theme } from '../../utils/themeColors'
 import HomeHeader from '../../components/Main/HomeHeader/HomeHeader'
 import FloatingCartBar from '../../components/Main/FloatingCartBar/FloatingCartBar'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Button, DText, Spinner, space, useDastras } from '../../ui/dastras'
 import { LocationContext } from '../../context/Location'
 import { useTranslation } from 'react-i18next'
@@ -69,6 +70,7 @@ function Main(props) {
     ...theme[themeContext.ThemeValue]
   }), [isRTL, themeContext.ThemeValue])
   const { c, scheme } = useDastras()
+  const insets = useSafeAreaInsets()
   const themedStyles = useMemo(() => styles(currentTheme), [currentTheme])
   const { isConnected: connect } = useNetworkStatus()
 
@@ -222,7 +224,7 @@ function Main(props) {
     return <ErrorView refetchFunctions={[refetchMerchants, refetchBanners]} errorMessage={failed ? errorText(error, t) : undefined} />
   }
   return (
-    <View style={[themedStyles.root, { backgroundColor: c.surface }]}>
+    <View style={[themedStyles.root, { backgroundColor: c.surface, paddingTop: insets.top }]}>
       <View style={styles().mainContentContainer}>
         <FlatList
           data={sections}

@@ -1,5 +1,5 @@
 import React, { useState, useContext, useMemo, useCallback } from 'react'
-import { View, StatusBar, Dimensions, FlatList, StyleSheet } from 'react-native'
+import { BackHandler, View, StatusBar, Dimensions, FlatList, StyleSheet } from 'react-native'
 import Animated, { useSharedValue, useAnimatedScrollHandler } from 'react-native-reanimated'
 import { useFocusEffect } from '@react-navigation/native'
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -63,6 +63,17 @@ function Restaurant({ route, navigation }) {
     }, [scheme])
   )
 
+  // The phone's back button closes the menu search first
+  useFocusEffect(
+    useCallback(() => {
+      if (!searchOpen) return undefined
+      const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+        setSearchOpen(false)
+        return true
+      })
+      return () => subscription.remove()
+    }, [searchOpen])
+  )
 
   const scrollHandler = useAnimatedScrollHandler((event) => {
     scrollY.value = event.contentOffset.y

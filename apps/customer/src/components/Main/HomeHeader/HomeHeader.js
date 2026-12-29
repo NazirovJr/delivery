@@ -1,6 +1,5 @@
 import React, { useContext } from 'react'
 import { Pressable, View } from 'react-native'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useNavigation } from '@react-navigation/native'
 import { useTranslation } from 'react-i18next'
 import { LocationContext } from '../../../context/Location'
@@ -17,13 +16,12 @@ const SERVICES = [
 function HomeHeader({ onOpenAddress, shopTypes, children }) {
   const { t } = useTranslation()
   const navigation = useNavigation()
-  const insets = useSafeAreaInsets()
   const { location } = useContext(LocationContext)
   const address = location?.deliveryAddress === 'Current Location' ? t('currentLocation') : location?.deliveryAddress
   const services = SERVICES.filter((s) => shopTypes.includes(s.key))
 
   return (
-    <View style={{ paddingTop: insets.top, gap: space[3] }}>
+    <View style={{ gap: space[3] }}>
       <AppBar
         location
         title={address || t('selectLocation')}

@@ -8,7 +8,7 @@ import { mapsAvailable } from '@dastras/core'
 import MapFallback from '../../components/MapFallback/MapFallback'
 import ConfigurationContext from '../../context/Configuration'
 import CachedImage from '../../components/CachedImage'
-import { Card, DText, Icon, IconButton, radius, space, useDastras } from '../../ui/dastras'
+import { Card, DText, Icon, IconButton, formatPrice, formatRating, radius, space, useDastras } from '../../ui/dastras'
 
 // Track view changes only until the image loads, then freeze the marker.
 // (Prevents Android from constantly re-snapshotting markers, while still showing the image.)
@@ -126,16 +126,18 @@ export default function MapSection() {
                 <View style={ds.restInfo}>
                   <View style={ds.info}>
                     <Icon name='scooter' size={16} color={c.inkMuted} />
-                    <DText variant='label' numberOfLines={1}>{configuration.currencySymbol} {configuration.deliveryRate}</DText>
+                    <DText variant='label' numberOfLines={1}>{formatPrice(configuration.deliveryRate)}</DText>
                   </View>
                   <View style={ds.info}>
                     <Icon name='clock' size={16} color={c.inkMuted} />
                     <DText variant='label' numberOfLines={1}>{item.deliveryTime} {t('dsMin')}</DText>
                   </View>
-                  <View style={ds.info}>
-                    <Icon name='star' size={16} color={c.saffron} />
-                    <DText variant='label'>{item.reviewAverage}</DText>
-                  </View>
+                  {item.reviewAverage > 0 && (
+                    <View style={ds.info}>
+                      <Icon name='star' size={16} color={c.saffron} />
+                      <DText variant='label'>{formatRating(item.reviewAverage)}</DText>
+                    </View>
+                  )}
                 </View>
               </View>
             </Card>

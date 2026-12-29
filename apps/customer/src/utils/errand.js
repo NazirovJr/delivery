@@ -15,7 +15,7 @@ export const errandAmountText = (order, t) => {
     const paid = paidByTransfer(order)
     return t(paid ? 'errandSumPaid' : 'errandSumDone', { purchase: formatPrice(Number(order.purchaseAmount)), fee, total: formatPrice(paid ? cashDue(order) : Number(order.amountToCollect) || 0) })
   }
-  if (order?.kind === ERRAND_PARCEL) return fee
+  if (order?.kind === ERRAND_PARCEL) return t('errandFee', { fee })
   const base = t('errandSumPending', { fee })
   return order?.errandBudget ? `${base} (${t('errandApprox', { budget: formatPrice(Number(order.errandBudget)) })})` : base
 }

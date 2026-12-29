@@ -1,5 +1,5 @@
 import React, { useLayoutEffect } from 'react'
-import { View, KeyboardAvoidingView, ScrollView, Platform, ActivityIndicator, StatusBar, StyleSheet } from 'react-native'
+import { View, ScrollView, Platform, ActivityIndicator, StatusBar, StyleSheet } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import CountryPicker, { DARK_THEME } from 'react-native-country-picker-modal'
 import { useTranslation } from 'react-i18next'
@@ -7,7 +7,7 @@ import usePhoneNumber from './usePhoneNumber'
 import PhoneNumberInput from '../../components/PhoneNumberInput'
 import useScrollToError from '../../ui/hooks/useScrollToError'
 import { FieldError } from '../../components/Checkout/FieldError'
-import { AppBar, Button, DText, radius, space, useDastras } from '../../ui/dastras'
+import { AppBar, Button, DText, KeyboardAvoid, radius, space, useDastras } from '../../ui/dastras'
 
 function PhoneNumber(props) {
   const { phone, setPhone, phoneError, country, countryCode, registerAction, onCountrySelect, themeContext, loading, setPhoneError, isCountryLoading } = usePhoneNumber()
@@ -25,7 +25,7 @@ function PhoneNumber(props) {
     <SafeAreaView edges={['top', 'bottom', 'left', 'right']} style={{ flex: 1, backgroundColor: c.surface }}>
       <StatusBar backgroundColor={c.surface} barStyle={scheme === 'dark' ? 'light-content' : 'dark-content'} />
       <AppBar title='' onBack={() => props?.navigation.goBack()} backLabel={t('dsBack')} />
-      <KeyboardAvoidingView behavior='padding' style={{ flex: 1 }}>
+      <KeyboardAvoid behavior='padding' style={{ flex: 1 }}>
         <ScrollView contentContainerStyle={ds.body} keyboardShouldPersistTaps='handled' showsVerticalScrollIndicator={false}>
           <DText variant='h1'>{t('yourPhoneNumber')}</DText>
           <DText variant='bodyLg' color='inkMuted' style={{ marginTop: space[2] }}>
@@ -74,7 +74,7 @@ function PhoneNumber(props) {
         <View style={ds.footer}>
           <Button variant='primary' size='lg' block label={t('textWithCodeBtn')} loading={loading} onPress={() => { if (registerAction() === false) scrollToError('phone') }} />
         </View>
-      </KeyboardAvoidingView>
+      </KeyboardAvoid>
     </SafeAreaView>
   )
 }

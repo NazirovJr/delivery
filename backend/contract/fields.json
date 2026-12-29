@@ -2411,6 +2411,7 @@
    "restaurant": {
     "_id": {},
     "name": {},
+    "shopType": {},
     "image": {},
     "address": {},
     "location": {
@@ -2422,6 +2423,7 @@
      "coordinates": {}
     },
     "deliveryAddress": {},
+    "details": {},
     "id": {}
    },
    "items": {
@@ -2562,6 +2564,8 @@
    "restaurant": {
     "_id": {},
     "name": {},
+    "phone": {},
+    "shopType": {},
     "image": {},
     "address": {},
     "location": {
@@ -2573,6 +2577,7 @@
      "coordinates": {}
     },
     "deliveryAddress": {},
+    "details": {},
     "id": {}
    },
    "items": {
@@ -2925,6 +2930,7 @@
      "coordinates": {}
     },
     "deliveryAddress": {},
+    "details": {},
     "id": {}
    },
    "items": {
@@ -5623,6 +5629,7 @@
    "restaurant": {
     "_id": {},
     "name": {},
+    "shopType": {},
     "image": {},
     "address": {},
     "phone": {},
@@ -5636,6 +5643,7 @@
      "coordinates": {}
     },
     "deliveryAddress": {},
+    "details": {},
     "id": {}
    },
    "items": {
@@ -7191,6 +7199,8 @@
     "restaurant": {
      "_id": {},
      "name": {},
+     "phone": {},
+     "shopType": {},
      "image": {},
      "address": {},
      "location": {
@@ -7202,6 +7212,7 @@
       "coordinates": {}
      },
      "deliveryAddress": {},
+     "details": {},
      "id": {}
     },
     "items": {

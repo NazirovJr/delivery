@@ -3,6 +3,7 @@ import { View, Modal, Pressable, ScrollView, StyleSheet } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { chooseLanguage, currentLanguage } from '../../../i18next'
 import { useTranslation } from 'react-i18next'
+import { useApolloClient } from '@apollo/client'
 import { Button, DText, IconButton, OptionRow, SheetRibbon, radius, space, useDastras } from '../../ui/dastras'
 import { logger } from '@dastras/core'
 
@@ -14,6 +15,7 @@ export const languageTypes = [
 
 const LanguageModal = ({ modalVisible, setModalVisible, showCrossButton, dontClose }) => {
   const { t } = useTranslation()
+  const client = useApolloClient()
   const { c, shadow } = useDastras()
   const insets = useSafeAreaInsets()
   const [activeRadio, activeRadioSetter] = useState(0)
@@ -50,6 +52,8 @@ const LanguageModal = ({ modalVisible, setModalVisible, showCrossButton, dontClo
 
       await chooseLanguage(languageCode, languageVal)
       languageNameSetter(languageVal)
+      // Names of cafes and dishes come from the server in the language of the request
+      client.reFetchObservableQueries().catch((error) => logger.warn('Language refetch failed', error))
     } catch (error) {
       logger.error('Error during language selection', error)
     } finally {

@@ -125,6 +125,8 @@ def review(transfer_id, actor, confirm, note=""):
             events.transfer_rejected(order)
         if order.order_status == OrderStatus.DELIVERED and order.rider_id:
             record_cash_collected(order, order.delivered_at)
+    elif order.order_status in ACTIVE_STATUSES:  # the open order screen says "checking" until it hears of this
+        events.order_changed(order, "update", actor=actor, note="transfer confirmed", skip=("customer", "dispatch"))
     return tp
 
 

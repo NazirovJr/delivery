@@ -32,7 +32,7 @@ const OrderChangeCard = ({ order }) => {
   const change = current?.pendingChange
   if (!change || change._id === answered) return null
 
-  const send = async (accept) => {
+  const send = async(accept) => {
     const { data } = await answer({ variables: { id: change._id, accept } })
     if (!data) return
     setAnswered(change._id)
@@ -57,7 +57,7 @@ const OrderChangeCard = ({ order }) => {
       {change.newTotal != null && <DText variant='h3'>{t('orderChangeNewTotal', { total: formatPrice(change.newTotal) })}</DText>}
       <Button variant='primary' size='lg' block label={t('orderChangeYes')} disabled={loading} onPress={() => send(true)} />
       <Button variant='secondary' size='lg' block label={t('orderChangeNo')} disabled={loading} onPress={() => send(false)} />
-      <CallUs order={current} />
+      <CallUs order={current} quiet />
     </Card>
   )
 }

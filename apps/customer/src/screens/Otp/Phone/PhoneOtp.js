@@ -1,5 +1,5 @@
 import React, { useContext, useEffect, useLayoutEffect, useRef } from 'react'
-import { View, StatusBar, KeyboardAvoidingView, ScrollView, Platform, StyleSheet, useWindowDimensions } from 'react-native'
+import { View, StatusBar, ScrollView, Platform, StyleSheet, useWindowDimensions } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import OTPInputView from '@twotalltotems/react-native-otp-input'
 import { useTranslation } from 'react-i18next'
@@ -7,7 +7,7 @@ import usePhoneOtp from './usePhoneOtp'
 import ConfigurationContext from '../../../context/Configuration'
 import { callNumber } from '../../../utils/callNumber'
 import { formatE164 } from '../../../utils/phone'
-import { AppBar, Button, DText, Spinner, radius, space, useDastras } from '../../../ui/dastras'
+import { AppBar, Button, DText, KeyboardAvoid, Spinner, radius, space, useDastras } from '../../../ui/dastras'
 
 function PhoneOtp(props) {
   const {
@@ -80,7 +80,7 @@ function PhoneOtp(props) {
     <SafeAreaView edges={['top', 'bottom', 'left', 'right']} style={{ flex: 1, backgroundColor: c.surface }}>
       <StatusBar backgroundColor={c.surface} barStyle={scheme === 'dark' ? 'light-content' : 'dark-content'} />
       <AppBar title='' onBack={() => props?.navigation.goBack()} backLabel={t('dsBack')} />
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
+      <KeyboardAvoid behavior='padding' style={{ flex: 1 }}>
         <ScrollView contentContainerStyle={ds.body} keyboardShouldPersistTaps='handled' showsVerticalScrollIndicator={false}>
           <DText variant='h1'>{t('dsOtpTitle')}</DText>
           {phone
@@ -119,7 +119,7 @@ function PhoneOtp(props) {
           {scrollFooter && footer}
         </ScrollView>
         {!scrollFooter && footer}
-      </KeyboardAvoidingView>
+      </KeyboardAvoid>
     </SafeAreaView>
   )
 }

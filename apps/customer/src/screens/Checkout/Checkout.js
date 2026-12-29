@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useContext, useRef, useCallback } from 'react'
-import { View, ScrollView, StatusBar, Platform, Alert, Dimensions, StyleSheet, KeyboardAvoidingView } from 'react-native'
+import { View, ScrollView, StatusBar, Platform, Alert, Dimensions, StyleSheet } from 'react-native'
 import useScrollToError from '../../ui/hooks/useScrollToError'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Modalize } from 'react-native-modalize'
@@ -37,7 +37,7 @@ import PriceSummary from '../../components/Cart/PriceSummary'
 import OrderButton from '../../components/Cart/OrderButton'
 import OfflineNote from '../../components/OfflineNote/OfflineNote'
 import ErrorView from '../../components/ErrorView/ErrorView'
-import { AppBar, DText, SheetRibbon, radius, space, useDastras } from '../../ui/dastras'
+import { AppBar, DText, KeyboardAvoid, SheetRibbon, radius, space, useDastras } from '../../ui/dastras'
 
 const { height: HEIGHT } = Dimensions.get('window')
 // The part of the screen each problem belongs to
@@ -83,9 +83,10 @@ function Checkout({ navigation }) {
   const closed = !!restaurant && !isOpen(restaurant)
   const changeFrom = change === 0 || changeNotes(pricing.total).includes(change) ? change : null
 
+  const hasVoice = !!savedVoiceUrl(profile?.addresses, location?._id)
   // Read again on press: closing time and the 45 minute lead move on while the screen is open
   const findProblem = () => missingField({
-    hasVoice: !!savedVoiceUrl(profile?.addresses, location?._id),
+    hasVoice,
     forOther,
     recipientOk: !!recipientName.trim() && isValidRecipientPhone(recipientPhone),
     available: !!restaurant?.isAvailable,
@@ -258,7 +259,7 @@ function Checkout({ navigation }) {
       {header}
       {/* Android does not resize the window for the keyboard; iOS insets the list itself */}
       {!!cart.length && (
-        <KeyboardAvoidingView behavior={Platform.OS === 'android' ? 'padding' : undefined} style={ds.screen}>
+        <KeyboardAvoid behavior={Platform.OS === 'android' ? 'padding' : undefined} style={ds.screen}>
           <ScrollView ref={scrollRef} keyboardShouldPersistTaps='handled' automaticallyAdjustKeyboardInsets showsVerticalScrollIndicator={false} contentContainerStyle={ds.content}>
             <View onLayout={mark('where')}>
               <WhereSection
@@ -270,6 +271,7 @@ function Checkout({ navigation }) {
                 readyWhen={readyWhen}
                 onChangeAddress={openAddressPicker}
                 onAddLandmark={addLandmark}
+                hasVoice={hasVoice}
                 error={zoneBlocked && !isPickup ? errors.zone : errorIn('where')}
               />
             </View>
@@ -322,7 +324,7 @@ function Checkout({ navigation }) {
               onPress={placeOrder}
             />
           </View>
-        </KeyboardAvoidingView>
+        </KeyboardAvoid>
       )}
       <Modalize
         ref={scheduleRef}

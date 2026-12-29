@@ -10,7 +10,7 @@ from apps.catalog import search
 from apps.catalog.models import Category, Food, Restaurant, SubCategory, Variation
 from apps.core.models import Configuration, Cuisine, Section
 from apps.core.validators import is_id, parse_point
-from apps.orders.models import OrderItem, OrderStatus
+from apps.orders.models import OrderItem, OrderKind, OrderStatus
 
 from .common import ctx, guarded, paginate
 from .config import cuisine, query
@@ -168,7 +168,7 @@ def resolve_recent(obj, info, latitude, longitude):
         return []
     here = _here(latitude, longitude)
     seen, out = set(), []
-    for o in user.orders.select_related("restaurant__shop_type").order_by("-created_at")[:30]:
+    for o in user.orders.filter(kind=OrderKind.FOOD).select_related("restaurant__shop_type").order_by("-created_at")[:30]:
         if o.restaurant_id in seen or not o.restaurant.is_active:
             continue
         seen.add(o.restaurant_id)

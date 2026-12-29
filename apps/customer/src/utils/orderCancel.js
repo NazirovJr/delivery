@@ -17,7 +17,8 @@ export const canCancel = (order) =>
 // The note above the call button once the app can no longer cancel; null before that and after the end.
 export const lateCancelKey = (order) => {
   if (!['ACCEPTED', 'ASSIGNED', 'PICKED'].includes(order?.orderStatus) || canCancel(order)) return null
-  return `dsCancelLate${isErrand(order) ? 'Errand' : placeWord(order)}`
+  if (isErrand(order)) return 'dsCancelLateErrand'
+  return `dsCancelLate${order.orderStatus === 'PICKED' ? 'OnWay' : order.readyAt ? 'Ready' : placeWord(order)}`
 }
 
 const REASONS = {

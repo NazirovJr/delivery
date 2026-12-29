@@ -7,7 +7,6 @@ import { placeOrder } from '../../apollo/mutations'
 import OrdersContext from '../../context/Orders'
 import UserContext from '../../context/User'
 import { PUSH_MOMENT, usePushPermission } from '../../mode/usePushPermission'
-import LiveActivityService from '../../utils/liveActivityService'
 import useOrderSubmit from '../../utils/useOrderSubmit'
 import { reachStep } from '../../utils/funnel'
 
@@ -39,14 +38,6 @@ export default function usePlaceOrder({ navigation, onWrongAddress, onRefused })
     askPushPermission(PUSH_MOMENT.FIRST_ORDER)
     reFetchOrders()
     reachStep('ordered')
-    if (order._id && !order.isPickedUp) {
-      LiveActivityService.initiateForOrder({
-        orderId: order._id.toString(),
-        displayOrderId: order.orderId.toString()
-      }).catch((error) => {
-        logger.warn('Live Activity could not be started', error)
-      })
-    }
     // Pop Cart/Checkout (Main stays mounted) and push OrderDetail with its normal transition: navigation.reset flashed a blank screen
     navigation.dispatch(StackActions.popToTop())
     navigation.navigate('OrderDetail', { _id: order._id, order })

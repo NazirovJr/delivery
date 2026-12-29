@@ -1,5 +1,5 @@
 import React, { useContext, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { View, TextInput, KeyboardAvoidingView, Keyboard, ScrollView, StatusBar, StyleSheet } from 'react-native'
+import { View, TextInput, Keyboard, ScrollView, StatusBar, StyleSheet } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useTranslation } from 'react-i18next'
 import { StackActions } from '@react-navigation/native'
@@ -22,7 +22,7 @@ import VoiceNote from '../../components/VoiceNote'
 import { hasNote, savedVoiceUrl, unsent, voiceInput } from '../../utils/voiceNote'
 import ModalDropdown from '../../components/Picker/ModalDropdown'
 import ForceUpdate from '../../components/Update/ForceUpdate'
-import { AppBar, Button, Chip, DText, radius, space, useDastras } from '../../ui/dastras'
+import { AppBar, Button, Chip, DText, KeyboardAvoid, radius, space, useDastras } from '../../ui/dastras'
 
 const CREATE_ADDRESS = gql`
   ${createAddress}
@@ -228,7 +228,7 @@ export default function AddNewAddress({ navigation, route }) {
   const locateButton = <Button variant='quiet' icon='pin' label={t('showMyLocation')} loading={locating} disabled={locating} onPress={() => locate(false)} />
 
   return (
-    <KeyboardAvoidingView behavior='padding' style={{ flex: 1, backgroundColor: c.surface }}>
+    <KeyboardAvoid behavior='padding' style={{ flex: 1, backgroundColor: c.surface }}>
       <StatusBar barStyle={scheme === 'dark' ? 'light-content' : 'dark-content'} />
       <View style={{ paddingTop: inset.top }}>
         <AppBar title={t(id ? 'editAddress' : 'dsWhere')} onBack={firstChoice ? undefined : () => navigation.goBack()} backLabel={t('dsBack')} />
@@ -303,7 +303,7 @@ export default function AddNewAddress({ navigation, route }) {
         }}
       />
       {firstChoice && <ForceUpdate />}
-    </KeyboardAvoidingView>
+    </KeyboardAvoid>
   )
 }
 
