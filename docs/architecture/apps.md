@@ -224,7 +224,7 @@ in [design/README.md](../../design/README.md).
 | Native resources `enatega_logo`, `enatega_rider`, the scheme `enategamultivendor` | `customer/app.config.js`, `customer/plugins/with-rider-call-handler.js`, `src/utils/liveActivityService.js` | resource names and the scheme are tied to the native Live Activity part | no |
 | Single-vendor mode | `lib/mode/rider-mode.ts`, `store-mode.ts` (`SINGLE`, `EXPO_PUBLIC_VENDOR_MODE`), `EXPO_PUBLIC_SINGLE_VENDOR_*` in `environment.ts`; in customer traces in `themeColors.js` (`singleVendor*`) | the mode is always `MULTI`; the code and the migrations of old keys live on | do not delete without checking the key migration |
 | `patch-package` and `patches/` | `apps/customer/package.json` (`postinstall`), `customer/patches/` (`@twotalltotems+react-native-otp-input`, `activity-controller`, `react-native-modalize`) | fixes to third-party libraries, applied on `npm ci` | do not delete; when a library is updated, recreate the patch |
-| `splash_claud_assets/`, `AnimatedSplash` | `courier`; the component also in `customer` | leftovers of the Enatega design | not needed for the build; do not copy |
+| `splash_claud_assets/`, `AnimatedSplash`, `icon.png` with the Enatega mark | `courier`, `store`, `admin` (the icon only) | leftovers of the Enatega design. `customer` already has its own icon and a splash with the Dastras wordmark (`AnimatedSplashScreen.js`, `assets/splashWordmark.png`, the same picture in `app.config.js`) | yes, as in `customer`; needs a new native build |
 
 ## 11. Duplication between courier and store
 
