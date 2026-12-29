@@ -47,7 +47,7 @@ const CreateAccount = (props) => {
         <View style={ds.pills}>
           <StatusPill tone='blue' icon='cash' label={t('dsCashCourier')} />
         </View>
-        <View style={{ marginTop: 'auto', gap: space[2] }}>
+        <View style={{ marginTop: 'auto', paddingTop: space[4], gap: space[2] }}>
           <Button variant='primary' size='lg' block label={t('dsRSignInPhone')} onPress={() => navigation.navigate('PhoneNumber', { signIn: true })} />
           <Button variant='ghost' block label={t('dsRBrowse')} onPress={() => navigation.navigate({ ...getModeHomeRoute(), pop: true })} />
           {embedded && <CallUs />}

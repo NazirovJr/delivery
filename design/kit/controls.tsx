@@ -75,6 +75,8 @@ export function Button({ label, variant = "quiet", size = "md", icon, iconRight,
   return (
     <Press
       accessibilityRole="button"
+      // Without its own label an Android button stays "busy" for the screen reader after the first loading
+      accessibilityLabel={trailing ? `${label}, ${trailing}` : label}
       accessibilityState={{ disabled: !!off, busy: !!loading }}
       disabled={off}
       hitSlop={size === "sm" ? 4 : 0}
@@ -106,7 +108,9 @@ export function Button({ label, variant = "quiet", size = "md", icon, iconRight,
           {icon ? <Icon name={icon} size={20} color={p.fg} /> : null}
           <DText
             variant="bodyStrong"
-            numberOfLines={2}
+            numberOfLines={trailing ? 1 : 2}
+            adjustsFontSizeToFit={!!trailing}
+            minimumFontScale={0.7}
             style={{
               textAlign: "center",
               color: p.fg,
@@ -235,11 +239,17 @@ export function SearchField({ onFilter, filterLabel, onClear, clearLabel, style,
   return (
     <View style={[styles.search, { backgroundColor: c.surfaceRaised, borderColor: c.line }, style]}>
       <Icon name="search" size={20} color={c.inkMuted} />
-      <TextInput
-        placeholderTextColor={c.inkMuted}
-        style={[type.body, { flex: 1, color: c.ink, paddingVertical: 0 }]}
-        {...rest}
-      />
+      {rest.editable === false ? (
+        // A button to the search screen: a long hint in a disabled input wraps and is cut on Android
+        <DText color="inkMuted" numberOfLines={1} style={{ flex: 1 }}>{rest.placeholder}</DText>
+      ) : (
+        <TextInput
+          placeholderTextColor={c.inkMuted}
+          numberOfLines={1}
+          style={[type.body, { flex: 1, color: c.ink, paddingVertical: 0 }]}
+          {...rest}
+        />
+      )}
       {onClear ? <IconButton icon="close" label={clearLabel} variant="ghost" size="sm" onPress={onClear} /> : null}
       {onFilter ? <IconButton icon="sliders" label={filterLabel} variant="ghost" size="sm" onPress={onFilter} /> : null}
     </View>

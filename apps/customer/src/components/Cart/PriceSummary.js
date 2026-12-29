@@ -31,7 +31,7 @@ function PriceSummary({ pricing, message, title, ownDelivery, showTip }) {
         </DText>
       )}
       {pricing.tax > 0 && <Row label={t('taxFee')} value={formatPrice(pricing.tax)} />}
-      {!!showTip && <Row label={t('tip')} value={formatPrice(pricing.tip)} />}
+      {!!showTip && pricing.tip > 0 && <Row label={t('tip')} value={formatPrice(pricing.tip)} />}
       <View style={[styles.divider, { backgroundColor: c.line }]} />
       <View style={styles.row}>
         <DText variant='h3' style={styles.label}>{t(state === 'unknown' || state === 'unavailable' ? 'dsTotalNoDelivery' : 'dsTotal')}</DText>

@@ -15,14 +15,15 @@ const EmptyView = ({ title, description, buttonText, navigateTo = 'Main' }) => {
       </View>
       <DText variant='h3' align='center'>{t(title)}</DText>
       <DText color='inkMuted' align='center'>{t(description)}</DText>
-      <Button variant='primary' label={t(buttonText)} onPress={() => navigation.navigate({ name: navigateTo, merge: true, pop: true })} />
+      <Button variant='primary' style={ds.button} label={t(buttonText)} onPress={() => navigation.navigate({ name: navigateTo, merge: true, pop: true })} />
     </View>
   )
 }
 
 const ds = StyleSheet.create({
   container: { alignItems: 'center', gap: space[3], paddingHorizontal: space[6], paddingTop: space[10] },
-  tile: { width: 72, height: 72, borderRadius: radius.lg, alignItems: 'center', justifyContent: 'center' }
+  tile: { width: 72, height: 72, borderRadius: radius.lg, alignItems: 'center', justifyContent: 'center' },
+  button: { alignSelf: 'center' }
 })
 
 export default EmptyView

@@ -610,10 +610,8 @@ function Menu({ route, props }) {
       </View>
       </>)}
 
-      {restaurantData?.length === 0
-        ? null
-        : <SectionHead title={restaurantSectionTitle} />
-      }
+      {/* Without the row of dishes above, the title would repeat the screen title */}
+      {collectionData?.length > 0 && restaurantData?.length > 0 && <SectionHead title={restaurantSectionTitle} />}
 
       {filterSectionApplied && <AppliedFilters filters={appliedFilters} />}
     </View>

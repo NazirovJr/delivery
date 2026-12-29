@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next'
 import { fmtDate } from '@dastras/core'
 import { DText, Button, IconButton, KeyboardAvoid, OptionRow, SheetRibbon, formatPrice, radius, space, type, useDastras } from '../../ui/dastras'
 import { createSupportTicket } from '../../apollo/mutations'
+import { errandTitle, isErrand } from '../../utils/errand'
 import { errorText } from '../../utils/errorText'
 import useScrollToError from '../../ui/hooks/useScrollToError'
 import { FieldError } from '../Checkout/FieldError'
@@ -93,7 +94,7 @@ const SupportTicketModal = ({ visible, onClose, onCreated, order, orders }) => {
                 {choices.map((item) => (
                   <OptionRow
                     key={item.orderId}
-                    title={item.restaurant?.name || t('OrderNo')}
+                    title={isErrand(item) ? errandTitle(item, t) : item.restaurant?.name || t('OrderNo')}
                     sub={[item.orderId, fmtDate(item.createdAt), item.orderAmount != null && formatPrice(item.orderAmount)].filter(Boolean).join(' · ')}
                     checked={about === item.orderId}
                     onPress={() => setAbout(item.orderId)}

@@ -8,7 +8,7 @@ import { GET_USER_SUPPORT_TICKETS } from '../../apollo/queries'
 import OrdersContext from '../../context/Orders'
 import UserContext from '../../context/User'
 import { errorText } from '../../utils/errorText'
-import { ticketText, ticketTitle } from '../../utils/supportTicket'
+import { repeatsTitle, ticketText, ticketTitle } from '../../utils/supportTicket'
 import NavRow from '../Profile/NavRow'
 import SupportTicketModal from './SupportTicketModal'
 import SupportChatModal from './SupportChatModal'
@@ -78,7 +78,7 @@ export default function MyQuestions({ order }) {
               label={t(item.status === 'closed' ? 'Closed' : item.status === 'inProgress' ? 'in_progress_status_label' : 'Open')}
             />
           </View>
-          <DText variant='body' color='inkMuted' numberOfLines={2}>{ticketText(item.description)}</DText>
+          {!repeatsTitle(item) && <DText variant='body' color='inkMuted' numberOfLines={2}>{ticketText(item.description)}</DText>}
           <View style={ds.row}>
             <DText variant='caption' color='inkMuted' style={{ flex: 1 }}>{fmtDate(item.createdAt)}</DText>
             <Icon name='chevron-right' size={20} color={c.inkMuted} />

@@ -8,7 +8,7 @@ import { FlashMessage } from '../../ui/FlashMessage/FlashMessage'
 import { DText, Icon, IconButton, KeyboardAvoid, Press, SheetRibbon, Spinner, radius, space, type, useDastras } from '../../ui/dastras'
 import { GET_SINGLE_SUPPORT_TICKET, GET_TICKET_MESSAGES } from '../../apollo/queries'
 import { createTicketMessage } from '../../apollo/mutations'
-import { ticketText, ticketTitle } from '../../utils/supportTicket'
+import { repeatsTitle, ticketText, ticketTitle } from '../../utils/supportTicket'
 import { FieldError } from '../Checkout/FieldError'
 
 const SupportChatModal = ({ visible, ticket, onClose }) => {
@@ -158,7 +158,7 @@ const SupportChatModal = ({ visible, ticket, onClose }) => {
             {ticketData?.description
               ? (
               <View style={[ds.ticketMeta, { backgroundColor: c.surfaceSunken }]}>
-                <DText variant='caption' color='inkMuted'>{ticketText(ticketData.description)}</DText>
+                {!repeatsTitle(ticketData) && <DText variant='caption' color='inkMuted'>{ticketText(ticketData.description)}</DText>}
                 <DText variant='caption' color='inkMuted'>{fmtDateTime(ticketData.createdAt)}</DText>
               </View>
                 )

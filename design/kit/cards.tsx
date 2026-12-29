@@ -1,5 +1,5 @@
 import React, { ReactNode, createContext, useContext, useState } from "react";
-import { Image, ImageSourcePropType, Pressable, StyleProp, StyleSheet, View, ViewStyle } from "react-native";
+import { Image, ImageSourcePropType, Pressable, StyleProp, StyleSheet, View, ViewStyle, useWindowDimensions } from "react-native";
 import { Atlas } from "./Atlas";
 import { Button, IconButton, Press, QuantityLabels, QuantityStepper } from "./controls";
 import { Icon, IconName } from "./Icon";
@@ -31,7 +31,7 @@ export function CategoryTile({ icon, label, tone = "blue", onPress }: { icon: Ic
       <View style={[styles.catIcon, { backgroundColor: t[0] }]}>
         <Icon name={icon} size={26} color={t[1]} />
       </View>
-      <DText variant="caption" numberOfLines={2} maxFontSizeMultiplier={1.3} style={{ fontFamily: "Onest-SemiBold", textAlign: "center" }}>{label}</DText>
+      <DText variant="caption" numberOfLines={label.includes(" ") ? 2 : 1} adjustsFontSizeToFit minimumFontScale={0.75} maxFontSizeMultiplier={1.3} style={{ fontFamily: "Onest-SemiBold", textAlign: "center" }}>{label}</DText>
     </Press>
   );
 }
@@ -196,17 +196,19 @@ export function ProductCard({
 
 export function CartBar({ count, total, eta, label, onPress, currency }: { count: number; total: number; eta?: string; label: string; onPress?: () => void; currency?: string }) {
   const { c, shadow } = useDastras();
+  const { width, fontScale } = useWindowDimensions();
+  const tight = width / fontScale < 300;
   return (
     <Press accessibilityRole="button" onPress={onPress} style={[styles.cartbar, { backgroundColor: c.saffron }, shadow.float]} pressedStyle={{ opacity: 0.94 }}>
       <View style={[styles.cartCount, { backgroundColor: c.navy }]}>
         <DText variant="price" style={{ color: c.onNavy, fontSize: 16 }}>{count}</DText>
       </View>
       <View style={{ flex: 1 }}>
-        <DText variant="bodyStrong" style={{ color: c.onSaffron, fontFamily: "Onest-Bold" }}>{label}</DText>
-        {eta ? <DText variant="caption" style={{ color: c.onSaffron }}>{eta}</DText> : null}
+        <DText variant="bodyStrong" numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.75} style={{ color: c.onSaffron, fontFamily: "Onest-Bold" }}>{label}</DText>
+        {eta ? <DText variant="caption" numberOfLines={1} style={{ color: c.onSaffron }}>{eta}</DText> : null}
       </View>
       <DText variant="price" style={{ color: c.onSaffron, fontSize: 16 }}>{formatPrice(total, currency)}</DText>
-      <Icon name="chevron-right" size={20} color={c.onSaffron} />
+      {tight ? null : <Icon name="chevron-right" size={20} color={c.onSaffron} />}
     </Press>
   );
 }
