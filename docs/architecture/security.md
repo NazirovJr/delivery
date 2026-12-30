@@ -15,6 +15,11 @@ Payment in the project is cash only: the system stores no payment data. Run `pyt
 | Store | login and password; the user has a store | `restaurantLogin` | `api/resolvers/store.py` |
 | Office | login and password; `is_staff` is required | `officeLogin` | `api/resolvers/office.py` |
 
+A courier, merchant or staff login must not look like a phone number (an optional `+`, digits, spaces, dashes,
+brackets, 9 digits or more): a customer's login is their number. `accounts/validators.py: validate_staff_login` checks it in
+`storeAddStaff` and in the admin user form when the login is new or changed; accounts made earlier keep working and are listed
+by `manage.py list_phone_logins`. A new place that creates a login from input calls the same validator.
+
 Paths below are relative to `backend/apps/`. Every sign-in returns a token pair (`auth.py: issue_session`).
 
 **Customer.** `verifyOtp` creates an account or signs in to an existing one (`User.objects.create_customer`).
@@ -32,6 +37,9 @@ Numbers from `OTP_TEST_NUMBERS` (a fixed code) are accepted only with `DEBUG` or
 | What | Limit | Where |
 |---|---|---|
 | Sending a code | `OTP_MAX_SENDS_PER_WINDOW` per number and 5 times more per address within `OTP_SEND_WINDOW` (by `OtpCode` rows) | `accounts/otp.py: send_code` |
+| Countries that get SMS | `SMS_ALLOWED_PREFIXES`: a code request for another number is refused, an order SMS to it is skipped with a warning; test numbers are exempt | `accounts/otp.py: send_code`, `accounts/sms.py: get_sender` |
+| Code SMS in total | `SMS_MAX_PER_HOUR` and `SMS_MAX_PER_DAY` over all numbers and addresses, by clock hour and calendar day; 0 = no cap; one warning per period. Order SMS are not counted | `accounts/otp.py: send_code` |
+| Chat messages | 20 per minute per user, order chats and the courier's office chat together; office answers in the office chat are not counted | `resolvers/common.py: limit_chat` |
 | Wrong attempts at one code | `OTP_MAX_ATTEMPTS`, a counter in the code row | `accounts/otp.py: verify_code` |
 | `verifyOtp` | `OTP_VERIFY_LIMITS`: per number and per address within 15 minutes | `resolvers/common.py: rate_limit` |
 | `phoneExist`, `emailExist` | `EXIST_LIMIT_PER_IP` per address | `resolvers/common.py` |
@@ -196,7 +204,11 @@ Every `source` in `api/resolvers/subscriptions.py` checks who is listening befor
 | `subscriptionOfficeInbox` | office with `delivery.view_rider` |
 
 The `chat` query and `sendChatMessage` follow `may_chat` too: no office role has a permission to add a chat message,
-so reading permission is enough to answer.
+so reading permission is enough to answer. The courier of an order has these rights only while `Rider.is_active` is on
+(the same for the order's voice note, order subscriptions and the courier's position).
+
+`CHAT_CLOSE_HOURS` (24) after delivery or cancellation the customer and the courier can no longer write: `sendChatMessage`
+answers `success: false` with the reason. Reading stays, and the office can still write (`resolvers/customer.py: chat_closed`).
 
 The connection token is checked at connect and before every event (`api/ws.py: _Checked`, `auth.py: claims_still_valid`).
 

@@ -169,6 +169,19 @@ Three independent signals; point each at a healthchecks.io-style service (or Upt
 
 (`docker compose exec` does not read the host's `.env` as the process environment, so pass `--ping-url` as above.)
 
+## SMS limits and phone-like logins
+
+SMS go only to the countries in `SMS_ALLOWED_PREFIXES` (default `+992,+7`). Code SMS are capped over all numbers by
+`SMS_MAX_PER_HOUR` (300) and `SMS_MAX_PER_DAY` (2000); when a cap is reached, sign-in by code is refused until the
+period ends and the log has one warning "SMS limit of ... reached". Raise the caps if real sign-ups reach them.
+
+Once after the update, list courier, merchant and staff accounts whose login looks like a phone number, and give them
+another login in the admin (the command changes nothing):
+
+```bash
+docker compose exec -T web python manage.py list_phone_logins
+```
+
 ## Background jobs and data retention
 
 `worker` runs the queued jobs (push, SMS, courier reminders). They retry with backoff, are acknowledged only after

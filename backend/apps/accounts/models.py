@@ -1,6 +1,8 @@
 from django.contrib.auth.models import AbstractUser, UserManager
 from django.contrib.gis.db import models
 from django.db import transaction
+from django.db.models import Value
+from django.db.models.functions import Cast, Concat
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 from phonenumber_field.modelfields import PhoneNumberField
@@ -10,6 +12,9 @@ APP_LANGUAGES = ("ru", "tg", "en")
 
 class DastrasUserManager(UserManager):
     def create_customer(self, phone, name=""):
+        # someone who has since changed their number still holds this one as a login: free it
+        self.filter(username=str(phone), role=User.Role.CUSTOMER, is_staff=False).exclude(phone=phone).update(
+            username=Concat(Value("customer-"), Cast("pk", models.CharField())))
         user = self.model(username=str(phone), phone=phone, name=name, role=User.Role.CUSTOMER)
         user.set_unusable_password()
         user.save()

@@ -93,7 +93,7 @@ def _can_see_order(user, pk, office=False):
         return False
     if o.user_id == user.pk or (office and user.has_perm("orders.view_order")):
         return True
-    if o.rider_id and o.rider.user_id == user.pk:
+    if o.rider_id and o.rider.is_active and o.rider.user_id == user.pk:
         return True
     rider = Rider.objects.filter(user=user).first()
     if rider and rider.is_active and o.zone_id == rider.zone_id and o.rider_id is None and o.order_status == OrderStatus.ACCEPTED and not o.is_held:

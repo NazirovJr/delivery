@@ -2580,3 +2580,27 @@ msgstr "В корзине может быть не больше %(max)s пози
 #: apps/orders/services.py
 msgid "Too many add-ons for one item"
 msgstr "Слишком много добавок к одному блюду"
+
+#: apps/accounts/otp.py
+msgid "We cannot send SMS to numbers of this country"
+msgstr "Мы не отправляем SMS на номера этой страны"
+
+#: apps/accounts/otp.py
+msgid "We cannot send a code right now. Try again later."
+msgstr "Сейчас не получается отправить код. Попробуйте позже."
+
+#: apps/accounts/validators.py
+msgid "A login cannot be a phone number. Choose another one."
+msgstr "Логин не может быть номером телефона. Выберите другой."
+
+#: apps/api/resolvers/customer.py
+msgid "We cannot create an account for this number. Contact support."
+msgstr "Не получается создать аккаунт для этого номера. Напишите в поддержку."
+
+#: apps/api/resolvers/common.py
+msgid "Too many messages. Wait a minute and try again."
+msgstr "Слишком много сообщений. Подождите минуту и попробуйте снова."
+
+#: apps/api/resolvers/customer.py
+msgid "The chat for this order is closed"
+msgstr "Чат по этому заказу закрыт"

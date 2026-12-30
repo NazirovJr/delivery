@@ -219,6 +219,11 @@ OTP_TEST_NUMBERS = dict(
 )
 if OTP_TEST_NUMBERS and not (DEBUG or DEMO_MODE):
     raise ImproperlyConfigured("OTP_TEST_NUMBERS (fixed codes) are allowed only in the demo stack (DASTRAS_DEMO=1)")
+# SMS go only to these country codes. The caps count code SMS over all numbers and addresses; 0 = no cap.
+SMS_ALLOWED_PREFIXES = env.list("SMS_ALLOWED_PREFIXES", default=[]) or ["+992", "+7"]
+SMS_MAX_PER_HOUR = env.int("SMS_MAX_PER_HOUR", default=300)
+SMS_MAX_PER_DAY = env.int("SMS_MAX_PER_DAY", default=2000)
+CHAT_CLOSE_HOURS = env.int("CHAT_CLOSE_HOURS", default=24)  # after delivery or cancellation; 0 = never
 
 # Per-address request caps, see apps/api/middleware.py
 THROTTLE_GRAPHQL_PER_MINUTE = env.int("THROTTLE_GRAPHQL_PER_MINUTE", default=600)

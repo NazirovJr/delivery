@@ -21,7 +21,7 @@ from apps.core.funnel import count_step
 from apps.core.models import Configuration
 from apps.core.validators import is_id, parse_point
 from apps.orders import services, voice
-from apps.orders.models import ACTIVE_STATUSES, ChatMessage, Order, OrderStatus
+from apps.orders.models import ACTIVE_STATUSES, CLOSED_STATUSES, ChatMessage, Order, OrderStatus
 from apps.support.models import SupportTicket, TicketMessage
 
 from .common import (
@@ -32,6 +32,7 @@ from .common import (
     check_current_password,
     ctx,
     guarded,
+    limit_chat,
     paginate,
     parse_scheduled,
     rate_limit,
@@ -99,8 +100,10 @@ def resolve_verify_otp(obj, info, otp: str, phone=None, email=None):
                 try:
                     with transaction.atomic():
                         user = User.objects.create_customer(e164)
-                except IntegrityError:  # a parallel request made the account first
-                    user = User.objects.select_for_update().get(phone=e164)
+                except IntegrityError:  # a parallel request made the account first, or the login is taken
+                    user = User.objects.select_for_update().filter(phone=e164).first()
+                    if user is None:
+                        raise UserError(_("We cannot create an account for this number. Contact support.")) from None
                     is_new = False
             if not user.is_active:
                 raise UserError(_("This account is blocked. Contact support."))
@@ -529,8 +532,21 @@ def resolve_review(obj, info, reviewInput):
 
 def may_chat(order, user, office):
     """The order's customer, its courier, or office staff who may read order chats. The chat subscription shares it."""
-    return (user.pk == order.user_id or (order.rider_id is not None and order.rider.user_id == user.pk)
+    return (user.pk == order.user_id
+            or (order.rider_id is not None and order.rider.is_active and order.rider.user_id == user.pk)
             or (office and user.has_perm("orders.view_chatmessage")))
+
+
+def chat_closed(order):
+    """Writing ends CHAT_CLOSE_HOURS after delivery or cancellation; the history stays readable."""
+    ended = order.delivered_at or order.cancelled_at
+    return bool(settings.CHAT_CLOSE_HOURS and order.order_status in CLOSED_STATUSES and ended
+                and timezone.now() - ended >= timedelta(hours=settings.CHAT_CLOSE_HOURS))
+
+
+def _chat_refused(message):
+    # not a GraphQL error: installed apps show `message` when `success` is false
+    return {"success": False, "message": message, "data": None}
 
 
 def _chat_order(info, order_id):
@@ -555,7 +571,13 @@ def resolve_send_chat(obj, info, message, orderId):
     data = as_dict(message, "message")
     text = (data.get("message") or "").strip()
     if not text:
-        return {"success": False, "message": _("Empty message"), "data": None}
+        return _chat_refused(_("Empty message"))
+    if chat_closed(o) and not (ctx(info).is_office and user.has_perm("orders.view_chatmessage")):
+        return _chat_refused(_("The chat for this order is closed"))
+    try:
+        limit_chat(user)
+    except UserError as e:
+        return _chat_refused(str(e))
     m = ChatMessage.objects.create(order=o, sender=user, message=text[:2000])
     transaction.on_commit(lambda: pubsub.publish(pubsub.ch_chat(o.pk), {"message": m.pk}))
     _push_chat(o, user, text)
@@ -565,7 +587,10 @@ def resolve_send_chat(obj, info, message, orderId):
 def _push_chat(order, sender, text):
     from apps.accounts.push import send_push
 
-    target = order.rider.user if order.user_id == sender.pk and order.rider_id else order.user
+    if order.user_id == sender.pk and order.rider_id:
+        target = order.rider.user if order.rider.is_active else None
+    else:
+        target = order.user
     if target and target.pk != sender.pk:
         send_push(target.notification_token, sender.name or order.order_id, text[:120],
                   {"type": "chat", "orderId": str(order.pk)})

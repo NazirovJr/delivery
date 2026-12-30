@@ -36,7 +36,8 @@ def may_hear_order(user, order, office=False):
     `office`: the viewer signed in through the office app."""
     if user.pk == order.user_id or (office and is_office(user)):
         return True
-    return order.order_status in ACTIVE_STATUSES and order.rider_id is not None and order.rider.user_id == user.pk
+    return (order.order_status in ACTIVE_STATUSES and order.rider_id is not None and order.rider.is_active
+            and order.rider.user_id == user.pk)
 
 
 def signed_url(note_id, user, order_id, base_url, office=False):
