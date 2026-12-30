@@ -15,8 +15,8 @@ def resolve_propose_change(obj, info, orderId, kind, text=None, amount=None, lin
     if context.is_office:
         context.require_office("orders.change_order")
         who["office"] = True
-    elif (rider := getattr(user, "rider", None)) is not None:
-        who["rider"] = rider
+    elif getattr(user, "rider", None) is not None:
+        who["rider"] = context.require_rider()
     else:
         who["restaurant"] = context.require_restaurant()
     change = services.propose_change(orderId, user, kind=kind, text=text, amount=amount, line_id=lineId, **who)

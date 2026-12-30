@@ -27,8 +27,7 @@ def resolve_store_login(obj, info, username, password, notificationToken=None):
     if restaurant is None:
         raise UserError(_("Wrong username or password"))
     if notificationToken:
-        user.notification_token = notificationToken
-        user.save(update_fields=["notification_token"])
+        user.set_push_token(notificationToken)
     return {**session_payload(*issue_session(user, rid=restaurant.pk)), "restaurantId": str(restaurant.pk),
             "role": S.staff_role(restaurant, user)}
 
@@ -42,8 +41,7 @@ def _mine(info, restaurant_id=None, perms=("catalog.change_restaurant",), owner=
 def resolve_save_token(obj, info, token=None, isEnabled=None):
     r = _mine(info)
     user = ctx(info).user
-    user.notification_token = token or ""
-    user.save(update_fields=["notification_token"])
+    user.set_push_token(token)
     if isEnabled is not None:
         r.enable_notification = bool(isEnabled)
         r.save(update_fields=["enable_notification"])

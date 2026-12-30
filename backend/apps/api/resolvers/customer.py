@@ -29,11 +29,13 @@ from .common import (
     OTP_VERIFY_LIMITS,
     UserError,
     as_dict,
+    check_current_password,
     ctx,
     guarded,
     paginate,
     parse_scheduled,
     rate_limit,
+    set_new_password,
     window,
 )
 from .config import mutation, query
@@ -199,11 +201,8 @@ def resolve_reset_password(*_a, **_k):
 @guarded
 def resolve_change_password(obj, info, oldPassword, newPassword):
     user = ctx(info).require_user()
-    if not user.check_password(oldPassword):
-        raise UserError(_("The current password is wrong"))
-    if len(newPassword) < 8:
-        raise UserError(_("Use at least 8 characters"))
-    user.set_password(newPassword)
+    check_current_password(info, user, oldPassword)
+    set_new_password(user, newPassword)
     user.save(update_fields=["password"])
     return True
 
@@ -222,8 +221,7 @@ def resolve_deactivate(obj, info, isActive, email):
 @guarded
 def resolve_push_token(obj, info, token=None):
     user = ctx(info).require_user()
-    user.notification_token = token or ""
-    user.save(update_fields=["notification_token"])
+    user.set_push_token(token)
     user.remember_language(ctx(info).app_language)
     return S.user(user)
 

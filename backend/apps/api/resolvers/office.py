@@ -79,8 +79,7 @@ def resolve_office_login(obj, info, username, password, notificationToken=None):
     if user is None or not user.is_staff:
         raise UserError(_("Wrong username or password"))
     if notificationToken:
-        user.notification_token = notificationToken
-        user.save(update_fields=["notification_token"])
+        user.set_push_token(notificationToken)
     token, exp, refresh, refresh_exp = issue_session(user, office=True)
     return {"token": token, "tokenExpiry": exp.isoformat(), "refreshToken": refresh,
             "refreshTokenExpiration": refresh_exp.timestamp(), "me": _me(user)}
@@ -95,8 +94,7 @@ def resolve_office_me(obj, info):
 @guarded
 def resolve_office_save_token(obj, info, token=None):
     user = _need(info)
-    user.notification_token = token or ""
-    user.save(update_fields=["notification_token"])
+    user.set_push_token(token)
     return True
 
 
