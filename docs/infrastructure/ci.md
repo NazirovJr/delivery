@@ -1,6 +1,6 @@
 # CI
 
-The only workflow is `.github/workflows/ci.yml` (named `CI`). Infrastructure rules: [`rules.md`](rules.md); deploy order and rollback: [`backend/docs/deploy.md`](../../backend/docs/deploy.md), app releases: [`docs/release.md`](../release.md). This document describes what CI checks and how to repeat it locally.
+Checks and the image are in `.github/workflows/ci.yml` (named `CI`); the dependency audit is in `.github/workflows/dependencies.yml`. Infrastructure rules: [`rules.md`](rules.md); deploy order and rollback: [`backend/docs/deploy.md`](../../backend/docs/deploy.md), app releases: [`docs/release.md`](../release.md). This document describes what CI checks and how to repeat it locally.
 
 ## When it runs
 
@@ -100,10 +100,23 @@ Not every app has tests and lint: `customer` has no `lint` and `test` scripts, `
 - It does not publish the apps: no `eas submit`, `eas update`, store uploads. `<app>-v<version>` tags start nothing.
 - It does not deploy the backend to a server and does not update staging: the image is only published to GHCR.
 - It does not check anchors inside documents or external links; relative links and backticked paths are checked by `scripts/check-doc-links.mjs`.
-- It does not scan dependencies, the image and secrets, and does not run `shellcheck` and `hadolint`.
+- `CI` does not scan dependencies (see "Dependency audit"), the image and secrets, and does not run `shellcheck` and `hadolint`.
 - It does not run `tools/smoke_test.py` against a real server: only against the stack inside the job.
 - It does not check `design/kit` and `packages/core` in separate jobs (their `package.json` has no `test` and `lint` scripts): they are checked only through `tsc` and the tests of the apps.
 - It does not compare `backend/locale/*/LC_MESSAGES/django.po` with `backend/tools/translations.py` (only `compilemessages`).
+
+## Dependency audit
+
+`.github/workflows/dependencies.yml` runs every Monday and on demand (Actions → "Dependency audit" → "Run workflow"), not on pull requests: a new advisory must not turn unrelated PRs red.
+
+| Job | Fails when | Locally |
+|---|---|---|
+| `npm` (per app) | a **critical** advisory in a production dependency | from `apps/<app>/`: `npm audit --package-lock-only --omit=dev --audit-level=critical` |
+| `python` | any advisory for `backend/requirements.txt` and what it pulls in | `pip install pip-audit==2.10.1 && pip-audit -r backend/requirements.txt --ignore-vuln CVE-2026-137940` |
+
+- High and moderate npm advisories that remain need a new Expo SDK or another major version; do not run `npm audit fix --force`.
+- A lock-file fix that changes the version of a package with native code needs a new app build: leave it for the next one.
+- `CVE-2026-137940` (Pillow `ImageMath`, unused by the backend, no fixed release when added) is ignored: remove the flag once Dependabot brings a fixed Pillow.
 
 ## Backend image
 

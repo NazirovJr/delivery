@@ -57,7 +57,7 @@ Both are excluded from the HTTPS redirect. The external monitor watches `/health
 
 ## SMS is not delivered (no login codes)
 
-- Check 1, mode: `grep -E "SMS_BACKEND|OSONSMS|BUDGETSMS" .env | sed 's/=.*/=…/'` (do not show the values). `console` prints `SMS to <number>: <text>` to the log instead of sending: `docker compose logs --since 10m web worker | grep "SMS to"`.
+- Check 1, mode: `grep -E "SMS_BACKEND|OSONSMS|BUDGETSMS" .env | sed 's/=.*/=…/'` (do not show the values). `console` (warned about as `accounts.W001` by `manage.py check`) prints `SMS to <number>: <text>` to the log instead of sending: `docker compose logs --since 10m web worker | grep "SMS to"`.
 - Check 2, provider failure: `docker compose logs --since 30m web worker | grep -i "sms via"`; the line `SMS via <provider> failed` is the provider's answer; with `failover` the second provider goes next, and the error is raised if both failed. Check the balance and login/token in the provider's console.
 - Check 3, limits: a client got a "too many" refusal: `OTP_MAX_SENDS_PER_WINDOW` (3 per `OTP_SEND_WINDOW_MINUTES`, 10) and `OTP_MAX_ATTEMPTS` (5 entry attempts). This is protection, not a failure. Codes are kept for `OTP_RETENTION_DAYS` (7).
 - Action: fix the keys in `.env` (with a copy), `docker compose up -d --wait`. A temporary workaround when one provider fails: `SMS_BACKEND=failover` (needs the keys of both).
@@ -111,7 +111,7 @@ The procedure is [`deploy.md`, section "Rollback"](../../backend/docs/deploy.md#
 
 ## Restoring from a backup
 
-The procedure is [`deploy.md`, section "Restore a backup"](../../backend/docs/deploy.md#restore-a-backup): stop `web`, `worker`, `beat`, recreate the DB, `pg_restore`, unpack the media, start the stack. A file from the remote is brought back with `rclone copy`.
+The procedure is [`deploy.md`, section "Restore a backup"](../../backend/docs/deploy.md#restore-a-backup): stop `web`, `worker`, `beat`, recreate the DB, `pg_restore`, unpack the media, start the stack. A file from the remote is brought back with `rclone copy`. An `.age` file is decrypted first, with the private key that is kept off the server (commands in the same section).
 
 - Before you start, required: the owner's written permission (the operation replaces the production database); a backup of the current state, even a damaged one (`deploy/backup.sh`); a check of the chosen dump with `deploy/restore_check.sh backups/<file>.dump` (it restores it into a temporary DB and deletes it at once); an understanding that orders after the dump time will be lost.
 - Rehearsal: on staging or on a separate server, not on production.

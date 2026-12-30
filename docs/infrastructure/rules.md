@@ -76,7 +76,7 @@ Rules for everything that runs code outside the IDE: GitHub Actions, the backend
 
 ## I10. Before a deploy: a backup and a restore check
 
-**Before every deploy run `deploy/backup.sh` and `deploy/restore_check.sh` on a fresh dump. A backup without a copy off the server is considered incomplete; in production do not set `BACKUP_ALLOW_LOCAL_ONLY=1`.**
+**Before every deploy run `deploy/backup.sh` and `deploy/restore_check.sh` on a fresh dump. A backup without a copy off the server is considered incomplete; encrypt that copy (`BACKUP_AGE_RECIPIENT`); in production do not set `BACKUP_ALLOW_LOCAL_ONLY=1`.**
 
 - Why: some migrations delete or cancel rows and cannot be rolled back; a backup on the same disk disappears with the server; an unchecked dump may fail to restore.
 - Where: `backend/deploy/backup.sh` (exit code 3 without `BACKUP_RCLONE_REMOTE`; `BACKUP_ALERT_URL`, `BACKUP_PING_URL`, `BACKUP_KEEP_DAYS`), `backend/deploy/restore_check.sh`; settings and cron are in `deploy.md`, section "Every day".

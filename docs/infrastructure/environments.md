@@ -78,7 +78,7 @@ Columns: "Where" is `settings.py` (read by Django, all processes: `web`, `worker
 | Name | Where | Req. | Default and meaning | Differs |
 |---|---|---|---|---|
 | `JWT_ACCESS_TTL_STAFF_MINUTES`, `JWT_ACCESS_TTL_DAYS`, `JWT_REFRESH_TTL_DAYS`, `PUBLIC_TOKEN_TTL_HOURS` | `settings.py` | no | `15` min for office staff, `1` day, `30` days (sliding), `12` hours | do not change |
-| `SMS_BACKEND`* | `settings.py` | no | `console` (the code goes to the log). Also `osonsms`, `budgetsms`, `failover` (OsonSMS, then BudgetSMS) | `console` everywhere except P |
+| `SMS_BACKEND`* | `settings.py` | no | `console` (the code goes to the log; without `DEBUG` and `DASTRAS_DEMO` the system check `accounts.W001` warns, also on staging). Also `osonsms`, `budgetsms`, `failover` (OsonSMS, then BudgetSMS) | `console` everywhere except P |
 | `SMS_SENDER`* | `settings.py` | no | `Dastras` | does not change |
 | `SMS_ANDROID_APP_HASH` | `settings.py` | no | empty (no line). 11-character hash of the Android app build, last line of the code SMS | the same in every environment that serves the same app build |
 | `OSONSMS_LOGIN`*, `OSONSMS_TOKEN`* | `settings.py` | yes with `osonsms`/`failover` | empty | P only |
@@ -118,6 +118,8 @@ Columns: "Where" is `settings.py` (read by Django, all processes: `web`, `worker
 | Name | Where | Req. | Default and meaning | Differs |
 |---|---|---|---|---|
 | `BACKUP_RCLONE_REMOTE`* | `deploy/backup.sh` | yes in P and S | empty: the backup is incomplete, exit code 3 (I10) | P: a real remote |
+| `BACKUP_AGE_RECIPIENT`* | `deploy/backup.sh` | no | empty. age public key: the off-site copy is encrypted to it; without it (and without a `crypt` remote) a warning. Needs `age` installed | P: set; the private key is never on a server |
+| `BACKUP_AGE_IDENTITY` | `deploy/restore_check.sh` | for `.age` files | not set. Path to the age private key | only where a restore is rehearsed |
 | `BACKUP_ALLOW_LOCAL_ONLY` | `deploy/backup.sh` | no | not set. `1` accepts a backup without a remote | CI, a test stack; do not set in P |
 | `BACKUP_ALERT_URL`*, `BACKUP_PING_URL`* | `deploy/backup.sh` | no | empty. POST on failure; GET on success (and `/fail`) | its own URL per environment |
 | `BACKUP_KEEP_DAYS`* | `deploy/backup.sh` | no | `14` days (locally and on the remote) | does not change |
@@ -172,7 +174,7 @@ Must **differ** (I16–I18):
 ## Known debt
 
 - Variables from `settings.py` that are not in `.env.example` (a violation of I12): `DASTRAS_DEMO` (mentioned only in a comment), `SECURE_COOKIES`, `BEHIND_PROXY`, `SECURE_HSTS_INCLUDE_SUBDOMAINS`, `SECURE_HSTS_PRELOAD`, `DB_CONN_MAX_AGE`, `MEDIA_URL`, `MEDIA_ROOT`, `CORS_ALLOW_ALL_ORIGINS`, `GOOGLE_MAPS_TIMEOUT`, `CELERY_BROKER_URL`, `CELERY_TASK_ALWAYS_EAGER`, `ALLOW_CELERY_EAGER`, `UNASSIGNED_ALERT_MAX`, `OTP_RETENTION_DAYS`, `NOTIFICATION_RETENTION_DAYS`, `JWT_ACCESS_TTL_STAFF_MINUTES`, `JWT_ACCESS_TTL_DAYS`, `JWT_REFRESH_TTL_DAYS`, `PUBLIC_TOKEN_TTL_HOURS`, `OSONSMS_BASE_URL`, `OTP_LENGTH`, `OTP_TTL_MINUTES`, `OTP_MAX_ATTEMPTS`, `OTP_MAX_SENDS_PER_WINDOW`, `OTP_SEND_WINDOW_MINUTES`, `GRAPHQL_WS_MAX_SUBSCRIPTIONS`, `GRAPHQL_WS_QUEUE_SIZE`, `THROTTLE_REFRESH_PER_15MIN`, `MAX_PAGE_SIZE`, `MAX_FEED_SIZE`, `OFFICE_LIST_CAP`. Their default values are described in this document.
-- Variables from `.env.example` that `settings.py` does not read: `API_DOMAIN`, `POSTGRES_PASSWORD`, `FORWARDED_ALLOW_IPS`, `DASTRAS_SUBNET`, `DASTRAS_PROXY_IP` (compose, `uvicorn`), `BACKUP_RCLONE_REMOTE`, `BACKUP_ALERT_URL`, `BACKUP_PING_URL`, `BACKUP_KEEP_DAYS` (the `backup.sh` script), `STUCK_ORDERS_PING_URL` (the `check_stuck_orders` command). This is not an error, but the file mixes three consumers. `.env.example` also lacks `DASTRAS_*_MEM`, `DASTRAS_IMAGE`, `ENV_FILE`, `BACKUP_ALLOW_LOCAL_ONLY`: they are described by `deploy.md`.
+- Variables from `.env.example` that `settings.py` does not read: `API_DOMAIN`, `POSTGRES_PASSWORD`, `FORWARDED_ALLOW_IPS`, `DASTRAS_SUBNET`, `DASTRAS_PROXY_IP` (compose, `uvicorn`), `BACKUP_RCLONE_REMOTE`, `BACKUP_ALERT_URL`, `BACKUP_PING_URL`, `BACKUP_KEEP_DAYS`, `BACKUP_AGE_RECIPIENT` (the `backup.sh` script), `STUCK_ORDERS_PING_URL` (the `check_stuck_orders` command). This is not an error, but the file mixes three consumers. `.env.example` also lacks `DASTRAS_*_MEM`, `DASTRAS_IMAGE`, `ENV_FILE`, `BACKUP_ALLOW_LOCAL_ONLY`: they are described by `deploy.md`.
 - `.env.example` sets `POSTGRES_PASSWORD=change-me`: compose does not check its weakness, unlike the Django secrets.
 - A comment in `.env.example` says Sentry sends events from `web` and `worker`; `beat` reads the same `.env` and sends too (`deploy.md`).
 - The apps' `eas.json` files are not uniform: `courier` and `store` set `EXPO_PUBLIC_VENDOR_MODE`, `customer` sets `APP_ENV`, `admin` sets neither, and `admin` has no `submit` section. Do not copy a profile from one app to another without checking.

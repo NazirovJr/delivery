@@ -134,14 +134,25 @@ and the default demo users.)
     `rclone config` (any provider; <https://rclone.org/docs/>) and test with `rclone lsd <remote>:`.
     The same retention is applied on the remote. **Without it the backup counts as incomplete:**
     the files stay in `backups/`, but the script exits 3, sends no success ping and calls
-    `BACKUP_PING_URL/fail`, because a copy on the same server is lost with it. Encrypt the
-    off-site copy with an rclone `crypt` remote (`rclone config`, type `crypt` wrapping the
-    bucket) and use that remote here; keep its password outside the server.
+    `BACKUP_PING_URL/fail`, because a copy on the same server is lost with it.
+  - `BACKUP_AGE_RECIPIENT` - an [age](https://age-encryption.org) public key (`age1…`). The dumps hold personal
+    data: with the key set, only encrypted `*.age` files are uploaded, and the server cannot decrypt them. See
+    "Encrypting the off-site copy" below. An rclone `crypt` remote also works, but its password sits on the server.
+    With neither, the backup still runs and prints a warning.
   - `BACKUP_ALLOW_LOCAL_ONLY=1` - accept a local-only backup (test stand, CI): warning
     instead of the failure, success ping as usual. Do not set it in production.
   - `BACKUP_ALERT_URL` - POSTed on failure; `BACKUP_PING_URL` - requested on success
     (healthchecks.io: ping URL, and ping URL + `/fail`; it also alarms when the ping stops).
   - `BACKUP_DIR`, `BACKUP_KEEP_DAYS`, `COMPOSE` (compose command, default `docker compose`).
+- **Encrypting the off-site copy:**
+  1. On your own computer, not on the server: `age-keygen -o dastras-backup.key`. It prints the public key.
+     Keep the file in two safe places off the server: without it the off-site backups cannot be read.
+  2. On the server: `apt install age`, then give the cron job `BACKUP_AGE_RECIPIENT=age1…` (the public key).
+     If the key is set and `age` is missing or the key is malformed, the run fails before anything is uploaded;
+     the local files stay.
+  3. To restore, see "Restore a backup". Local files in `backups/` stay unencrypted, readable by their owner only;
+     files made before this need `chmod 700 backups && chmod 600 backups/*` once. Unencrypted copies already on the
+     remote leave with the retention.
 - **Monthly:** `deploy/restore_check.sh backups/dastras-db-<latest>.dump` restores the dump
   into a throwaway database, checks that the users, orders, restaurants, wallet entries and
   `django_migrations` tables exist, that there are users and migrations (and no more
@@ -315,3 +326,14 @@ docker compose up -d --wait   # with the previous DASTRAS_IMAGE tag when rolling
 ```
 
 Pull a file back from off-site first with `rclone copy <remote>/dastras-db-....dump backups/`.
+
+An encrypted copy (`*.age`) is decrypted with the private key on your own computer (or a separate restore server);
+then copy the plain files to `backups/`. Do not store the key on the production server.
+
+```bash
+age -d -i dastras-backup.key -o dastras-db-YYYYMMDD-HHMM.dump dastras-db-YYYYMMDD-HHMM.dump.age
+age -d -i dastras-backup.key -o dastras-media-YYYYMMDD-HHMM.tar.gz dastras-media-YYYYMMDD-HHMM.tar.gz.age
+```
+
+Where a stack and the key are both at hand (a restore rehearsal), the check reads the encrypted file directly:
+`BACKUP_AGE_IDENTITY=dastras-backup.key deploy/restore_check.sh backups/dastras-db-YYYYMMDD-HHMM.dump.age`.
