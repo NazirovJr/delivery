@@ -198,6 +198,10 @@ class Ctx:
         """Staff, and signed in through the office app (its token carries `office`)."""
         return self.user is not None and self.user.is_staff and bool(self.claims.get("office"))
 
+    def office_may(self, perm=None):
+        """An office session, holding `perm` if one is named. Queries the database: not from async code."""
+        return self.is_office and (not perm or self.user.has_perm(perm))
+
     def require_user(self):
         if self.user is None:
             raise GraphQLError("Unauthenticated", extensions={"code": "UNAUTHENTICATED"})
@@ -217,7 +221,7 @@ class Ctx:
     def require_office(self, perm=None):
         """A staff user, optionally holding one Django permission (superusers hold all)."""
         user = self.require_user()
-        if not self.is_office or (perm and not user.has_perm(perm)):
+        if not self.office_may(perm):
             raise GraphQLError("Forbidden", extensions={"code": "FORBIDDEN"})
         return user
 

@@ -69,7 +69,8 @@ def place(user, restaurant, address_id):
 def heard_by(order, user):
     """The `voiceUrl` of the order's address as this viewer would get it from any query."""
     field = S.order(Order.objects.get(pk=order.pk))["deliveryAddress"]["voiceUrl"]
-    return field(SimpleNamespace(context=Ctx(user=user, base_url="http://testserver/")))
+    return field(SimpleNamespace(context=Ctx(user=user, claims={"office": user.is_staff},
+                                        base_url="http://testserver/")))
 
 
 def path(url):

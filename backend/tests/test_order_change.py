@@ -7,6 +7,7 @@ from django.utils.translation import override
 from apps.accounts import push
 from apps.accounts.models import User
 from apps.api import serializers as S
+from apps.api.auth import Ctx
 from apps.api.resolvers.subscriptions import _materialize
 from apps.catalog.models import Coupon, Food, Variation
 from apps.core.models import Configuration
@@ -281,7 +282,7 @@ def test_graphql(api, restaurant, customer, store_user, rider):
 def test_hidden_from_couriers_who_only_see_the_offer(restaurant, customer, store_user, rider):
     order = place(customer, restaurant)
     offer(order, restaurant, store_user, kind="EXTRA_COST", text="Sauce", amount=3)
-    info = type("I", (), {"context": type("C", (), {"user": rider.user})})
+    info = type("I", (), {"context": Ctx(user=rider.user)})
     assert S.order(Order.objects.get(pk=order.pk))["pendingChange"](info) is None
     info.context.user = customer  # the subscription materializes the same lazy dict
     got = _materialize(S.order(Order.objects.get(pk=order.pk)), {"pendingChange": {"newTotal": {}}}, info)

@@ -79,6 +79,7 @@ Access checks in GraphQL are the `Ctx` methods (`api/auth.py`):
 
 | Method | What it requires |
 |---|---|
+| `office_may(perm=None)` | the yes/no form of `require_office`, for serializers and subscriptions |
 | `require_user` | a user token, otherwise `UNAUTHENTICATED` |
 | `require_rider` | the user has a `Rider`, otherwise `FORBIDDEN` |
 | `require_office(perm=None)` | `is_staff` and the `office` claim in the token (only `officeLogin` issues it), plus the `perm` permission if one is named |
@@ -97,13 +98,19 @@ Support cannot grant itself access or edit staff accounts: `accounts/admin.py` (
 A serializer returns a private field as a lazy function that is computed only for an allowed viewer
 (`api/serializers.py: _gated`); for everyone else it is `null`, and the value is not even computed. The viewer comes from `info.context.user`.
 
+In this table "office" means a token with the `office` claim (`serializers.py: _office`); `is_staff` alone gives nothing.
+
 | Data | Who sees it | Check |
 |---|---|---|
-| Notification token, bank details, store wallet | store staff and staff with `catalog.change_restaurant` | `_sees_restaurant` |
-| Login, email, details, license, vehicle, schedule, courier wallet | the courier themselves and staff with `delivery.view_rider` | `_sees_rider` |
+| Notification token | store staff; office with `catalog.change_restaurant` | `_sees_restaurant` |
+| Bank details, store wallet, commission rate | store owners; office with `catalog.change_restaurant` | `_owns_restaurant` |
+| Who created the merchant (`createdByName`) | office | `restaurant()`; `officeMerchants` needs `catalog.change_restaurant` |
+| Login, email, details, license, vehicle, schedule, courier wallet | the courier themselves; office with `delivery.view_rider` | `_sees_rider` |
+| The courier's position (`Rider.location`, `riderLocation`, `OfficeRider.location`) | the courier themselves; office with `delivery.view_rider`; the customer while that order is `ASSIGNED` or `PICKED`. Not store staff | `may_track_rider`, also behind `subscriptionRiderLocation` |
 | The customer in someone else's order: `_id` and name | everyone who sees the order | `_order_customer` |
-| The customer's phone in an order | the customer, staff, the courier of this order, store staff | `_order_customer: callers` |
+| The customer's phone in an order | the customer, office, the courier of this order, store staff | `_order_callers` |
 | The rest of the customer profile (email, addresses, favorites, notification token) | the customer only | `_USER_PRIVATE` |
+| The author of a public review: `_id` and name | everyone | `review()` |
 | Zone orders before the store accepts them | not shown to a courier | `resolvers/subscriptions.py: zone_resolve`, `_can_see_order` |
 
 Public catalog queries work without sign-in and return only the public store fields.
@@ -166,7 +173,9 @@ An image can be attached to a store or a dish only by the address this endpoint 
 Accepted: an audio-only MP4 (`.m4a`, checked box by box), up to 500 KB and 30 seconds. It is not re-encoded.
 The bytes live in the database (`accounts.VoiceNote`), never under `MEDIA_ROOT`, which Caddy serves to anyone.
 `GET /voice/<token>` is signed (`django.core.signing`) for one viewer, expires after `VOICE_URL_TTL` and checks the right
-again on every request: the owner, the office, or the courier of that order while it is running.
+again on every request: the owner, the office, or the courier of that order while it is running. A download carries no
+session, so the link records whether it was issued to an office session; the office right also needs an active staff user
+with an order permission.
 
 ## 8. Subscriptions (websocket)
 
@@ -175,15 +184,19 @@ Every `source` in `api/resolvers/subscriptions.py` checks who is listening befor
 
 | Subscription | Who can |
 |---|---|
-| `subscriptionOrder`, `subscriptionOrderTracking`, `subscriptionNewMessage` | office; the order's customer; the order's courier; a courier of their own zone while the order is accepted by the store and free; store staff (`_can_see_order`) |
+| `subscriptionOrder`, `subscriptionOrderTracking` | office with `orders.view_order`; the order's customer; the order's courier; a courier of their own zone while the order is accepted by the store and free; store staff (`_can_see_order`) |
+| `subscriptionNewMessage` | the same rule as the `chat` query (`may_chat`): the order's customer; the order's courier; office with `orders.view_chatmessage`. Re-checked on every event |
 | `orderStatusChanged` | only the user with the same `userId` |
-| `subscriptionRiderLocation` | office; the courier themselves; the customer whose order the courier is carrying now (`_can_track_rider`). The permission is re-checked on every event |
-| `subscribePlaceOrder` | store staff; office |
+| `subscriptionRiderLocation` | office with `delivery.view_rider`; the courier themselves; the customer whose order the courier is carrying now (`may_track_rider`). The permission is re-checked on every event |
+| `subscribePlaceOrder` | store staff; office with `orders.view_order` |
 | `subscriptionAssignRider` | the courier with the same `riderId` |
 | `subscriptionZoneOrders` | an active courier of this zone |
 | `subscriptionOfficeOrders` | office with `orders.change_order` |
 | `subscriptionOfficeChat` | office with `delivery.view_rider`; a courier for their own `riderId` |
 | `subscriptionOfficeInbox` | office with `delivery.view_rider` |
+
+The `chat` query and `sendChatMessage` follow `may_chat` too: no office role has a permission to add a chat message,
+so reading permission is enough to answer.
 
 The connection token is checked at connect and before every event (`api/ws.py: _Checked`, `auth.py: claims_still_valid`).
 
@@ -242,10 +255,8 @@ A courier, a store and staff are not erased: the account is blocked, the push to
 
 They describe the current behavior; do not take them as an example.
 
-- Serializers (`_sees_restaurant`, `_sees_rider`, `_order_customer: callers`) check `is_staff` and the permission, not the `office` claim,
-  unlike `Ctx.require_office`. A staff token obtained through a courier or store sign-in sees private fields through them.
-- Order subscription permissions are checked once at subscribe time; only `subscriptionRiderLocation` checks them on every event.
-  A courier removed from an order keeps receiving that order's events (the data goes through `_gated`).
+- Order subscription permissions are checked once at subscribe time; only `subscriptionRiderLocation` and `subscriptionNewMessage`
+  check them on every event. A courier removed from an order keeps receiving that order's events (the data goes through `_gated`).
 - The query limits count fields, not their cost: the fields of one request that each load from the database still add up,
   up to the limits of section 5. The requests-per-minute limit counts HTTP requests.
 - The `POST /graphql` limit applies only to the `/graphql` path; websocket connections are not limited by address.

@@ -10,7 +10,7 @@ from django.utils import timezone
 
 from apps.core.utils import haversine_km
 from apps.orders import ratings, transfers
-from apps.orders.models import ACTIVE_STATUSES, OrderChange, Rating
+from apps.orders.models import ACTIVE_STATUSES, OrderChange, OrderStatus, Rating
 from apps.orders.reasons import reason_code
 from apps.orders.services import change_total
 
@@ -139,7 +139,7 @@ def review(r, with_order=True):
     if with_order:
         d["order"] = lambda *_a, **_k: {
             "_id": str(r.order_id),
-            "user": {"_id": str(r.order.user_id), "name": r.order.user.name, "email": r.order.user.email},
+            "user": {"_id": str(r.order.user_id), "name": r.order.user.name},  # reviews are public: the name only
         }
     return d
 
@@ -185,6 +185,12 @@ def _viewer(info):
     return getattr(getattr(info, "context", None), "user", None)
 
 
+def _office(info, perm=None):
+    """Signed in through the office app (and holding `perm`); `is_staff` alone is not enough."""
+    context = getattr(info, "context", None)
+    return context is not None and context.office_may(perm)
+
+
 def _voice_url(note_id, allowed, order=None):
     """A signed link to the voice note, only for a viewer who may hear it; null while the feature is off."""
     if note_id is None:
@@ -192,9 +198,9 @@ def _voice_url(note_id, allowed, order=None):
 
     def get(info, **_k):
         u = _viewer(info)
-        if u is None or not allowed(u) or not voice.enabled():
+        if u is None or not allowed(info) or not voice.enabled():
             return None
-        return voice.signed_url(note_id, u, order, info.context.base_url)
+        return voice.signed_url(note_id, u, order, info.context.base_url, office=_office(info))
 
     return get
 
@@ -205,7 +211,7 @@ def _sees_restaurant(r):
         u = _viewer(info)
         if u is None:
             return False
-        return (u.is_staff and u.has_perm("catalog.change_restaurant")) or any(s.pk == u.pk for s in r.staff.all())
+        return _office(info, "catalog.change_restaurant") or any(s.pk == u.pk for s in r.staff.all())
 
     return allowed
 
@@ -216,20 +222,41 @@ def _owns_restaurant(r):
         u = _viewer(info)
         if u is None:
             return False
-        return (u.is_staff and u.has_perm("catalog.change_restaurant")) or any(o.pk == u.pk for o in r.owners.all())
+        return _office(info, "catalog.change_restaurant") or any(o.pk == u.pk for o in r.owners.all())
 
     return allowed
 
 
-def staff_role(r, user):
-    return "OWNER" if user.is_staff or r.is_owner(user) else "STAFF"
+def staff_role(r, user, office=False):
+    return "OWNER" if office or r.is_owner(user) else "STAFF"
 
 
 def _sees_rider(rd):
     """The courier themself, or office staff who manage couriers."""
     def allowed(info):
         u = _viewer(info)
-        return u is not None and (rd.user_id == u.pk or (u.is_staff and u.has_perm("delivery.view_rider")))
+        return u is not None and (rd.user_id == u.pk or _office(info, "delivery.view_rider"))
+
+    return allowed
+
+
+TRACKED_STATUSES = (OrderStatus.ASSIGNED, OrderStatus.PICKED)
+
+
+def may_track_rider(user, rd, office, order=None):
+    """Who gets the courier's position: the courier, the office (`office`: may view couriers), or the customer
+    while the courier carries their order. With `order` in hand only that order counts, and no query is made."""
+    if office or rd.user_id == user.pk:
+        return True
+    if order is None:
+        return rd.orders.filter(user=user, order_status__in=TRACKED_STATUSES).exists()
+    return order.user_id == user.pk and order.rider_id == rd.pk and order.order_status in TRACKED_STATUSES
+
+
+def _sees_position(rd, order=None):
+    def allowed(info):
+        u = _viewer(info)
+        return u is not None and may_track_rider(u, rd, _office(info, "delivery.view_rider"), order)
 
     return allowed
 
@@ -267,7 +294,7 @@ def restaurant(r, here=None):
         "_id": str(r.pk),
         # lazy: queried only when selected; prefetched staff / created_by make it free
         "officeRun": lambda *_a, **_k: len(r.staff.all()) == 0,
-        "createdByName": lambda *_a, **_k: (r.created_by.name or r.created_by.username) if r.created_by_id else None,
+        "createdByName": _gated(_office, lambda: (r.created_by.name or r.created_by.username) if r.created_by_id else None),
         **compat.RESTAURANT,
         "orderPrefix": r.order_prefix,
         "name": r.name,
@@ -283,7 +310,7 @@ def restaurant(r, here=None):
         "deliveryTime": r.delivery_time,
         "minimumOrder": money(r.minimum_order),
         "tax": money(r.tax),
-        "commissionRate": money(_commission(r)),
+        "commissionRate": _gated(owns, lambda: money(_commission(r))),
         "shopType": r.shop_type.slug if r.shop_type_id else None,
         "cuisines": [c.name for c in r.cuisines.all()],
         "tags": r.tags or [],
@@ -356,7 +383,8 @@ def address(a):
         "label": a.label,
         "deliveryAddress": a.delivery_address,
         "details": a.details,
-        "voiceUrl": _voice_url(a.voice_id, lambda u: u.pk == a.user_id or voice.is_office(u)),
+        "voiceUrl": _voice_url(a.voice_id, lambda info: (u := _viewer(info)).pk == a.user_id
+                               or (_office(info) and voice.is_office(u))),
         "location": point(a.location),
         "selected": a.selected,
     }
@@ -388,11 +416,11 @@ _USER_PRIVATE = ("phoneIsVerified", "email", "emailIsVerified", "notificationTok
 
 
 def _order_callers(o):
-    """Who may see the phone of the order's people: the customer, staff, the order's courier and its merchant's staff."""
+    """Who may see the phone of the order's people: the customer, the office, the order's courier and its merchant's staff."""
     def allowed(info):
         v = _viewer(info)
         return v is not None and (
-            v.pk == o.user_id or v.is_staff or (o.rider_id is not None and o.rider.user_id == v.pk)
+            v.pk == o.user_id or _office(info) or (o.rider_id is not None and o.rider.user_id == v.pk)
             or any(s.pk == v.pk for s in o.restaurant.staff.all()))
 
     return allowed
@@ -412,7 +440,8 @@ def _order_customer(o):
 
 # ---------- couriers ----------
 
-def rider(rd):
+def rider(rd, order=None):
+    """`order`: the order this courier is shown in; it decides who gets the position."""
     if rd is None:
         return None
     from apps.delivery.wallet import rider_wallet
@@ -437,7 +466,7 @@ def rider(rd):
         "email": _gated(own, lambda: u.email),
         "phone": u.phone_str,
         "image": media(rd.image),
-        "location": point(rd.location),
+        "location": _gated(_sees_position(rd, order), lambda: point(rd.location)),
         "zone": lambda *_a, **_k: zone(rd.zone),
         "available": rd.available,
         "assigned": lambda *_a, **_k: rd.orders.filter(order_status__in=ACTIVE_STATUSES).exists(),
@@ -529,9 +558,8 @@ def eta(o):
 def order_ratings(o):
     """Grade fields of an order. The customer sees the courier's total, never their own; the courier and merchant see the customer's."""
     role = lambda info: ratings.role_in(o, _viewer(info))  # noqa: E731
-    seen = lambda info: (v := _viewer(info)) is not None and (v.is_staff or role(info) is not None)  # noqa: E731
-    sees_customer = lambda info: (v := _viewer(info)) is not None and (  # noqa: E731
-        v.is_staff or role(info) in (Rating.Role.RIDER, Rating.Role.MERCHANT))
+    seen = lambda info: _office(info) or role(info) is not None  # noqa: E731
+    sees_customer = lambda info: _office(info) or role(info) in (Rating.Role.RIDER, Rating.Role.MERCHANT)  # noqa: E731
 
     def mine(info, **_k):
         r = role(info)
@@ -588,12 +616,13 @@ def order(o):
             "location": point(o.delivery_location),
             "deliveryAddress": o.delivery_address,
             "details": o.delivery_details,
-            "voiceUrl": _voice_url(o.delivery_voice_id, lambda u: voice.may_hear_order(u, o), order=o.pk),
+            "voiceUrl": _voice_url(o.delivery_voice_id,
+                                   lambda info: voice.may_hear_order(_viewer(info), o, _office(info)), order=o.pk),
             "label": o.delivery_label,
         },
         "items": lambda *_a, **_k: [order_item(i) for i in o.items.all()],
         "user": lambda *_a, **_k: _order_customer(o),
-        "rider": lambda *_a, **_k: rider(o.rider) if o.rider_id else None,
+        "rider": lambda *_a, **_k: rider(o.rider, o) if o.rider_id else None,
         "review": get_review,
         "zone": lambda *_a, **_k: zone(o.zone),
         "paymentMethod": o.payment_method,
@@ -658,11 +687,11 @@ def tracking(o):
     rd = o.rider if o.rider_id else None
     loc = None
     if rd and rd.location is not None:
-        loc = {
+        loc = _gated(_sees_position(rd, o), lambda: {
             "latitude": rd.location.y, "longitude": rd.location.x,
             "accuracy": rd.location_accuracy, "heading": rd.location_heading,
             "speed": rd.location_speed, "recordedAt": iso(rd.location_updated_at),
-        }
+        })
     return {"orderId": str(o.pk), "status": o.order_status, "riderLocation": loc, "eta": lambda *_a, **_k: eta(o)}
 
 
@@ -814,7 +843,7 @@ def office_rider(rd, active_orders=None, unread=None, last=None, cash_held=None)
         "zone": lambda *_a, **_k: zone(rd.zone),
         "available": rd.available,
         "isActive": rd.is_active,
-        "location": latlng(rd.location),
+        "location": _gated(lambda info: _office(info, "delivery.view_rider"), lambda: latlng(rd.location)),
         "locationUpdatedAt": iso(rd.location_updated_at),
         "activeOrders": active_orders,
         "unread": unread,

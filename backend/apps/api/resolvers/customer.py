@@ -527,10 +527,16 @@ def resolve_review(obj, info, reviewInput):
 
 # ---------------- chat with the courier ----------------
 
+def may_chat(order, user, office):
+    """The order's customer, its courier, or office staff who may read order chats. The chat subscription shares it."""
+    return (user.pk == order.user_id or (order.rider_id is not None and order.rider.user_id == user.pk)
+            or (office and user.has_perm("orders.view_chatmessage")))
+
+
 def _chat_order(info, order_id):
     user = ctx(info).require_user()
     o = Order.objects.select_related("rider__user").filter(pk=inputs.pk(order_id, "order")).first()
-    if o is None or not (o.user_id == user.pk or (o.rider_id and o.rider.user_id == user.pk) or ctx(info).is_office):
+    if o is None or not may_chat(o, user, ctx(info).is_office):
         raise UserError(_("Order not found"))
     return o, user
 
