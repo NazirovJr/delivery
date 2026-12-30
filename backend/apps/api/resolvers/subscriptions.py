@@ -9,6 +9,7 @@ from graphql import GraphQLError
 from apps.api import inputs, pubsub
 from apps.api import serializers as S
 from apps.api.dbasync import db_async
+from apps.api.resolvers.customer import may_chat
 from apps.core.validators import is_id
 from apps.delivery.models import OfficeMessage, Rider
 from apps.orders.models import ChatMessage, Order, OrderStatus
@@ -90,7 +91,7 @@ def _can_see_order(user, pk, office=False):
     o = Order.objects.filter(pk=pk).select_related("rider", "restaurant").first()
     if o is None:
         return False
-    if office or o.user_id == user.pk:
+    if o.user_id == user.pk or (office and user.has_perm("orders.view_order")):
         return True
     if o.rider_id and o.rider.user_id == user.pk:
         return True
@@ -151,14 +152,8 @@ async def status_resolve(msg, info, userId):
 
 @db_async
 def _can_track_rider(user, rider_pk, office=False):
-    """The courier themself, our staff, or a customer whose order this courier is carrying now."""
-    if office:
-        return True
     rider = Rider.objects.filter(pk=rider_pk).first() if is_id(rider_pk) else None
-    if rider is None:
-        return False
-    return rider.user_id == user.pk or rider.orders.filter(
-        user=user, order_status__in=[OrderStatus.ASSIGNED, OrderStatus.PICKED]).exists()
+    return rider is not None and S.may_track_rider(user, rider, office and user.has_perm("delivery.view_rider"))
 
 
 @subscription.source("subscriptionRiderLocation")
@@ -187,12 +182,22 @@ async def rider_location_resolve(msg, info, riderId):
 
 # ---- chat ----
 
+@db_async
+def _can_chat(user, pk, office=False):
+    o = Order.objects.select_related("rider").filter(pk=pk).first()
+    return o is not None and may_chat(o, user, office)
+
+
 @subscription.source("subscriptionNewMessage")
 async def chat_source(_, info, order):
     order = _pk(order)
-    if not await _can_see_order(_user(info), order, info.context.is_office):
+    user = _user(info)
+    if not await _can_chat(user, order, info.context.is_office):
         raise GraphQLError("Order not found")
     async for msg in pubsub.subscribe(pubsub.ch_chat(order)):
+        # the courier may have been taken off the order since the subscription started
+        if not await _can_chat(user, order, info.context.is_office):
+            return
         yield msg
 
 
@@ -211,7 +216,7 @@ async def chat_resolve(msg, info, order):
 
 @db_async
 def _owns_restaurant(user, rid, office=False):
-    return office or user.restaurants.filter(pk=rid).exists()
+    return (office and user.has_perm("orders.view_order")) or user.restaurants.filter(pk=rid).exists()
 
 
 @subscription.source("subscribePlaceOrder")

@@ -103,6 +103,10 @@ permissions (roles in `apps/core/roles.py`; superusers can do everything):
 The Диспетчер role gets `delivery.view_rider`, `delivery.add_officemessage`,
 `delivery.view_officemessage`; Контент-менеджер already has the catalog permissions.
 
+Beyond the screens: seeing an order live needs `orders.view_order`, the customer-courier chat of an order
+`orders.view_chatmessage` (Диспетчер, Поддержка), a courier's position `delivery.view_rider`. These rights work only
+in an office session: the same staff account signed in through a store or courier app gets none of them.
+
 ## 5. GraphQL contract
 
 Added to `backend/apps/api/schema.graphql`. Errors use the existing

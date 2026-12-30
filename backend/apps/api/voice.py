@@ -31,15 +31,17 @@ def is_office(user):
     return user.is_staff and (user.has_perm("orders.view_order") or user.has_perm("orders.change_order"))
 
 
-def may_hear_order(user, order):
-    """The order's customer, the office, or its courier while the order is running."""
-    if user.pk == order.user_id or is_office(user):
+def may_hear_order(user, order, office=False):
+    """The order's customer, the office, or its courier while the order is running.
+    `office`: the viewer signed in through the office app."""
+    if user.pk == order.user_id or (office and is_office(user)):
         return True
     return order.order_status in ACTIVE_STATUSES and order.rider_id is not None and order.rider.user_id == user.pk
 
 
-def signed_url(note_id, user, order_id, base_url):
-    token = signing.dumps([note_id, user.pk, order_id], salt=SALT)
+def signed_url(note_id, user, order_id, base_url, office=False):
+    """`office` is recorded in the link: a download carries no session to tell."""
+    token = signing.dumps([note_id, user.pk, order_id, office], salt=SALT)
     return (settings.PUBLIC_BASE_URL or base_url).rstrip("/") + f"/voice/{token}"
 
 
@@ -118,11 +120,11 @@ def voice_upload(request):
     return JsonResponse({"voiceId": str(VoiceNote.objects.create(user=user, audio=data).pk)})
 
 
-def _listener_allowed(user, note, order_id):
-    if user.pk == note.user_id or is_office(user):
+def _listener_allowed(user, note, order_id, office):
+    if user.pk == note.user_id or (office and is_office(user)):
         return True
     order = Order.objects.select_related("rider").filter(pk=order_id, delivery_voice=note).first() if order_id else None
-    return order is not None and may_hear_order(user, order)
+    return order is not None and may_hear_order(user, order, office)
 
 
 def audio_response(request, data):
@@ -147,13 +149,13 @@ def audio_response(request, data):
 @require_GET
 def voice_listen(request, token):
     try:
-        note_id, user_id, order_id = signing.loads(token, salt=SALT, max_age=settings.VOICE_URL_TTL)
-    except signing.BadSignature:  # also an expired link
+        note_id, user_id, order_id, office = signing.loads(token, salt=SALT, max_age=settings.VOICE_URL_TTL)
+    except (signing.BadSignature, ValueError):  # also an expired link, or one of the older shape
         return _error("Forbidden", 403)
     user = User.objects.filter(pk=user_id, is_active=True).first()
     note = VoiceNote.objects.filter(pk=note_id).first()
     if note is None or not enabled():
         return _error("Not found", 404)
-    if user is None or not _listener_allowed(user, note, order_id):
+    if user is None or not _listener_allowed(user, note, order_id, office):
         return _error("Forbidden", 403)
     return audio_response(request, bytes(note.audio))
