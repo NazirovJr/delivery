@@ -8,6 +8,7 @@ must be tested by the owner with real accounts.
 import logging
 
 import httpx
+import phonenumbers
 from django.conf import settings
 
 log = logging.getLogger(__name__)
@@ -112,7 +113,37 @@ class FailoverSender:
         raise error
 
 
+def number_allowed(phone) -> bool:
+    """Is the number in SMS_ALLOWED_PREFIXES? A number without a country code is a local one."""
+    try:
+        num = phonenumbers.parse(str(phone), settings.PHONENUMBER_DEFAULT_REGION)
+    except phonenumbers.NumberParseException:
+        return False
+    e164 = phonenumbers.format_number(num, phonenumbers.PhoneNumberFormat.E164)
+    return e164.startswith(tuple(settings.SMS_ALLOWED_PREFIXES))
+
+
+class AllowedNumbersOnly:
+    """Every SMS goes through this: other numbers are skipped, never an error for the caller."""
+
+    def __init__(self, sender):
+        self.sender = sender
+
+    def __getattr__(self, name):
+        return getattr(self.sender, name)
+
+    def send(self, phone: str, text: str, txn_id: str) -> str:
+        if not number_allowed(phone):
+            log.warning("SMS %s skipped: the number's country is not allowed", txn_id)
+            return ""
+        return self.sender.send(phone, text, txn_id)
+
+
 def get_sender():
+    return AllowedNumbersOnly(_provider())
+
+
+def _provider():
     backend = settings.SMS_BACKEND
     if backend == "osonsms":
         return OsonSmsSender()

@@ -1,5 +1,6 @@
 // packages
 import { BackHandler, Alert } from 'react-native'
+import i18next from '../../i18next'
 /**
  * Attaches an event listener that handles the android-only hardware
  * back button
@@ -19,10 +20,10 @@ const removeAndroidBackButtonHandler = () => {
   BackHandler.removeEventListener('hardwareBackPress')
 }
 const exitAlert = () => {
-  Alert.alert('Confirm exit', 'Do you want to quit the app?', [
-    { text: 'CANCEL', style: 'cancel' },
+  Alert.alert(i18next.t('dsExitAsk'), undefined, [
+    { text: i18next.t('cancel'), style: 'cancel' },
     {
-      text: 'OK',
+      text: i18next.t('Logout'),
       onPress: () => {
         BackHandler.exitApp()
       }

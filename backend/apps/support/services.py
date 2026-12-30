@@ -77,6 +77,9 @@ def resolve_complaint(ticket_id, resolution, handler):
         raise ComplaintError(_("The complaint is already closed"))
     t.status, t.resolution, t.handled_by, t.closed_at = SupportTicket.Status.CLOSED, resolution, handler, timezone.now()
     t.save(update_fields=["status", "resolution", "handled_by", "closed_at", "updated_at"])
+    # couriers and merchants keep Russian
+    with override(t.user.message_language if t.user.role == t.user.Role.CUSTOMER else "ru"):
+        title = _("Complaint reviewed")
     transaction.on_commit(lambda: notify_user(
-        t.user, "Жалоба рассмотрена", resolution, {"type": "complaint", "ticketId": str(t.pk)}), robust=True)
+        t.user, title, resolution, {"type": "complaint", "ticketId": str(t.pk)}), robust=True)
     return t

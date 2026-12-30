@@ -240,6 +240,8 @@ export const restaurantFragment = gql`
           paymentStatus
           orderStatus
           reason
+          reasonCode
+          courierSearchLong
           isActive
           createdAt
           updatedAt
@@ -416,6 +418,7 @@ export const profile = `
               label
               deliveryAddress
               details
+              voiceUrl
               location{coordinates}
               selected
             }
@@ -433,91 +436,6 @@ export const cities = `query GetCountryByIso($iso: String!) {
     }
   }
 }`
-
-export const order = `query Order($id:String!){
-  order(id:$id){
-    _id
-    orderId
-    deliveryAddress{
-      location{coordinates}
-      deliveryAddress
-      details
-      label
-      id
-    }
-    restaurant{
-      _id
-      name
-      image
-      address
-      phone
-      ownDelivery
-      location{coordinates}
-    }
-    items{
-      title
-      food
-      description
-      image
-      quantity
-      variation{
-        title
-        price
-        discounted
-      }
-      addons{
-        title
-        options{
-          title
-          description
-          price
-        }
-      }
-    }
-    rider{
-      _id
-      name
-      phone
-    }
-    review{
-      _id
-      rating
-    }
-    canRate
-    myRatings{ target stars comment }
-    riderRating{ average count }
-    user{
-      _id
-      name
-      email
-    }
-    paymentMethod
-    ownDelivery
-    transferStatus
-    orderAmount
-    kind errandDetails pickupAddress pickupLocation{coordinates} errandBudget purchaseAmount payer amountToCollect
-    orderDate
-    expectedTime
-    scheduledFor
-    deliverySubsidy
-    deliveryAreaTitle
-    releasedAt
-    isPickedUp
-    recipientName
-    recipientPhone
-    readyAt
-    arrivedAt
-    noAnswerAt
-    deliveryCharges
-    acceptedAt
-    pickedAt
-    deliveredAt
-    cancelledAt
-    reason
-    assignedAt
-  }
-}
-`
 
 const orderEtaFields = `
   eta {
@@ -552,6 +470,7 @@ export const myOrders = `query Orders($offset:Int){
     restaurant{
       _id
       name
+      shopType
       image
       address
       phone
@@ -561,6 +480,7 @@ export const myOrders = `query Orders($offset:Int){
     deliveryAddress{
       location{coordinates}
       deliveryAddress
+      details
       id
     }
     items{
@@ -616,7 +536,7 @@ export const myOrders = `query Orders($offset:Int){
     transferStatus
     paidAmount
     orderAmount
-    kind errandDetails pickupAddress pickupLocation{coordinates} errandBudget purchaseAmount payer amountToCollect
+    kind errandDetails pickupAddress pickupLocation{coordinates} errandBudget purchaseAmount payer amountToCollect cashDue
     orderStatus
     paymentStatus
     tipping
@@ -642,6 +562,8 @@ export const myOrders = `query Orders($offset:Int){
     deliveredAt
     cancelledAt
     reason
+    reasonCode
+    courierSearchLong
     assignedAt
     instructions
     discountAmount
@@ -666,11 +588,13 @@ const ordersFieldsBody = `
       address
       phone
       ownDelivery
+      shopType
       location{coordinates}
     }
     deliveryAddress{
       location{coordinates}
       deliveryAddress
+      details
       id
     }
     items{
@@ -680,6 +604,7 @@ const ordersFieldsBody = `
       food
       description
       quantity
+      specialInstructions
       image
       variation{
         _id
@@ -726,7 +651,7 @@ const ordersFieldsBody = `
     transferStatus
     paidAmount
     orderAmount
-    kind errandDetails pickupAddress pickupLocation{coordinates} errandBudget purchaseAmount payer amountToCollect
+    kind errandDetails pickupAddress pickupLocation{coordinates} errandBudget purchaseAmount payer amountToCollect cashDue
     orderStatus
     paymentStatus
     tipping
@@ -752,10 +677,18 @@ const ordersFieldsBody = `
     deliveredAt
     cancelledAt
     reason
+    reasonCode
+    courierSearchLong
     assignedAt
     instructions
     discountAmount
+    pendingChange { _id kind text lineTitle lineAmount amount newTotal }
     ${orderEtaFields}
+`
+
+export const order = `query Order($id:String!){
+  order(id:$id){${ordersFieldsBody}}
+}
 `
 
 export const getUsersActiveOrders = `query GetUsersActiveOrders($page:Int!,$limit:Int!,$offset:Int!){
@@ -792,6 +725,9 @@ export const getConfiguration = `query Configuration{
     transferNote
     errandEnabled
     errandMaxPurchase
+    voiceLandmarkEnabled
+    officePhone
+    officeHours
   }
 }`
 
@@ -997,6 +933,7 @@ export const restaurant = `query Restaurant($id:String){
           price
           discounted
           addons
+          isOutOfStock
 
         }
       }
@@ -1138,6 +1075,7 @@ export const orderFragment = `fragment NewOrder on Order {
   restaurant{
     _id
     name
+    shopType
     image
     address
     phone
@@ -1147,6 +1085,7 @@ export const orderFragment = `fragment NewOrder on Order {
   deliveryAddress{
     location{coordinates}
     deliveryAddress
+    details
     id
   }
   items{
@@ -1192,7 +1131,7 @@ export const orderFragment = `fragment NewOrder on Order {
   transferStatus
   paidAmount
   orderAmount
-  kind errandDetails pickupAddress pickupLocation{coordinates} errandBudget purchaseAmount payer amountToCollect
+  kind errandDetails pickupAddress pickupLocation{coordinates} errandBudget purchaseAmount payer amountToCollect cashDue
   orderStatus
   orderDate
   expectedTime
@@ -1344,13 +1283,14 @@ export const food = `fragment FoodItem on Food{
   image
   description
   subCategory
+  isOutOfStock
   variations{
     _id
     title
     price
     discounted
     addons
-
+    isOutOfStock
   }
 }
 `

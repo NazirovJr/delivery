@@ -7,6 +7,7 @@ from django.contrib.auth.password_validation import validate_password
 from django.utils.translation import gettext as _
 
 from apps.accounts.models import User
+from apps.accounts.validators import validate_staff_login
 from apps.api import inputs
 from apps.api import serializers as S
 from apps.catalog import services as catalog
@@ -76,6 +77,7 @@ def resolve_add_staff(obj, info, username, password, name=None, role=None):
     if role not in ("OWNER", "STAFF"):
         raise UserError(_("Unknown role"))
     username = catalog.text(username, _("a login"), 150).lower()
+    validate_staff_login(username)
     if User.objects.filter(username__iexact=username).exists():
         raise UserError(_("This login is taken. Choose another one."))
     user = User(username=username, name=(name or "").strip()[:150], role=User.Role.STORE)

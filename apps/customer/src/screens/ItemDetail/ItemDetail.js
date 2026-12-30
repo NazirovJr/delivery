@@ -1,7 +1,6 @@
-import { View, Alert, StatusBar, Platform, KeyboardAvoidingView, TextInput, StyleSheet } from 'react-native'
+import { View, StatusBar, Platform, TextInput, StyleSheet, useWindowDimensions } from 'react-native'
 import FrequentlyBoughtTogether from '../Cart/Section'
 import { theme } from '../../utils/themeColors'
-import analytics from '../../utils/analytics'
 import ThemeContext from '../../ui/ThemeContext/ThemeContext'
 import UserContext from '../../context/User'
 import useNetworkStatus from '../../utils/useNetworkStatus'
@@ -9,17 +8,18 @@ import ErrorView from '../../components/ErrorView/ErrorView'
 import { useFavorite } from '../../components/FavButton/useFavorite'
 import { useRestaurant } from '../../ui/hooks'
 import { isOpen } from '../../utils/customFunctions'
-import { Button, Chip, ChipRow, DText, IconButton, OptionRow, PhotoSlot, QuantityStepper, StatusPill, formatPrice, formatRating, radius, space, useDastras, stepperLabels } from '../../ui/dastras'
+import { closedText, isSoldOut } from '../../utils/availability'
+import askReplaceCart from '../../utils/askReplaceCart'
+import { Button, Chip, ChipRow, DText, IconButton, KeyboardAvoid, OptionRow, PhotoSlot, QuantityStepper, StatusPill, formatPrice, formatRating, radius, space, useDastras, stepperLabels } from '../../ui/dastras'
 
 // Hooks
-import React, { useState, useContext, useLayoutEffect, useEffect, useRef, useCallback } from 'react'
+import React, { useState, useContext, useLayoutEffect, useRef, useCallback } from 'react'
 import { useNavigation, useFocusEffect } from '@react-navigation/native'
 import { useTranslation } from 'react-i18next'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import Animated, { useAnimatedRef } from 'react-native-reanimated'
 import { scale } from '../../utils/scaling'
 import useMultivendorTheme from '../../ui/designSystem/useMultivendorTheme'
-import { logger } from '@dastras/core'
 
 const ERROR_SCROLL_OFFSET = scale(132)
 const PHOTO_HEIGHT = 330
@@ -50,16 +50,18 @@ function ItemDetail(props) {
 
   // States
   const [specialInstructions, setSpecialInstructions] = useState(editCartItem?.specialInstructions || '')
-  const [selectedVariation, setSelectedVariation] = useState(getVariationWithAddons(food?.variations?.find((variation) => variation._id === editCartItem?.variation?._id) || food?.variations[0]))
+  const [selectedVariation, setSelectedVariation] = useState(getVariationWithAddons(food?.variations?.find((variation) => variation._id === editCartItem?.variation?._id) || food?.variations?.find((variation) => !variation.isOutOfStock) || food?.variations[0]))
   const [selectedAddons, setSelectedAddons] = useState(getSelectedAddons)
   const [quantity, setQuantity] = useState(editCartItem?.quantity || 1)
 
   const { t, i18n } = useTranslation()
   const navigation = useNavigation()
-  const Analytics = analytics()
-  const { restaurant: restaurantCart, setCartRestaurant, cart, updateCart, addQuantity, addCartItem } = useContext(UserContext)
+  const { restaurant: restaurantCart, setCartRestaurant, cart, clearCart, updateCart, addQuantity, addCartItem } = useContext(UserContext)
   const themeContext = useContext(ThemeContext)
   const inset = useSafeAreaInsets()
+  const { width, fontScale } = useWindowDimensions()
+  // A large font leaves no room for the stepper and the button side by side
+  const narrow = width / fontScale < 320
   const { isConnected: connect } = useNetworkStatus()
   const scrollViewRef = useAnimatedRef()
   const addonRefs = useRef({})
@@ -83,21 +85,6 @@ function ItemDetail(props) {
     }, [currentTheme.menuBar, themeContext.ThemeValue])
   )
 
-  useEffect(() => {
-    async function Track() {
-      try {
-        await Analytics.track(Analytics.events.OPENED_RESTAURANT_ITEM, {
-          restaurantID: restaurant,
-          foodID: food?._id,
-          foodName: food?.title,
-          foodRestaurantName: food?.restaurantName
-        })
-      } catch (error) {
-        logger.error('Analytics tracking failed', error)
-      }
-    }
-    Track()
-  }, [Analytics, food?._id, food?.restaurantName, food?.title, restaurant])
   useLayoutEffect(() => {
     navigation.setOptions({ headerShown: false })
   }, [navigation])
@@ -118,38 +105,18 @@ function ItemDetail(props) {
   async function onPressAddToCart(quantity) {
     const isValidOrder = validateOrderItem()
     if (isValidOrder) {
-      Analytics.track(Analytics.events.ADD_TO_CART, {
-        title: food?.title,
-        restaurantName: food?.restaurantName,
-        variations: food?.variations
-      })
       if (!restaurantCart || restaurant === restaurantCart) {
         await addToCart(quantity, restaurant !== restaurantCart)
       } else if (food?.restaurant !== restaurantCart) {
-        Alert.alert(
-          '',
-          t('cartClearWarning'),
-          [
-            {
-              text: t('Cancel'),
-              onPress: () => logger.debug('Cancel Pressed'),
-              style: 'cancel'
-            },
-            {
-              text: t('okText'),
-              onPress: async() => {
-                await addToCart(quantity, true)
-              }
-            }
-          ],
-          { cancelable: false }
-        )
+        askReplaceCart(t, () => addToCart(quantity, true))
       }
     }
   }
 
   // Add to cart
   const addToCart = async(quantity, clearFlag) => {
+    // The code and the comment belong to the other merchant too
+    if (clearFlag && restaurantCart) await clearCart()
     const addons = selectedAddons.map((addon) => ({
       ...addon,
       options: addon?.options?.map(({ _id }) => ({
@@ -276,17 +243,21 @@ function ItemDetail(props) {
 
   const unitPrice = Number(calculatePrice())
   const oldUnitPrice = selectedVariation?.discounted > 0 ? unitPrice + Number(selectedVariation.discounted) : 0
+  const blocked = isSoldOut(food) || selectedVariation?.isOutOfStock
+    ? t('dsOutOfStock')
+    : restaurantInfo && !isOpen(restaurantInfo) ? closedText(restaurantInfo, t) : null
   const minutes = restaurantInfo?.estimatedDeliveryMinutes ?? restaurantInfo?.deliveryTime
 
   const renderAddon = (addon) => {
     const single = addon?.quantityMinimum === 1 && addon?.quantityMaximum === 1
     const selected = selectedAddons?.find((sel) => sel._id === addon._id)?.options ?? []
     const status = addon?.quantityMinimum === 0 ? t('optional') : t('Required')
+    const invalid = addon.error && (selected.length < addon.quantityMinimum || selected.length > addon.quantityMaximum)
     return (
       <View key={addon?._id} ref={(node) => { if (node) addonRefs.current[addon._id] = node }} style={ds.section}>
         <View style={ds.sectionHead}>
           <DText variant='h3' style={{ flex: 1 }}>{addon?.title}</DText>
-          <DText variant='caption' color={addon.error ? 'danger' : 'inkMuted'}>{status}</DText>
+          <DText variant='caption' color={invalid ? 'danger' : 'inkMuted'}>{status}</DText>
         </View>
         {!!addon?.description && <DText variant='caption' color='inkMuted'>{addon.description}</DText>}
         <View style={ds.options}>
@@ -301,14 +272,14 @@ function ItemDetail(props) {
             />
           ))}
         </View>
-        {addon.error && <DText variant='caption' color='danger'>{t('selectOptionforAddon')}</DText>}
+        {invalid && <DText variant='caption' color='danger' accessibilityLiveRegion='polite'>{t('selectOptionforAddon')}</DText>}
       </View>
     )
   }
 
-  if (!connect) return <ErrorView />
+  if (!connect && !restaurantData?.restaurant) return <ErrorView />
   return (
-    <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1, backgroundColor: c.surface }}>
+    <KeyboardAvoid behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1, backgroundColor: c.surface }}>
       <Animated.ScrollView
         ref={scrollViewRef}
         style={{ flex: 1 }}
@@ -330,7 +301,7 @@ function ItemDetail(props) {
             {!!minutes && <StatusPill icon='clock' label={`${minutes} ${t('dsMin')}`} />}
             {!!restaurantInfo && (isOpen(restaurantInfo)
               ? <StatusPill tone='blue' icon='check' label={t('Open')} />
-              : <StatusPill tone='danger' icon='close' label={t('Closed')} />)}
+              : <StatusPill tone='danger' icon='close' label={closedText(restaurantInfo, t)} />)}
           </View>
           <DText variant='h1'>{food?.title}</DText>
           <View style={ds.priceRow}>
@@ -347,7 +318,7 @@ function ItemDetail(props) {
                 {food.variations.map((variation) => (
                   <Chip
                     key={variation._id}
-                    label={`${variation.title} · ${formatPrice(variation.price)}`}
+                    label={`${variation.title} · ${variation.isOutOfStock ? t('dsOutOfStock') : formatPrice(variation.price)}`}
                     selected={selectedVariation?._id === variation._id}
                     onPress={() => onSelectVariation(variation)}
                   />
@@ -377,23 +348,26 @@ function ItemDetail(props) {
         </View>
       </Animated.ScrollView>
 
-      <View style={[ds.bottomBar, { backgroundColor: c.surfaceRaised, paddingBottom: Math.max(inset.bottom, space[3]) }, shadow.float]}>
+      <View style={[ds.bottomBar, narrow && ds.bottomBarNarrow, { backgroundColor: c.surfaceRaised, paddingBottom: Math.max(inset.bottom, space[3]) }, shadow.float]}>
         <QuantityStepper {...stepperLabels(t)} size='lg' tone='quiet' value={quantity} min={1} onChange={setQuantity} />
         <Button
           variant='primary'
           size='lg'
-          style={{ flex: 1 }}
-          label={t('dsAddToCart')}
-          trailing={formatPrice(unitPrice * quantity)}
+          style={narrow ? ds.addNarrow : { flex: 1 }}
+          label={blocked ?? t('dsAddToCart')}
+          trailing={blocked ? undefined : formatPrice(unitPrice * quantity)}
+          disabled={!!blocked}
           onPress={() => onPressAddToCart(quantity)}
         />
       </View>
-    </KeyboardAvoidingView>
+    </KeyboardAvoid>
   )
 }
 
 const ds = StyleSheet.create({
-  photoActions: { position: 'absolute', left: space[4], right: space[4], flexDirection: 'row', justifyContent: 'space-between' },
+  bottomBarNarrow: { flexDirection: 'column' },
+  addNarrow: { alignSelf: 'stretch' },
+  photoActions: { position: 'absolute', paddingVertical: 2, marginTop: -2, left: space[4], right: space[4], flexDirection: 'row', justifyContent: 'space-between' },
   sheet: {
     marginTop: -radius.xl,
     borderTopLeftRadius: radius.xl,

@@ -1,18 +1,24 @@
-import React, { useState } from 'react'
-import { Image, Share, StyleSheet, View } from 'react-native'
+import React from 'react'
+import { Image, StyleSheet, View } from 'react-native'
+import * as Clipboard from 'expo-clipboard'
 import { useTranslation } from 'react-i18next'
 import { Button, Card, DText, OptionRow, formatPrice, radius, space } from '../../ui/dastras'
+import { FlashMessage } from '../../ui/FlashMessage/FlashMessage'
 
 // Collapsible "pay by transfer" details; renders nothing unless the server enabled transfers.
-const TransferPayment = ({ configuration, amount, style }) => {
+// The screen holds `open`: the cash row next to it must look unselected meanwhile.
+const TransferPayment = ({ configuration, amount, deliveryOnly, open, onToggle, style }) => {
   const { t } = useTranslation()
-  const [open, setOpen] = useState(false)
   if (!configuration?.transferEnabled) return null
   const { transferQr, transferAccount, transferRecipient, transferNote } = configuration
+  const copy = async() => {
+    await Clipboard.setStringAsync(transferAccount)
+    FlashMessage({ message: t('dsCopied') })
+  }
 
   return (
     <View style={style}>
-      <OptionRow icon='cash' title={t('dsTransferTitle')} checked={open} hideControl onPress={() => setOpen((v) => !v)} />
+      <OptionRow icon='cash' title={t('dsTransferTitle')} checked={open} hideControl onPress={onToggle} />
       {open && (
         <Card style={styles.card}>
           {!!transferQr && <Image source={{ uri: transferQr }} style={styles.qr} resizeMode='contain' accessibilityLabel='QR' />}
@@ -22,7 +28,7 @@ const TransferPayment = ({ configuration, amount, style }) => {
                 <DText variant='caption' color='inkMuted'>{t('dsTransferAccount')}</DText>
                 <DText variant='h3' selectable>{transferAccount}</DText>
               </View>
-              <Button variant='quiet' size='sm' label={t('dsTransferCopy')} onPress={() => Share.share({ message: transferAccount })} />
+              <Button variant='quiet' size='sm' label={t('dsTransferCopy')} onPress={copy} />
             </View>
           )}
           {!!transferRecipient && (
@@ -37,6 +43,8 @@ const TransferPayment = ({ configuration, amount, style }) => {
               <DText variant='price'>{formatPrice(amount)}</DText>
             </View>
           )}
+          {deliveryOnly && <DText variant='bodyStrong'>{t('dsTransferDeliveryOnly')}</DText>}
+          <DText>{t('dsTransferShow')}</DText>
           {!!transferNote && <DText variant='caption' color='inkMuted'>{transferNote}</DText>}
         </Card>
       )}

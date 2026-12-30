@@ -21,6 +21,8 @@ describe("configureReachability", () => {
     configureReachability("https://api.dastras.tj/graphql");
     const config = configure.mock.calls[0][0] as any;
     expect(config.reachabilityUrl).toBe("https://api.dastras.tj/livez");
+    // Without this Android never runs the probe and reports its own check against Google.
+    expect(config.useNativeReachability).toBe(false);
     expect(await config.reachabilityTest({ status: 200 })).toBe(true);
     expect(await config.reachabilityTest({ status: 503 })).toBe(false);
     configure.mockRestore();

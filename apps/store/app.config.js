@@ -25,14 +25,11 @@ const config = {
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#f4f8f5",
-          "image": "./lib/assets/images/splashTransparent.png",
-          "imageWidth": 1,
-          "resizeMode": "contain",
-          "dark": {
-            "backgroundColor": "#0b1225",
-            "image": "./lib/assets/images/splashTransparent.png"
-          }
+          // The same in StartScreen (@dastras/kit). Android 12 cuts the picture by a circle of 192dp.
+          "backgroundColor": "#ffc400",
+          "image": "../../design/kit/images/splashWordmark.png",
+          "imageWidth": 180,
+          "resizeMode": "contain"
         }
       ],
       [
@@ -47,7 +44,6 @@ const config = {
       "expo-secure-store",
       "expo-web-browser",
       "expo-audio",
-      "expo-video",
       ["expo-notifications", { "sounds": ["./lib/assets/sound/beep3.mp3"] }]
     ],
     "platforms": [
@@ -88,8 +84,9 @@ const config = {
         "android.permission.CAMERA"
       ],
       "adaptiveIcon": {
-        "foregroundImage": "./lib/assets/images/appIcon.png",
-        "backgroundColor": "#ffffff"
+        "foregroundImage": "./lib/assets/images/adaptive-icon.png",
+        "monochromeImage": "./lib/assets/images/adaptive-icon.png",
+        "backgroundColor": "#1c3fb7"
       }
     },
     "experiments": {

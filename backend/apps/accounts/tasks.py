@@ -3,10 +3,13 @@ from datetime import timedelta
 
 import httpx
 from celery import shared_task
+from django.apps import apps
 from django.conf import settings
 from django.utils import timezone
 
 log = logging.getLogger(__name__)
+
+FINANCIAL_MODELS = ("delivery.WithdrawRequest", "delivery.CashHandIn", "orders.Refund")
 
 
 @shared_task(autoretry_for=(Exception,), retry_backoff=10, retry_backoff_max=300, retry_jitter=True, max_retries=5)
@@ -26,7 +29,9 @@ def _purge(queryset, batch=5000):
 
 @shared_task(autoretry_for=(Exception,), retry_backoff=60, max_retries=3)
 def cleanup_task():
-    """Beat, daily: drop old SMS codes and notification log rows and expired sessions (retention policy: docs/deploy.md)."""
+    """Beat, daily: drop old SMS codes, notification and change history rows and expired sessions (retention: docs/deploy.md)."""
+    from auditlog.models import LogEntry
+    from django.contrib.contenttypes.models import ContentType
     from django.core.management import call_command
 
     from .models import Notification, OtpCode, RefreshToken
@@ -37,6 +42,11 @@ def cleanup_task():
         "notifications": _purge(Notification.objects.filter(created_at__lt=now - timedelta(days=settings.NOTIFICATION_RETENTION_DAYS))),
         "refresh_tokens": _purge(RefreshToken.objects.filter(expires_at__lt=now - timedelta(days=1))),
     }
+    if settings.AUDIT_RETENTION_DAYS > 0:  # 0 keeps the history forever
+        # who paid, refunded or accepted cash stays with the financial records
+        money = ContentType.objects.get_for_models(*(apps.get_model(label) for label in FINANCIAL_MODELS)).values()
+        old = LogEntry.objects.filter(timestamp__lt=now - timedelta(days=settings.AUDIT_RETENTION_DAYS))
+        removed["audit"] = _purge(old.exclude(content_type__in=money))
     call_command("clearsessions")
     return removed
 

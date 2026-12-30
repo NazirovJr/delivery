@@ -1,13 +1,15 @@
 import React, { useEffect, useRef, useState } from 'react'
-import { Keyboard, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native'
+import { Keyboard, Modal, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useMutation, useQuery } from '@apollo/client'
 import { useTranslation } from 'react-i18next'
 import { fmtDateTime } from '@dastras/core'
 import { FlashMessage } from '../../ui/FlashMessage/FlashMessage'
-import { DText, Icon, IconButton, Press, SheetRibbon, Spinner, radius, space, type, useDastras } from '../../ui/dastras'
+import { DText, Icon, IconButton, KeyboardAvoid, Press, SheetRibbon, Spinner, radius, space, type, useDastras } from '../../ui/dastras'
 import { GET_SINGLE_SUPPORT_TICKET, GET_TICKET_MESSAGES } from '../../apollo/queries'
 import { createTicketMessage } from '../../apollo/mutations'
+import { repeatsTitle, ticketText, ticketTitle } from '../../utils/supportTicket'
+import { FieldError } from '../Checkout/FieldError'
 
 const SupportChatModal = ({ visible, ticket, onClose }) => {
   const { t } = useTranslation()
@@ -16,6 +18,8 @@ const SupportChatModal = ({ visible, ticket, onClose }) => {
   const [isSending, setIsSending] = useState(false)
   const [allowBackdropClose, setAllowBackdropClose] = useState(false)
   const scrollRef = useRef(null)
+  const inputRef = useRef(null)
+  const [emptyTried, setEmptyTried] = useState(false)
   const insets = useSafeAreaInsets()
 
   const ticketId = ticket?._id
@@ -77,6 +81,7 @@ const SupportChatModal = ({ visible, ticket, onClose }) => {
   useEffect(() => {
     if (!visible) {
       setMessage('')
+      setEmptyTried(false)
       setIsSending(false)
       setAllowBackdropClose(false)
       return
@@ -107,7 +112,12 @@ const SupportChatModal = ({ visible, ticket, onClose }) => {
   const isClosed = ['closed', 'Closed'].includes(ticketData?.status)
 
   const handleSend = () => {
-    if (!message.trim() || isSending || !ticketId) return
+    if (isSending || !ticketId) return
+    if (!message.trim()) {
+      setEmptyTried(true)
+      inputRef.current?.focus()
+      return
+    }
     setIsSending(true)
     sendMessage({
       variables: {
@@ -124,23 +134,19 @@ const SupportChatModal = ({ visible, ticket, onClose }) => {
     onClose()
   }
 
-  const localizeTicketTitle = (title = '') => title.replace(/^Order Issue(?=\s*-)/, t('order_issue_title'))
-
-  const localizeTicketDescription = (description = '') => description.replace(/^Order ID(?=:)/, t('order_id_label'))
-
   if (!visible) return null
 
   return (
     <Modal animationType='slide' transparent visible={visible} statusBarTranslucent presentationStyle='overFullScreen' onRequestClose={handleClose}>
       <View style={ds.modalRoot}>
         <Pressable style={ds.backdrop} onPress={allowBackdropClose ? handleClose : undefined} />
-        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={Platform.OS === 'ios' ? space[3] : 0} style={ds.sheetWrap}>
+        <KeyboardAvoid behavior='padding' keyboardVerticalOffset={Platform.OS === 'ios' ? space[3] : 0} style={ds.sheetWrap}>
           <View style={[ds.sheet, { backgroundColor: c.surfaceRaised }, shadow.float]}>
             <SheetRibbon />
             <View style={ds.header}>
               <View style={{ flex: 1 }}>
-                <DText variant='h2' numberOfLines={1}>
-                  {ticketData?.title ? localizeTicketTitle(ticketData.title) : t('support_chat_title')}
+                <DText variant='h2' numberOfLines={2}>
+                  {ticketData?.title ? ticketTitle(ticketData.title, t) : t('support_chat_title')}
                 </DText>
                 <DText variant='caption' color='inkMuted'>
                   {ticketData?.status === 'inProgress' ? t('in_progress_status_label') : ticketData?.status === 'closed' ? t('Closed') : t('Open')}
@@ -152,8 +158,7 @@ const SupportChatModal = ({ visible, ticket, onClose }) => {
             {ticketData?.description
               ? (
               <View style={[ds.ticketMeta, { backgroundColor: c.surfaceSunken }]}>
-                <DText variant='label'>{t('ticket_description_label')}</DText>
-                <DText variant='caption' color='inkMuted'>{localizeTicketDescription(ticketData.description)}</DText>
+                {!repeatsTitle(ticketData) && <DText variant='caption' color='inkMuted'>{ticketText(ticketData.description)}</DText>}
                 <DText variant='caption' color='inkMuted'>{fmtDateTime(ticketData.createdAt)}</DText>
               </View>
                 )
@@ -211,10 +216,13 @@ const SupportChatModal = ({ visible, ticket, onClose }) => {
                 </DText>
                   )
                 : (
+                <View style={{ gap: space[1] }}>
+                <FieldError message={emptyTried && !message.trim() ? t('dsChatEmpty') : ''} />
                 <View style={ds.inputRow}>
                   <TextInput
+                    ref={inputRef}
                     value={message}
-                    onChangeText={setMessage}
+                    onChangeText={(value) => { setMessage(value); setEmptyTried(false) }}
                     placeholder={t('type_your_message_here_placeholder')}
                     placeholderTextColor={c.inkMuted}
                     multiline
@@ -231,16 +239,17 @@ const SupportChatModal = ({ visible, ticket, onClose }) => {
                     accessibilityRole='button'
                     accessibilityLabel={t('send_button')}
                     onPress={handleSend}
-                    disabled={!message.trim() || isSending}
+                    disabled={isSending}
                     style={[ds.send, { backgroundColor: c.saffron, opacity: !message.trim() || isSending ? 0.4 : 1 }]}
                   >
                     {isSending ? <Spinner size='small' /> : <Icon name='chevron-right' size={24} strokeWidth={2.4} color={c.onSaffron} />}
                   </Press>
                 </View>
+                </View>
                   )}
             </View>
           </View>
-        </KeyboardAvoidingView>
+        </KeyboardAvoid>
       </View>
     </Modal>
   )

@@ -1,5 +1,5 @@
-import React, { ReactNode } from "react";
-import { Image, ImageSourcePropType, Pressable, StyleProp, StyleSheet, View, ViewStyle } from "react-native";
+import React, { ReactNode, createContext, useContext, useState } from "react";
+import { Image, ImageSourcePropType, Pressable, StyleProp, StyleSheet, View, ViewStyle, useWindowDimensions } from "react-native";
 import { Atlas } from "./Atlas";
 import { Button, IconButton, Press, QuantityLabels, QuantityStepper } from "./controls";
 import { Icon, IconName } from "./Icon";
@@ -31,10 +31,13 @@ export function CategoryTile({ icon, label, tone = "blue", onPress }: { icon: Ic
       <View style={[styles.catIcon, { backgroundColor: t[0] }]}>
         <Icon name={icon} size={26} color={t[1]} />
       </View>
-      <DText variant="caption" numberOfLines={1} style={{ fontFamily: "Onest-SemiBold" }}>{label}</DText>
+      <DText variant="caption" numberOfLines={label.includes(" ") ? 2 : 1} adjustsFontSizeToFit minimumFontScale={0.75} maxFontSizeMultiplier={1.3} style={{ fontFamily: "Onest-SemiBold", textAlign: "center" }}>{label}</DText>
     </Press>
   );
 }
+
+// A hook the app may provide to serve pictures from its own disk cache; by default the address is used as is.
+export const PhotoUriContext = createContext<(uri?: string | null) => string | null | undefined>((uri) => uri);
 
 export function PhotoSlot({
   source,
@@ -59,8 +62,13 @@ export function PhotoSlot({
 }) {
   const { c } = useDastras();
   const frame = [{ width: "100%" as const, aspectRatio: ratio, borderRadius: rounded ? radius.sm : 0, overflow: "hidden" as const }, style];
-  const src = source ?? (uri ? { uri } : null);
-  if (src) return <View style={frame}><Image source={src} style={{ width: "100%", height: "100%" }} resizeMode="cover" /></View>;
+  const usePhotoUri = useContext(PhotoUriContext);
+  const saved = usePhotoUri(uri);
+  // A saved copy that does not open gives way to the address
+  const [broken, setBroken] = useState<string>();
+  const shown = saved && saved === broken ? uri : saved;
+  const src = source ?? (shown ? { uri: shown } : null);
+  if (src) return <View style={frame}><Image source={src} style={{ width: "100%", height: "100%" }} resizeMode="cover" onError={saved ? () => setBroken(saved) : undefined} /></View>;
   const t = { neutral: [c.surfaceSunken, c.inkMuted], blue: [c.blueSoft, c.blue], saffron: [c.saffronSoft, c.ink] }[tone];
   return (
     <View style={[frame, { backgroundColor: t[0], alignItems: "center", justifyContent: "center", gap: space[1] }]}>
@@ -170,15 +178,15 @@ export function ProductCard({
         {meta ? <DText variant="caption" color="inkMuted" numberOfLines={2}>{meta}</DText> : null}
         <View style={[styles.foot, showStepper && !row ? { flexDirection: "column", alignItems: "stretch" } : null]}>
           <View style={{ flexDirection: "row", alignItems: "baseline", gap: space[2], flexWrap: "wrap", flexShrink: 1 }}>
-            <DText variant="price" style={{ fontSize: 16 }} numberOfLines={1}>{formatPrice(price, currency)}</DText>
+            <DText variant="price" style={{ fontSize: 16, flexShrink: 1 }}>{formatPrice(price, currency)}</DText>
             {oldPrice ? (
               <DText variant="caption" color="inkMuted" style={{ textDecorationLine: "line-through" }}>{formatPrice(oldPrice, currency)}</DText>
             ) : null}
           </View>
           {showStepper && stepperLabels ? (
-            <QuantityStepper {...stepperLabels} value={quantity} onChange={onQuantityChange} size="sm" />
+            <QuantityStepper {...stepperLabels} value={quantity} onChange={onQuantityChange} size="lg" />
           ) : onAdd ? (
-            <IconButton icon="plus" label={`${addLabel}: ${title}`} variant="saffron" size="sm" onPress={onAdd} />
+            <IconButton icon="plus" label={`${addLabel}: ${title}`} variant="saffron" onPress={onAdd} style={styles.add} />
           ) : null}
         </View>
       </View>
@@ -188,17 +196,19 @@ export function ProductCard({
 
 export function CartBar({ count, total, eta, label, onPress, currency }: { count: number; total: number; eta?: string; label: string; onPress?: () => void; currency?: string }) {
   const { c, shadow } = useDastras();
+  const { width, fontScale } = useWindowDimensions();
+  const tight = width / fontScale < 300;
   return (
     <Press accessibilityRole="button" onPress={onPress} style={[styles.cartbar, { backgroundColor: c.saffron }, shadow.float]} pressedStyle={{ opacity: 0.94 }}>
       <View style={[styles.cartCount, { backgroundColor: c.navy }]}>
         <DText variant="price" style={{ color: c.onNavy, fontSize: 16 }}>{count}</DText>
       </View>
       <View style={{ flex: 1 }}>
-        <DText variant="bodyStrong" style={{ color: c.onSaffron, fontFamily: "Onest-Bold" }}>{label}</DText>
-        {eta ? <DText variant="caption" style={{ color: c.onSaffron }}>{eta}</DText> : null}
+        <DText variant="bodyStrong" numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.75} style={{ color: c.onSaffron, fontFamily: "Onest-Bold" }}>{label}</DText>
+        {eta ? <DText variant="caption" numberOfLines={1} style={{ color: c.onSaffron }}>{eta}</DText> : null}
       </View>
       <DText variant="price" style={{ color: c.onSaffron, fontSize: 16 }}>{formatPrice(total, currency)}</DText>
-      <Icon name="chevron-right" size={20} color={c.onSaffron} />
+      {tight ? null : <Icon name="chevron-right" size={20} color={c.onSaffron} />}
     </Press>
   );
 }
@@ -239,7 +249,7 @@ export function OptionRow({
         <DText variant="bodyStrong" style={{ lineHeight: 20 }}>{title}</DText>
         {sub ? <DText variant="caption" color="inkMuted">{sub}</DText> : null}
       </View>
-      {trailing ? <DText variant="caption" color="inkMuted">{trailing}</DText> : null}
+      {trailing ? <DText variant="caption" color="inkMuted" style={{ flexShrink: 1 }}>{trailing}</DText> : null}
       {hideControl ? null : multiple ? (
         <View style={[styles.box, { borderColor: checked ? c.blue : c.line, backgroundColor: checked ? c.blue : "transparent" }]}>
           {checked ? <Icon name="check" size={16} strokeWidth={2.4} color={c.onBlue} /> : null}
@@ -301,11 +311,11 @@ export function BottomNav({ items, active, onChange, bottomInset = 0 }: { items:
               <Icon name={it.icon} size={22} color={on ? c.onSaffron : c.inkMuted} />
               {it.badge ? (
                 <View style={[styles.navDot, { backgroundColor: c.blue, borderColor: c.surfaceRaised }]}>
-                  <DText variant="label" style={{ color: c.onBlue, fontSize: 11, lineHeight: 14 }}>{it.badge}</DText>
+                  <DText variant="label" maxFontSizeMultiplier={1.3} style={{ color: c.onBlue, fontSize: 11, lineHeight: 14 }}>{it.badge}</DText>
                 </View>
               ) : null}
             </View>
-            <DText variant="label" style={{ color: on ? c.ink : c.inkMuted }} numberOfLines={1}>{it.label}</DText>
+            <DText variant="label" style={{ color: on ? c.ink : c.inkMuted }} numberOfLines={1} maxFontSizeMultiplier={1.3}>{it.label}</DText>
           </Pressable>
         );
       })}
@@ -327,10 +337,11 @@ const styles = StyleSheet.create({
   promoBody: { width: "60%", padding: space[5], gap: space[2], alignItems: "flex-start" },
   kicker: { paddingHorizontal: space[2], paddingVertical: 2, borderRadius: radius.pill },
   card: { borderRadius: radius.md, overflow: "hidden" },
+  add: { width: 48, height: 48, marginLeft: "auto" },
   badge: { position: "absolute", left: space[4], top: space[4] },
-  foot: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space[2], marginTop: "auto", paddingTop: space[2] },
+  foot: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: space[2], marginTop: "auto", paddingTop: space[2] },
   cartbar: { flexDirection: "row", alignItems: "center", gap: space[3], minHeight: 60, paddingVertical: space[2], paddingLeft: space[2], paddingRight: space[4], borderRadius: radius.lg },
-  cartCount: { width: 44, height: 44, borderRadius: radius.md, alignItems: "center", justifyContent: "center" },
+  cartCount: { minWidth: 44, minHeight: 44, borderRadius: radius.md, alignItems: "center", justifyContent: "center" },
   option: { flexDirection: "row", alignItems: "center", gap: space[3], minHeight: 56, paddingVertical: space[2], paddingHorizontal: space[4], borderRadius: radius.md },
   optionIcon: { width: 40, height: 40, borderRadius: radius.sm, alignItems: "center", justifyContent: "center" },
   radio: { width: 22, height: 22, borderRadius: radius.pill },
@@ -338,8 +349,8 @@ const styles = StyleSheet.create({
   trackLine: { position: "absolute", left: 17, top: 38, bottom: 2, width: 2, borderRadius: 2 },
   trackNode: { width: 36, height: 36, borderRadius: radius.pill, alignItems: "center", justifyContent: "center" },
   nav: { flexDirection: "row", justifyContent: "space-around", paddingTop: space[2], paddingHorizontal: space[2], borderTopWidth: StyleSheet.hairlineWidth },
-  navItem: { flex: 1, alignItems: "center", gap: 2, paddingVertical: space[1], minHeight: 44 },
+  navItem: { flex: 1, alignItems: "center", gap: 2, paddingVertical: space[1], minHeight: 48 },
   navIcon: { width: 56, height: 32, alignItems: "center", justifyContent: "center" },
   navPill: { ...StyleSheet.absoluteFillObject, borderRadius: 16 },
-  navDot: { position: "absolute", top: -2, right: 8, minWidth: 18, height: 18, paddingHorizontal: 4, borderRadius: radius.pill, borderWidth: 2, alignItems: "center", justifyContent: "center" },
+  navDot: { position: "absolute", top: -2, right: 8, minWidth: 18, minHeight: 18, paddingHorizontal: 4, borderRadius: radius.pill, borderWidth: 2, alignItems: "center", justifyContent: "center" },
 });

@@ -6,8 +6,6 @@ import { profile } from '../apollo/queries'
 import { LocationContext } from './Location'
 import AuthContext from './Auth'
 
-import analytics from '../utils/analytics'
-
 import { useTranslation } from 'react-i18next'
 import { dismissSessionExpiredModal, isLogoutInProgress, setLogoutInProgress, subscribeToSessionInvalidation } from '../utils/session'
 import { clearPublicToken } from '../utils/publicAccessToken'
@@ -17,6 +15,7 @@ import {
   removeModeItem,
   setModeItem
 } from '../mode/storage'
+import { clearErrandDrafts } from '../utils/errandDraftStorage'
 import { getAuthSession, logger } from '@dastras/core'
 
 const v1options = {
@@ -30,8 +29,6 @@ const PROFILE = gql`
 const UserContext = React.createContext({})
 
 export const UserProvider = (props) => {
-  const Analytics = analytics()
-
   const { t } = useTranslation()
 
   const { token, setToken } = useContext(AuthContext)
@@ -50,26 +47,6 @@ export const UserProvider = (props) => {
     logger.error('error context user', error)
   }, [])
 
-  const onCompleted = useCallback(
-    async (data) => {
-      if (!data?.profile) return
-      const { _id: userId, name, email, phone } = data?.profile
-      await Analytics.identify(
-        {
-          userId,
-          name,
-          email,
-          phone
-        },
-        userId
-      )
-      await Analytics.track(Analytics.events.USER_RECONNECTED, {
-        userId: data?.profile?._id
-      })
-    },
-    [Analytics]
-  )
-
   const {
     called: calledProfile,
     loading: loadingProfile,
@@ -82,7 +59,6 @@ export const UserProvider = (props) => {
     nextFetchPolicy: 'cache-first',
     notifyOnNetworkStatusChange: true,
     onError,
-    onCompleted,
     skip: !token
   })
 
@@ -147,9 +123,13 @@ export const UserProvider = (props) => {
       .map((c) => (c.key === key ? { ...c, quantity: c.quantity - 1 } : c))
       .filter((c) => c.quantity > 0)
     setCart(items)
-    if (items.length === 0) setRestaurant(null)
+    if (items.length === 0) {
+      setRestaurant(null)
+      // A code may be valid at one merchant only; the server silently ignores it at another
+      await saveCoupon(null)
+    }
     await setModeItem('cartItems', JSON.stringify(items))
-  }, [cart])
+  }, [cart, saveCoupon])
 
   const checkItemCart = useCallback((itemId) => {
     const cartIndex = cart.findIndex((c) => c._id === itemId)
@@ -216,6 +196,8 @@ export const UserProvider = (props) => {
       }
       await clearCart()
       await removeModeItem('lastRecipient')
+      // An expired session keeps what was typed; signing out does not
+      if (clearStoredToken) await clearErrandDrafts()
       await clearPublicToken()
       setToken(null)
       setCoupon(null)
@@ -239,8 +221,8 @@ export const UserProvider = (props) => {
       await dismissSessionExpiredModal()
 
       // Do NOT navigate here. The root navigator is auth-gated with
-      // key={isLoggedIn ? 'authed' : 'guest'}; clearing the token above flips
-      // that key and remounts the navigator straight to the guest Discovery
+      // key that changes on sign-out; clearing the token above changes it
+      // and remounts the navigator straight to the guest Discovery
       // screen. Navigating imperatively as well caused a double transition
       // (Login flash -> Main) and a visible refresh — the logout jank.
     } catch (error) {

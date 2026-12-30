@@ -30,7 +30,7 @@ New mutations:
 
 ```graphql
 refreshToken(token: String!): TokenPair      # { userId token tokenExpiration refreshToken refreshTokenExpiration }
-revokeRefreshToken(token: String!): Boolean  # logout; always true, unknown tokens are ignored
+revokeRefreshToken(token: String!): Boolean  # logout; always true, unknown tokens are ignored; see "Rules on the server"
 ```
 
 `tokenExpiration` and `refreshTokenExpiration` are in seconds (Float), like the existing `tokenExpiration`.
@@ -42,7 +42,7 @@ revokeRefreshToken(token: String!): Boolean  # logout; always true, unknown toke
    two parallel `refreshToken` calls with the same token look like a replay and end the session.
 3. Replace both tokens with the ones in the answer. The old refresh token no longer works.
 4. `refreshToken` fails with `extensions.code = UNAUTHENTICATED` when the session is over (expired, revoked, replayed,
-   password changed, account blocked, phone re-verified): send the user to the sign-in screen.
+   password changed, account or courier blocked, phone re-verified): send the user to the sign-in screen.
 5. Logout: call `revokeRefreshToken` with the stored refresh token, then forget both tokens.
 6. Websocket: reconnect with the new access token after a renewal. An open subscription ends with an
    `UNAUTHENTICATED` error when its connection's token expires or is revoked; renew and resubscribe.
@@ -56,6 +56,11 @@ revokeRefreshToken(token: String!): Boolean  # logout; always true, unknown toke
 - A refresh token is bound to `user.token_version` (the access token's `tv` claim). Password change, blocking, and
   phone re-verification bump it and so end every session. A deactivated user and, for office sessions, a user
   who lost `is_staff` also fail the exchange.
+- Blocking a courier (`Rider.is_active` off) bumps `token_version` too. While blocked, courier operations and the
+  exchange answer `UNAUTHENTICATED` (an account with another role keeps its session and gets `FORBIDDEN` on courier
+  operations). After unblocking, the courier signs in again.
+- `revokeRefreshToken` with the current token of a live session also clears the user's push token. There is one per
+  user, so other devices get no pushes until they register again. A rotated, revoked or expired token does not.
 - The new access token keeps the claims of the old one: `office` (office sign-in), `rid` (merchant's restaurant).
 - `office` claim: office operations (`office*` queries and mutations, office subscriptions, `/office/upload`,
   staff access to store operations, staff view of any order or chat) need a token with `office`, which only
@@ -65,6 +70,15 @@ revokeRefreshToken(token: String!): Boolean  # logout; always true, unknown toke
   whenever the user row is saved, so a revocation reaches open connections at once on the next event. On failure
   the event is dropped and that subscription ends with `UNAUTHENTICATED`.
 - Existence checks (`phoneExist`, `emailExist`) and `verifyOtp` are throttled per address (SEC-1).
+
+## Logins and SMS
+
+Customers' logins are their phone numbers, so courier, merchant and staff logins must not look like one
+(`apps/accounts/validators.py`). `python manage.py list_phone_logins` lists older accounts that do; it changes nothing.
+A number whose login such an account holds cannot sign up until that login is changed in the admin.
+
+Codes go only to the countries in `SMS_ALLOWED_PREFIXES` and within the total caps `SMS_MAX_PER_HOUR` /
+`SMS_MAX_PER_DAY` (`../../docs/architecture/security.md`, section 1).
 
 ## Websocket protocols
 

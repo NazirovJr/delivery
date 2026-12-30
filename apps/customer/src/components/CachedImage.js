@@ -1,21 +1,18 @@
-import React, { useEffect, useState } from 'react'
+import React, { useState } from 'react'
 import { Image } from 'react-native'
 import { useCachedMediaUri } from '../utils/mediaCache'
 
 export default function CachedImage({ source, ...props }) {
   const remoteUrl = source && typeof source === 'object' ? source.uri : null
   const cachedUri = useCachedMediaUri(remoteUrl, 'image')
-  const [displayUri, setDisplayUri] = useState(cachedUri || remoteUrl)
+  const [broken, setBroken] = useState(null)
+  const displayUri = broken && broken === cachedUri ? remoteUrl : cachedUri
 
-  useEffect(() => {
-    setDisplayUri(cachedUri || remoteUrl)
-  }, [cachedUri, remoteUrl])
-
-  const resolvedSource = remoteUrl && displayUri ? { ...source, uri: displayUri } : source
+  const resolvedSource = !remoteUrl ? source : displayUri ? { ...source, uri: displayUri } : undefined
 
   const handleError = (event) => {
     if (displayUri?.startsWith('file://') && remoteUrl && displayUri !== remoteUrl) {
-      setDisplayUri(remoteUrl)
+      setBroken(displayUri)
     }
 
     props?.onError?.(event)

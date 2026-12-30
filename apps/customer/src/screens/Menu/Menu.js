@@ -4,14 +4,12 @@ import { View, Animated, StatusBar, Platform, RefreshControl, FlatList, StyleShe
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useQuery, useMutation } from '@apollo/client'
 import gql from 'graphql-tag'
-import { useLocation } from '../../ui/hooks'
 import UserContext from '../../context/User'
 import { getCuisines, RestaurantCuisines } from '../../apollo/queries'
 import { selectAddress } from '../../apollo/mutations'
 import { scale } from '../../utils/scaling'
 import { useNavigation, useFocusEffect, useRoute } from '@react-navigation/native'
 import { LocationContext } from '../../context/Location'
-import analytics from '../../utils/analytics'
 import { useTranslation } from 'react-i18next'
 import { FILTER_TYPE } from '../../utils/enums'
 import CustomHomeIcon from '../../assets/SVG/imageComponents/CustomHomeIcon'
@@ -19,6 +17,7 @@ import CustomOtherIcon from '../../assets/SVG/imageComponents/CustomOtherIcon'
 import CustomWorkIcon from '../../assets/SVG/imageComponents/CustomWorkIcon'
 import CustomApartmentIcon from '../../assets/SVG/imageComponents/CustomApartmentIcon'
 import ErrorView from '../../components/ErrorView/ErrorView'
+import OfflineNote from '../../components/OfflineNote/OfflineNote'
 import { useRestaurantQueries } from '../../ui/hooks/useRestaurantQueries'
 import MainModalize from '../../components/Main/Modalize/MainModalize'
 import { useMemo } from 'react'
@@ -29,12 +28,13 @@ import AppliedFilters from '../../components/Filter/AppliedFilters'
 import NetInfo from '@react-native-community/netinfo'
 import useNetworkStatus from '../../utils/useNetworkStatus'
 import { isOpen, sortRestaurantsByOpenStatus } from '../../utils/customFunctions'
-import useGeocoding from '../../ui/hooks/useGeocoding'
+import useSetCurrentLocation from '../../ui/hooks/useSetCurrentLocation'
 import { FlashMessage } from '../../ui/FlashMessage/FlashMessage'
 import CollectionCard from '../../components/CollectionCard/CollectionCard'
 import { AppBar, Button, DText, IconButton, SectionHead, Spinner, StatusPill, radius, space, useDastras } from '../../ui/dastras'
 import FloatingCartBar from '../../components/Main/FloatingCartBar/FloatingCartBar'
 import { logger } from '@dastras/core'
+import { moveToEnd } from '../../utils/orderCancel'
 
 const SELECT_ADDRESS = gql`
   ${selectAddress}
@@ -51,11 +51,6 @@ export const FILTER_VALUES = {
     type: FILTER_TYPE.CHECKBOX,
     values: ['Relevance (Default)', 'Fast Delivery', 'Distance'],
     selected: []
-  },
-  Offers: {
-    selected: [],
-    type: FILTER_TYPE.CHECKBOX,
-    values: ['Free Delivery', 'Accept Vouchers', 'Deal']
   },
   Rating: {
     selected: [],
@@ -75,21 +70,18 @@ const cloneFilterState = (filters = {}) =>
     return acc
   }, {})
 function Menu({ route, props }) {
-  const Analytics = analytics()
   const selectedType = route.params?.selectedType
   const queryType = route.params?.queryType
   const collection = route.params?.collection
   const isShopType = route.params?.isShopType
   const { t, i18n } = useTranslation()
-  const { getAddress } = useGeocoding()
-  const [busy, setBusy] = useState(false)
-  const { loadingOrders, isLoggedIn, profile, cartCount } = useContext(UserContext)
+  const { loadingOrders, isLoggedIn, profile } = useContext(UserContext)
   const { location, setLocation } = useContext(LocationContext)
   const [filters, setFilters] = useState(() => cloneFilterState(FILTER_VALUES))
   const [filterSectionApplied, setfilterSectionApplied] = useState(false)
   const [appliedFilters, setAppliedFilters] = useState(() => cloneFilterState(FILTER_VALUES))
   const [activeCollection, setActiveCollection] = useState()
-  const [isConnected, setIsConnected] = useState(false)
+  const [, setIsConnected] = useState(false)
   const modalRef = useRef(null)
   const filtersModalRef = useRef()
   const flatListRef = useRef(null)
@@ -111,7 +103,6 @@ function Menu({ route, props }) {
     return () => unsubscribe()
   }, [])
 
-  const { getCurrentLocation } = useLocation()
 
   const locationData = location
   const [filterApplied, setfilterApplied] = useState(false)
@@ -125,7 +116,6 @@ function Menu({ route, props }) {
     restaurantData,
     setRestaurantData,
     heading,
-    subHeading,
     allData,
     fetchMoreRestaurants,
     hasMore,
@@ -138,32 +128,10 @@ function Menu({ route, props }) {
     onError
   })
 
-  // QUAL-012: Only offer the "Free Delivery" / "Accept Vouchers" filters when at
-  // least one restaurant in the current list actually has that flag. Otherwise
-  // selecting them would always clear the list (the backend can return these
-  // fields as false/null for every restaurant). This is self-healing: as soon as
-  // the backend serves restaurants with the flag set, the option reappears.
-  const availableOffers = useMemo(() => {
-    const list = allData || []
-    return FILTER_VALUES.Offers.values.filter((offer) => {
-      if (offer === 'Free Delivery') return list.some((r) => r?.freeDelivery)
-      if (offer === 'Accept Vouchers') return list.some((r) => r?.acceptVouchers)
-      return true // other offer types are unaffected
-    })
-  }, [allData])
-
-  const displayFilters = useMemo(
-    () => ({
-      ...filters,
-      Offers: { ...filters.Offers, values: availableOffers }
-    }),
-    [filters, availableOffers]
-  )
-
   const restaurantsCuisinsVariables = isShopType ? { latitude: location.latitude || null, longitude: location.longitude || null, shopType: collection } : {}
 
 
-  const { data: cuisinesData, refetch: refetchCuisines, error: cuisinesError } = useQuery(isShopType ? GET_RESTAURANTS_CUISINES : GET_CUISINES, { variables: restaurantsCuisinsVariables })
+  const { data: cuisinesData, refetch: refetchCuisines } = useQuery(isShopType ? GET_RESTAURANTS_CUISINES : GET_CUISINES, { variables: restaurantsCuisinsVariables })
 
   // const allCuisines = useRef(isShopType ? { cuisines: cuisinesData?.nearByRestaurantsCuisines } : cuisinesData).current
 
@@ -187,15 +155,11 @@ function Menu({ route, props }) {
   const restaurantSectionTitle = menuPageTitle
   const emptyCuisineTitle = isComingSoonShop
     ? t('dsEmptyTitle')
-    : activeCollection
-    ? `No ${activeCollection} ${selectedType === 'grocery' ? 'stores' : 'restaurants'} yet`
     : !filterApplied
       ? t('notAvailableinYourArea')
       : t('noMatchingResults')
   const emptyCuisineDescription = isComingSoonShop
     ? t('dsEmptyText')
-    : activeCollection
-    ? `Try another cuisine or clear the selection to explore more ${selectedType === 'grocery' ? 'stores' : 'restaurants'}.`
     : !filterApplied
       ? emptyViewDesc
       : t('noMatchingResultsDesc')
@@ -206,12 +170,6 @@ function Menu({ route, props }) {
     }
     StatusBar.setBarStyle(scheme === 'dark' ? 'light-content' : 'dark-content')
   })
-  useEffect(() => {
-    async function Track() {
-      await Analytics.track(Analytics.events.NAVIGATE_TO_MAIN)
-    }
-    Track()
-  }, [])
   useLayoutEffect(() => {
     navigation.setOptions({ headerShown: false })
   }, [navigation])
@@ -294,23 +252,6 @@ function Menu({ route, props }) {
     modalRef.current.close()
   }
 
-  const cus = new Set()
-  const filterCusinies = () => {
-    if (restaurantData) {
-      for (let cui of restaurantData) {
-        if (cui.cuisine) {
-          for (let cuisine of cui.cuisines) {
-            cus.add(cuisine)
-          }
-        }
-      }
-      let allfilter = allCuisines?.cuisines?.filter((cuisine) => {
-        return cus.has(cuisine.name)
-      })
-      return allfilter
-    }
-  }
-
   // const collectionData = useMemo(() => {
   //   if (routeData?.name === 'Restaurants') {
   //     return allCuisines?.cuisines?.filter(
@@ -326,7 +267,7 @@ function Menu({ route, props }) {
   //   }
   // }, [routeData, allCuisines])
 
-  const collectionData = useMemo(() => {
+  const shopTypeCuisines = useMemo(() => {
     if (isShopType) {
       return allCuisines?.cuisines
     }
@@ -345,6 +286,12 @@ function Menu({ route, props }) {
 
     return allCuisines?.cuisines
   }, [allCuisines, isShopType, routeData, selectedType])
+
+  // Once every merchant is loaded, a cuisine that none of them has is not offered
+  const collectionData = useMemo(() => {
+    if (hasMore || !isNearbyPaginatedQuery) return shopTypeCuisines
+    return shopTypeCuisines?.filter((cuisine) => allData?.some((item) => item?.cuisines?.includes(cuisine.name)))
+  }, [shopTypeCuisines, allData, hasMore, isNearbyPaginatedQuery])
 
   useEffect(() => {
     if (!collection || !collectionData?.length) return
@@ -367,44 +314,8 @@ function Menu({ route, props }) {
     return () => clearTimeout(scrollTimer)
   }, [collection, collectionData])
 
-  const setCurrentLocation = async () => {
-    setBusy(true)
+  const { busy, setCurrentLocation } = useSetCurrentLocation(() => modalRef.current?.close())
 
-    const { error, coords } = await getCurrentLocation()
-
-    if (!coords || !coords.latitude || !coords.longitude) {
-      logger.error('Invalid coordinates')
-      setBusy(false)
-      return
-    }
-    // Get the address function from the hook
-
-    try {
-      // Fetch the address using the geocoding hook
-      const { formattedAddress, city } = await getAddress(coords.latitude, coords.longitude)
-
-      let address = formattedAddress || 'Unknown Address'
-
-      if (address.length > 21) {
-        address = address.substring(0, 21) + '...'
-      }
-
-      if (error) {
-        navigation.navigate('SelectLocation')
-      } else {
-        modalRef.current?.close()
-        setLocation({
-          label: 'currentLocation',
-          latitude: coords.latitude,
-          longitude: coords.longitude,
-          deliveryAddress: address
-        })
-        setBusy(false)
-      }
-    } catch (fetchError) {
-      logger.error('Error fetching address using Google Maps API', fetchError)
-    }
-  }
   // const setCurrentLocation = async () => {
   //   setBusy(true)
   //   const { error, coords } = await getCurrentLocation()
@@ -466,13 +377,8 @@ function Menu({ route, props }) {
         label={t('addAddress')}
         block
         onPress={() => {
-          if (isLoggedIn) {
-            navigation.navigate('AddNewAddress', { ...locationData })
-          } else {
-            const modal = modalRef.current
-            modal?.close()
-            navigation.navigate({ name: 'CreateAccount' })
-          }
+          modalRef.current?.close()
+          navigation.navigate('AddNewAddress', { ...locationData })
         }}
       />
     </View>
@@ -487,8 +393,8 @@ function Menu({ route, props }) {
   }
 
   const renderedRestaurants = useMemo(
-    () => sortRestaurantsByOpenStatus(restaurantData || []),
-    [restaurantData]
+    () => moveToEnd(sortRestaurantsByOpenStatus(restaurantData || []), route.params?.notFirst),
+    [restaurantData, route.params?.notFirst]
   )
 
   const renderRestaurantItem = useCallback(({ item }) => {
@@ -510,7 +416,7 @@ function Menu({ route, props }) {
     )
   }, [isFetchingMore, isNearbyPaginatedQuery])
 
-  const { isConnected: connect, setIsConnected: setConnect } = useNetworkStatus()
+  const { isConnected: connect } = useNetworkStatus()
 
   // const searchRestaurants = (searchText) => {
   //   const data = []
@@ -587,7 +493,6 @@ function Menu({ route, props }) {
 
       const ratings = nextFilters.Rating
       const sort = nextFilters.Sort
-      const offers = nextFilters.Offers
       const cuisines = nextFilters.Cuisines
 
       if (ratings?.selected?.length > 0) {
@@ -600,15 +505,6 @@ function Menu({ route, props }) {
           filteredData.sort((a, b) => a.deliveryTime - b.deliveryTime)
         } else if (sort.selected[0] === 'Distance') {
           filteredData.sort((a, b) => a.distanceWithCurrentLocation - b.distanceWithCurrentLocation)
-        }
-      }
-
-      if (offers?.selected?.length > 0) {
-        if (offers.selected.includes('Free Delivery')) {
-          filteredData = filteredData.filter((item) => item?.freeDelivery)
-        }
-        if (offers.selected.includes('Accept Vouchers')) {
-          filteredData = filteredData.filter((item) => item?.acceptVouchers)
         }
       }
 
@@ -628,7 +524,6 @@ function Menu({ route, props }) {
     const anyFilterSelected = Boolean(activeCollection) ||
       appliedFilters?.Rating?.selected?.length > 0 ||
       appliedFilters?.Sort?.selected?.length > 0 ||
-      appliedFilters?.Offers?.selected?.length > 0 ||
       appliedFilters?.Cuisines?.selected?.length > 0
 
     setfilterApplied(anyFilterSelected)
@@ -640,7 +535,6 @@ function Menu({ route, props }) {
     const filteredData = buildVisibleRestaurantData(allData, normalizedFilters, activeCollection)
     const ratings = normalizedFilters.Rating
     const sort = normalizedFilters.Sort
-    const offers = normalizedFilters.Offers
     const cuisines = normalizedFilters.Cuisines
 
     // Set filtered data
@@ -652,7 +546,7 @@ function Menu({ route, props }) {
     setFilters(normalizedFilters)
 
     // **Check if any filters are applied**
-    const anyFilterSelected = !!activeCollection || ratings?.selected?.length > 0 || sort?.selected?.length > 0 || offers?.selected?.length > 0 || cuisines?.selected?.length > 0
+    const anyFilterSelected = !!activeCollection || ratings?.selected?.length > 0 || sort?.selected?.length > 0 || cuisines?.selected?.length > 0
 
     setfilterApplied(anyFilterSelected)
     setfilterSectionApplied(anyFilterSelected)
@@ -662,7 +556,7 @@ function Menu({ route, props }) {
     setFilters(appliedFilters) // Reset filters to the last applied state
   }
 
-  if (!connect) return <ErrorView refetchFunctions={[refetch]} />
+  if (!connect && !data) return <ErrorView refetchFunctions={[refetch]} />
 
   if (isInitialLoading || mutationLoading || loadingOrders || (restaurantData === null && !error)) return loadingScreen()
 
@@ -716,10 +610,8 @@ function Menu({ route, props }) {
       </View>
       </>)}
 
-      {restaurantData?.length === 0
-        ? null
-        : <SectionHead title={restaurantSectionTitle} />
-      }
+      {/* Without the row of dishes above, the title would repeat the screen title */}
+      {collectionData?.length > 0 && restaurantData?.length > 0 && <SectionHead title={restaurantSectionTitle} />}
 
       {filterSectionApplied && <AppliedFilters filters={appliedFilters} />}
     </View>
@@ -739,6 +631,7 @@ function Menu({ route, props }) {
           </>
         }
       />
+      <OfflineNote />
       <Animated.FlatList
         style={[ds.flex, { backgroundColor: c.surface }]}
         ListHeaderComponent={menuHeader}
@@ -755,7 +648,7 @@ function Menu({ route, props }) {
             colors={[c.saffron]}
             refreshing={isRefreshing && !isFetchingMore}
             onRefresh={() => {
-              if (networkStatus === 7) {
+              if (networkStatus >= 7) {
                 refetch()
               }
             }}
@@ -813,7 +706,7 @@ function Menu({ route, props }) {
         }}
       >
         <Filters
-          filters={displayFilters}
+          filters={filters}
           setFilters={setFilters}
           applyFilters={applyFilters}
           onClose={() => {

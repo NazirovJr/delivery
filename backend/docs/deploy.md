@@ -134,14 +134,25 @@ and the default demo users.)
     `rclone config` (any provider; <https://rclone.org/docs/>) and test with `rclone lsd <remote>:`.
     The same retention is applied on the remote. **Without it the backup counts as incomplete:**
     the files stay in `backups/`, but the script exits 3, sends no success ping and calls
-    `BACKUP_PING_URL/fail`, because a copy on the same server is lost with it. Encrypt the
-    off-site copy with an rclone `crypt` remote (`rclone config`, type `crypt` wrapping the
-    bucket) and use that remote here; keep its password outside the server.
+    `BACKUP_PING_URL/fail`, because a copy on the same server is lost with it.
+  - `BACKUP_AGE_RECIPIENT` - an [age](https://age-encryption.org) public key (`age1…`). The dumps hold personal
+    data: with the key set, only encrypted `*.age` files are uploaded, and the server cannot decrypt them. See
+    "Encrypting the off-site copy" below. An rclone `crypt` remote also works, but its password sits on the server.
+    With neither, the backup still runs and prints a warning.
   - `BACKUP_ALLOW_LOCAL_ONLY=1` - accept a local-only backup (test stand, CI): warning
     instead of the failure, success ping as usual. Do not set it in production.
   - `BACKUP_ALERT_URL` - POSTed on failure; `BACKUP_PING_URL` - requested on success
     (healthchecks.io: ping URL, and ping URL + `/fail`; it also alarms when the ping stops).
   - `BACKUP_DIR`, `BACKUP_KEEP_DAYS`, `COMPOSE` (compose command, default `docker compose`).
+- **Encrypting the off-site copy:**
+  1. On your own computer, not on the server: `age-keygen -o dastras-backup.key`. It prints the public key.
+     Keep the file in two safe places off the server: without it the off-site backups cannot be read.
+  2. On the server: `apt install age`, then give the cron job `BACKUP_AGE_RECIPIENT=age1…` (the public key).
+     If the key is set and `age` is missing or the key is malformed, the run fails before anything is uploaded;
+     the local files stay.
+  3. To restore, see "Restore a backup". Local files in `backups/` stay unencrypted, readable by their owner only;
+     files made before this need `chmod 700 backups && chmod 600 backups/*` once. Unencrypted copies already on the
+     remote leave with the retention.
 - **Monthly:** `deploy/restore_check.sh backups/dastras-db-<latest>.dump` restores the dump
   into a throwaway database, checks that the users, orders, restaurants, wallet entries and
   `django_migrations` tables exist, that there are users and migrations (and no more
@@ -169,6 +180,19 @@ Three independent signals; point each at a healthchecks.io-style service (or Upt
 
 (`docker compose exec` does not read the host's `.env` as the process environment, so pass `--ping-url` as above.)
 
+## SMS limits and phone-like logins
+
+SMS go only to the countries in `SMS_ALLOWED_PREFIXES` (default `+992,+7`). Code SMS are capped over all numbers by
+`SMS_MAX_PER_HOUR` (300) and `SMS_MAX_PER_DAY` (2000); when a cap is reached, sign-in by code is refused until the
+period ends and the log has one warning "SMS limit of ... reached". Raise the caps if real sign-ups reach them.
+
+Once after the update, list courier, merchant and staff accounts whose login looks like a phone number, and give them
+another login in the admin (the command changes nothing):
+
+```bash
+docker compose exec -T web python manage.py list_phone_logins
+```
+
 ## Background jobs and data retention
 
 `worker` runs the queued jobs (push, SMS, courier reminders). They retry with backoff, are acknowledged only after
@@ -176,7 +200,9 @@ they ran, and are cut off after 90 s, so a crashed worker hands its task back. R
 (`docker compose up -d` starts it; never scale it): it follows the static schedule in `CELERY_BEAT_SCHEDULE`
 (`config/settings.py`):
 
-- every minute: re-queues merchant-SMS and "no courier" reminders whose timer was lost (Redis restart). The "no
+- every minute: re-queues merchant-SMS, "not accepted" and "no courier" reminders whose timer was lost (Redis restart).
+  An order only the office can accept rings it (push and SMS) every `unaccepted_alert_minutes`, up to
+  `OFFICE_REMINDER_MAX` (default 6) times. The "no
   courier" reminder repeats every `unassigned_alert_minutes` until a courier is assigned or `UNASSIGNED_ALERT_MAX`
   (default 6) reminders were sent.
 - every 5 minutes: the monitoring heartbeat (see Monitoring).
@@ -186,6 +212,8 @@ they ran, and are cut off after 90 s, so a crashed worker hands its task back. R
 |---|---|---|
 | SMS codes (`OtpCode`) | `OTP_RETENTION_DAYS`, default 7 | abuse investigation; useless after the code expires |
 | Push log (`Notification`) | `NOTIFICATION_RETENTION_DAYS`, default 90 | shown in the app's list |
+| Voice notes about the house (`VoiceNote`, in the database) | until the address or the account is deleted; with an order `VOICE_RETENTION_DAYS`, default 30, after it ended; never attached: 1 day (task `purge-voice-notes`, 03:45) | the courier plays it on the way; database backups contain them |
+| Change history (`auditlog` `LogEntry`) | `AUDIT_RETENTION_DAYS`, default 365; `0` = forever | who changed what. Entries about payout requests, cash hand-ins and refunds are kept forever with the tables below |
 | Orders, order events, refunds, courier wallet, cash hand-ins | forever | financial records |
 
 **Account deletion** (the app's "delete account", GraphQL `Deactivate`): open orders that are not yet picked up
@@ -193,8 +221,21 @@ are cancelled; if an order is already on its way the request is refused until it
 name, phone, email, push token, addresses, favourites, support tickets, notifications and SMS codes are removed, the
 sign-in is blocked and old tokens stop working, and the phone number and email become free for a new sign-up. Orders
 stay (the courier and merchant ledgers need them) with the delivery address text, notes, chat messages and review
-text scrubbed and the delivery point rounded to about 1 km; the user row remains as `deleted-<id>` without personal data. Courier, merchant and staff accounts are
+text scrubbed and the delivery point rounded to about 1 km, and without the errand description and pickup point; the user row remains as `deleted-<id>` without personal data.
+The change history of the account and its orders (and the admin site's own log of the account) keeps its entries (who, when, money and status) without the personal values. Courier, merchant and staff accounts are
 only blocked, not anonymised.
+
+**Accounts deleted before the change history was scrubbed on deletion** are cleaned once by hand (history and leftover errand data in orders). It cannot be undone,
+so take a backup first (see Backups), then look at the counts of a dry run, then apply:
+
+```bash
+deploy/backup.sh && deploy/restore_check.sh "$(ls -t backups/dastras-db-*.dump | head -1)"
+docker compose exec web python manage.py scrub_audit_log            # dry run: counts only, writes nothing
+docker compose exec web python manage.py scrub_audit_log --apply
+```
+
+It is safe to repeat. Database backups taken earlier still hold the removed data until they rotate out: `BACKUP_KEEP_DAYS`, 14 days by default
+(see Backups); copies kept off the server follow their own retention.
 
 ## Releases: images, staging, production
 
@@ -285,3 +326,14 @@ docker compose up -d --wait   # with the previous DASTRAS_IMAGE tag when rolling
 ```
 
 Pull a file back from off-site first with `rclone copy <remote>/dastras-db-....dump backups/`.
+
+An encrypted copy (`*.age`) is decrypted with the private key on your own computer (or a separate restore server);
+then copy the plain files to `backups/`. Do not store the key on the production server.
+
+```bash
+age -d -i dastras-backup.key -o dastras-db-YYYYMMDD-HHMM.dump dastras-db-YYYYMMDD-HHMM.dump.age
+age -d -i dastras-backup.key -o dastras-media-YYYYMMDD-HHMM.tar.gz dastras-media-YYYYMMDD-HHMM.tar.gz.age
+```
+
+Where a stack and the key are both at hand (a restore rehearsal), the check reads the encrypted file directly:
+`BACKUP_AGE_IDENTITY=dastras-backup.key deploy/restore_check.sh backups/dastras-db-YYYYMMDD-HHMM.dump.age`.

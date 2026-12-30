@@ -33,7 +33,7 @@ export function Wordmark({ size = "md", tone, tagline }: { size?: "sm" | "md" | 
   const fontSize = { sm: 20, md: 28, lg: 44 }[size];
   return (
     <View accessible accessibilityRole="image" accessibilityLabel="Dastras" style={{ alignItems: "flex-start" }}>
-      <DText variant="wordmark" style={{ fontSize, lineHeight: fontSize * 1.05, color: tone ? c.saffron : c.ink }}>
+      <DText variant="wordmark" maxFontSizeMultiplier={1.3} style={{ fontSize, lineHeight: fontSize * 1.05, color: tone ? c.saffron : c.ink }}>
         DASTRAS
       </DText>
       {tagline ? (
@@ -75,6 +75,8 @@ export function Button({ label, variant = "quiet", size = "md", icon, iconRight,
   return (
     <Press
       accessibilityRole="button"
+      // Without its own label an Android button stays "busy" for the screen reader after the first loading
+      accessibilityLabel={trailing ? `${label}, ${trailing}` : label}
       accessibilityState={{ disabled: !!off, busy: !!loading }}
       disabled={off}
       hitSlop={size === "sm" ? 4 : 0}
@@ -91,6 +93,7 @@ export function Button({ label, variant = "quiet", size = "md", icon, iconRight,
           alignItems: "center",
           justifyContent: trailing && !loading ? "space-between" : "center",
           gap: space[2],
+          paddingVertical: space[1],
           alignSelf: block ? "stretch" : "flex-start",
           opacity: off && !loading ? opacityDisabled : 1,
         },
@@ -105,8 +108,11 @@ export function Button({ label, variant = "quiet", size = "md", icon, iconRight,
           {icon ? <Icon name={icon} size={20} color={p.fg} /> : null}
           <DText
             variant="bodyStrong"
-            numberOfLines={1}
+            numberOfLines={trailing ? 1 : 2}
+            adjustsFontSizeToFit={!!trailing}
+            minimumFontScale={0.7}
             style={{
+              textAlign: "center",
               color: p.fg,
               fontFamily: variant === "primary" ? type.price.fontFamily : type.bodyStrong.fontFamily,
               fontSize: size === "lg" ? 16 : size === "sm" ? 14 : 15,
@@ -152,7 +158,7 @@ export function IconButton({
       accessibilityLabel={label}
       disabled={disabled}
       onPress={onPress}
-      hitSlop={size === "sm" ? 4 : 0}
+      hitSlop={(48 - d) / 2}
       pressedStyle={disabled ? null : { opacity: 0.85 }}
       style={[
         {
@@ -173,7 +179,7 @@ export function IconButton({
       <Icon name={icon} size={size === "sm" ? 18 : 22} color={fg} />
       {badge ? (
         <View style={[styles.dot, { backgroundColor: c.blue, borderColor: c.surfaceRaised }]}>
-          <DText variant="label" style={{ color: c.onBlue, fontSize: 11, lineHeight: 14 }}>{badge}</DText>
+          <DText variant="label" maxFontSizeMultiplier={1.3} style={{ color: c.onBlue, fontSize: 11, lineHeight: 14 }}>{badge}</DText>
         </View>
       ) : null}
     </Press>
@@ -204,20 +210,20 @@ export function AppBar({
     <View style={[styles.appbar, style]}>
       {onBack ? <IconButton icon="chevron-left" label={backLabel} onPress={onBack} /> : leading ?? null}
       {location ? (
-        <Pressable accessibilityRole="button" onPress={onLocation} style={{ flex: 1, minWidth: 0 }}>
+        <Pressable accessibilityRole="button" onPress={onLocation} hitSlop={4} style={{ flex: 1, minWidth: 0 }}>
           <DText variant="caption" color="inkMuted">{subtitle}</DText>
           <View style={{ flexDirection: "row", alignItems: "center", gap: space[1] }}>
-            <DText variant="h3" numberOfLines={1} style={{ flexShrink: 1 }}>{title}</DText>
+            <DText variant="h3" numberOfLines={2} style={{ flexShrink: 1 }}>{title}</DText>
             <Icon name="chevron-down" size={18} color={c.ink} />
           </View>
         </Pressable>
       ) : (
         <View style={{ flex: 1, minWidth: 0 }}>
-          <DText variant="h3" numberOfLines={1} accessibilityRole="header">{title}</DText>
-          {subtitle ? <DText variant="caption" color="inkMuted" numberOfLines={1}>{subtitle}</DText> : null}
+          <DText variant="h3" numberOfLines={2} accessibilityRole="header">{title}</DText>
+          {subtitle ? <DText variant="caption" color="inkMuted" numberOfLines={2}>{subtitle}</DText> : null}
         </View>
       )}
-      {actions ? <View style={{ flexDirection: "row", gap: space[2] }}>{actions}</View> : null}
+      {actions ? <View style={{ flexDirection: "row", gap: space[2], padding: 2, margin: -2 }}>{actions}</View> : null}
     </View>
   );
 }
@@ -233,11 +239,17 @@ export function SearchField({ onFilter, filterLabel, onClear, clearLabel, style,
   return (
     <View style={[styles.search, { backgroundColor: c.surfaceRaised, borderColor: c.line }, style]}>
       <Icon name="search" size={20} color={c.inkMuted} />
-      <TextInput
-        placeholderTextColor={c.inkMuted}
-        style={[type.body, { flex: 1, color: c.ink, paddingVertical: 0 }]}
-        {...rest}
-      />
+      {rest.editable === false ? (
+        // A button to the search screen: a long hint in a disabled input wraps and is cut on Android
+        <DText color="inkMuted" numberOfLines={1} style={{ flex: 1 }}>{rest.placeholder}</DText>
+      ) : (
+        <TextInput
+          placeholderTextColor={c.inkMuted}
+          numberOfLines={1}
+          style={[type.body, { flex: 1, color: c.ink, paddingVertical: 0 }]}
+          {...rest}
+        />
+      )}
       {onClear ? <IconButton icon="close" label={clearLabel} variant="ghost" size="sm" onPress={onClear} /> : null}
       {onFilter ? <IconButton icon="sliders" label={filterLabel} variant="ghost" size="sm" onPress={onFilter} /> : null}
     </View>
@@ -252,13 +264,14 @@ export function Chip({ label, selected, icon, onPress }: { label: string; select
       accessibilityRole="button"
       accessibilityState={{ selected: !!selected }}
       onPress={onPress}
+      hitSlop={{ top: 4, bottom: 4 }}
       style={[
         styles.chip,
         { backgroundColor: selected ? c.ink : c.surfaceRaised, borderColor: selected ? c.ink : c.line },
       ]}
     >
       {icon ? <Icon name={icon} size={18} color={fg} /> : null}
-      <DText variant="bodyStrong" style={{ color: fg, fontSize: 14, lineHeight: 20 }}>{label}</DText>
+      <DText variant="bodyStrong" style={{ color: fg, fontSize: 14, lineHeight: 20, flexShrink: 1 }}>{label}</DText>
     </Press>
   );
 }
@@ -266,7 +279,8 @@ export function Chip({ label, selected, icon, onPress }: { label: string; select
 export function ChipRow({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
   return (
     // flexGrow 0: a horizontal ScrollView otherwise stretches down a column.
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }} contentContainerStyle={[{ gap: space[2], paddingHorizontal: space[4] }, style]}>
+    // The 4px padding makes room for the chips' hitSlop, the negative margin takes it back from the layout.
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, marginVertical: -4 }} contentContainerStyle={[{ gap: space[2], paddingHorizontal: space[4], paddingVertical: 4 }, style]}>
       {children}
     </ScrollView>
   );
@@ -284,7 +298,7 @@ export function StatusPill({ label, tone = "neutral", icon }: { label: string; t
   return (
     <View style={[styles.pill, { backgroundColor: t.bg }, tone === "glass" ? shadow.card : null]}>
       {icon ? <Icon name={icon} size={14} strokeWidth={2.2} color={t.fg} /> : null}
-      <DText variant="label" style={{ color: t.fg }} numberOfLines={1}>{label}</DText>
+      <DText variant="label" style={{ color: t.fg, flexShrink: 1 }} numberOfLines={2}>{label}</DText>
     </View>
   );
 }
@@ -294,7 +308,7 @@ export function SectionHead({ title, action, onAction, style }: { title: string;
     <View style={[styles.sectionHead, style]}>
       <DText variant="h2" accessibilityRole="header" style={{ flexShrink: 1 }}>{title}</DText>
       {action ? (
-        <Pressable accessibilityRole="link" onPress={onAction} hitSlop={12}>
+        <Pressable accessibilityRole="link" onPress={onAction} hitSlop={14}>
           <DText variant="bodyStrong" color="blue" style={{ fontSize: 14 }}>{action}</DText>
         </Pressable>
       ) : null}
@@ -323,8 +337,16 @@ export function QuantityStepper({
   tone?: "quiet";
 }) {
   const { c } = useDastras();
-  const h = size === "sm" ? 36 : size === "lg" ? 56 : 44;
-  const btn = size === "sm" ? 32 : size === "lg" ? 48 : 36;
+  const h = size === "sm" ? 36 : size === "lg" ? 56 : 48;
+  const pad = size === "sm" ? 2 : 4;
+  const btn = size === "sm" ? 32 : size === "lg" ? 48 : 40;
+  // Widens each button to 48: outwards over the padding, inwards over the number.
+  const slop = (side: "left" | "right") => {
+    const y = (48 - btn) / 2;
+    const out = Math.min(pad, y);
+    const inner = Math.max(0, 48 - btn - out);
+    return { top: y, bottom: y, left: side === "left" ? out : inner, right: side === "right" ? out : inner };
+  };
   const bg = tone === "quiet" ? c.surfaceSunken : c.saffron;
   const fg = tone === "quiet" ? c.ink : c.onSaffron;
   const set = (n: number) => onChange?.(Math.max(min, Math.min(max, n)));
@@ -333,7 +355,7 @@ export function QuantityStepper({
       accessibilityRole="button"
       accessibilityLabel={label}
       disabled={off}
-      hitSlop={4}
+      hitSlop={slop(d < 0 ? "left" : "right")}
       onPress={() => set(value + d)}
       style={{ width: btn, height: btn, alignItems: "center", justifyContent: "center", opacity: off ? opacityDisabled : 1 }}
     >
@@ -345,7 +367,7 @@ export function QuantityStepper({
       accessibilityRole="adjustable"
       accessibilityLabel={label}
       accessibilityValue={{ now: value, min, max }}
-      style={{ height: h, padding: size === "sm" ? 2 : 4, borderRadius: size === "sm" ? radius.sm : radius.md, backgroundColor: bg, flexDirection: "row", alignItems: "center", alignSelf: "flex-start" }}
+      style={{ minHeight: h, padding: pad, borderRadius: size === "sm" ? radius.sm : radius.md, backgroundColor: bg, flexDirection: "row", alignItems: "center", alignSelf: "flex-start" }}
     >
       {step(-1, "minus", decreaseLabel, value <= min)}
       <DText variant="bodyStrong" style={{ color: fg, minWidth: 28, textAlign: "center", fontFamily: type.price.fontFamily }}>{value}</DText>
@@ -365,7 +387,7 @@ const styles = StyleSheet.create({
     top: -3,
     right: -3,
     minWidth: 18,
-    height: 18,
+    minHeight: 18,
     paddingHorizontal: 4,
     borderRadius: radius.pill,
     borderWidth: 2,
@@ -373,8 +395,8 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   appbar: { flexDirection: "row", alignItems: "center", gap: space[3], minHeight: 56, paddingVertical: space[2], paddingHorizontal: space[4] },
-  search: { flexDirection: "row", alignItems: "center", gap: space[2], height: 52, paddingLeft: space[4], paddingRight: space[2], borderRadius: radius.md, borderWidth: 1 },
-  chip: { flexDirection: "row", alignItems: "center", gap: space[2], height: 40, paddingHorizontal: space[4], borderRadius: radius.pill, borderWidth: 1 },
-  pill: { flexDirection: "row", alignItems: "center", gap: space[1], height: 26, paddingHorizontal: space[2], borderRadius: radius.pill, alignSelf: "flex-start" },
+  search: { flexDirection: "row", alignItems: "center", gap: space[2], minHeight: 52, paddingLeft: space[4], paddingRight: space[2], borderRadius: radius.md, borderWidth: 1 },
+  chip: { flexDirection: "row", alignItems: "center", gap: space[2], minHeight: 40, maxWidth: "100%", paddingVertical: space[1], paddingHorizontal: space[4], borderRadius: radius.pill, borderWidth: 1 },
+  pill: { flexDirection: "row", alignItems: "center", gap: space[1], minHeight: 26, paddingHorizontal: space[2], borderRadius: radius.pill, alignSelf: "flex-start" },
   sectionHead: { flexDirection: "row", alignItems: "baseline", justifyContent: "space-between", gap: space[3] },
 });

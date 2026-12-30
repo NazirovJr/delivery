@@ -32,6 +32,8 @@ export const placeOrder = `
       restaurant{
         _id
         name
+        phone
+        shopType
         image
         address
         location{coordinates}
@@ -39,6 +41,7 @@ export const placeOrder = `
       deliveryAddress{
         location{coordinates}
         deliveryAddress
+        details
         id
       }
       items{
@@ -119,6 +122,7 @@ export const placeErrand = `
       restaurant{
         _id
         name
+        shopType
         image
         address
         location{coordinates}
@@ -126,6 +130,7 @@ export const placeErrand = `
       deliveryAddress{
         location{coordinates}
         deliveryAddress
+        details
         id
       }
       items{
@@ -198,6 +203,14 @@ export const placeErrand = `
     }
   }`
 
+export const updateLanguage = `mutation UpdateLanguage($language:String!){
+    updateLanguage(language:$language)
+  }`
+
+export const countStep = `mutation CountStep($step:String!){
+    countStep(step:$step)
+  }`
+
 export const pushToken = `mutation PushToken($token:String){
     pushToken(token:$token){
       _id
@@ -264,6 +277,7 @@ export const createAddress = `mutation CreateAddress($addressInput:AddressInput!
         label
         deliveryAddress
         details
+        voiceUrl
         location{coordinates}
         selected
       }
@@ -278,6 +292,7 @@ export const editAddress = `mutation EditAddress($addressInput:AddressInput!){
         label
         deliveryAddress
         details
+        voiceUrl
         location{coordinates}
         selected
       }
@@ -324,6 +339,7 @@ export const reviewOrder = `mutation ReviewOrder(
       deliveryAddress{
         location{coordinates}
         deliveryAddress
+        details
         id
       }
       items{
@@ -504,6 +520,18 @@ export const cancelOrder = `
             abortOrder(id: $abortOrderId) {
               _id
               orderStatus
+              reason
+              reasonCode
+              cancelledAt
+            }
+          }`
+
+export const answerOrderChange = `
+          mutation AnswerOrderChange($id: ID!, $accept: Boolean!){
+            answerOrderChange(id: $id, accept: $accept) {
+              _id
+              orderAmount
+              pendingChange { _id }
             }
           }`
 

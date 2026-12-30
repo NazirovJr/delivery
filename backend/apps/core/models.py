@@ -39,6 +39,10 @@ class Configuration(models.Model):
     terms_and_conditions = models.URLField(blank=True)
     privacy_policy = models.URLField(blank=True)
     skip_mobile_verification = models.BooleanField(default=False)
+    voice_landmark_enabled = models.BooleanField(
+        _("voice note about the house"), default=False,
+        help_text=_("Customers may record how to find their house; the courier of the order plays it."),
+    )
     skip_email_verification = models.BooleanField(default=True)
     support_phone = models.CharField(max_length=32, blank=True)
     customer_app_version_android = models.CharField(max_length=16, blank=True)
@@ -54,7 +58,8 @@ class Configuration(models.Model):
     )
     unaccepted_alert_minutes = models.PositiveSmallIntegerField(
         _("Alert the office if a merchant does not accept a new order after (minutes)"), default=5,
-        help_text=_("0 turns the alert off. Does not apply to merchants run by the office."),
+        help_text=_("0 turns the alert off. For orders only the office can accept (merchants without staff, errands) "
+                    "it is the time between repeated reminders."),
     )
     dispatcher_phone = models.CharField(
         _("Office phone for alerts (SMS)"), max_length=32, blank=True,
@@ -65,7 +70,11 @@ class Configuration(models.Model):
     )
     office_phone = models.CharField(
         _("Office phone for couriers"), max_length=32, blank=True,
-        help_text=_("Shown to couriers for calls. Empty: the alert phone above is used."),
+        help_text=_("Shown to couriers and customers for calls. Empty: the alert phone above is used."),
+    )
+    office_hours = models.CharField(
+        _("Office working hours"), max_length=64, blank=True,
+        help_text=_("Shown to customers under the call button, for example 09:00–23:00."),
     )
     max_rider_load = models.PositiveSmallIntegerField(
         _("Orders a courier can carry at once"), default=2,
@@ -255,3 +264,24 @@ class LegalPage(models.Model):
 
     def __str__(self):
         return self.title
+
+
+class FunnelDay(models.Model):
+    """Visits to the customer app per day and step (apps/core/funnel.py). No users, devices or addresses."""
+
+    day = models.DateField(_("day"), unique=True)
+    opened = models.PositiveIntegerField(_("opened the app"), default=0)
+    merchant = models.PositiveIntegerField(_("opened a merchant"), default=0)
+    added = models.PositiveIntegerField(_("added to the cart"), default=0)
+    cart = models.PositiveIntegerField(_("opened the cart"), default=0)
+    sign_in = models.PositiveIntegerField(_("saw the sign-in"), default=0)
+    checkout = models.PositiveIntegerField(_("opened the checkout"), default=0)
+    ordered = models.PositiveIntegerField(_("ordered"), default=0)
+
+    class Meta:
+        verbose_name = _("steps to an order")
+        verbose_name_plural = _("steps to an order")
+        ordering = ["-day"]
+
+    def __str__(self):
+        return str(self.day)

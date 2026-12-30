@@ -13,6 +13,9 @@ from django.views import View
 from django.views.decorators.csrf import csrf_exempt
 from graphql import GraphQLError
 
+from apps.accounts.models import APP_LANGUAGES
+
+from . import limits
 from .auth import Ctx, user_from_authorization
 from .schema import schema
 
@@ -41,6 +44,12 @@ def pick_language(request):
     return language_from(request.headers.get("X-App-Language"), request.headers.get("Accept-Language"))
 
 
+def app_language(request):
+    """For pushes and SMS. Only an exact app code counts: the public-token call sends a fixed 'en-US'."""
+    value = request.headers.get("X-App-Language") or request.headers.get("Accept-Language") or ""
+    return value if value in APP_LANGUAGES else ""
+
+
 def error_formatter(error, debug=False):
     """Expected errors keep their message; unexpected ones are logged and hidden."""
     formatted = error.formatted
@@ -62,19 +71,35 @@ class GraphQLView(View):
             data = json.loads(request.body or b"{}")
         except ValueError:
             return JsonResponse({"errors": [{"message": "Invalid JSON"}]}, status=400)
+        batched = isinstance(data, list)
+        operations = data if batched else [data]
+        if batched and len(operations) > MAX_BATCH:
+            return JsonResponse({"errors": [{"message": f"At most {MAX_BATCH} operations per request"}]},
+                                status=400)
+        budget, documents = limits.Budget(), []
+        for operation in operations:
+            try:
+                documents.append(limits.parse_document(operation, budget))
+            except limits.TooComplex as e:  # over the limit: the whole request is refused
+                return JsonResponse({"errors": [e.formatted]}, status=400)
+            except limits.Refused as e:
+                documents.append(e)
         user, claims = user_from_authorization(request.headers.get("Authorization"))
         language = pick_language(request)
         translation.activate(language)
-        context = Ctx(user=user, claims=claims, ip=client_ip(request), language=language)
-        if isinstance(data, list):  # batched
-            if len(data) > MAX_BATCH:
-                return JsonResponse({"errors": [{"message": f"At most {MAX_BATCH} operations per request"}]},
-                                    status=400)
-            results = [graphql_sync(schema, d, context_value=context, debug=settings.DEBUG,
-                                    error_formatter=error_formatter)[1] for d in data]
-            return JsonResponse(results, safe=False)
-        success, result = graphql_sync(schema, data, context_value=context, debug=settings.DEBUG,
-                                       error_formatter=error_formatter)
+        context = Ctx(user=user, claims=claims, ip=client_ip(request), language=language,
+                      app_language=app_language(request),
+                      base_url=request.build_absolute_uri("/"))
+
+        def run(operation, document):
+            if isinstance(document, limits.Refused):
+                return False, {"errors": [document.formatted]}
+            return graphql_sync(schema, operation, context_value=context, query_document=document,
+                                debug=settings.DEBUG, error_formatter=error_formatter)
+
+        if batched:
+            return JsonResponse([run(o, d)[1] for o, d in zip(operations, documents, strict=True)], safe=False)
+        success, result = run(data, documents[0])
         return JsonResponse(result, status=200 if success else 400)
 
 

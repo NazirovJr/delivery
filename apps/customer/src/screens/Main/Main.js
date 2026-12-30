@@ -1,10 +1,10 @@
 /* eslint-disable react/display-name */
-import React, { useRef, useContext, useState, useEffect, useCallback, useMemo } from 'react'
+import React, { useRef, useContext, useState, useCallback, useMemo } from 'react'
 import { View, StyleSheet, StatusBar, Platform, FlatList, RefreshControl, InteractionManager } from 'react-native'
 import { useMutation, useQuery, gql } from '@apollo/client'
-import { useLocation } from '../../ui/hooks'
 import UserContext from '../../context/User'
-import { FetchAllShopTypes, getBanners, getCuisines, restaurantListPreview } from '../../apollo/queries'
+import OrdersContext from '../../context/Orders'
+import { getBanners, RestaurantCuisines } from '../../apollo/queries'
 import { selectAddress } from '../../apollo/mutations'
 import styles from './styles'
 import { useNavigation, useFocusEffect } from '@react-navigation/native'
@@ -12,36 +12,30 @@ import ThemeContext from '../../ui/ThemeContext/ThemeContext'
 import { theme } from '../../utils/themeColors'
 import HomeHeader from '../../components/Main/HomeHeader/HomeHeader'
 import FloatingCartBar from '../../components/Main/FloatingCartBar/FloatingCartBar'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Button, DText, Spinner, space, useDastras } from '../../ui/dastras'
 import { LocationContext } from '../../context/Location'
-import ConfigurationContext from '../../context/Configuration'
-import analytics from '../../utils/analytics'
 import { useTranslation } from 'react-i18next'
 import MainRestaurantCard from '../../components/Main/MainRestaurantCard/MainRestaurantCard'
 import CustomHomeIcon from '../../assets/SVG/imageComponents/CustomHomeIcon'
 import CustomOtherIcon from '../../assets/SVG/imageComponents/CustomOtherIcon'
 import CustomWorkIcon from '../../assets/SVG/imageComponents/CustomWorkIcon'
-import useHomeRestaurants from '../../ui/hooks/useRestaurantOrderInfo'
+import useHomeMerchants from '../../ui/hooks/useHomeMerchants'
 import ErrorView from '../../components/ErrorView/ErrorView'
-import ActiveOrders from '../../components/Main/ActiveOrders/ActiveOrders'
+import CurrentOrder from '../../components/Main/CurrentOrder/CurrentOrder'
+import OrderAgain from '../../components/Main/OrderAgain/OrderAgain'
 import MainLoadingUI from '../../components/Main/LoadingUI/MainLoadingUI'
 import Banner from '../../components/Main/Banner/Banner'
 import ErrandTiles from '../../components/Main/ErrandTiles/ErrandTiles'
 import CustomApartmentIcon from '../../assets/SVG/imageComponents/CustomApartmentIcon'
 import MainModalize from '../../components/Main/Modalize/MainModalize'
-import { getErrorMessage, sortRestaurantsByOpenStatus } from '../../utils/customFunctions'
-import useGeocoding from '../../ui/hooks/useGeocoding'
+import { errorText } from '../../utils/errorText'
+import useSetCurrentLocation from '../../ui/hooks/useSetCurrentLocation'
 import ForceUpdate from '../../components/Update/ForceUpdate'
-
 import useNetworkStatus from '../../utils/useNetworkStatus'
-import ModalDropdown from '../../components/Picker/ModalDropdown'
-import { useRestaurantQueries } from '../../ui/hooks/useRestaurantQueries'
 import DiscoveryCategoryRail from '../../components/Main/DiscoveryCategoryRail/DiscoveryCategoryRail'
 import { logger } from '@dastras/core'
 
-const RESTAURANTS = gql`
-  ${restaurantListPreview}
-`
 const SELECT_ADDRESS = gql`
   ${selectAddress}
 `
@@ -49,45 +43,21 @@ const GET_BANNERS = gql`
   ${getBanners}
 `
 const GET_CUISINES = gql`
-  ${getCuisines}
+  ${RestaurantCuisines}
 `
-const FETCH_ALL_SHOPTYPES = FetchAllShopTypes
 
-// Number of times a transient network failure is silently retried before the
-// full-screen error is shown to the user.
-const MAX_AUTO_RETRIES = 3
-
-// Discovery is a vertical list of independent sections. Rendering them through
-// a FlatList mounts only what is near the viewport, so below-the-fold rails
-// (grocery, brands) no longer block the first paint.
-const SECTION_KEYS = [
-  'header',
-  'banner',
-  'errands',
-  'activeOrders',
-  'popular',
-  'orderAgain',
-  'cuisines'
-]
-
-// Client-side quick filters over the loaded lists. The preview types carry no
-// discount field, so "deals" matches free delivery, vouchers or a discount flag.
-const HOME_FILTER_TESTS = {
-  fast: (r) => Number(r?.deliveryTime) > 0 && Number(r.deliveryTime) <= 30,
-  free: (r, freeByDefault) => !!r?.freeDelivery || freeByDefault,
-  rating: (r) => Number(r?.reviewAverage) >= 4.5,
-  deals: (r) => !!(r?.freeDelivery || r?.acceptVouchers || r?.discounted)
-}
+// Cards per home section; «Все» opens the rest.
+const SECTION_LIMIT = 8
+const MERCHANT_SECTIONS = ['errands', 'cafes', 'stores', 'orderAgain', 'cuisines', 'banner']
 const sectionKeyExtractor = (item) => item
+const menuParams = (type, menuTitle) => ({ selectedType: type, queryType: type, shopType: type, menuTitle })
 
 function Main(props) {
-  const Analytics = analytics()
 
   const { t, i18n } = useTranslation()
-  const [busy, setBusy] = useState(false)
   const { isLoggedIn, profile } = useContext(UserContext)
+  const { reFetchOrders } = useContext(OrdersContext)
   const { location, setLocation } = useContext(LocationContext)
-  const configuration = useContext(ConfigurationContext)
   const [isRefreshing, setIsRefreshing] = useState(false)
   const modalRef = useRef(null)
   const navigation = useNavigation()
@@ -100,81 +70,21 @@ function Main(props) {
     ...theme[themeContext.ThemeValue]
   }), [isRTL, themeContext.ThemeValue])
   const { c, scheme } = useDastras()
-  const [activeFilters, setActiveFilters] = useState({})
-  const toggleFilter = useCallback((key) => setActiveFilters((prev) => ({ ...prev, [key]: !prev[key] })), [])
+  const insets = useSafeAreaInsets()
   const themedStyles = useMemo(() => styles(currentTheme), [currentTheme])
-  const { getCurrentLocation } = useLocation()
-  const { getAddress } = useGeocoding()
-  const { isConnected: connect, setIsConnected: setConnect } = useNetworkStatus()
+  const { isConnected: connect } = useNetworkStatus()
 
-  const locationData = location
-  const [citiesModalVisible, setCitiesModalVisible] = useState(false)
-  // This query only gates the screen (loading / error / service availability);
-  // the rails below fetch their own data. One row is enough to know the zone is
-  // served, instead of downloading every nearby restaurant up front.
-  const restaurantVariables = useMemo(() => ({
-    longitude: location?.longitude || null,
-    latitude: location?.latitude || null,
-    shopType: null,
-    page: 1,
-    limit: 1
-  }), [location?.longitude, location?.latitude])
-  const {
-    data,
-    loading,
-    error,
-    refetch: refetchRestaurants
-  } = useQuery(RESTAURANTS, {
-    fetchPolicy: 'cache-and-network',
-    // nextFetchPolicy: 'cache-first'
-    variables: restaurantVariables,
-
-  })
-
-  // A transient network failure (e.g. "Network request failed") surfaces as a
-  // networkError without an HTTP statusCode. This happens when the restaurants
-  // query refires after the address/location changes and the request is briefly
-  // interrupted. We auto-retry these instead of blowing away the whole screen.
-  const isTransientNetworkError = !!error?.networkError && !error?.networkError?.statusCode && !(error?.graphQLErrors?.length > 0)
-  const retryCountRef = useRef(0)
-  const [retriesExhausted, setRetriesExhausted] = useState(false)
-
-  // Reset the retry budget whenever the location changes (a fresh attempt).
-  useEffect(() => {
-    retryCountRef.current = 0
-    setRetriesExhausted(false)
-  }, [location?.latitude, location?.longitude])
-
-  useEffect(() => {
-    if (!error) {
-      // Recovered — restore the retry budget for the next attempt.
-      retryCountRef.current = 0
-      if (retriesExhausted) setRetriesExhausted(false)
-      return
-    }
-    if (!isTransientNetworkError) return
-    if (retryCountRef.current >= MAX_AUTO_RETRIES) {
-      if (!retriesExhausted) setRetriesExhausted(true)
-      return
-    }
-    const timer = setTimeout(() => {
-      retryCountRef.current += 1
-      refetchRestaurants().catch(() => {})
-    }, 800)
-    return () => clearTimeout(timer)
-  }, [error, isTransientNetworkError, retriesExhausted, refetchRestaurants])
-
+  const { merchants, error, failed, refetch: refetchMerchants } = useHomeMerchants(location)
   const { data: banners, refetch: refetchBanners } = useQuery(GET_BANNERS, {
     fetchPolicy: 'cache-and-network',
     nextFetchPolicy: 'cache-first'
   })
-  const { data: allCuisines, refetch: refetchCuisines } = useQuery(GET_CUISINES, {
+  // Only cuisines that a merchant nearby really has
+  const { data: cuisinesData, refetch: refetchCuisines } = useQuery(GET_CUISINES, {
+    variables: { latitude: location?.latitude, longitude: location?.longitude, shopType: 'restaurant' },
+    skip: !location?.latitude || !location?.longitude,
     fetchPolicy: 'cache-and-network'
   })
-  const { data: allShopTypes, refetch: refetchShopTypes } = useQuery(FETCH_ALL_SHOPTYPES, {
-    fetchPolicy: 'cache-and-network'
-  })
-  const { orderLoading, orderError, orderData } = useHomeRestaurants()
 
   function onError(error) {
     logger.error('Main: request failed', error)
@@ -182,19 +92,12 @@ function Main(props) {
   const [mutate] = useMutation(SELECT_ADDRESS, {
     onError
   })
-  const recentOrderRestaurantsVar = orderData?.recentOrderRestaurants
-  const mostOrderedRestaurantsVar = orderData?.mostOrderedRestaurants
-
-  const mostOrderedGroceryStores = orderData?.mostOrderedGroceryStores
-
-  const { restaurantData: restaurantorders, loading: restaurantordersLoading, error: restaurantordersError } = useRestaurantQueries('restaurant', location, 'restaurant')
 
   const handleRefresh = useCallback(async () => {
     setIsRefreshing(true)
-    // Independent requests: refetch them in parallel rather than one by one.
-    await Promise.allSettled([refetchBanners(), refetchRestaurants(), refetchCuisines(), refetchShopTypes()])
+    await Promise.allSettled([refetchMerchants(), refetchBanners(), refetchCuisines(), isLoggedIn ? reFetchOrders() : null])
     setIsRefreshing(false)
-  }, [refetchBanners, refetchRestaurants, refetchCuisines, refetchShopTypes])
+  }, [refetchMerchants, refetchBanners, refetchCuisines, reFetchOrders, isLoggedIn])
   useFocusEffect(
     useCallback(() => {
       if (Platform.OS === 'android') {
@@ -203,17 +106,8 @@ function Main(props) {
       StatusBar.setBarStyle(scheme === 'dark' ? 'light-content' : 'dark-content')
     }, [c, scheme])
   )
-  useEffect(() => {
-    async function Track() {
-      await Analytics.track(Analytics.events.NAVIGATE_TO_MAIN)
-    }
-    Track()
-  }, [])
   const onOpen = () => {
-    const modal = modalRef.current
-    if (modal) {
-      modal.open()
-    }
+    modalRef.current?.open()
   }
 
   const addressIcons = {
@@ -243,68 +137,7 @@ function Main(props) {
     })
   }
 
-  const setCurrentLocation = async () => {
-    setBusy(true)
-
-    const { error, coords } = await getCurrentLocation()
-
-    if (!coords || !coords.latitude || !coords.longitude) {
-      logger.error('Invalid coordinates')
-      setBusy(false)
-      return
-    }
-
-    try {
-      // Fetch the address using the geocoding hook
-      const { formattedAddress, city } = await getAddress(coords.latitude, coords.longitude)
-
-      let address = formattedAddress || 'Unknown Address'
-
-      if (address.length > 21) {
-        address = address.substring(0, 21) + '...'
-      }
-
-      if (error) {
-        navigation.navigate('SelectLocation')
-      } else {
-        modalRef.current?.close()
-        setLocation({
-          label: 'currentLocation',
-          latitude: coords.latitude,
-          longitude: coords.longitude,
-          deliveryAddress: address
-        })
-        setBusy(false)
-      }
-    } catch (fetchError) {
-      logger.error('Error fetching address using Google Maps API', fetchError)
-    }
-  }
-
-  const handleMarkerPress = async (coordinates) => {
-    setCitiesModalVisible(false)
-    // setIsCheckingZone(true)
-    const response = await getAddress(coordinates.latitude, coordinates.longitude)
-    setLocation({
-      label: 'Location',
-      deliveryAddress: response.formattedAddress,
-      latitude: coordinates.latitude,
-      longitude: coordinates.longitude,
-      city: response.city
-    })
-    setTimeout(() => {
-      // setIsCheckingZone(false)
-      reloadScreen()
-      // navigation.navigate('Main')
-    }, 100)
-  }
-
-  // Function to reload screen
-  const reloadScreen = () => {
-    navigation.navigate('Discovery', {
-      refresh: Date.now()
-    })
-  }
+  const { busy, setCurrentLocation } = useSetCurrentLocation(() => modalRef.current?.close())
 
   const modalHeader = () => (
     <View style={ds.modalAction}>
@@ -320,223 +153,102 @@ function Main(props) {
         label={t('addAddress')}
         block
         onPress={() => {
-          if (isLoggedIn) {
-            navigation.navigate('AddNewAddress', {
-              prevScreen: 'Main',
-              ...locationData
-            })
-          } else {
-            const modal = modalRef.current
-            modal?.close()
-            props?.navigation.navigate({
-              name: 'CreateAccount'
-            })
-          }
+          modalRef.current?.close()
+          navigation.navigate('AddNewAddress')
         }}
       />
     </View>
   )
 
-  const restaurantCuisines = useMemo(() => {
-    if (!allCuisines?.cuisines) return []
-    return allCuisines.cuisines.filter((cuisine) => cuisine?.shopType?.toLowerCase() === 'restaurant')
-  }, [allCuisines])
-
-  const groceryCuisines = useMemo(() => {
-    if (!allCuisines?.cuisines) return []
-    return allCuisines.cuisines.filter((cuisine) => cuisine?.shopType?.toLowerCase() === 'grocery')
-  }, [allCuisines])
-
-  const sortedRecentOrderRestaurants = useMemo(
-    () => sortRestaurantsByOpenStatus(recentOrderRestaurantsVar || []),
-    [recentOrderRestaurantsVar]
-  )
-  const sortedMostOrderedRestaurants = useMemo(
-    () => sortRestaurantsByOpenStatus(mostOrderedRestaurantsVar || []),
-    [mostOrderedRestaurantsVar]
-  )
-  const sortedRestaurantOrders = useMemo(
-    () => sortRestaurantsByOpenStatus(restaurantorders || []),
-    [restaurantorders]
-  )
-  const sortedMostOrderedGrocery = useMemo(
-    () => sortRestaurantsByOpenStatus(mostOrderedGroceryStores || []),
-    [mostOrderedGroceryStores]
-  )
-  const hasDiscoveryContent = useMemo(() => (
-    (banners?.banners?.length ?? 0) > 0 ||
-    (sortedRecentOrderRestaurants?.length ?? 0) > 0 ||
-    (sortedMostOrderedRestaurants?.length ?? 0) > 0 ||
-    (allShopTypes?.fetchAllShopTypes?.data?.length ?? 0) > 0 ||
-    (restaurantCuisines?.length ?? 0) > 0 ||
-    (sortedRestaurantOrders?.length ?? 0) > 0 ||
-    (groceryCuisines?.length ?? 0) > 0 ||
-    (sortedMostOrderedGrocery?.length ?? 0) > 0
-  ), [
-    banners?.banners,
-    sortedRecentOrderRestaurants,
-    sortedMostOrderedRestaurants,
-    allShopTypes?.fetchAllShopTypes?.data,
-    restaurantCuisines,
-    sortedRestaurantOrders,
-    groceryCuisines,
-    sortedMostOrderedGrocery
-  ])
-  const isCustomerDemoMode = !!configuration?.enableCustomerDemoMode
+  const stores = useMemo(() => (merchants || []).filter((r) => r.shopType === 'grocery').slice(0, SECTION_LIMIT), [merchants])
+  const cafes = useMemo(() => (merchants || []).filter((r) => !['grocery', 'pharmacy'].includes(r.shopType)).slice(0, SECTION_LIMIT), [merchants])
+  const shopTypes = useMemo(() => [...new Set((merchants || []).map((r) => r.shopType))], [merchants])
+  const isEmpty = merchants?.length === 0
+  const sections = useMemo(() => {
+    if (isEmpty) return ['header', 'empty', 'errands', 'changeAddress']
+    return merchants ? ['header', ...MERCHANT_SECTIONS] : ['header', 'loading', 'errands']
+  }, [merchants, isEmpty])
 
   const openRestaurantCuisine = useCallback((item) => {
-    navigation.navigate('Menu', { collection: item.name, selectedType: 'restaurant', queryType: 'restaurant', shopType: 'restaurant', menuTitle: 'dsCatFood' })
+    navigation.navigate('Menu', { collection: item.name, ...menuParams('restaurant', 'dsCatFood') })
   }, [navigation])
   const seeAllRestaurants = useCallback(() => {
-    navigation.navigate('Menu', { selectedType: 'restaurant', queryType: 'restaurant', shopType: 'restaurant', menuTitle: 'dsCatFood' })
+    navigation.navigate('Menu', menuParams('restaurant', 'dsCatFood'))
   }, [navigation])
 
-  const showOrderAgain = isLoggedIn && sortedRecentOrderRestaurants.length > 0
-
-  // "Popular nearby": most ordered, or all nearby when nothing has been ordered yet.
-  const popularSource = sortedMostOrderedRestaurants.length > 0 ? sortedMostOrderedRestaurants : sortedRestaurantOrders
-  const freeByDefault = Number(configuration?.deliveryRate) === 0
-  const popularList = useMemo(() => {
-    const tests = Object.keys(activeFilters).filter((key) => activeFilters[key]).map((key) => HOME_FILTER_TESTS[key])
-    if (!tests.length) return popularSource
-    return popularSource.filter((r) => tests.every((test) => test(r, freeByDefault)))
-  }, [popularSource, activeFilters, freeByDefault])
-  const filtersActive = Object.values(activeFilters).some(Boolean)
-  const popularLoading = orderLoading || isRefreshing || (restaurantordersLoading && popularSource.length === 0)
-
-  const renderSection = useCallback(({ item }) => {
+  const renderSection = ({ item }) => {
     switch (item) {
       case 'header':
-        return <HomeHeader onOpenAddress={onOpen} activeFilters={activeFilters} onToggleFilter={toggleFilter} />
-      case 'banner':
-        return <View style={themedStyles.promoGap}><Banner banners={banners?.banners} /></View>
+        return (
+          <HomeHeader onOpenAddress={onOpen} shopTypes={shopTypes}>
+            <CurrentOrder />
+          </HomeHeader>
+        )
+      case 'loading':
+        return location ? <MainLoadingUI /> : <Spinner />
+      case 'empty':
+        return (
+          <View style={ds.message}>
+            <DText variant='h3' align='center'>
+              {t('notAvailableinYourArea')}
+            </DText>
+            <DText variant='body' color='inkMuted' align='center'>
+              {t('dsTryOtherPlace')}
+            </DText>
+          </View>
+        )
+      case 'changeAddress':
+        return (
+          <View style={ds.message}>
+            <Button variant='primary' label={t('changeAddress')} onPress={onOpen} />
+          </View>
+        )
       case 'errands':
         return <ErrandTiles />
-      case 'activeOrders':
-        return <ActiveOrders />
-      case 'popular':
-        if (filtersActive && !popularLoading && popularList.length === 0) {
-          return (
-            <View style={themedStyles.emptyFilter}>
-              <DText variant='h3'>{t('dsNothingFound')}</DText>
-              <DText variant='body' color='inkMuted'>{t('dsNothingFoundText')}</DText>
-            </View>
-          )
-        }
-        return (
-          <MainRestaurantCard
-            layout='grid'
-            orders={popularList}
-            loading={popularLoading}
-            error={orderError && restaurantordersError}
-            title='dsPopularNearby'
-            queryType='topPicks'
-          />
-        )
+      case 'cafes':
+        return <MainRestaurantCard title='dsCatFood' orders={cafes} menuParams={menuParams('restaurant', 'dsCatFood')} />
+      case 'stores':
+        return <MainRestaurantCard title='dsCatGrocery' orders={stores} menuParams={menuParams('grocery', 'dsCatGrocery')} />
       case 'orderAgain':
-        if (!showOrderAgain) return null
-        return orderLoading || isRefreshing
-          ? <MainLoadingUI />
-          : <MainRestaurantCard orders={sortedRecentOrderRestaurants} loading={orderLoading} error={orderError} title='Order it again' queryType='orderAgain' />
+        return <OrderAgain />
       case 'cuisines':
-        return <DiscoveryCategoryRail title={t('BrowseCuisines')} data={restaurantCuisines} onItemPress={openRestaurantCuisine} onSeeAll={seeAllRestaurants} />
+        return <DiscoveryCategoryRail title={t('BrowseCuisines')} data={cuisinesData?.nearByRestaurantsCuisines} onItemPress={openRestaurantCuisine} onSeeAll={seeAllRestaurants} />
+      case 'banner':
+        return <Banner banners={banners?.banners} />
       default:
         return null
     }
-  }, [
-    banners?.banners,
-    restaurantCuisines,
-    sortedRecentOrderRestaurants,
-    showOrderAgain,
-    orderLoading,
-    orderError,
-    restaurantordersError,
-    isRefreshing,
-    themedStyles,
-    openRestaurantCuisine,
-    seeAllRestaurants,
-    activeFilters,
-    toggleFilter,
-    filtersActive,
-    popularList,
-    popularLoading,
-    t
-  ])
+  }
 
-
-  const refreshControl = useMemo(
-    () => <RefreshControl refreshing={isRefreshing} onRefresh={handleRefresh} tintColor={c.saffron} colors={[c.saffron]} />,
-    [isRefreshing, handleRefresh, c.saffron]
-  )
-
-  const userFriendlyErrorMessage = getErrorMessage(error)
-  // Keep the loading UI up while a transient failure is being auto-retried so
-  // the user never sees the full-screen "something went wrong" for a blip.
-  const isAutoRetrying = !!error && isTransientNetworkError && !retriesExhausted
-  const showErrorView = !!error && (!isTransientNetworkError || retriesExhausted)
-  if (showErrorView) return <ErrorView refetchFunctions={[refetchRestaurants, refetchBanners]} errorMessage={userFriendlyErrorMessage} />
+  if (failed || (!connect && !merchants)) {
+    return <ErrorView refetchFunctions={[refetchMerchants, refetchBanners]} errorMessage={failed ? errorText(error, t) : undefined} />
+  }
   return (
-    <>
-      {!connect ? (
-        <ErrorView refetchFunctions={[refetchRestaurants, refetchBanners]} />
-      ) : (
-        <View style={[themedStyles.root, { backgroundColor: c.surface }]}>
-          <View style={themedStyles.root}>
-            <View style={themedStyles.root}>
-              <View style={styles().mainContentContainer}>
-                <View style={themedStyles.root}>
-                  {loading || isAutoRetrying || restaurantordersLoading || orderLoading || hasDiscoveryContent ? (
-                    <FlatList
-                      data={SECTION_KEYS}
-                      keyExtractor={sectionKeyExtractor}
-                      renderItem={renderSection}
-                      extraData={renderSection}
-                      contentContainerStyle={themedStyles.discoveryContent}
-                      showsVerticalScrollIndicator={false}
-                      initialNumToRender={4}
-                      maxToRenderPerBatch={2}
-                      windowSize={7}
-                      refreshControl={refreshControl}
-                    />
-                  ) : !location ? (
-                    <View style={ds.center}>
-                      <Spinner />
-                    </View>
-                  ) : (
-                    <>
-                    <HomeHeader onOpenAddress={onOpen} activeFilters={activeFilters} onToggleFilter={toggleFilter} />
-                    <View style={ds.center}>
-                      <DText variant='h3' align='center'>
-                        {isCustomerDemoMode
-                          ? t('No restaurants are available for the selected demo zone right now.')
-                          : t('We are currently not available in your location.')}
-                      </DText>
-                      <DText variant='body' color='inkMuted' align='center'>
-                        {isCustomerDemoMode
-                          ? t('Please verify the configured demo zone contains active restaurants.')
-                          : t('Please check back later or try a different location.')}
-                      </DText>
-                      <Button variant='primary' label={t('Select different location')} onPress={() => setCitiesModalVisible(true)} />
-                    </View>
-                    </>
-                  )}
-                </View>
-                <ForceUpdate />
-              </View>
-            </View>
-            <FloatingCartBar />
-            <MainModalize modalRef={modalRef} isLoggedIn={isLoggedIn} addressIcons={addressIcons} modalHeader={modalHeader} modalFooter={modalFooter} setAddressLocation={setAddressLocation} profile={profile} location={location} />
-            <ModalDropdown theme={currentTheme} visible={citiesModalVisible} onItemPress={handleMarkerPress} onClose={() => setCitiesModalVisible(false)} />
-          </View>
-        </View>
-      )}
-    </>
+    <View style={[themedStyles.root, { backgroundColor: c.surface, paddingTop: insets.top }]}>
+      <View style={styles().mainContentContainer}>
+        <FlatList
+          data={sections}
+          keyExtractor={sectionKeyExtractor}
+          renderItem={renderSection}
+          extraData={renderSection}
+          contentContainerStyle={themedStyles.discoveryContent}
+          showsVerticalScrollIndicator={false}
+          initialNumToRender={4}
+          maxToRenderPerBatch={2}
+          windowSize={7}
+          refreshControl={<RefreshControl refreshing={isRefreshing} onRefresh={handleRefresh} tintColor={c.saffron} colors={[c.saffron]} />}
+        />
+        <ForceUpdate />
+      </View>
+      <FloatingCartBar />
+      <MainModalize modalRef={modalRef} isLoggedIn={isLoggedIn} addressIcons={addressIcons} modalHeader={modalHeader} modalFooter={modalFooter} setAddressLocation={setAddressLocation} profile={profile} location={location} />
+    </View>
   )
 }
 
 const ds = StyleSheet.create({
   modalAction: { paddingHorizontal: space[4], paddingVertical: space[2] },
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: space[3], paddingHorizontal: space[5] }
+  message: { alignItems: 'center', gap: space[3], paddingHorizontal: space[5], paddingTop: space[6] }
 })
 
 export default Main

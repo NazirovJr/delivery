@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useContext, useMemo } from 'react'
-import { View, RefreshControl, Animated, ScrollView, StyleSheet } from 'react-native'
+import { View, Animated, ScrollView, StyleSheet } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { useQuery, gql } from '@apollo/client'
 import { useNavigation } from '@react-navigation/native'
@@ -7,14 +7,16 @@ import { useTranslation } from 'react-i18next'
 import { restaurantListPreview, topRatedVendorsInfo, recentOrderRestaurantsQuery, mostOrderedRestaurantsQuery } from '../../apollo/queries'
 import { LocationContext } from '../../context/Location'
 import { getRecentSearches, clearRecentSearches } from '../../utils/recentSearch'
-import NewRestaurantCard from '../../components/Main/RestaurantCard/NewRestaurantCard'
-import { isOpen, sortRestaurantsByOpenStatus } from '../../utils/customFunctions'
-import { Chip, DText, OptionRow, SearchField, SectionHead, Spinner, space, useDastras } from '../../ui/dastras'
+import { Chip, OptionRow, SearchField, SectionHead, Spinner, space, useDastras } from '../../ui/dastras'
 
 import useNetworkStatus from '../../utils/useNetworkStatus'
 import ErrorView from '../../components/ErrorView/ErrorView'
 import { useRestaurantQueries } from '../../ui/hooks/useRestaurantQueries'
 import { logger } from '@dastras/core'
+import useCatalogSearch from './useCatalogSearch'
+import SearchResults from './SearchResults'
+import UserContext from '../../context/User'
+import CartButton from '../../components/Cart/CartButton'
 
 const RESTAURANTS = gql`
   ${restaurantListPreview}
@@ -35,10 +37,11 @@ const MOST_ORDERED_RESTAURANTS = gql`
 const SearchScreen = () => {
   const { t } = useTranslation()
   const [search, setSearch] = useState('')
-  const [debouncedSearch, setDebouncedSearch] = useState('')
   const { location } = useContext(LocationContext)
+  const { cartCount } = useContext(UserContext)
   const navigation = useNavigation()
   const { c } = useDastras()
+  const catalog = useCatalogSearch(search, location)
   const [recentSearches, setRecentSearches] = useState([])
   const [hasAnimated, setHasAnimated] = useState(false) // Track first render
 
@@ -73,7 +76,7 @@ const SearchScreen = () => {
     )
   }
 
-  const { data, refetch, networkStatus, loading } = useQuery(RESTAURANTS, {
+  const { data, refetch, loading } = useQuery(RESTAURANTS, {
     variables: {
       longitude: location.longitude || null,
       latitude: location.latitude || null,
@@ -120,15 +123,6 @@ const SearchScreen = () => {
     getRecentSearches().then((searches) => setRecentSearches(searches))
   }, [])
 
-  useEffect(() => {
-    const trimmedSearch = search.trim()
-    const timeoutId = setTimeout(() => {
-      setDebouncedSearch(trimmedSearch)
-    }, 250)
-
-    return () => clearTimeout(timeoutId)
-  }, [search])
-
   const nearbyRestaurants = data?.nearByRestaurantsPreview?.restaurants || []
   const topRatedRestaurants = topRatedData?.topRatedVendorsPreview || []
   const recentOrderRestaurants = recentOrderData?.recentOrderRestaurantsPreview || []
@@ -156,42 +150,6 @@ const SearchScreen = () => {
     nearByGroceryStores
   ])
 
-  const filteredRestaurants = useMemo(() => {
-    if (!debouncedSearch) return []
-
-    const normalizedSearch = debouncedSearch.toLowerCase()
-    const nameMatches = []
-    const secondaryMatches = []
-
-    restaurants.forEach((restaurant) => {
-      const restaurantName = restaurant?.name?.toLowerCase?.() || ''
-      const cuisines = restaurant?.cuisines || []
-      const tags = restaurant?.tags || []
-      const keywords = restaurant?.keywords || []
-      const matchesName = restaurantName.includes(normalizedSearch)
-      const matchesCuisine = cuisines.some((cuisine) =>
-        cuisine?.toLowerCase?.().includes(normalizedSearch)
-      )
-      const matchesTag = tags.some((tag) =>
-        tag?.toLowerCase?.().includes(normalizedSearch)
-      )
-      const matchesKeyword = keywords.some((keyword) =>
-        keyword?.toLowerCase?.().includes(normalizedSearch)
-      )
-
-      if (matchesName) {
-        nameMatches.push(restaurant)
-        return
-      }
-
-      if (matchesCuisine || matchesTag || matchesKeyword) {
-        secondaryMatches.push(restaurant)
-      }
-    })
-
-    return [...nameMatches, ...secondaryMatches]
-  }, [debouncedSearch, restaurants])
-
   function getUniqueTags(restaurants) {
     const allTags = new Set()
     restaurants?.forEach((restaurant) => {
@@ -203,16 +161,7 @@ const SearchScreen = () => {
   const uniqueTags = getUniqueTags(restaurants)
 
   const { isConnected: connect } = useNetworkStatus()
-  if (!connect) return <ErrorView />
-
-  const emptyView = () => {
-    return (
-      <View style={[ds.emptyBox, { backgroundColor: c.surfaceRaised, borderColor: c.line }]}>
-        <DText variant='body' color='inkMuted' align='center'>{t('noResults')}</DText>
-      </View>
-    )
-    // }
-  }
+  if (!connect) return <ErrorView refetchFunctions={[refetch]} />
 
   const handleTagPress = (tag) => {
     setSearch(tag)
@@ -231,31 +180,7 @@ const SearchScreen = () => {
     if (search) {
       return (
         <View style={ds.searchList}>
-          <Animated.FlatList
-            contentContainerStyle={{
-              gap: 16,
-              paddingBottom: space[6]
-            }}
-            showsVerticalScrollIndicator={false}
-            ListEmptyComponent={emptyView()}
-            keyExtractor={(item, index) => index.toString()}
-            refreshControl={
-              <RefreshControl
-                colors={[c.saffron]}
-                refreshing={networkStatus === 4}
-                onRefresh={() => {
-                  if (networkStatus === 7) {
-                    refetch()
-                  }
-                }}
-              />
-            }
-            data={sortRestaurantsByOpenStatus(filteredRestaurants)}
-            renderItem={({ item }) => {
-              const restaurantOpen = isOpen(item)
-              return <NewRestaurantCard {...item} isSearch={search} fullWidth isOpen={restaurantOpen} />
-            }}
-          />
+          <SearchResults search={search} {...catalog} />
         </View>
       )
     } else if (recentSearches.length > 0) {
@@ -299,8 +224,8 @@ const SearchScreen = () => {
         <SearchField
           value={search}
           onChangeText={setSearch}
-          placeholder={t('searchRestaurant')}
-          accessibilityLabel={t('searchRestaurant')}
+          placeholder={t('searchCatalogPlaceholder')}
+          accessibilityLabel={t('searchCatalogPlaceholder')}
           onClear={search ? () => setSearch('') : undefined}
           clearLabel={t('clear')}
         />
@@ -316,6 +241,12 @@ const SearchScreen = () => {
             {renderTagsOrSearches()}
           </ScrollView>
       }
+
+      {cartCount > 0 && (
+        <View style={ds.cartBar}>
+          <CartButton />
+        </View>
+      )}
     </SafeAreaView>
   )
 }
@@ -325,8 +256,8 @@ const ds = StyleSheet.create({
   searchBar: { padding: space[4], paddingBottom: space[2] },
   searchList: { flex: 1, paddingHorizontal: space[4], paddingTop: space[2] },
   recent: { padding: space[4], gap: space[2] },
-  tags: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2], padding: space[4] },
-  emptyBox: { minHeight: 120, alignItems: 'center', justifyContent: 'center', padding: space[4], borderRadius: 16, borderWidth: 1 }
+  cartBar: { paddingHorizontal: space[4], paddingVertical: space[2] },
+  tags: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2], padding: space[4] }
 })
 
 export default SearchScreen

@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/no-require-imports */
 import { ApolloProvider } from "@apollo/client";
 import { Slot } from "expo-router";
+import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { useEffect, useMemo, useState } from "react";
 import FlashMessage from "react-native-flash-message";
@@ -18,12 +19,15 @@ import {
 import { UserProvider } from "@/lib/context/global/user.context";
 import AppThemeProvidor from "@/lib/context/theme.context";
 import PublicAccessTokenService from "@/lib/services/public-access-token.service";
-import AnimatedSplashScreen from "@/lib/ui/useable-components/splash/AnimatedSplashScreen";
 import UnavailableStatus from "@/lib/ui/useable-components/unavailable-status";
 import { useFonts } from "expo-font";
-import { dastrasFonts, useDastras } from "@/lib/ui/dastras";
+import { StartScreen, dastrasFonts, useDastras } from "@/lib/ui/dastras";
 
 import "../global.css";
+
+// The native splash stays until StartScreen is drawn over the app.
+SplashScreen.preventAutoHideAsync().catch(() => {});
+const hideNativeSplash = () => void SplashScreen.hideAsync().catch(() => {});
 
 function ModeAwareRootLayout() {
   const { c, scheme } = useDastras();
@@ -99,7 +103,7 @@ function ModeAwareRootLayout() {
   const appReady = loaded && i18nLoaded && isModeReady && isTokenReady && cacheReady;
 
   return (
-    <AnimatedSplashScreen ready={appReady}>
+    <StartScreen ready={appReady} onShown={hideNativeSplash}>
       {appReady ? (
         <ApolloProvider client={client} key={mode}>
           <InternetProvider>
@@ -119,7 +123,7 @@ function ModeAwareRootLayout() {
           <FlashMessage position="center" />
         </ApolloProvider>
       ) : null}
-    </AnimatedSplashScreen>
+    </StartScreen>
   );
 }
 

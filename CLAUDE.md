@@ -114,7 +114,7 @@ node scripts/check-i18n.mjs && node scripts/check-doc-links.mjs
 - Domain apps must not import `apps.api`. Today these do: `orders/events.py`,
   `delivery/services.py`, `delivery/office_chat.py`, `core/maps.py`, `accounts/signals.py`
   (allowlist in `backend/.importlinter`). Do not add new ones: `lint-imports` will fail.
-- Push texts in `orders/events.py` (except the new-order text for the store) are hardcoded in Russian,
-  bypassing `gettext`.
+- Push texts to couriers and the office (`orders/events.py`, `delivery/office_chat.py`, new complaint) are
+  hardcoded in Russian, bypassing `gettext`. Customer pushes and SMS are translated.
 - Colors in the apps' `tailwind.config.js` and in `customer/src/utils/themeColors.js`
   are copied by hand. Take a new color from the kit.

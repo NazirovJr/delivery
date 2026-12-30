@@ -1,5 +1,3 @@
-import axios from 'axios'
-
 const DEFAULT_TIMEOUT_MS = 10000
 
 const normalizeBaseUrl = (baseUrl) => {
@@ -12,68 +10,50 @@ const normalizeBaseUrl = (baseUrl) => {
 
 const buildUrl = (baseUrl, path) => `${normalizeBaseUrl(baseUrl)}/maps${path}`
 
-const createProxyError = (fallbackMessage, error) => {
-  if (axios.isCancel(error)) {
-    throw error
-  }
+const toQuery = (params) =>
+  Object.entries(params)
+    .filter(([, value]) => value !== undefined && value !== null)
+    .map(([key, value]) => `${key}=${encodeURIComponent(value)}`)
+    .join('&')
 
-  if (error?.response?.data?.error?.message) {
-    return new Error(error.response.data.error.message)
-  }
+// Resolves to the parsed body; throws an Error with the message to show
+const getJson = async (url, fallbackMessage) => {
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), DEFAULT_TIMEOUT_MS)
+  let response
+  let body
 
-  if (error?.code === 'ECONNABORTED') {
-    return new Error('Request timed out')
-  }
-
-  if (error?.request) {
-    return new Error('Network error - check your connection')
-  }
-
-  return new Error(fallbackMessage)
-}
-
-export const fetchPlaceAutocomplete = async ({
-  baseUrl,
-  input,
-  language = 'en',
-  types = 'geocode',
-  cancelToken
-}) => {
   try {
-    const response = await axios.get(buildUrl(baseUrl, '/autocomplete'), {
-      params: {
-        input,
-        language,
-        types
-      },
-      timeout: DEFAULT_TIMEOUT_MS,
-      cancelToken
-    })
-
-    return response.data.data
+    response = await fetch(url, { signal: controller.signal })
+    body = await response.text()
   } catch (error) {
-    throw createProxyError('Search failed', error)
+    throw new Error(
+      controller.signal.aborted
+        ? 'Request timed out'
+        : 'Network error - check your connection'
+    )
+  } finally {
+    clearTimeout(timer)
   }
-}
 
-export const fetchPlaceDetails = async ({
-  baseUrl,
-  placeId,
-  language = 'en'
-}) => {
+  let data
   try {
-    const response = await axios.get(buildUrl(baseUrl, '/place-details'), {
-      params: {
-        placeId,
-        language
-      },
-      timeout: DEFAULT_TIMEOUT_MS
-    })
-
-    return response.data.data
+    data = JSON.parse(body)
   } catch (error) {
-    throw createProxyError('Unable to load location details', error)
+    data = undefined
   }
+
+  if (!response.ok) {
+    throw new Error(
+      data?.error?.message || 'Network error - check your connection'
+    )
+  }
+
+  if (data === undefined) {
+    throw new Error(fallbackMessage)
+  }
+
+  return data
 }
 
 export const fetchReverseGeocode = async ({
@@ -82,18 +62,11 @@ export const fetchReverseGeocode = async ({
   longitude,
   language = 'en'
 }) => {
-  try {
-    const response = await axios.get(buildUrl(baseUrl, '/reverse-geocode'), {
-      params: {
-        latitude,
-        longitude,
-        language
-      },
-      timeout: DEFAULT_TIMEOUT_MS
-    })
+  const query = toQuery({ latitude, longitude, language })
+  const data = await getJson(
+    `${buildUrl(baseUrl, '/reverse-geocode')}?${query}`,
+    'Unable to fetch address'
+  )
 
-    return response.data.data
-  } catch (error) {
-    throw createProxyError('Unable to fetch address', error)
-  }
+  return data.data
 }

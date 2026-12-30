@@ -6,6 +6,7 @@ from graphql import Undefined, value_from_ast_untyped
 from . import inputs
 from .resolvers import (  # noqa: F401 (register fields)
     catalog,
+    changes,
     config,
     customer,
     office,

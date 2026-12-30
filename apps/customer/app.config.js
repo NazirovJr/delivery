@@ -11,22 +11,7 @@ module.exports = () => {
   const iosGoogleMapsApiKey = process.env.EXPO_PUBLIC_GOOGLE_MAPS_API_KEY_IOS
   const androidGoogleMapsApiKey =
     process.env.EXPO_PUBLIC_GOOGLE_MAPS_API_KEY_ANDROID
-  const reversedGoogleIosClientId =
-    process.env.EXPO_PUBLIC_GOOGLE_IOS_REVERSED_CLIENT_ID
-
-  const fallbackUrlTypes = []
-
-  const googleUrlTypes = reversedGoogleIosClientId
-    ? [
-        {
-          CFBundleURLSchemes: [reversedGoogleIosClientId]
-        }
-      ]
-    : fallbackUrlTypes
-  const urlTypes = [
-    ...googleUrlTypes,
-    { CFBundleURLSchemes: ['dastras'] }
-  ]
+  const urlTypes = [{ CFBundleURLSchemes: ['dastras'] }]
 
   return {
     name: 'Dastras',
@@ -41,9 +26,6 @@ module.exports = () => {
     androidStatusBar: {
       backgroundColor: '#000000'
     },
-    // Native OS splash (before JS boots) is theme-aware via the
-    // expo-splash-screen plugin below — a solid per-theme background that
-    // matches AnimatedSplash's first frame, so there is no black/white flash.
     platforms: ['ios', 'android'],
     orientation: 'portrait',
     icon: './assets/icon.png',
@@ -93,7 +75,7 @@ module.exports = () => {
     },
     notification: {
       iosDisplayInForeground: true,
-      color: '#90E36D',
+      color: '#1c3fb7',
       icon: './assets/not-icon.png',
       androidMode: 'default',
       androidCollapsedTitle: 'Dastras'
@@ -126,47 +108,28 @@ module.exports = () => {
       // Strip dangerous permissions that no feature uses and that library
       // transitive manifests can pull in (tapjacking / broad storage) (SEC-006).
       blockedPermissions: [
-        'android.permission.RECORD_AUDIO',
         'android.permission.SYSTEM_ALERT_WINDOW',
         'android.permission.WRITE_EXTERNAL_STORAGE'
       ],
-      icon: './assets/appIcon.png',
+      icon: './assets/icon.png',
       queries: {
         packages: ['com.whatsapp', 'com.whatsapp.w4b']
       },
-      intentFilters: [
-        {
-          action: 'android.intent.action.VIEW',
-          data: [
-            {
-              scheme: 'whatsapp'
-            }
-          ],
-          category: ['BROWSABLE', 'DEFAULT']
-        }
-      ],
       adaptiveIcon: {
-        foregroundImage: './assets/icon.png',
-        backgroundColor: '#000000'
+        foregroundImage: './assets/adaptive-icon.png',
+        monochromeImage: './assets/adaptive-icon.png',
+        backgroundColor: '#0c1a4f'
       }
     },
     plugins: [
       [
         'expo-splash-screen',
         {
-          // Solid per-theme background, no visible logo. The plugin requires an
-          // image to generate the native splashscreen_logo drawable, so we pass
-          // a 1x1 transparent PNG — only the background color shows. The animated
-          // pin / wordmark is drawn by the JS AnimatedSplash component, whose
-          // first frame uses these same colors so the handoff shows no flash.
-          backgroundColor: '#f4f8f5', // light ("Pink")
-          image: './assets/splashTransparent.png',
-          imageWidth: 1,
-          resizeMode: 'contain',
-          dark: {
-            backgroundColor: '#0b1225', // dark
-            image: './assets/splashTransparent.png'
-          }
+          // The same in AnimatedSplashScreen.js. Android 12 cuts the picture by a circle of 192dp.
+          backgroundColor: '#ffc400',
+          image: './assets/splashWordmark.png',
+          imageWidth: 180,
+          resizeMode: 'contain'
         }
       ],
       'expo-updates',
@@ -201,8 +164,8 @@ module.exports = () => {
       'expo-font',
       'expo-secure-store',
       'expo-localization',
-      'expo-web-browser',
-      'expo-video',
+      // the voice note "how to find my house"; the microphone is asked only when the customer taps record
+      ['expo-audio', { microphonePermission: 'Чтобы записать голосом, как найти ваш дом.' }],
       './plugins/with-rider-call-handler',
       '@bacons/apple-targets',
       // Xcode 26 / clang fmt consteval build fix (see plugins/withFmtConstevalFix.js)

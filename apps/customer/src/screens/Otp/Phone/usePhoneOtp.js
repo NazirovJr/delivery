@@ -14,11 +14,9 @@ import useEnvVars from '../../../../environment'
 
 import { useTranslation } from 'react-i18next'
 import ConfigurationContext from '../../../context/Configuration'
-import {
-  getModeHomeRoute,
-  getModeProfileRoute,
-  getModeProfileTabRoute
-} from '../../../mode/navigation'
+import { getModeHomeRoute } from '../../../mode/navigation'
+import { leaveSignIn } from '../../../utils/leaveSignIn'
+import { otpErrorText } from '../../../utils/signInFlow'
 
 const SEND_OTP_TO_PHONE = gql`
   ${sendOtpToPhoneNumber}
@@ -26,6 +24,8 @@ const SEND_OTP_TO_PHONE = gql`
 const UPDATEUSER = gql`
   ${updateUser}
 `
+
+const WRONG_CODE = { graphQLErrors: [{ extensions: { reason: 'OTP_WRONG' } }] }
 
 const usePhoneOtp = () => {
   const { TEST_OTP } = useEnvVars()
@@ -37,7 +37,7 @@ const usePhoneOtp = () => {
   const route = useRoute()
   const askPushPermission = usePushPermission()
   const { setTokenAsync, token: currentToken } = useContext(AuthContext)
-  const { name, phone, screen, token, prevScreen, signIn } = route?.params || {}
+  const { name, phone, token, signIn } = route?.params || {}
   // Dastras: phone number is the only way to sign in. When nobody is signed
   // in, verifyOtp returns a session for the owner of the number (and creates
   // the account the first time). A real code is always required for that.
@@ -46,7 +46,8 @@ const usePhoneOtp = () => {
     !isPhoneSignIn && !!configuration?.skipMobileVerification
   const isDemoOtpEnabled = !isPhoneSignIn && !!TEST_OTP
   const [otp, setOtp] = useState('')
-  const [otpError, setOtpError] = useState(false)
+  const [otpError, setOtpError] = useState(null)
+  const isResendRef = useRef(false)
   const [authReady, setAuthReady] = useState(false)
   const { profile, loadingProfile } = useContext(UserContext)
   const themeContext = useContext(ThemeContext)
@@ -73,38 +74,19 @@ const usePhoneOtp = () => {
     }
   }, [setTokenAsync, token])
 
-  function onError(error) {
-    if (error.networkError) {
-      // networkError.result is null on raw connectivity failures — guard the
-      // chain and fall back to a friendly message instead of crashing (QUAL-004).
-      FlashMessage({
-        message:
-          error.networkError?.result?.errors?.[0]?.message ?? t('networkError')
-      })
-    } else if (error.graphQLErrors) {
-      FlashMessage({
-        message: error.graphQLErrors[0].message
-      })
-    }
+  // Shown next to the code field; the field is emptied so the code can be typed again
+  const showError = useCallback((error, action) => {
+    setOtpError(otpErrorText(error, action))
+    if (action === 'verify') setOtp('')
+  }, [])
+
+  function onSendError(error) {
+    showError(error, 'send')
+    setSeconds(0)
   }
 
-  function onCompleted(data) {
-    FlashMessage({
-      message: t('otpSentToPhone')
-    })
-  }
-
-  function onUpdateUserError(error) {
-    if (error.networkError) {
-      FlashMessage({
-        message:
-          error.networkError?.result?.errors?.[0]?.message ?? t('networkError')
-      })
-    } else if (error.graphQLErrors) {
-      FlashMessage({
-        message: error.graphQLErrors[0].message
-      })
-    }
+  function onCompleted() {
+    if (isResendRef.current) FlashMessage({ message: t('dsOtpResent') })
   }
 
   async function onUpdateUserCompleted(data) {
@@ -123,60 +105,57 @@ const usePhoneOtp = () => {
         ]
       })
     } else if (!profile?.name) {
-      const profileRoute = getModeProfileRoute({ editName: true })
-      navigation.navigate(profileRoute.name, profileRoute.params)
-    } else if (screen === 'Checkout') {
-      navigation.navigate({ name: 'Checkout', pop: true })
-    } else if (prevScreen === 'Account') {
-      const profileTabRoute = getModeProfileTabRoute()
-      navigation.navigate(profileTabRoute.name, profileTabRoute.params)
-    } else if (prevScreen) {
-      navigation.navigate({ name: prevScreen, pop: true })
+      leaveSignIn(navigation, { name: 'EditName', params: { name: '', onboarding: true } })
     } else {
-      navigation.navigate({
-        ...getModeHomeRoute(),
-        merge: true
-      })
+      leaveSignIn(navigation)
     }
   }
 
   const [sendOTPToPhone, { loading }] = useMutation(SEND_OTP_TO_PHONE, {
     onCompleted,
-    onError
+    onError: onSendError
   })
 
-  const [verifyOTP] = useMutation(VERIFY_OTP, {
-    onError
-  })
+  const [verifyOTP, { loading: verifying }] = useMutation(VERIFY_OTP)
 
   const [mutateUser, { loading: updateUserLoading }] = useMutation(UPDATEUSER, {
     onCompleted: onUpdateUserCompleted,
-    onError: onUpdateUserError
+    onError: (error) => showError(error, 'verify')
   })
+
+  // null when the request failed: the reason is already on screen
+  const verifyCode = useCallback(async (code) => {
+    try {
+      const { data } = await verifyOTP({ variables: { otp: code, phone: resolvedPhone } })
+      if (!data?.verifyOtp) showError(WRONG_CODE, 'verify')
+      return data?.verifyOtp ?? null
+    } catch (error) {
+      showError(error, 'verify')
+      return null
+    }
+  }, [resolvedPhone, showError, verifyOTP])
 
   const finishPhoneSignIn = useCallback(async (session) => {
     await setTokenAsync(session.token, session.refreshToken ?? null)
     FlashMessage({ message: t('numberVerified') })
     if (session.isNewUser || !session.name) {
       // Same onboarding step the app uses after a first Apple sign-in.
-      navigation.navigate('EditName', { name: '', onboarding: true, needsPhone: false })
-    } else if (screen === 'Checkout') {
-      navigation.navigate({ name: 'Checkout', pop: true })
+      leaveSignIn(navigation, { name: 'EditName', params: { name: '', onboarding: true, needsPhone: false } })
     } else {
-      navigation.reset({ index: 0, routes: [getModeHomeRoute()] })
+      leaveSignIn(navigation)
     }
     askPushPermission(PUSH_MOMENT.SIGN_IN)
-  }, [askPushPermission, navigation, screen, setTokenAsync, t])
+  }, [askPushPermission, navigation, setTokenAsync, t])
 
   const onCodeFilled = useCallback(async (otp_code) => {
+    setOtpError(null)
+
     if (isPhoneSignIn) {
-      const { data } = await verifyOTP({
-        variables: { otp: otp_code, phone: resolvedPhone }
-      })
-      if (data?.verifyOtp?.token) {
-        await finishPhoneSignIn(data.verifyOtp)
-      } else {
-        setOtpError(true)
+      const session = await verifyCode(otp_code)
+      if (session?.token) {
+        await finishPhoneSignIn(session)
+      } else if (session) {
+        showError(WRONG_CODE, 'verify')
       }
       return
     }
@@ -197,14 +176,7 @@ const usePhoneOtp = () => {
       return
     }
 
-    const { data } = await verifyOTP({
-      variables: {
-        otp: otp_code,
-        phone: resolvedPhone
-      }
-    })
-
-    if (data?.verifyOtp) {
+    if (await verifyCode(otp_code)) {
       await mutateUser({
         variables: {
           name: resolvedName,
@@ -212,8 +184,6 @@ const usePhoneOtp = () => {
           phoneIsVerified: true
         }
       })
-    } else {
-      setOtpError(true)
     }
   }, [
     authReady,
@@ -225,7 +195,8 @@ const usePhoneOtp = () => {
     resolvedPhone,
     setTokenAsync,
     token,
-    verifyOTP
+    showError,
+    verifyCode
   ])
 
   const onSendOTPHandler = () => {
@@ -246,8 +217,11 @@ const usePhoneOtp = () => {
   }
 
   const resendOtp = () => {
-    onSendOTPHandler()
+    isResendRef.current = true
+    setOtpError(null)
+    setOtp('')
     setSeconds(30)
+    onSendOTPHandler()
   }
 
   useEffect(() => {
@@ -285,12 +259,17 @@ const usePhoneOtp = () => {
 
   return {
     otp,
-    setOtp,
+    setOtp: (code) => {
+      setOtp(code)
+      if (code) setOtpError(null)
+    },
     otpError,
+    phone: resolvedPhone,
     seconds,
     profile,
     loading,
     updateUserLoading,
+    verifying,
     onCodeFilled,
     resendOtp,
     currentTheme,

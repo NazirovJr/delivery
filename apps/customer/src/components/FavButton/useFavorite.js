@@ -32,7 +32,7 @@ export const useFavorite = (restaurantId) => {
       mutate({ variables: { id: restaurantId } })
     } else {
       FlashMessage({ message: t('loginRequired') })
-      navigation.navigate('CreateAccount')
+      navigation.navigate('PhoneNumber', { signIn: true })
     }
   }
 

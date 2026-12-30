@@ -39,10 +39,12 @@ import { OrderFeedback } from "@/lib/ui/ratings/OrderFeedback";
 import { canDeliverOrderForMode, canPickupOrderForMode, isNewOrderForMode } from "@/lib/utils/order-state";
 
 import { isValidCoordinate } from "./coordinates";
+import { ChangeBox } from "./change-box";
 import { PurchaseBox } from "./purchase-box";
 import { ConfirmSheet } from "./confirm-sheet";
 import { ReleaseSheet } from "./release-sheet";
 import { TransferSheet } from "./transfer-sheet";
+import { VoiceNoteButton } from "./voice-note-button";
 
 const { height } = Dimensions.get("window");
 
@@ -272,6 +274,9 @@ export function OrderSheet({ order, tab, restaurantAddressPin, onDelivered }: Or
                       {t("Landmark")}: {landmark}
                     </DText>
                   )}
+                  {!!order?.deliveryAddress?.voiceUrl && (
+                    <VoiceNoteButton url={order.deliveryAddress.voiceUrl} refetch={riderOrdersQuery} />
+                  )}
                   {!!order?.instructions?.trim() && (
                     <DText variant="caption">
                       {t("Order comment")}: {order.instructions}
@@ -409,6 +414,8 @@ export function OrderSheet({ order, tab, restaurantAddressPin, onDelivered }: Or
                   onSave={(amount) => mutateSetPurchase({ variables: { id: order._id, amount } })}
                 />
               )}
+
+              {tab === "processing" && <ChangeBox key={order._id} order={order} />}
 
               {!!pill && (
                 <View className="flex-row flex-wrap items-center gap-2">

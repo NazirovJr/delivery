@@ -1,10 +1,16 @@
 """Private merchant/courier fields (token, bank details, wallet, login data) reach only the owner or office staff."""
-import pytest
+from types import SimpleNamespace
 
-from apps.accounts.models import User
+import pytest
+from django.contrib.auth.models import Permission
+from django.contrib.gis.geos import Point
+
+from apps.accounts.models import User, VoiceNote
+from apps.api.auth import Ctx
+from apps.catalog.models import Review
 from apps.orders.models import Order
 
-from .conftest import token_for
+from .conftest import PANJAKENT, token_for
 from .test_security import _place
 
 REST_PRIVATE = "notificationToken hasBusinessDetails totalWalletAmount currentWalletAmount bussinessDetails{accountNumber}"
@@ -176,4 +182,184 @@ def test_inactive_courier_does_not_see_zone_orders(api, placed, rider):
     rider.is_active = False
     rider.save()
     assert not _can_see_order.func(rider.user, placed.pk)
-    assert _order_user(api, token_for(rider.user), placed) is None
+    err = api("{ riderOrders { _id } }", token=token_for(rider.user), expect_errors=True)
+    assert err["errors"][0]["extensions"]["code"] == "UNAUTHENTICATED"
+
+
+# ---- courier position ----
+
+STATUSES = ["ASSIGNED", "PICKED", "DELIVERED", "CANCELLED"]
+RUNNING = ["ASSIGNED", "PICKED"]
+POS_Q = "query($i:String!){order(id:$i){rider{name location{coordinates}}}}"
+TRACK_Q = "query($i:ID!){orderTracking(id:$i){status riderLocation{latitude longitude}}}"
+
+
+@pytest.fixture
+def carried(customer, restaurant, menu, rider):
+    rider.location = Point(*PANJAKENT, srid=4326)
+    rider.save()
+    order = _place(customer, restaurant, menu)
+    Order.objects.filter(pk=order.pk).update(rider=rider, order_status="ASSIGNED")
+    return order
+
+
+def _set_status(order, status):
+    Order.objects.filter(pk=order.pk).update(order_status=status)
+
+
+def _office(*perms):
+    """An office user holding exactly these permissions."""
+    u = User.objects.create_user(f"staff-{User.objects.count()}", password="secret-pass-3", is_staff=True,
+                                 role=User.Role.STAFF)
+    for p in perms:
+        app, code = p.split(".")
+        u.user_permissions.add(Permission.objects.get(content_type__app_label=app, codename=code))
+    return u
+
+
+def _row(rows, order):
+    return next(o for o in rows if o["_id"] == str(order.pk))
+
+
+@pytest.mark.parametrize("status", STATUSES)
+def test_customer_gets_the_position_only_while_the_order_is_carried(api, carried, customer, status):
+    _set_status(carried, status)
+    tok, running = token_for(customer), status in RUNNING
+    got = api(POS_Q, {"i": str(carried.pk)}, token=tok)["order"]["rider"]
+    assert got["name"] == "Farrukh" and (got["location"] is not None) is running
+    tracking = api(TRACK_Q, {"i": str(carried.pk)}, token=tok)["orderTracking"]
+    assert tracking["status"] == status and (tracking["riderLocation"] is not None) is running
+
+
+@pytest.mark.parametrize("status", STATUSES)
+def test_position_for_the_courier_office_and_merchant(api, carried, rider, store_user, status):
+    _set_status(carried, status)
+    q = "query{officeOrder(id:%s){rider{location{coordinates}}}}" % carried.pk
+    sees = api(q, token=token_for(_office("orders.change_order", "delivery.view_rider")))
+    assert sees["officeOrder"]["rider"]["location"]
+    blind = api(q, token=token_for(_office("orders.change_order")))
+    assert blind["officeOrder"]["rider"]["location"] is None
+    mine = api("query{riderOrders{_id rider{location{coordinates}}}}", token=token_for(rider.user))["riderOrders"]
+    assert _row(mine, carried)["rider"]["location"]
+    shop = api("query{restaurantOrders{_id rider{name location{coordinates}}}}",
+               token=token_for(store_user))["restaurantOrders"]
+    assert _row(shop, carried)["rider"] == {"name": "Farrukh", "location": None}
+
+
+@pytest.mark.parametrize("status,visible", [("ACCEPTED", False), ("ASSIGNED", True), ("PICKED", True)])
+def test_rider_query_gives_the_position_only_while_carrying(api, carried, rider, customer, status, visible):
+    _set_status(carried, status)
+    got = api("query($i:String){rider(id:$i){location{coordinates}}}", {"i": str(rider.pk)},
+              token=token_for(customer))["rider"]
+    assert (got["location"] is not None) is visible
+
+
+@pytest.mark.parametrize("status", STATUSES)
+def test_subscription_payloads_follow_the_same_rule(carried, customer, rider, store_user, status):
+    from apps.api import serializers as S
+    from apps.api.resolvers.subscriptions import _materialize
+
+    _set_status(carried, status)
+    o = Order.objects.select_related("restaurant", "user", "rider__user", "zone").get(pk=carried.pk)
+    running = status in RUNNING
+    for user, expected in ((customer, running), (rider.user, True), (store_user, False)):
+        info = SimpleNamespace(context=Ctx(user=user))
+        tracked = _materialize(S.tracking(o), {"riderLocation": {"latitude": None}}, info)
+        assert (tracked["riderLocation"] is not None) is expected
+        ordered = _materialize(S.order(o), {"rider": {"location": {"coordinates": None}}}, info)
+        assert (ordered["rider"]["location"] is not None) is expected
+
+
+def test_office_courier_list_position_needs_view_rider(api, carried):
+    q = 'query{riderSuggestions(orderId:%s){rider{location{latitude}}}}' % carried.pk
+    for perms, visible in ((("orders.change_order", "delivery.view_rider"), True), (("orders.change_order",), False)):
+        rows = api(q, token=token_for(_office(*perms)))["riderSuggestions"]
+        assert rows and (rows[0]["rider"]["location"] is not None) is visible
+
+
+# ---- staff signed in through an app that is not the office ----
+
+def test_staff_without_the_office_claim_sees_no_office_data(api, carried, restaurant, rider, secrets, boss, store_user):
+    plain = token_for(boss, office=False)
+    assert all(_rest(api, restaurant, plain)[k] is None for k in PRIVATE_REST_KEYS)
+    # a staff account of the merchant, signed in through the store app
+    User.objects.filter(pk=store_user.pk).update(is_staff=True, is_superuser=True)
+    store_user.refresh_from_db()
+    q = "query{restaurantOrders{_id rider{email accountNumber location{coordinates}}}}"
+    rows = api(q, token=token_for(store_user, office=False))["restaurantOrders"]
+    assert _row(rows, carried)["rider"] == {"email": None, "accountNumber": None, "location": None}
+
+
+def test_staff_courier_of_the_zone_gets_no_phone_or_ratings_without_the_office_claim(api, placed, rider):
+    rider.user.is_staff = True
+    rider.user.save()
+    Order.objects.filter(pk=placed.pk).update(order_status="ACCEPTED")
+    q = "query{riderOrders{_id user{phone} recipientPhone customerRating{count} riderRating{count}}}"
+    got = _row(api(q, token=token_for(rider.user, office=False))["riderOrders"], placed)
+    assert got["user"]["phone"] is None and got["customerRating"] is None and got["riderRating"] is None
+
+
+def test_staff_store_account_is_owner_only_through_ownership_or_the_office(api, restaurant, boss):
+    u = User.objects.create_user("staffed", password="x-pass-123", role=User.Role.STORE, is_staff=True)
+    restaurant.staff.add(u)
+    restaurant.owners.remove(u)
+    own = "query{restaurant{role commissionRate}}"
+    assert api(own, token=token_for(u, office=False, rid=restaurant.pk))["restaurant"] == {
+        "role": "STAFF", "commissionRate": None}
+    q = "query($i:String){restaurant(id:$i){role}}"
+    assert api(q, {"i": str(restaurant.pk)}, token=token_for(boss))["restaurant"]["role"] is None
+
+
+# ---- commission and who created the merchant ----
+
+def test_commission_and_creator_are_not_public(api, restaurant, store_user, customer, boss):
+    restaurant.commission_rate = 12
+    restaurant.created_by = boss
+    restaurant.save()
+    q = "query($i:String){restaurant(id:$i){commissionRate createdByName}}"
+    ids = {"i": str(restaurant.pk)}
+    hidden = {"commissionRate": None, "createdByName": None}
+    for tok in (None, token_for(customer), token_for(boss, office=False)):
+        assert api(q, ids, token=tok)["restaurant"] == hidden
+    clerk = User.objects.create_user("clerk", password="x-pass-123", role=User.Role.STORE)
+    restaurant.staff.add(clerk)
+    restaurant.owners.remove(clerk)
+    assert api(q, ids, token=token_for(clerk))["restaurant"] == hidden
+    assert api(q, ids, token=token_for(store_user))["restaurant"] == {"commissionRate": 12, "createdByName": None}
+    assert api(q, ids, token=token_for(boss))["restaurant"] == {"commissionRate": 12, "createdByName": "Boss"}
+
+
+def test_public_review_shows_only_the_name_of_its_author(api, placed, restaurant):
+    Review.objects.create(order=placed, restaurant=restaurant, rating=5, description="ok")
+    q = "query($r:String!){reviewsByRestaurant(restaurant:$r){reviews{order{user{name email phone}}}}}"
+    got = api(q, {"r": str(restaurant.pk)})["reviewsByRestaurant"]["reviews"]
+    assert got[0]["order"]["user"] == {"name": "Malika", "email": None, "phone": None}
+
+
+# ---- voice links ----
+
+def test_voice_link_for_the_office_is_decided_when_issued(client, api, placed, rider, config, boss):
+    config.voice_landmark_enabled = True
+    config.save()
+    note = VoiceNote.objects.create(user=placed.user, audio=b"sound")
+    Order.objects.filter(pk=placed.pk).update(delivery_voice=note, rider=rider, order_status="ASSIGNED")
+    path = lambda url: url[url.index("/voice/"):]  # noqa: E731
+
+    q = "query{officeOrder(id:%s){deliveryAddress{voiceUrl}}}" % placed.pk
+    link = path(api(q, token=token_for(boss))["officeOrder"]["deliveryAddress"]["voiceUrl"])
+    assert client.get(link).status_code == 200
+    User.objects.filter(pk=boss.pk).update(is_staff=False)
+    assert client.get(link).status_code == 403
+
+    # a courier who is also staff: the link from the courier app lasts only as long as the delivery
+    rider.user.is_staff = True
+    rider.user.is_superuser = True
+    rider.user.save()
+    q = "query{riderOrders{_id deliveryAddress{voiceUrl}}}"
+    rows = api(q, token=token_for(rider.user, office=False))["riderOrders"]
+    link = path(_row(rows, placed)["deliveryAddress"]["voiceUrl"])
+    assert client.get(link).status_code == 200
+    _set_status(placed, "DELIVERED")
+    assert client.get(link).status_code == 403
+    rows = api(q, token=token_for(rider.user, office=False))["riderOrders"]
+    assert _row(rows, placed)["deliveryAddress"]["voiceUrl"] is None

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useContext, useLayoutEffect, useRef, useCallback, useMemo } from 'react'
+import React, { useState, useEffect, useContext, useLayoutEffect, useCallback, useMemo } from 'react'
 import { View, ScrollView, StatusBar, Platform, Alert, StyleSheet } from 'react-native'
 import { useQuery } from '@apollo/client'
 import gql from 'graphql-tag'
@@ -8,12 +8,10 @@ import { LocationContext } from '../../context/Location'
 import { theme } from '../../utils/themeColors'
 import ThemeContext from '../../ui/ThemeContext/ThemeContext'
 import UserContext from '../../context/User'
-import ConfigurationContext from '../../context/Configuration'
 import styles from './styles'
 import { useRestaurant } from '../../ui/hooks'
 import EmptyCart from '../../assets/SVG/imageComponents/EmptyCart'
 import { useFocusEffect, useNavigation } from '@react-navigation/native'
-import analytics from '../../utils/analytics'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useTranslation } from 'react-i18next'
 import WouldYouLikeToAddThese from './Section'
@@ -21,9 +19,16 @@ import { SpecialInstructions } from '../../components/Cart/SpecialInstructions'
 
 import useNetworkStatus from '../../utils/useNetworkStatus'
 import ErrorView from '../../components/ErrorView/ErrorView'
+import OfflineNote from '../../components/OfflineNote/OfflineNote'
+import errorText from '../../utils/errorText'
 import { populateCart } from '../../utils/populateCart'
+import { checkCart } from '../../utils/availability'
+import CartProblems from '../../components/Cart/CartProblems'
+import useCartPricing from '../../ui/hooks/useCartPricing'
+import PriceSummary from '../../components/Cart/PriceSummary'
+import OrderButton from '../../components/Cart/OrderButton'
 import { SkeletonBlock, useMultivendorTheme } from '../../ui/designSystem'
-import { AppBar, Button, Card, DText, OptionRow, ProductCard, formatPrice, radius, space, useDastras, stepperLabels } from '../../ui/dastras'
+import { AppBar, Button, DText, OptionRow, ProductCard, formatPrice, space, useDastras, stepperLabels } from '../../ui/dastras'
 
 // Constants
 const TIPPING = gql`
@@ -31,11 +36,9 @@ const TIPPING = gql`
 `
 
 function Cart(props) {
-  const Analytics = analytics()
   const navigation = useNavigation()
-  const { isLoggedIn, profile, restaurant: cartRestaurant, cart, addQuantity, removeQuantity, clearCart, instructions, setInstructions } = useContext(UserContext)
+  const { isLoggedIn, profile, restaurant: cartRestaurant, cart, addQuantity, removeQuantity, clearCart, updateCart, instructions, setInstructions } = useContext(UserContext)
   const { location } = useContext(LocationContext)
-  const { freeDeliveryFrom } = useContext(ConfigurationContext)
   const { c, shadow } = useDastras()
   const insets = useSafeAreaInsets()
   const themeContext = useContext(ThemeContext)
@@ -47,13 +50,14 @@ function Cart(props) {
     ...tokens
   }
   const [loadingData, setLoadingData] = useState(true)
-  const [minimumOrder, setMinimumOrder] = useState('')
 
-  const { loading, data } = useRestaurant(cartRestaurant)
+  const { data, error, refetch } = useRestaurant(cartRestaurant)
   const restaurant = data?.restaurant
   const foods = useMemo(() => restaurant?.categories?.flatMap((category) => category.foods) ?? [], [restaurant])
   const populatedCart = useMemo(() => populateCart(restaurant, cart), [cart, restaurant])
-  const cartTotal = useMemo(() => populatedCart.reduce((total, item) => total + Number(item.price) * item.quantity, 0), [populatedCart])
+  const { pricing, quote } = useCartPricing()
+  const problems = useMemo(() => checkCart(restaurant ? cart : [], populatedCart), [cart, populatedCart, restaurant])
+  const blocked = problems.soldOut.length > 0 || problems.gone > 0
 
   const { data: dataTip } = useQuery(TIPPING, {
     fetchPolicy: 'cache-and-network'
@@ -61,7 +65,6 @@ function Cart(props) {
   const tip = props?.route.params && props?.route.params.tipAmount ? props?.route.params.tipAmount : null
 
   const [selectedTip, setSelectedTip] = useState()
-  const modalRef = useRef(null)
 
   useEffect(() => {
     if (tip) {
@@ -85,66 +88,14 @@ function Cart(props) {
   }, [props?.navigation])
 
   useLayoutEffect(() => {
-    if (!data) return
+    if (!data?.restaurant) return
     didFocus()
   }, [data])
-  useEffect(() => {
-    async function Track() {
-      await Analytics.track(Analytics.events.NAVIGATE_TO_CART)
-    }
-    Track()
-  }, [])
-  // useEffect(() => {
-  //   if (cart && cartCount > 0) {
-  //     if (
-  //       data &&
-  //       data?.restaurant &&
-  //       (!data?.restaurant?.isAvailable || !isOpen(data?.restaurant))
-  //     ) {
-  //       showAvailablityMessage()
-  //     }
-  //   }
-  // }, [data])
-
-  const showAvailablityMessage = () => {
-    Alert.alert(
-      data?.restaurant?.name || '',
-      t('restaurantClosed'),
-      [
-        {
-          text: t('backToRestaurants'),
-          onPress: () => {
-            props?.navigation.navigate({
-              name: 'Main',
-              merge: true, pop: true
-            })
-          },
-          style: 'cancel'
-        },
-        {
-          text: isLoggedIn && profile ? t('continueBtn') : t('close'),
-          onPress: () => {},
-          style: 'cancel'
-        }
-      ],
-      { cancelable: true }
-    )
-  }
-
-  function calculateTotal() {
-    return cartTotal.toFixed(2)
-  }
-
-  const isBelowMinimumOrder = !!minimumOrder && Number(calculateTotal()) < Number(minimumOrder)
-
   function didFocus() {
-    const { restaurant } = data
-    setMinimumOrder(restaurant.minimumOrder)
     setLoadingData(false)
   }
 
-  const { isConnected: connect, setIsConnected: setConnect } = useNetworkStatus()
-  if (!connect) return <ErrorView refetchFunctions={[]} />
+  const { isConnected: connect } = useNetworkStatus()
 
   function emptyCart() {
     return (
@@ -202,10 +153,21 @@ function Cart(props) {
         backLabel={t('dsBack')}
         actions={cart?.length > 0 ? <Button variant='ghost' size='sm' label={t('dsClear')} onPress={askClearCart} /> : null}
       />
+      {!!restaurant && <OfflineNote keys={[`Restaurant:${cartRestaurant}`]} />}
     </View>
   )
 
-  if (loading || loadingData) {
+  const hasItems = cart?.length > 0
+  if (hasItems && !restaurant && (!connect || error)) {
+    return (
+      <View style={[styles(currentTheme).mainContainer, { backgroundColor: c.surface }]}>
+        {header}
+        <ErrorView refetchFunctions={[refetch]} errorMessage={connect ? errorText(error, t) : undefined} />
+      </View>
+    )
+  }
+
+  if (hasItems && (!restaurant || loadingData)) {
     return (
       <View style={[styles(currentTheme).mainContainer, { backgroundColor: c.surface }]}>
         {header}
@@ -214,11 +176,14 @@ function Cart(props) {
     )
   }
 
+  const removeProblems = () => (problems.keep.length ? updateCart(problems.keep) : clearCart())
+
   const openAddressPicker = () => {
-    if (profile?.addresses && !profile.addresses.length) {
-      navigation.navigate('AddNewAddress', { prevScreen: 'Checkout', latitude: location?.latitude, longitude: location?.longitude })
+    // A guest only chooses a place, without signing in
+    if (!isLoggedIn || (profile?.addresses && !profile.addresses.length)) {
+      navigation.navigate('AddNewAddress', { latitude: location?.latitude, longitude: location?.longitude })
     } else {
-      navigation.navigate('CartAddress', { address: location })
+      navigation.navigate('Addresses', { pick: true })
     }
   }
 
@@ -233,7 +198,6 @@ function Cart(props) {
     })
   }
 
-  const total = cartTotal
   const addressLabel = location?.deliveryAddress === 'Current Location' ? t('currentLocation') : location?.deliveryAddress
 
   return (
@@ -243,13 +207,15 @@ function Cart(props) {
       {cart?.length > 0 && (
         <>
           <ScrollView showsVerticalScrollIndicator={false} style={styles().flex} contentContainerStyle={ds.content}>
+            <CartProblems soldOut={problems.soldOut} gone={problems.gone} onRemove={removeProblems} />
             <View style={ds.items}>
               {populatedCart.map((food, index) => (
                 <ProductCard
                   key={food.key || food._id + index}
                   layout='row'
                   title={food.title}
-                  meta={food.optionsTitle?.join(', ')}
+                  meta={food.soldOut ? t('dsOutOfStock') : food.optionsTitle?.join(', ')}
+                  style={food.soldOut ? { opacity: 0.5 } : null}
                   price={parseFloat(food.price) * food.quantity}
                   image={food.image && food.image.trim() !== '' ? food.image : null}
                   quantity={food.quantity}
@@ -282,50 +248,23 @@ function Cart(props) {
               <OptionRow icon='cash' title={t('dsCashCourier')} checked />
             </View>
 
-            <Card style={[ds.totals, { borderColor: c.line }]}>
-              <View style={ds.totalRow}>
-                <DText color='inkMuted'>{t('dsDishes')}</DText>
-                <DText variant='bodyStrong'>{formatPrice(total)}</DText>
-              </View>
-              <View style={ds.totalRow}>
-                <DText color='inkMuted'>{t('dsDelivery')}</DText>
-                <DText variant='caption' color='inkMuted'>{t('dsAtCheckout')}</DText>
-              </View>
-              {freeDeliveryFrom > 0 && <DText variant='caption' color='inkMuted'>{t('dsFreeDeliveryFrom', { amount: formatPrice(freeDeliveryFrom) })}</DText>}
-              <View style={[ds.divider, { backgroundColor: c.line }]} />
-              <View style={ds.totalRow}>
-                <DText variant='h3'>{t('dsTotal')}</DText>
-                <DText variant='price'>{formatPrice(total)}</DText>
-              </View>
-            </Card>
+            <PriceSummary pricing={pricing} message={quote?.message} ownDelivery={restaurant?.ownDelivery} />
 
             {foods[0] && <WouldYouLikeToAddThese itemId={foods[0]._id} restaurantId={restaurant?._id} excludeIds={cart.map((item) => item._id)} />}
           </ScrollView>
 
           <View style={[ds.bottom, { backgroundColor: c.surfaceRaised, paddingBottom: Math.max(insets.bottom, space[3]) }, shadow.float]}>
-            {isLoggedIn && profile && isBelowMinimumOrder && (
-              <DText variant='caption' color='danger'>
-                {t('minOrderNotReached', { minOrder: formatPrice(Number(minimumOrder)) })}
-              </DText>
-            )}
-            {isLoggedIn && profile && (
-              <Button
-                variant='primary'
-                size='lg'
-                block
-                label={t('dsPlaceOrder')}
-                trailing={formatPrice(total)}
-                disabled={isBelowMinimumOrder}
-                onPress={() => navigation.navigate('Checkout')}
-              />
+            {isLoggedIn && profile && <OrderButton pricing={pricing} label={t('dsToCheckout')} disabled={blocked} onPress={() => navigation.navigate('Checkout')} />}
+            {!(isLoggedIn && profile) && pricing.missing > 0 && (
+              <DText variant='caption' color='danger'>{t('dsMinOrderMissing', { amount: formatPrice(pricing.missing) })}</DText>
             )}
             {!(isLoggedIn && profile) && (
               <Button
                 variant='primary'
                 size='lg'
                 block
-                label={t('loginOrSignUp')}
-                onPress={() => props?.navigation.navigate({ name: 'CreateAccount' })}
+                label={t('dsToCheckout')}
+                onPress={() => navigation.navigate('PhoneNumber', { signIn: true, then: 'Checkout' })}
               />
             )}
           </View>
@@ -339,9 +278,6 @@ const ds = StyleSheet.create({
   content: { paddingHorizontal: space[4], paddingTop: space[2], paddingBottom: space[6], gap: space[5] },
   items: { gap: space[3] },
   block: { gap: space[2] },
-  totals: { borderWidth: 1, borderRadius: radius.md, gap: space[2] },
-  totalRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space[3] },
-  divider: { height: 1, marginVertical: space[1] },
   bottom: { paddingHorizontal: space[4], paddingTop: space[3], gap: space[2] }
 })
 

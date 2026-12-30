@@ -1,12 +1,20 @@
 from django.contrib.auth.models import AbstractUser, UserManager
 from django.contrib.gis.db import models
+from django.db import transaction
+from django.db.models import Value
+from django.db.models.functions import Cast, Concat
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 from phonenumber_field.modelfields import PhoneNumberField
 
+APP_LANGUAGES = ("ru", "tg", "en")
+
 
 class DastrasUserManager(UserManager):
     def create_customer(self, phone, name=""):
+        # someone who has since changed their number still holds this one as a login: free it
+        self.filter(username=str(phone), role=User.Role.CUSTOMER, is_staff=False).exclude(phone=phone).update(
+            username=Concat(Value("customer-"), Cast("pk", models.CharField())))
         user = self.model(username=str(phone), phone=phone, name=name, role=User.Role.CUSTOMER)
         user.set_unusable_password()
         user.save()
@@ -35,6 +43,7 @@ class User(AbstractUser):
     notification_token = models.CharField(_("push token"), max_length=255, blank=True)
     is_order_notification = models.BooleanField(_("order notifications"), default=True)
     is_offer_notification = models.BooleanField(_("offer notifications"), default=True)
+    language = models.CharField(_("language"), max_length=2, blank=True, default="", db_default="")
     favourites = models.ManyToManyField(
         "catalog.Restaurant", blank=True, related_name="favourited_by", verbose_name=_("favourites")
     )
@@ -51,6 +60,24 @@ class User(AbstractUser):
 
     def __str__(self):
         return self.name or str(self.phone or self.username)
+
+    @property
+    def message_language(self):
+        """For pushes and SMS; old apps and accounts that never told us get Russian."""
+        return self.language or "ru"
+
+    def remember_language(self, code):
+        if code in APP_LANGUAGES and code != self.language:
+            self.language = code
+            self.save(update_fields=["language"])
+
+    def set_push_token(self, token):
+        """Save this account's push token; a device's token belongs to one account, so others lose it."""
+        self.notification_token = token or ""
+        with transaction.atomic():
+            if self.notification_token:
+                User.objects.filter(notification_token=self.notification_token).exclude(pk=self.pk).update(notification_token="")
+            self.save(update_fields=["notification_token"])
 
     @property
     def phone_str(self):
@@ -78,6 +105,18 @@ class RefreshToken(models.Model):
         verbose_name_plural = _("refresh tokens")
 
 
+class VoiceNote(models.Model):
+    """A short recording "how to find my house". In the database, not under MEDIA_ROOT: /media is public."""
+
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="voice_notes")
+    audio = models.BinaryField()
+    created_at = models.DateTimeField(default=timezone.now, db_index=True)
+
+    class Meta:
+        verbose_name = _("voice note")
+        verbose_name_plural = _("voice notes")
+
+
 class Address(models.Model):
     user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="addresses")
     label = models.CharField(_("label"), max_length=60, blank=True)
@@ -86,6 +125,7 @@ class Address(models.Model):
         _("landmark / details"), max_length=255, blank=True,
         help_text=_("Free text such as 'next to school no. 5'; streets in Panjakent are often unnamed."),
     )
+    voice = models.ForeignKey(VoiceNote, null=True, blank=True, on_delete=models.SET_NULL, related_name="addresses")
     location = models.PointField(_("pin"), geography=True)
     selected = models.BooleanField(default=False)
     created_at = models.DateTimeField(auto_now_add=True)

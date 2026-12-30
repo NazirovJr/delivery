@@ -15,6 +15,11 @@ Payment in the project is cash only: the system stores no payment data. Run `pyt
 | Store | login and password; the user has a store | `restaurantLogin` | `api/resolvers/store.py` |
 | Office | login and password; `is_staff` is required | `officeLogin` | `api/resolvers/office.py` |
 
+A courier, merchant or staff login must not look like a phone number (an optional `+`, digits, spaces, dashes,
+brackets, 9 digits or more): a customer's login is their number. `accounts/validators.py: validate_staff_login` checks it in
+`storeAddStaff` and in the admin user form when the login is new or changed; accounts made earlier keep working and are listed
+by `manage.py list_phone_logins`. A new place that creates a login from input calls the same validator.
+
 Paths below are relative to `backend/apps/`. Every sign-in returns a token pair (`auth.py: issue_session`).
 
 **Customer.** `verifyOtp` creates an account or signs in to an existing one (`User.objects.create_customer`).
@@ -32,6 +37,9 @@ Numbers from `OTP_TEST_NUMBERS` (a fixed code) are accepted only with `DEBUG` or
 | What | Limit | Where |
 |---|---|---|
 | Sending a code | `OTP_MAX_SENDS_PER_WINDOW` per number and 5 times more per address within `OTP_SEND_WINDOW` (by `OtpCode` rows) | `accounts/otp.py: send_code` |
+| Countries that get SMS | `SMS_ALLOWED_PREFIXES`: a code request for another number is refused, an order SMS to it is skipped with a warning; test numbers are exempt | `accounts/otp.py: send_code`, `accounts/sms.py: get_sender` |
+| Code SMS in total | `SMS_MAX_PER_HOUR` and `SMS_MAX_PER_DAY` over all numbers and addresses, by clock hour and calendar day; 0 = no cap; one warning per period. Order SMS are not counted | `accounts/otp.py: send_code` |
+| Chat messages | 20 per minute per user, order chats and the courier's office chat together; office answers in the office chat are not counted | `resolvers/common.py: limit_chat` |
 | Wrong attempts at one code | `OTP_MAX_ATTEMPTS`, a counter in the code row | `accounts/otp.py: verify_code` |
 | `verifyOtp` | `OTP_VERIFY_LIMITS`: per number and per address within 15 minutes | `resolvers/common.py: rate_limit` |
 | `phoneExist`, `emailExist` | `EXIST_LIMIT_PER_IP` per address | `resolvers/common.py` |
@@ -40,10 +48,16 @@ Numbers from `OTP_TEST_NUMBERS` (a fixed code) are accepted only with `DEBUG` or
 | `POST /graphql` | `THROTTLE_GRAPHQL_PER_MINUTE` per address, response 429 | `api/middleware.py: ThrottleMiddleware` |
 | `POST /admin/login/` | `THROTTLE_ADMIN_LOGIN_PER_5MIN` per address | `api/middleware.py` |
 | Office file upload | 30 per 10 minutes per user | `api/upload.py: RATE_LIMIT` |
+| `POST /voice/upload` | 20 per 10 minutes per user | `api/voice.py: RATE_LIMIT` |
 | `/maps/*` | `RATE_LIMIT` per minute per address | `core/maps.py: _rate_limited` |
 
 A counter with no shared storage counts per process: without `REDIS_URL` the cache is local (`config/settings.py: CACHES`).
 The response to a wrong password does not say whether the login or the password is wrong.
+
+**Changing a password** while signed in (`changePassword`, `editRider` with `password`) needs the current one
+(`oldPassword`), limits wrong guesses per address and per account (`resolvers/common.py: check_current_password`)
+and runs the new one through `validate_password` (`set_new_password`). In `editRider` `oldPassword` is optional in
+the input type but demanded whenever `password` is sent; the courier app does not send `password` there.
 
 ## 2. Tokens
 
@@ -51,7 +65,15 @@ Lifetime, rotation, revocation, the `office` claim and the websocket check are i
 From the code, what to know when you edit: the token is signed with `JWT_SECRET` using HS256 (`api/auth.py: issue_token`);
 `user_from_authorization` looks the user up by the token, and it also compares `tv` with `User.token_version`.
 Everything that must close other people's sessions raises `token_version`: a password change and a block are raised by the signal
-`accounts/signals.py: revoke_tokens_on_credential_change`, number confirmation and account deletion by resolver and service code. A public token (`typ: public`) does not identify a user.
+`accounts/signals.py: revoke_tokens_on_credential_change`, blocking a courier (`Rider.is_active` off) by
+`revoke_tokens_on_courier_block` in the same file (`QuerySet.update()` skips it), number confirmation and account deletion
+by resolver and service code. A public token (`typ: public`) does not identify a user.
+A blocked courier is also refused by `Ctx.require_rider` and the refresh exchange, whatever token is presented.
+
+**Push token.** A user has one `notification_token` for all devices. Save it only through `User.set_push_token`,
+which takes the same token away from any other account. `revokeRefreshToken` clears it when it ends a live session,
+so the user's other devices get no pushes until they register again; a stale, revoked or expired refresh token
+does not clear it. A password change and a block clear it too (`accounts/signals.py: _end_sessions`).
 
 ## 3. Roles and permissions
 
@@ -65,6 +87,7 @@ Access checks in GraphQL are the `Ctx` methods (`api/auth.py`):
 
 | Method | What it requires |
 |---|---|
+| `office_may(perm=None)` | the yes/no form of `require_office`, for serializers and subscriptions |
 | `require_user` | a user token, otherwise `UNAUTHENTICATED` |
 | `require_rider` | the user has a `Rider`, otherwise `FORBIDDEN` |
 | `require_office(perm=None)` | `is_staff` and the `office` claim in the token (only `officeLogin` issues it), plus the `perm` permission if one is named |
@@ -83,13 +106,19 @@ Support cannot grant itself access or edit staff accounts: `accounts/admin.py` (
 A serializer returns a private field as a lazy function that is computed only for an allowed viewer
 (`api/serializers.py: _gated`); for everyone else it is `null`, and the value is not even computed. The viewer comes from `info.context.user`.
 
+In this table "office" means a token with the `office` claim (`serializers.py: _office`); `is_staff` alone gives nothing.
+
 | Data | Who sees it | Check |
 |---|---|---|
-| Notification token, bank details, store wallet | store staff and staff with `catalog.change_restaurant` | `_sees_restaurant` |
-| Login, email, details, license, vehicle, schedule, courier wallet | the courier themselves and staff with `delivery.view_rider` | `_sees_rider` |
+| Notification token | store staff; office with `catalog.change_restaurant` | `_sees_restaurant` |
+| Bank details, store wallet, commission rate | store owners; office with `catalog.change_restaurant` | `_owns_restaurant` |
+| Who created the merchant (`createdByName`) | office | `restaurant()`; `officeMerchants` needs `catalog.change_restaurant` |
+| Login, email, details, license, vehicle, schedule, courier wallet | the courier themselves; office with `delivery.view_rider` | `_sees_rider` |
+| The courier's position (`Rider.location`, `riderLocation`, `OfficeRider.location`) | the courier themselves; office with `delivery.view_rider`; the customer while that order is `ASSIGNED` or `PICKED`. Not store staff | `may_track_rider`, also behind `subscriptionRiderLocation` |
 | The customer in someone else's order: `_id` and name | everyone who sees the order | `_order_customer` |
-| The customer's phone in an order | the customer, staff, the courier of this order, store staff | `_order_customer: callers` |
+| The customer's phone in an order | the customer, office, the courier of this order, store staff | `_order_callers` |
 | The rest of the customer profile (email, addresses, favorites, notification token) | the customer only | `_USER_PRIVATE` |
+| The author of a public review: `_id` and name | everyone | `review()` |
 | Zone orders before the store accepts them | not shown to a courier | `resolvers/subscriptions.py: zone_resolve`, `_can_see_order` |
 
 Public catalog queries work without sign-in and return only the public store fields.
@@ -99,6 +128,20 @@ Public catalog queries work without sign-in and return only the public store fie
 - **Size.** Request body: Caddy cuts by `max_size` (`backend/deploy/Caddyfile`), `/graphql` reads `request.body`
   under Django's `DATA_UPLOAD_MAX_MEMORY_SIZE` limit (the default value, not changed in the project).
 - **Batch.** One POST holds at most `MAX_BATCH` operations, otherwise 400 (`api/views.py: GraphQLView.post`).
+- **Query size** (`api/limits.py`, HTTP and websocket, checked before GraphQL validation): depth `MAX_DEPTH` = 10,
+  `MAX_FIELDS` = 300 fields with fragments expanded (an alias is a separate field), `MAX_ROOT_FIELDS` = 10. All operations
+  of a document count, whatever `operationName` picks, and a batch shares the field and root-field limits. The same module
+  bounds the document itself: `MAX_TOKENS`, `MAX_SOURCE_LENGTH`, `MAX_COMMENTS`, `MAX_FRAGMENTS`, `MAX_NESTING`; fragment
+  cycles and repeated fragment names are refused. The answer is a GraphQL error with the code `QUERY_TOO_COMPLEX` (HTTP 400
+  for the whole request), and it is not logged.
+- **Introspection** is off unless `DEBUG` (`INTROSPECTION_DISABLED`); `__typename` works. In `DEBUG` the introspection
+  subtree is not measured, so the standard introspection query passes.
+- **Cart.** At most `MAX_CART_LINES` = 100 lines, `MAX_ADDON_GROUPS` = 20 add-on groups per line and
+  `MAX_ADDON_OPTIONS` = 50 options per group, each group once per line, checked in `orders/services.py: place_order` before the merchant row is locked.
+- **Coupon codes.** The `coupon` mutation: per 15 minutes 30 tries for a signed-in user, 100 per address without sign-in
+  (`resolvers/customer.py: COUPON_LIMITS`); the address limit is higher because a mobile carrier shares one address.
+- **Paid map calls.** At most `GOOGLE_MAPS_DAILY_LIMIT` calls to Google per day (`core/maps.py: _spend_daily_quota`),
+  cached answers excluded; past it `/maps` answers 502 "unavailable" and one warning a day is logged.
 - **Pages.** `MAX_PAGE_SIZE` and `MAX_FEED_SIZE` in settings; `page/limit/offset` are parsed by `resolvers/common.py: window`, `paginate`.
 - **Input.** Strings, lists and numbers are checked by `api/inputs.py` (`text`, `items`, `pk`) before the resolver.
 - **Subscriptions.** At most `GRAPHQL_WS_MAX_SUBSCRIPTIONS` per connection, the queue `GRAPHQL_WS_QUEUE_SIZE` per subscription (`api/pubsub.py`).
@@ -121,7 +164,7 @@ A new variable means a change to `config/settings.py` and `backend/.env.example`
 
 ## 7. File upload
 
-Only the office uploads: `POST /office/upload` (`api/upload.py: office_upload`). It needs `is_staff`, the `office` claim
+Images are uploaded only by the office (audio by customers: below): `POST /office/upload` (`api/upload.py: office_upload`). It needs `is_staff`, the `office` claim
 and the `catalog.change_restaurant` permission. The order of checks, do not change it:
 
 1. the type is determined by the first bytes (`_image_type`: JPEG, PNG, WebP), not by the name or `Content-Type`;
@@ -132,6 +175,16 @@ and the `catalog.change_restaurant` permission. The order of checks, do not chan
 An image can be attached to a store or a dish only by the address this endpoint issued
 (`resolvers/office.py`: the check of `UPLOAD_PREFIX`, `..` and `default_storage.exists`, the error "Upload the image first").
 
+### Voice note "how to find my house" (`api/voice.py`)
+
+`POST /voice/upload`: a signed-in customer only, and only while `Configuration.voice_landmark_enabled` is on.
+Accepted: an audio-only MP4 (`.m4a`, checked box by box), up to 500 KB and 30 seconds. It is not re-encoded.
+The bytes live in the database (`accounts.VoiceNote`), never under `MEDIA_ROOT`, which Caddy serves to anyone.
+`GET /voice/<token>` is signed (`django.core.signing`) for one viewer, expires after `VOICE_URL_TTL` and checks the right
+again on every request: the owner, the office, or the courier of that order while it is running. A download carries no
+session, so the link records whether it was issued to an office session; the office right also needs an active staff user
+with an order permission.
+
 ## 8. Subscriptions (websocket)
 
 Every `source` in `api/resolvers/subscriptions.py` checks who is listening before subscribing to the channel. The message carries an id,
@@ -139,34 +192,50 @@ Every `source` in `api/resolvers/subscriptions.py` checks who is listening befor
 
 | Subscription | Who can |
 |---|---|
-| `subscriptionOrder`, `subscriptionOrderTracking`, `subscriptionNewMessage` | office; the order's customer; the order's courier; a courier of their own zone while the order is accepted by the store and free; store staff (`_can_see_order`) |
+| `subscriptionOrder`, `subscriptionOrderTracking` | office with `orders.view_order`; the order's customer; the order's courier; a courier of their own zone while the order is accepted by the store and free; store staff (`_can_see_order`) |
+| `subscriptionNewMessage` | the same rule as the `chat` query (`may_chat`): the order's customer; the order's courier; office with `orders.view_chatmessage`. Re-checked on every event |
 | `orderStatusChanged` | only the user with the same `userId` |
-| `subscriptionRiderLocation` | office; the courier themselves; the customer whose order the courier is carrying now (`_can_track_rider`). The permission is re-checked on every event |
-| `subscribePlaceOrder` | store staff; office |
+| `subscriptionRiderLocation` | office with `delivery.view_rider`; the courier themselves; the customer whose order the courier is carrying now (`may_track_rider`). The permission is re-checked on every event |
+| `subscribePlaceOrder` | store staff; office with `orders.view_order` |
 | `subscriptionAssignRider` | the courier with the same `riderId` |
 | `subscriptionZoneOrders` | an active courier of this zone |
 | `subscriptionOfficeOrders` | office with `orders.change_order` |
 | `subscriptionOfficeChat` | office with `delivery.view_rider`; a courier for their own `riderId` |
 | `subscriptionOfficeInbox` | office with `delivery.view_rider` |
 
+The `chat` query and `sendChatMessage` follow `may_chat` too: no office role has a permission to add a chat message,
+so reading permission is enough to answer. The courier of an order has these rights only while `Rider.is_active` is on
+(the same for the order's voice note, order subscriptions and the courier's position).
+
+`CHAT_CLOSE_HOURS` (24) after delivery or cancellation the customer and the courier can no longer write: `sendChatMessage`
+answers `success: false` with the reason. Reading stays, and the office can still write (`resolvers/customer.py: chat_closed`).
+
 The connection token is checked at connect and before every event (`api/ws.py: _Checked`, `auth.py: claims_still_valid`).
+
+The websocket accepts `subscription` operations only, on both protocols: a query or a mutation gets the error
+`SUBSCRIPTIONS_ONLY` and no resolver runs (`api/limits.py: subscription_parser`).
 
 ## 9. Personal data
 
-Personal data: phone, name, email, addresses and the delivery landmark, the delivery point, chat and review text, the push token,
+Personal data: phone, name, email, addresses, the delivery landmark and its voice note, the delivery point, chat and review text, the push token,
 courier coordinates, the courier's license and vehicle, the courier's and the store's bank details. SMS codes and the push log
 are cleaned by a daily task (`accounts/tasks.py: cleanup_task`); retention periods and the table are in `backend/docs/deploy.md`,
 the section "Background jobs and data retention".
 
 **Account deletion** is the `Deactivate(isActive: false)` mutation and `orders/services.py: deactivate_account`, one transaction.
-Customer: open orders are cancelled, an order in transit blocks the deletion; addresses, favorites, tickets, notifications, codes,
-chat messages and review text are erased, the delivery point is rounded to ~1 km; the user becomes `deleted-<id>`,
+Customer: open orders are cancelled, an order in transit blocks the deletion; voice notes, addresses, favorites, tickets, notifications, codes,
+chat messages, review text, errand descriptions and pickup points are erased, the delivery point is rounded to ~1 km; the user becomes `deleted-<id>`,
 the phone is freed, the password is unusable, `token_version` is raised. Orders, the wallet and courier records stay for accounting.
+The change history is scrubbed in the same transaction (`orders/audit.py: scrub_audit_log`): entries of the user keep only fields
+known to be impersonal, entries of their orders lose the fields in `ORDER_PERSONAL`, and the address of requests made by the user is
+cleared; the admin site's own log of the account is scrubbed too. The entries, their time, actor, money and status stay. For earlier deletions: `manage.py scrub_audit_log` (`backend/docs/deploy.md`).
+Backups hold the data until they rotate out.
 A courier, a store and staff are not erased: the account is blocked, the push token is cleared, sessions are closed.
 
 **Change history.** `django-auditlog` records who changed what in `Configuration`, `Zone`, `Restaurant`, `Food`, `Variation`,
-`Coupon`, `Order`, `Rider`, `CashHandIn`, `WithdrawRequest`, `Refund` and `User` (without `password` and `last_login`, with groups and permissions)
-- the registration is in `core/apps.py: CoreConfig.ready`. A new model with money or permissions is registered there too.
+`Coupon`, `Order`, `OrderChange`, `Rider`, `CashHandIn`, `WithdrawRequest`, `Refund` and `User` (without `password` and `last_login`, with groups and permissions)
+- the registration is in `core/apps.py: CoreConfig.ready`. Push tokens (`User`, `Restaurant`) and the courier's position are not recorded. Entries are deleted after
+`AUDIT_RETENTION_DAYS` (default 365), except those about payout requests, cash hand-ins and refunds (`accounts/tasks.py: FINANCIAL_MODELS`). A new model with money or permissions is registered there too.
 
 ## 10. Rules for new code
 
@@ -192,7 +261,7 @@ A courier, a store and staff are not erased: the account is blocked, the push to
    `pytest tests/test_security.py -k "track or stream"`.
 10. **A new environment variable with a secret goes through `_require_secret` and into `.env.example`.** Why: a default value in production
     equals a public key. Example: `JWT_SECRET`. Check: `pytest tests/test_sec_settings.py`.
-11. **A new personal field is handled in `deactivate_account` and in section 9.** Why: a "deleted" account would keep the data.
+11. **A new personal field is handled in `deactivate_account`, in `orders/audit.py` and in section 9.** Why: a "deleted" account would keep the data.
     Example: the field reset in `deactivate_account`. Check: `pytest tests/test_arch_jobs.py -k deactivate`.
 12. **A new model with money or permissions is registered in `auditlog`.** Why: without a record you cannot find out who changed an amount.
     Example: `core/apps.py: CoreConfig.ready`. Check: in review.
@@ -203,14 +272,15 @@ A courier, a store and staff are not erased: the account is blocked, the push to
 
 They describe the current behavior; do not take them as an example.
 
-- Serializers (`_sees_restaurant`, `_sees_rider`, `_order_customer: callers`) check `is_staff` and the permission, not the `office` claim,
-  unlike `Ctx.require_office`. A staff token obtained through a courier or store sign-in sees private fields through them.
-- Order subscription permissions are checked once at subscribe time; only `subscriptionRiderLocation` checks them on every event.
-  A courier removed from an order keeps receiving that order's events (the data goes through `_gated`).
-- There is no limit on GraphQL query depth and complexity; introspection is not disabled. The requests-per-minute limit, `MAX_BATCH` and the body size protect it.
+- Order subscription permissions are checked once at subscribe time; only `subscriptionRiderLocation` and `subscriptionNewMessage`
+  check them on every event. A courier removed from an order keeps receiving that order's events (the data goes through `_gated`).
+- The query limits count fields, not their cost: the fields of one request that each load from the database still add up,
+  up to the limits of section 5. The requests-per-minute limit counts HTTP requests.
 - The `POST /graphql` limit applies only to the `/graphql` path; websocket connections are not limited by address.
 - The photo of the courier's license and vehicle (`updateRiderLicenseDetails`, `updateRiderVehicleDetails`) is a free string with a length check,
   not tied to `/office/upload`.
 - The change history takes the author from the Django session (`AuditlogMiddleware`). GraphQL requests from the office go by JWT, and the code does not call
   `set_actor` - the author of an edit made through the office app may be missing from the log.
+- After a customer deletes the account, the cancel reason of their orders stays as it was typed.
+- The change history records courier and merchant bank, licence and vehicle details as entered.
 - Without `REDIS_URL`, limit counters are local to the process (`CACHES`): with several workers the limits multiply.

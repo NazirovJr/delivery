@@ -42,19 +42,11 @@ module.exports = {
       [
         'expo-splash-screen',
         {
-          // Solid per-theme background, no visible logo. The plugin requires an
-          // image to generate the native splashscreen_logo drawable, so we pass
-          // a 1x1 transparent PNG — only the background color shows. The animated
-          // pin / wordmark is drawn by the JS AnimatedSplash component, whose
-          // first frame uses these same colors so the handoff shows no flash.
-          backgroundColor: '#f4f8f5', // light
-          image: './lib/assets/images/splashTransparent.png',
-          imageWidth: 1,
-          resizeMode: 'contain',
-          dark: {
-            backgroundColor: '#0b1225', // dark
-            image: './lib/assets/images/splashTransparent.png'
-          }
+          // The same in StartScreen (@dastras/kit). Android 12 cuts the picture by a circle of 192dp.
+          backgroundColor: '#ffc400',
+          image: '../../design/kit/images/splashWordmark.png',
+          imageWidth: 180,
+          resizeMode: 'contain'
         }
       ],
       [
@@ -116,10 +108,11 @@ module.exports = {
         'android.permission.SYSTEM_ALERT_WINDOW',
         'android.permission.CAMERA'
       ],
-      icon: './lib/assets/images/appIcon.png',
+      icon: './lib/assets/images/icon.png',
       adaptiveIcon: {
-        foregroundImage: './lib/assets/images/appIcon.png',
-        backgroundColor: '#ffffff'
+        foregroundImage: './lib/assets/images/adaptive-icon.png',
+        monochromeImage: './lib/assets/images/adaptive-icon.png',
+        backgroundColor: '#ffc400'
       }
     },
     ...(process.env.EAS_OWNER ? { owner: process.env.EAS_OWNER } : {}),

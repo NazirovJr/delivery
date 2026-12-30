@@ -28,6 +28,8 @@ import { NOTIFICATION_TYPES } from './src/utils/enums'
 import { theme as Theme } from './src/utils/themeColors'
 import AnimatedSplashScreen from './src/components/Splash/AnimatedSplashScreen'
 import './i18next'
+import LanguageQuestion from './src/components/LanguageQuestion/LanguageQuestion'
+import useFirstLanguage from './src/components/LanguageQuestion/useFirstLanguage'
 import i18next from 'i18next'
 import TextDefault from './src/components/Text/TextDefault/TextDefault'
 import { ErrorBoundary } from './src/components/ErrorBoundary'
@@ -46,8 +48,8 @@ import {
 import LiveActivityService from './src/utils/liveActivityService'
 import { registerLiveActivityForegroundHandler } from './src/utils/liveActivityMessaging'
 import ModeNotificationRegistration from './src/mode/ModeNotificationRegistration'
-import { getGoogleAuthConfigurationErrors } from './src/utils/googleAuthConfig'
-import { DastrasThemeProvider, dastrasFonts } from './src/ui/dastras'
+import { DastrasThemeProvider, PhotoUriContext, dastrasFonts } from './src/ui/dastras'
+import { useCachedMediaUri } from './src/utils/mediaCache'
 import { logger } from '@dastras/core'
 
 Notifications.setNotificationHandler({
@@ -72,25 +74,13 @@ export default function App() {
   const [reviewAppState, setReviewAppState] = useState(AppState.currentState)
   const [isUpdating, setIsUpdating] = useState(false)
   const [sessionExpiredVisible, setSessionExpiredVisible] = useState(false)
+  // The first launch asks for the language before any screen of the app
+  const [askLanguage, languageChosen] = useFirstLanguage()
   const {
     GRAPHQL_URL,
     WS_GRAPHQL_URL,
-    PUBLIC_ACCESS_REQUIRED,
-    EXPO_CLIENT_ID,
-    ANDROID_CLIENT_ID_GOOGLE,
-    IOS_CLIENT_ID_GOOGLE
+    PUBLIC_ACCESS_REQUIRED
   } = useEnvVars()
-
-  useEffect(() => {
-    const invalidFields = getGoogleAuthConfigurationErrors({
-      webClientId: EXPO_CLIENT_ID,
-      androidClientId: ANDROID_CLIENT_ID_GOOGLE,
-      iosClientId: IOS_CLIENT_ID_GOOGLE
-    })
-    if (invalidFields.length) {
-      logger.warn('[GoogleAuth] Invalid or missing client ID fields')
-    }
-  }, [EXPO_CLIENT_ID, ANDROID_CLIENT_ID_GOOGLE, IOS_CLIENT_ID_GOOGLE])
   const client = useMemo(() => {
     const clientKey = `${GRAPHQL_URL}:${WS_GRAPHQL_URL}:${PUBLIC_ACCESS_REQUIRED}`
     const cachedClient = clientsRef.current.get(clientKey)
@@ -313,9 +303,7 @@ export default function App() {
     <ErrorBoundary>
       <GestureHandlerRootView style={styles.flex}>
         <AnimatedSplashScreen
-          ready={appIsReady}
-          themeReady={isThemeReady}
-          themeMode={theme}
+          ready={appIsReady && isThemeReady && askLanguage !== null}
         >
           <ApolloProvider client={client}>
             <ThemeContext.Provider
@@ -323,24 +311,27 @@ export default function App() {
             >
               <DastrasThemeProvider scheme={theme === 'Dark' ? 'dark' : 'light'}>
               <StatusBar backgroundColor={Theme[theme].menuBar} barStyle={theme === 'Dark' ? 'light-content' : 'dark-content'} />
-              <AuthProvider>
-                <ConfigurationProvider>
-                  <LocationProvider>
-                    <SentryInit />
-                    <UserProvider>
-                      <ModeNotificationRegistration />
-                      <OrdersProvider onOrderDelivered={handleOrderDelivered}>
-                        <AppContainer />
-                        <ReviewModal ref={reviewModalRef} onOverlayPress={onOverlayPress} onClosed={() => setOrderId(undefined)} theme={Theme[theme]} orderId={orderId} />
-                        <SessionExpiredModal
-                          visible={sessionExpiredVisible}
-                          onLogin={handleSessionExpiredLogin}
-                        />
-                      </OrdersProvider>
-                    </UserProvider>
-                  </LocationProvider>
-                </ConfigurationProvider>
-              </AuthProvider>
+              {askLanguage && appIsReady && <LanguageQuestion onDone={languageChosen} />}
+              {askLanguage === false && (
+                <AuthProvider>
+                  <ConfigurationProvider>
+                    <LocationProvider>
+                      <SentryInit />
+                      <UserProvider>
+                        <ModeNotificationRegistration />
+                        <OrdersProvider onOrderDelivered={handleOrderDelivered}>
+                          <PhotoUriContext.Provider value={useCachedMediaUri}><AppContainer /></PhotoUriContext.Provider>
+                          <ReviewModal ref={reviewModalRef} onOverlayPress={onOverlayPress} onClosed={() => setOrderId(undefined)} theme={Theme[theme]} orderId={orderId} />
+                          <SessionExpiredModal
+                            visible={sessionExpiredVisible}
+                            onLogin={handleSessionExpiredLogin}
+                          />
+                        </OrdersProvider>
+                      </UserProvider>
+                    </LocationProvider>
+                  </ConfigurationProvider>
+                </AuthProvider>
+              )}
               <FlashMessage MessageComponent={MessageComponent} />
               </DastrasThemeProvider>
             </ThemeContext.Provider>

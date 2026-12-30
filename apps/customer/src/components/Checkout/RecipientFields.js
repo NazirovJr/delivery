@@ -1,10 +1,15 @@
 import React from 'react'
 import { View, TextInput, StyleSheet } from 'react-native'
 import { Button, DText, OptionRow, radius, space, useDastras } from '../../ui/dastras'
+import { isValidRecipientPhone } from '../../utils/recipient'
+import { FieldError } from './FieldError'
 
 // "Order for someone else": toggle plus name/phone of the recipient. `always` hides the toggle (parcels).
-export const RecipientFields = ({ forOther, onToggle, always, name, setName, phone, setPhone, errors, last, onUseLast, hint, t }) => {
+export const RecipientFields = ({ forOther, onToggle, always, name, setName, phone, setPhone, errors, last, onUseLast, hint, t, inputRef }) => {
   const { c } = useDastras()
+  // Shown after a press on the screen's button, gone once the field is right
+  const nameError = !name.trim() && errors.name
+  const phoneError = !isValidRecipientPhone(phone) && errors.phone
   const input = (error) => [ds.input, { color: c.ink, borderColor: error ? c.danger : c.line, backgroundColor: c.surface }]
   return (
     <View style={ds.block}>
@@ -13,11 +18,11 @@ export const RecipientFields = ({ forOther, onToggle, always, name, setName, pho
         <>
           {!!last && !name && <Button variant='ghost' size='sm' label={`${t('dsUseLastRecipient')}: ${last.name}`} onPress={onUseLast} />}
           <DText variant='label' color='inkMuted'>{t('dsRecipientName')}</DText>
-          <TextInput value={name} onChangeText={setName} placeholder={t('dsRecipientName')} placeholderTextColor={c.inkMuted} autoComplete='name' style={input(errors.name)} />
-          {!!errors.name && <DText variant='caption' style={{ color: c.danger }}>{errors.name}</DText>}
+          <TextInput ref={inputRef('recipientName')} value={name} onChangeText={setName} placeholder={t('dsRecipientName')} placeholderTextColor={c.inkMuted} autoComplete='name' style={input(nameError)} />
+          <FieldError message={nameError} />
           <DText variant='label' color='inkMuted'>{t('dsRecipientPhone')}</DText>
-          <TextInput value={phone} onChangeText={setPhone} keyboardType='phone-pad' placeholder='+992 ...' placeholderTextColor={c.inkMuted} style={input(errors.phone)} />
-          {!!errors.phone && <DText variant='caption' style={{ color: c.danger }}>{errors.phone}</DText>}
+          <TextInput ref={inputRef('recipientPhone')} value={phone} onChangeText={setPhone} keyboardType='phone-pad' placeholder='+992 ...' placeholderTextColor={c.inkMuted} style={input(phoneError)} />
+          <FieldError message={phoneError} />
           <DText variant='caption' color='inkMuted'>{hint || t('dsRecipientHint')}</DText>
         </>
       )}
@@ -27,5 +32,5 @@ export const RecipientFields = ({ forOther, onToggle, always, name, setName, pho
 
 const ds = StyleSheet.create({
   block: { gap: space[2] },
-  input: { height: 48, borderWidth: 1, borderRadius: radius.sm, paddingHorizontal: space[3], fontFamily: 'Onest-Regular', fontSize: 15 }
+  input: { minHeight: 48, borderWidth: 1, borderRadius: radius.sm, paddingHorizontal: space[3], fontFamily: 'Onest-Regular', fontSize: 15 }
 })

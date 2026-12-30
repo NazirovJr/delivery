@@ -8,7 +8,7 @@ Deploy and environment: `backend/docs/deploy.md`. All paths below are relative t
 | App | Responsible for | Main models | Key modules | Imports |
 |---|---|---|---|---|
 | `accounts` | Users, sign-in codes, push, SMS | `User`, `RefreshToken`, `Address`, `OtpCode`, `Notification` | `otp.py`, `push.py`, `sms.py`, `tasks.py`, `signals.py` | `api` (only `signals.py`, inside a function) |
-| `core` | Platform settings, zones, office roles, map, reports | `Configuration`, `Zone`, `ShopType`, `Cuisine`, `Banner`, `Tipping`, `Section`, `LegalPage` | `models.py`, `roles.py`, `maps.py`, `reports.py`, `dashboard.py`, `validators.py`, `utils.py`, commands `seed_demo`, `check_stuck_orders` | `accounts`, `catalog`, `delivery`, `orders`, `api` (`maps.py`) |
+| `core` | Platform settings, zones, office roles, map, reports | `Configuration`, `Zone`, `ShopType`, `Cuisine`, `Banner`, `Tipping`, `Section`, `LegalPage`, `FunnelDay` (visits per step of the customer app, sums only: `funnel.py`) | `models.py`, `roles.py`, `maps.py`, `reports.py`, `dashboard.py`, `validators.py`, `utils.py`, commands `seed_demo`, `check_stuck_orders` | `accounts`, `catalog`, `delivery`, `orders`, `api` (`maps.py`) |
 | `catalog` | Stores, menus, coupons, reviews | `Restaurant`, `Category`, `Food`, `Variation`, `Addon`, `Option`, `Coupon`, `Review` | `models.py`, `services.py` | `core`, `orders` (`services.py`: `zone_for`) |
 | `orders` | Order, its states, events, courier choice, reminders | `Order`, `OrderItem`, `OrderEvent`, `ChatMessage`, `Refund` | `models.py`, `services.py`, `events.py`, `dispatch.py`, `tasks.py` | `catalog`, `core`, `accounts`, `delivery`, `support`, `api` (`events.py`) |
 | `delivery` | Couriers, wallet, payouts, cash, office chat | `Rider`, `WalletEntry`, `WithdrawRequest`, `CashHandIn`, `OfficeMessage` | `wallet.py`, `services.py`, `office_chat.py` | `core`, `orders`, `accounts`, `api` (`pubsub`) |
@@ -73,7 +73,7 @@ direct assignment raises an exception, change it only through transitions.
 | `accept` | `PENDING` | `merchant_accept` | Store; office and the admin action (with `restaurant=None`) | Sets `accepted_at`, the ready time (1-240 minutes, default is the store's `delivery_time`), `is_ringed=False`, and the arrival `completion_time` = ready time + `Order.ride_time`. Event `update` |
 | `reject` | `PENDING` | `merchant_reject` | Store, office | Status `CANCELLEDBYREST`, reason, `cancelled_at`. Event `remove` |
 | `cancel` | `PENDING`, `ACCEPTED`, `ASSIGNED`, `PICKED` | `merchant_reject` on `ACCEPTED` (store) or on any active order (office) | Store, office | Status `CANCELLED`. A store cannot cancel an order that already has a courier |
-| `cancel` | same | `customer_cancel` | Customer, own order in `PENDING` only | Reason `cancelled by customer` |
+| `cancel` | same | `customer_cancel` | Customer, own order in `PENDING`, or `ACCEPTED` for a time and not yet released | Reason `cancelled by customer` |
 | `cancel` | same | `staff_cancel` | Office, admin action | Any active order |
 | `cancel` | same | `deactivate_account` | Customer deletes the account | Cancels open orders except `PICKED`: an order in transit blocks the deletion |
 | `assign` | `ACCEPTED` | `rider_take` | Courier (mode is not `RECOMMEND`, own zone, online, order is not pickup) | `rider`, `assigned_at`, `is_rider_ringed=False`. The first wins: the others see `ASSIGNED` |
@@ -83,6 +83,10 @@ direct assignment raises an exception, change it only through transitions.
 | `pick` | same | `merchant_handed_to_customer` | Store, office | A delivery order needs a courier, otherwise `OrderError` |
 | `deliver` | `PICKED`, `ACCEPTED` | `rider_set_status("DELIVERED")` | Assigned courier | `paid_amount=order_amount`, `payment_status=PAID`, wallet entry. Event `remove` |
 | `deliver` | same | `merchant_handed_to_customer` | Store, office, pickup order | Same, straight from `ACCEPTED` |
+
+`Order.reason` is free text in the language of whoever tapped. `orders/reasons.py` recognises the fixed texts of the
+customer flow, the store app and the office app and returns them as `reasonCode` in GraphQL; a new or changed preset
+needs its text there (`tests/test_ord_reason_codes.py` checks the language files).
 
 Special cases:
 
@@ -107,7 +111,8 @@ Special cases:
 `order_changed` writes `OrderEvent` inside the transaction, and in `transaction.on_commit(..., robust=True)` it queues
 the Redis publish and the `fan_out_order_event` task. `origin` values: `new` (created), `update`, `remove`
 (the order left the active lists). What `_fan_out` does: push to the customer with the `CUSTOMER_MESSAGES` text, for
-`new` a push to the store (or the office, if the office runs the store) and a plan for the SMS reminder, for an accepted
+`new` a push to the store and a plan for the SMS reminder (or, for an order the office accepts itself, a push to the
+office and a plan for the repeated office reminder), for an accepted
 order without a courier, `_dispatch` by the `Configuration.dispatch_mode` mode: `SELF` (notify the zone's couriers),
 `RECOMMEND` (notify the office), `AUTO` (`dispatch.auto_assign`, otherwise the zone's couriers and the office).
 
@@ -139,6 +144,10 @@ The courier share is fixed at delivery: changing the setting does not recalculat
 
 - **Cash held by a courier:** `cash_held` = `CASH_COLLECTED` + `CASH_HANDIN`. The courier brings cash to the office, the dispatcher
   creates `CashHandIn`. `cash_held_by_rider()` returns all couriers at once in one query.
+- **Payment by transfer** (`orders/transfers.py`, off by default): the mark records `order_amount` only. `Order.cash_due`
+  (GraphQL `cashDue`) is what the customer still pays in cash: `amount_to_collect` minus a transfer that is not rejected, so a
+  shopping errand keeps its purchase in cash. Customer pushes, the recipient SMS and the apps ask for that sum only.
+  Ship the courier and customer apps with this rule before switching transfers on: older ones ask nothing for the purchase.
 - **Payable balance:** `current` = earned + refunds + payouts - open request. `cash_lock` blocks a payout request
   when the cash on hand is the obstacle, not the balance.
 - **Payout:** `request_withdraw` (`delivery/services.py`) locks the courier or store row with
@@ -149,13 +158,30 @@ The courier share is fixed at delivery: changing the setting does not recalculat
   The office creates it in the admin. Whose money it is: `charged_to` (`merchant` reduces the store wallet, `platform` is a platform expense, not in the ledger).
 - `CashHandIn` and `Refund` cannot be edited in the admin after creation: fix a mistake with a new record.
 
+### Changes the customer confirms
+
+`OrderChange` (REPLACE, REMOVE, EXTRA_COST; PENDING, ACCEPTED, DECLINED, CANCELLED) with `propose_change` (the
+order's courier, its merchant or the office), `answer_change` (the customer only; repeating the same answer does
+nothing) and `cancel_change` (the proposer or the office). All take the order lock; one PENDING per order (also a
+DB constraint); only on an active order; delivering or cancelling withdraws a pending one. No timers.
+
+- Accepting a menu-order change edits the lines (the replacement or extra is a new `OrderItem` without `food`; the old
+  line stays in the `OrderEvent` note and on the change) and recalculates with `order_totals`, the function
+  `place_order` uses. Tip, commission rate and the full delivery price stay; free delivery is re-checked against
+  the new goods total. The minimum order is not re-checked.
+- A SHOPPING errand takes only EXTRA_COST: it raises `errand_budget` (capped by `errand_max_purchase`); order money
+  does not change, the courier still enters `purchase_amount`. PARCEL orders take no changes.
+- Refused: an order marked as paid by transfer (unless rejected), and an order whose stored money can no longer be
+  reproduced from the current coupon, store tax and free-delivery threshold.
+- Wallet entries are written at delivery from the order's fields, so nothing fixed at PICKED is left behind.
+
 ## 5. Concurrency and idempotency
 
 | What | Where | How |
 |---|---|---|
 | Status change | `orders/services.py`: `_locked` | `select_for_update(of=("self",))` on the order: two couriers, or a customer and a store, line up in a queue |
 | Order number and creation | `place_order` | Locks the store row (`select_for_update`), the number comes from `next_order_id` of the store's `order_seq` counter |
-| Repeated checkout | `place_order`, `Order.idempotency_key` | The customer sends a key with every attempt. The same `(user, key)` returns the earlier order. The unique constraint `order_user_idempotency_key_uniq` and `IntegrityError` in a savepoint close the race |
+| Repeated checkout | `place_order`, `Order.idempotency_key` | The customer sends a key with every attempt. The same `(user, key)` returns the earlier order. The unique constraint `order_user_idempotency_key_uniq` and `IntegrityError` in a savepoint close the race. The customer app keeps the key in storage until the server confirms the order and reuses it for the same choices for 30 minutes (`apps/customer/src/utils/orderKey.js`) |
 | Auto-assign | `dispatch.auto_assign` | Transactional advisory lock `pg_advisory_xact_lock` per zone: the load is read and the order is assigned under it |
 | Payout | `request_withdraw` | Lock on the wallet owner plus the unique constraints `withdraw_one_open_per_*` |
 | Refund | `Refund._validate_against_order` | Order lock until the refund is saved |
@@ -163,7 +189,8 @@ The courier share is fixed at delivery: changing the setting does not recalculat
 
 Claiming work in tasks: `merchant_sms_fallback_task` updates `merchant_sms_sent_at` with the condition `IS NULL`;
 if sending fails it sets `NULL` back so that a retry sends. `unassigned_alert_task` does a
-compare-and-swap on the `unassigned_alerts` counter (the countdown task and the sweep cannot both pass).
+compare-and-swap on the `unassigned_alerts` counter (the countdown task and the sweep cannot both pass), and
+`office_reminder_task` does the same on `office_reminders`.
 
 ## 6. Background tasks
 
@@ -171,10 +198,13 @@ compare-and-swap on the `unassigned_alerts` counter (the countdown task and the 
 |---|---|---|---|
 | `fan_out_order_event` | `orders/tasks.py` | Queued by `events.order_changed` on commit | Push, SMS, notification, courier assignment |
 | `merchant_sms_fallback_task` | `orders/tasks.py` | `countdown` after a new order | SMS to the store if the order is still `PENDING` |
-| `unassigned_alert_task` | `orders/tasks.py` | `countdown` after an order is accepted without a courier | Reminder to the zone's couriers or the office, SMS to the dispatcher. Repeats up to `UNASSIGNED_ALERT_MAX` |
+| `office_reminder_task` | `orders/tasks.py` | `countdown` while an order only the office can accept (merchant without staff, errand) is `PENDING` | Push to the office and SMS to the dispatcher (or office) phone, every `unaccepted_alert_minutes`, up to `OFFICE_REMINDER_MAX`. A scheduled order starts after the "not accepted" warning before its time. A failed SMS is not retried: the next repeat sends again |
+| `courier_marked_task` | `orders/tasks.py` | On commit of `rider_mark` | "At the address" / "no answer": push to the customer, SMS to the recipient of somebody else's order with the sum they owe, office alert |
+| `unassigned_alert_task` | `orders/tasks.py` | `countdown` after an order is accepted without a courier | Reminder to the zone's couriers or the office, SMS to the dispatcher. The first one also tells the customer (`Order.courierSearchLong`). Repeats up to `UNASSIGNED_ALERT_MAX` |
 | `sweep_reminders_task` | `orders/tasks.py` | Beat, every 60 s | Queues overdue reminders (up to `SWEEP_BATCH`=200 per pass) |
 | `send_pushes_task` | `accounts/tasks.py` | `send_push` when `PUSH_BACKEND == "expo"` | The HTTP call to Expo from a worker, not from a request |
 | `cleanup_task` | `accounts/tasks.py` | Beat, 03:30 every day | Deletes old codes, notifications, tokens, sessions (in chunks) |
+| `purge_voice_notes_task` | `orders/tasks.py` | Beat, 03:45 every day | Deletes voice notes about a house nobody needs (`orders/voice.py: purge`) |
 | `heartbeat_task` | `accounts/tasks.py` | Beat, every 300 s | Pings `HEARTBEAT_PING_URL`: beat, Redis and the worker are alive |
 
 - **Retries:** order tasks use `RETRY` from `orders/tasks.py`: any exception except
@@ -187,7 +217,7 @@ compare-and-swap on the `unassigned_alerts` counter (the countdown task and the 
   or if it was not queued in time. `sweep_reminders_task` finds overdue orders in the database and queues
   the reminders again. The work claim rules out a repeated send (section 5).
 - **Without `REDIS_URL`:** `CELERY_TASK_ALWAYS_EAGER` is on by default, tasks run at once in the process, the broker
-  is `memory://`. `schedule_merchant_sms_fallback` and `schedule_unassigned_alert` queue nothing in this mode:
+  is `memory://`. the `schedule_*` functions in `orders/tasks.py` queue nothing in this mode:
   the SMS will not go out instantly. In non-DEBUG mode `settings.py` refuses to start until `REDIS_URL`
   or `ALLOW_CELERY_EAGER=1` is set.
 - **Commands:** `python manage.py seed_demo [--full]` creates demo data through the same services; it works with
@@ -221,6 +251,12 @@ compare-and-swap on the `unassigned_alerts` counter (the countdown task and the 
   (see the contract rule in the root `CLAUDE.md`).
 
 ## 8. Other things you must know
+
+**Customer search** (`searchCatalog`) looks only at the merchants of the listing (`nearby_qs`). Names are compared
+in Python after `catalog/search.py: normalise` (letter case, spaces, "ё" and the Tajik letters typed as Russian
+ones, "дж"); the app repeats the same rules in `utils/searchText.js` for search inside a menu, so change both.
+A city catalogue is a few thousand names, so there is no normalised column (`bulk_create` and `update` would leave
+it stale) and no `pg_trgm` (not installed). It is public and limited only by the `/graphql` request limit.
 
 - **Singletons:** `Configuration.get()` and `Tipping.get()` (`core/models.py`) do `get_or_create(pk=1)`. Always
   read settings this way, not with `objects.first()`. Values are not cached: in one pass, read once and pass it on.

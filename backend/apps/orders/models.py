@@ -1,5 +1,6 @@
 import math
 from datetime import timedelta
+from decimal import Decimal
 
 from django.conf import settings
 from django.contrib.gis.db import models
@@ -71,6 +72,9 @@ class Order(FSMModelMixin, models.Model):
     delivery_details = models.CharField(max_length=255, blank=True)
     delivery_label = models.CharField(max_length=60, blank=True)
     delivery_location = models.PointField(geography=True)
+    # The note of the saved address at the time of ordering (a new recording is a new row)
+    delivery_voice = models.ForeignKey("accounts.VoiceNote", null=True, blank=True, on_delete=models.SET_NULL,
+                                       related_name="orders")
 
     # Someone else receives the order (a relative abroad orders for parents); blank when the customer does
     recipient_name = models.CharField(max_length=120, blank=True)
@@ -139,6 +143,8 @@ class Order(FSMModelMixin, models.Model):
     unassigned_alerts = models.PositiveSmallIntegerField(default=0, editable=False)
     unassigned_alert_at = models.DateTimeField(null=True, blank=True, editable=False)
     unaccepted_alert_at = models.DateTimeField(null=True, blank=True, editable=False)
+    office_reminders = models.PositiveSmallIntegerField(default=0, editable=False)  # repeats sent while the office has not accepted
+    office_reminded_at = models.DateTimeField(null=True, blank=True, editable=False)
     scheduled_alert_at = models.DateTimeField(null=True, blank=True, editable=False)
     is_ringed = models.BooleanField(default=True)
     is_rider_ringed = models.BooleanField(default=True)
@@ -173,8 +179,28 @@ class Order(FSMModelMixin, models.Model):
         return self.order_amount + (self.purchase_amount or 0)
 
     @property
+    def paid_by_transfer(self):
+        """A transfer to the company is marked and not rejected."""
+        try:
+            return self.transfer.status != TransferPayment.Status.REJECTED
+        except TransferPayment.DoesNotExist:
+            return False
+
+    @property
+    def cash_due(self):
+        """Cash the customer still has to hand over: a transfer covers its recorded sum, never a purchase made later."""
+        if self.paid_by_transfer:
+            return max(self.amount_to_collect - self.transfer.amount, Decimal(0))
+        return Decimal(0) if self.payment_status == PaymentStatus.PAID else self.amount_to_collect
+
+    @property
     def is_errand(self):
         return self.kind != OrderKind.FOOD
+
+    @property
+    def office_accepts(self):
+        """No store app will accept it: an errand, or a merchant without staff."""
+        return self.is_errand or self.restaurant.office_run
 
     @property
     def is_active(self):
@@ -444,3 +470,52 @@ class TransferPayment(models.Model):
 
     def __str__(self):
         return f"{self.order_id} {self.amount} {self.status}"
+
+
+class OrderChange(models.Model):
+    """A replacement, removal or extra cost offered to the customer, who accepts or declines it in the app."""
+
+    class Kind(models.TextChoices):
+        REPLACE = "REPLACE", _("Replacement")
+        REMOVE = "REMOVE", _("Removal")
+        EXTRA_COST = "EXTRA_COST", _("Extra cost")
+
+    class Status(models.TextChoices):
+        PENDING = "PENDING", _("Waiting for the customer")
+        ACCEPTED = "ACCEPTED", _("Accepted by the customer")
+        DECLINED = "DECLINED", _("Declined by the customer")
+        CANCELLED = "CANCELLED", _("Withdrawn")
+
+    class Asker(models.TextChoices):
+        RIDER = "RIDER", _("Courier")
+        MERCHANT = "MERCHANT", _("Merchant")
+        OFFICE = "OFFICE", _("Office")
+
+    order = models.ForeignKey(Order, on_delete=models.CASCADE, related_name="changes", verbose_name=_("order"))
+    kind = models.CharField(_("change"), max_length=10, choices=Kind.choices)
+    line = models.ForeignKey(OrderItem, null=True, blank=True, on_delete=models.SET_NULL, related_name="+",
+                             verbose_name=_("item"))
+    # what the line was: it is deleted when the change is accepted
+    line_title = models.CharField(max_length=170, blank=True)
+    line_total = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
+    text = models.CharField(_("what is offered"), max_length=150, blank=True)
+    # REPLACE: the price of the whole new line; EXTRA_COST: the sum added; REMOVE: empty
+    amount = models.DecimalField(_("price or extra, TJS"), max_digits=12, decimal_places=2, null=True, blank=True)
+    status = models.CharField(_("status"), max_length=10, choices=Status.choices, default=Status.PENDING)
+    asked_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
+                                 related_name="+", verbose_name=_("offered by"))
+    asked_role = models.CharField(max_length=10, choices=Asker.choices)
+    created_at = models.DateTimeField(_("date"), auto_now_add=True)
+    answered_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        verbose_name = _("change to confirm")
+        verbose_name_plural = _("changes to confirm")
+        ordering = ["created_at", "pk"]
+        constraints = [
+            models.UniqueConstraint(fields=["order"], condition=models.Q(status="PENDING"),
+                                    name="orderchange_one_pending"),
+        ]
+
+    def __str__(self):
+        return f"{self.kind} {self.text or self.line_title}"

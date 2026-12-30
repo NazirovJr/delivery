@@ -42,8 +42,8 @@ class Server:
             raise RuntimeError(body["errors"][0]["message"])
         return body["data"]
 
-    async def watch(self, token, doc, variables, n, ready, legacy=False, timeout=30):
-        """Subscribe like the apps do and collect n events.
+    async def watch(self, token, doc, variables, n, ready, events, legacy=False, timeout=30):
+        """Subscribe like the apps do and collect n events into `events`.
 
         Default: graphql-transport-ws (the `graphql-ws` package the apps use now). `legacy=True` speaks the
         deprecated subscriptions-transport-ws protocol that old app builds still use.
@@ -54,7 +54,6 @@ class Server:
             ctx = ssl.create_default_context()
             if not self.verify:
                 ctx.check_hostname, ctx.verify_mode = False, ssl.CERT_NONE
-        events = []
         proto = "graphql-ws" if legacy else "graphql-transport-ws"
         sub = ({"id": "1", "type": "start", "payload": {"query": doc, "variables": variables}} if legacy else
                {"id": "1", "type": "subscribe", "payload": {"query": doc, "variables": variables}})
@@ -118,13 +117,22 @@ async def main(a):
 
     # the customer app follows its order live while the others work
     doc = op("subscriptionOrder", "customer")
-    ready = [asyncio.Event(), asyncio.Event()]
-    watcher = asyncio.create_task(s.watch(customer, doc, {"id": oid}, 4, ready[0]))
-    legacy_watcher = asyncio.create_task(s.watch(customer, doc, {"id": oid}, 4, ready[1], legacy=True))
+    ready, events = [asyncio.Event(), asyncio.Event()], [[], []]
+    watcher = asyncio.create_task(s.watch(customer, doc, {"id": oid}, 4, ready[0], events[0]))
+    legacy_watcher = asyncio.create_task(s.watch(customer, doc, {"id": oid}, 4, ready[1], events[1], legacy=True))
+
+    async def delivered(n):
+        # An event carries the order as it is when the event is sent, so a faster next step would hide this status.
+        for _ in range(200):
+            if all(len(e) >= n for e in events) or watcher.done() or legacy_watcher.done():
+                return
+            await asyncio.sleep(0.05)
+
     await asyncio.wait_for(asyncio.gather(*(r.wait() for r in ready)), 10)
     await asyncio.sleep(1)
 
     s.gql(op("acceptOrder", "store"), {"_id": oid, "time": "15"}, store)
+    await delivered(1)
     step("store accepted")
 
     courier = s.gql(op("riderLogin", "courier"), {"username": a.rider_user, "password": a.rider_password,
@@ -133,8 +141,10 @@ async def main(a):
     if not s.gql(op("rider", "courier", name="rider"), {"id": rider_id}, courier)["rider"]["available"]:
         s.gql(op("toggleAvailablity", "courier"), {"id": rider_id}, courier)  # only an online courier can take orders
     s.gql(op("assignOrder", "courier"), {"id": oid}, courier)
-    for status in ("PICKED", "DELIVERED"):
-        s.gql(op("updateOrderStatusRider", "courier"), {"id": oid, "status": status}, courier)
+    await delivered(2)
+    s.gql(op("updateOrderStatusRider", "courier"), {"id": oid, "status": "PICKED"}, courier)
+    await delivered(3)
+    s.gql(op("updateOrderStatusRider", "courier"), {"id": oid, "status": "DELIVERED"}, courier)
     step("courier took, picked up and delivered it")
 
     for name, task in (("graphql-transport-ws", watcher), ("legacy graphql-ws", legacy_watcher)):

@@ -1,73 +1,37 @@
 import React, { useState, useRef, useContext, useEffect, useMemo } from 'react'
-import { View, KeyboardAvoidingView, Platform, StatusBar, Modal, Pressable, ScrollView, AppState, Linking, Switch, StyleSheet } from 'react-native'
+import { View, KeyboardAvoidingView, Platform, StatusBar, Modal, Pressable, ScrollView, StyleSheet } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useMutation } from '@apollo/client'
 import gql from 'graphql-tag'
-import { Deactivate, pushToken, updateNotificationStatus } from '../../apollo/mutations'
-import { theme } from '../../utils/themeColors'
+import { Deactivate } from '../../apollo/mutations'
 import UserContext from '../../context/User'
-import ThemeContext from '../../ui/ThemeContext/ThemeContext'
 import { FlashMessage } from '../../ui/FlashMessage/FlashMessage'
+import { errorText } from '../../utils/errorText'
 import { useNavigation } from '@react-navigation/native'
-import analytics from '../../utils/analytics'
 import { useTranslation } from 'react-i18next'
-import NavRow from '../../components/Profile/NavRow'
 import LogoutModal from '../../components/Sidebar/LogoutModal/LogoutModal'
-import * as Notifications from 'expo-notifications'
-import * as Device from 'expo-device'
-import LanguageModal, { languageTypes } from '../../components/LanguageModalize/LanguageModal'
-import { currentLanguage } from '../../../i18next'
-import Constants from 'expo-constants'
 
-import useNetworkStatus from '../../utils/useNetworkStatus'
-import ErrorView from '../../components/ErrorView/ErrorView'
-import { AppBar, Button, Card, DText, Icon, IconButton, SectionHead, Spinner, StatusPill, radius, space, useDastras } from '../../ui/dastras'
+import { AppBar, Button, Card, DText, Icon, IconButton, Spinner, StatusPill, radius, space, useDastras } from '../../ui/dastras'
 import { logger } from '@dastras/core'
-
-const PUSH_TOKEN = gql`
-  ${pushToken}
-`
-const UPDATE_NOTIFICATION_TOKEN = gql`
-  ${updateNotificationStatus}
-`
 
 const DEACTIVATE = gql`
   ${Deactivate}
 `
 
 function Account(props) {
-  const Analytics = analytics()
   const navigation = useNavigation()
-  const { t, i18n } = useTranslation()
-  const [toggleView, setToggleView] = useState(true)
-  const [showPass, setShowPass] = useState(false)
+  const { t } = useTranslation()
   const [modalVisible, setModalVisible] = useState(false)
-  const [lngModalVisible, setLngModalVisible] = useState(false)
   const [deleteModalVisible, setDeleteModalVisible] = useState(false)
-  const [selectedLanguage, setselectedLanguage] = useState('')
+  const [deleteError, setDeleteError] = useState(null)
   const [spinnerLoading, setSpinnerLoading] = useState(false)
   // Once the profile has rendered once, we never blank the screen for a
   // background refetch again (prevents the toggle-triggered content flicker).
   const hasLoadedProfileRef = useRef(false)
   const stableProfileRef = useRef(null)
 
-  const [orderNotification, orderNotificationSetter] = useState()
-  const [offerNotification, offerNotificationSetter] = useState()
-  const [btnText, setBtnText] = useState(null)
-  const [uploadToken] = useMutation(PUSH_TOKEN)
   const { logout } = useContext(UserContext)
-  const themeContext = useContext(ThemeContext)
-  const { isConnected: connect } = useNetworkStatus()
   const { profile, loadingProfile, errorProfile } = useContext(UserContext)
-  const [mutate, { loading }] = useMutation(UPDATE_NOTIFICATION_TOKEN, {
-    onCompleted,
-    onError
-  })
-
-  const currentTheme = {
-    isRTL: i18n.dir() === 'rtl',
-    ...theme[themeContext.ThemeValue]
-  }
   const { c, scheme, shadow } = useDastras()
   const insets = useSafeAreaInsets()
   const resolvedProfile = useMemo(() => {
@@ -77,9 +41,6 @@ function Account(props) {
       ...profile
     }
   }, [profile])
-  const safeOrderNotification = orderNotification ?? resolvedProfile?.isOrderNotification ?? false
-  const safeOfferNotification = offerNotification ?? resolvedProfile?.isOfferNotification ?? false
-
   useEffect(() => {
     if (Platform.OS === 'android') {
       StatusBar.setBackgroundColor(c.surface)
@@ -88,26 +49,8 @@ function Account(props) {
   }, [])
 
   useEffect(() => {
-    async function Track() {
-      await Analytics.track(Analytics.events.NAVIGATE_TO_PROFILE)
-    }
-    Track()
-  }, [])
-  useEffect(() => {
-    props.navigation.setOptions({
-      headerShown: false,
-      passChecker: showPass,
-      closeIcon: toggleView,
-      closeModal: setToggleView,
-      modalSetter: setModalVisible,
-      passwordButton: setShowPass
-    })
-    checkPermission()
-  }, [props.navigation, showPass, toggleView, themeContext.ThemeValue, selectedLanguage])
-
-  useEffect(() => {
-    AppState.addEventListener('change', _handleAppStateChange)
-  }, [])
+    props.navigation.setOptions({ headerShown: false })
+  }, [props.navigation])
 
   useEffect(() => {
     if (profile) {
@@ -119,83 +62,10 @@ function Account(props) {
   }, [profile])
 
   useEffect(() => {
-    if (loading) return
-    orderNotificationSetter(resolvedProfile?.isOrderNotification ?? false)
-    offerNotificationSetter(resolvedProfile?.isOfferNotification ?? false)
-  }, [loading, resolvedProfile])
-
-  useEffect(() => {
-    if (!lngModalVisible) {
-      fetchSelectedLanguage()
-    }
-  }, [lngModalVisible])
-
-  useEffect(() => {
     return () => {
       setSpinnerLoading(false)
     }
   }, [])
-
-  const _handleAppStateChange = async(nextAppState) => {
-    if (nextAppState === 'active') {
-      let token = null
-      const permission = await getPermission()
-      if (permission === 'granted') {
-        if (!resolvedProfile?.notificationToken) {
-          token = await Notifications.getExpoPushTokenAsync({
-            projectId: Constants.expoConfig.extra.eas.projectId
-          })
-          uploadToken({ variables: { token: token.data } })
-        }
-        offerNotificationSetter(resolvedProfile?.isOfferNotification)
-        orderNotificationSetter(resolvedProfile?.isOrderNotification)
-      } else {
-        offerNotificationSetter(false)
-        orderNotificationSetter(false)
-      }
-    }
-  }
-
-  const fetchSelectedLanguage = async() => {
-    const matchedLanguage = languageTypes.find((langType) => langType.code === currentLanguage())
-    setselectedLanguage(matchedLanguage ? matchedLanguage.value : 'Русский')
-  }
-
-  async function checkPermission() {
-    const permission = await getPermission()
-    if (permission !== 'granted') {
-      offerNotificationSetter(false)
-      orderNotificationSetter(false)
-    } else {
-      offerNotificationSetter(resolvedProfile?.isOfferNotification)
-      orderNotificationSetter(resolvedProfile?.isOrderNotification)
-    }
-  }
-
-  async function getPermission() {
-    const { status } = await Notifications.getPermissionsAsync()
-    return status
-  }
-
-  async function requestPermission() {
-    const { status: existingStatus } = await Notifications.getPermissionsAsync()
-    let finalStatus = existingStatus
-
-    if (existingStatus !== 'granted') {
-      const { status } = await Notifications.requestPermissionsAsync()
-      finalStatus = status
-    }
-
-    return finalStatus
-  }
-
-  function toggleTheme() {
-    if (themeContext.ThemeValue === 'Pink') {
-      themeContext.dispatch({ type: 'Dark' })
-    } else {
-      themeContext.dispatch({ type: 'Pink' })
-    }
-  }
 
   const onCompletedDeactivate = () => {
     setDeleteModalVisible(false)
@@ -210,19 +80,7 @@ function Account(props) {
       })
   }
   const onErrorDeactivate = (error) => {
-    if (error.graphQLErrors) {
-      FlashMessage({
-        message: error.graphQLErrors[0].message
-      })
-    } else if (error.networkError) {
-      FlashMessage({
-        message: error.networkError.result.errors[0].message
-      })
-    } else {
-      FlashMessage({
-        message: "Couldn't delete account. Please try again later"
-      })
-    }
+    setDeleteError(errorText(error, t))
   }
 
   const [deactivated, { loading: deactivateLoading }] = useMutation(DEACTIVATE, {
@@ -237,8 +95,6 @@ function Account(props) {
     try {
       setSpinnerLoading(true)
       setModalVisible(false)
-      await Analytics.track(Analytics.events.USER_LOGGED_OUT)
-      await Analytics.identify(null, null)
       // logout() clears the token; the auth-gated navigator remounts itself to
       // the guest Discovery screen. No manual navigation needed (doing both
       // caused the Login-flash -> Discovery -> refresh jank).
@@ -253,87 +109,15 @@ function Account(props) {
     setModalVisible(true)
   }
 
-  async function deactivatewithemail() {
-    try {
-      await deactivated({
-        variables: { isActive: false, email: resolvedProfile?.email }
-      })
-      setDeleteModalVisible(false)
-      await logout()
-      FlashMessage({ message: t('accountDeactivated') })
-    } catch (error) {
-      logger.error('Error during deactivation mutation', error)
-    }
+  // The sign-out runs in onCompletedDeactivate: a refused deletion must leave the person signed in
+  function deactivatewithemail() {
+    setDeleteError(null)
+    deactivated({ variables: { isActive: false, email: resolvedProfile?.email ?? '' } })
   }
 
-  function onCompleted() {
-    FlashMessage({
-      message: t('notificationStatusUpdated')
-    })
-  }
-
-  function onError(error) {
-    try {
-      FlashMessage({
-        message: error.networkError.result.errors[0].message
-      })
-    } catch (err) {}
-  }
-
-  async function updateNotificationStatus(notificationCheck) {
-    let orderNotify, offerNotify
-    if (!Device.isDevice) {
-      FlashMessage({
-        message: t('notificationNotWork')
-      })
-      return
-    }
-
-    // Request permission if not granted
-    const permission = await requestPermission()
-
-    if (permission !== 'granted') {
-      FlashMessage({
-        message: t('notificationPermissionDenied') || 'Please enable notifications in Settings'
-      })
-      Linking.openSettings()
-      return
-    }
-
-    // Get push token if not available
-    if (!resolvedProfile?.notificationToken) {
-      try {
-        const token = await Notifications.getExpoPushTokenAsync({
-          projectId: Constants.expoConfig.extra.eas.projectId
-        })
-        await uploadToken({ variables: { token: token.data } })
-      } catch (error) {
-        logger.error('Error getting push token', error)
-        FlashMessage({
-          message: t('notificationTokenError') || 'Error setting up notifications'
-        })
-        return
-      }
-    }
-
-    if (notificationCheck === 'offer') {
-      offerNotify = !safeOfferNotification
-      orderNotify = safeOrderNotification
-      offerNotificationSetter(offerNotify)
-    }
-
-    if (notificationCheck === 'order') {
-      orderNotify = !safeOrderNotification
-      offerNotify = safeOfferNotification
-      orderNotificationSetter(orderNotify)
-    }
-
-    mutate({
-      variables: {
-        offerNotification: offerNotify,
-        orderNotification: orderNotify
-      }
-    })
+  const openDeleteModal = () => {
+    setDeleteError(null)
+    setDeleteModalVisible(true)
   }
 
   if (errorProfile) {
@@ -350,10 +134,6 @@ function Account(props) {
   if (resolvedProfile) hasLoadedProfileRef.current = true
   if ((loadingProfile && !hasLoadedProfileRef.current) || spinnerLoading) return <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: c.surface }}><Spinner /></View>
 
-  if (!connect) return <ErrorView refetchFunctions={[]} />
-
-  const openLegal = (path) => Linking.openURL(`${(process.env.EXPO_PUBLIC_WEBSITE_URL || process.env.EXPO_PUBLIC_API_URL || '')}${path}`)
-
   return (
     <View style={{ flex: 1, backgroundColor: c.surface, paddingTop: insets.top }}>
       <AppBar title={t('Account')} onBack={() => navigation.goBack()} backLabel={t('dsBack')} />
@@ -364,7 +144,6 @@ function Account(props) {
           alwaysBounceVertical={false}
         >
           <View style={ds.group}>
-            <InfoRow icon='chat' title={t('email')} detail={resolvedProfile?.email} verified={resolvedProfile?.emailIsVerified} />
             <InfoRow
               icon='phone'
               title={t('phone')}
@@ -378,45 +157,12 @@ function Account(props) {
               detail={resolvedProfile?.name}
               onPress={() => navigation.navigate('EditName', { name: resolvedProfile?.name, phone: resolvedProfile?.phone })}
             />
-            <InfoRow icon='document' title={t('language')} detail={selectedLanguage} onPress={() => setLngModalVisible(true)} />
-          </View>
-
-          <View style={ds.section}>
-            <SectionHead title={t('titleSettings')} />
-            <View style={ds.group}>
-              <SwitchRow
-                title={t('receivePushNotification')}
-                value={safeOrderNotification}
-                busy={loading && btnText === 'order'}
-                onToggle={() => {
-                  updateNotificationStatus('order')
-                  setBtnText('order')
-                }}
-              />
-              <SwitchRow
-                title={t('receiveOfferByEmail')}
-                value={safeOfferNotification}
-                busy={loading && btnText === 'offer'}
-                onToggle={() => {
-                  updateNotificationStatus('offer')
-                  setBtnText('offer')
-                }}
-              />
-              <SwitchRow title={t('turnOnDarkTheme')} value={themeContext.ThemeValue === 'Dark'} onToggle={toggleTheme} />
-            </View>
-          </View>
-
-          <View style={ds.section}>
-            <SectionHead title={t('legal')} />
-            <View style={ds.group}>
-              <NavRow icon='document' title={t('serviceTerms')} onPress={() => openLegal('/terms')} />
-              <NavRow icon='document' title={t('privacyPolicy')} onPress={() => openLegal('/privacy')} />
-            </View>
+            {resolvedProfile?.email ? <InfoRow icon='chat' title={t('email')} detail={resolvedProfile.email} verified={resolvedProfile.emailIsVerified} /> : null}
           </View>
 
           <View style={[ds.section, ds.group]}>
             <Button variant='danger' block label={t('Logout')} onPress={logoutClick} />
-            <Button variant='quiet' block label={t('DeleteAccount')} onPress={() => setDeleteModalVisible(true)} />
+            <Button variant='quiet' block label={t('DeleteAccount')} onPress={openDeleteModal} />
           </View>
         </ScrollView>
 
@@ -429,6 +175,7 @@ function Account(props) {
                 <IconButton icon='close' variant='ghost' label={t('noDelete')} onPress={() => setDeleteModalVisible(false)} />
               </View>
               <DText variant='body' color='inkMuted'>{t('permanentDeleteMessage')}</DText>
+              {deleteError ? <DText variant='bodyStrong' color='danger' accessibilityRole='alert'>{deleteError}</DText> : null}
               <Button variant='danger' size='lg' block label={t('yesSure')} loading={deactivateLoading} disabled={deactivateLoading} onPress={deactivatewithemail} />
               <Button variant='quiet' size='lg' block label={t('noDelete')} disabled={deactivateLoading} onPress={() => setDeleteModalVisible(false)} />
             </View>
@@ -436,7 +183,6 @@ function Account(props) {
         </Modal>
 
         <LogoutModal visible={modalVisible} onCancel={handleCancel} onLogout={handleLogout} showCrossButton />
-        <LanguageModal currentTheme={currentTheme} modalVisible={lngModalVisible} setModalVisible={setLngModalVisible} setselectedLanguage={setselectedLanguage} showCrossButton />
       </KeyboardAvoidingView>
     </View>
   )
@@ -453,22 +199,10 @@ function InfoRow({ icon, title, detail, verified, onPress }) {
       </View>
       <View style={{ flex: 1 }}>
         <DText variant='caption' color='inkMuted'>{title}</DText>
-        <DText variant='bodyStrong' numberOfLines={1}>{detail || '—'}</DText>
+        <DText variant='bodyStrong' numberOfLines={2}>{detail || '—'}</DText>
       </View>
       {verified !== undefined && detail ? <StatusPill tone={verified ? 'blue' : 'danger'} label={verified ? t('dsVerified') : t('dsUnverified')} /> : null}
       {onPress ? <Icon name='chevron-right' size={20} color={c.inkMuted} /> : null}
-    </Card>
-  )
-}
-
-function SwitchRow({ title, value, onToggle, busy }) {
-  const { c } = useDastras()
-  return (
-    <Card onPress={onToggle} style={ds.row}>
-      <DText variant='bodyStrong' style={{ flex: 1 }}>{title}</DText>
-      {busy
-        ? <Spinner size='small' />
-        : <Switch trackColor={{ false: c.line, true: c.blue }} thumbColor='#ffffff' ios_backgroundColor={c.line} onValueChange={onToggle} value={value} />}
     </Card>
   )
 }

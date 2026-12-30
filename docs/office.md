@@ -44,12 +44,26 @@ queue. When a staff account is added later, orders go to the store app as usual.
 - On a new order of an office-run merchant: no merchant SMS fallback; push to
   office staff «Новый заказ без аккаунта магазина»; the order shows in the office
   queue with the merchant's phone (call button).
+- While such an order (and any errand, "buy and bring" or parcel) stays `PENDING`, the office is rung again every
+  `Configuration.unaccepted_alert_minutes` (default 5, 0 turns it off), at most `OFFICE_REMINDER_MAX` times
+  (default 6): a push to office staff and an SMS to `dispatcher_phone`, or `office_phone` if it is empty. A scheduled
+  order rings only after the "not accepted" warning (30 minutes before it must go to couriers).
 - The office acts for the merchant: accept with preparation minutes, reject with a
   reason, mark handed over (pickup orders) — same rules as the store app
   (`services.merchant_*`), actor = the staff user. Staff may do this for any merchant,
   the queue only *lists* office-run ones.
 - Merchant type is `Restaurant.shop_type` (`core.ShopType`: Рестораны, Продукты,
   Аптеки, …).
+
+### Changes the customer confirms
+
+A missing item or a dearer purchase can be put to the customer instead of only a phone call. On the order page of
+the admin site add a row under «changes to confirm» (kind, item, what is offered, price of the replacement or the
+extra sum); couriers do the same in their app. The customer gets a push and answers on the order screen; whoever
+asked is told. One offer at a time; the list action «Withdraw the offer waiting for the customer» takes it back.
+Nothing is decided by a timer: **no answer means call the customer, as before**. The rules, and when an offer is
+refused, are in [backend.md](architecture/backend.md), "Changes the customer confirms". The store app has no
+button yet (the API already accepts the merchant).
 
 ## 3. Office ↔ courier chat
 
@@ -67,7 +81,7 @@ class OfficeMessage(models.Model):          # apps.delivery
 
 - The courier sees it as «Офис» (Help screen: «Написать в офис», «Позвонить в
   офис»). Office phone: `Configuration.office_phone` (shown to couriers; empty →
-  `dispatcher_phone`).
+  `dispatcher_phone`). The customer app shows the same number as «Позвонить нам» with `Configuration.office_hours`.
 - Staff see a thread per courier, newest first, unread counts.
 - Push: courier → all office staff with a token; office → the courier.
 - Web admin: «Чаты с курьерами» page (list + thread + reply form, refresh every 10 s)
@@ -88,6 +102,10 @@ permissions (roles in `apps/core/roles.py`; superusers can do everything):
 
 The Диспетчер role gets `delivery.view_rider`, `delivery.add_officemessage`,
 `delivery.view_officemessage`; Контент-менеджер already has the catalog permissions.
+
+Beyond the screens: seeing an order live needs `orders.view_order`, the customer-courier chat of an order
+`orders.view_chatmessage` (Диспетчер, Поддержка), a courier's position `delivery.view_rider`. These rights work only
+in an office session: the same staff account signed in through a store or courier app gets none of them.
 
 ## 5. GraphQL contract
 
@@ -307,7 +325,7 @@ extend type Subscription {
 }
 ```
 
-`Configuration` (public type) gains `officePhone: String` for the courier app.
+`Configuration` (public type) gains `officePhone: String` for the courier and customer apps and `officeHours: String`.
 `Restaurant` (the type of `Order.restaurant`) gains `officeRun: Boolean` (no staff account)
 and `createdByName: String`, so the admin app can badge an order without extra queries.
 

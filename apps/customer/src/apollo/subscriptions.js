@@ -3,7 +3,9 @@ export const subscriptionOrder = `subscription SubscriptionOrder($id:String!){
         _id
         orderStatus
         reason
-        kind errandDetails pickupAddress pickupLocation{coordinates} errandBudget purchaseAmount payer amountToCollect
+        reasonCode
+        courierSearchLong
+        kind errandDetails pickupAddress pickupLocation{coordinates} errandBudget purchaseAmount payer amountToCollect cashDue transferStatus paymentStatus
         recipientName
         recipientPhone
         readyAt
@@ -13,6 +15,40 @@ export const subscriptionOrder = `subscription SubscriptionOrder($id:String!){
             _id
             name
             phone
+        }
+        pendingChange { _id kind text lineTitle lineAmount amount newTotal }
+        orderAmount taxationAmount deliveryCharges deliverySubsidy discountAmount
+        items{
+          _id
+          id
+          title
+          food
+          description
+          quantity
+          specialInstructions
+          image
+          variation{
+            _id
+            id
+            title
+            price
+            discounted
+          }
+          addons{
+            _id
+            id
+            options{
+              _id
+              id
+              title
+              description
+              price
+            }
+            title
+            description
+            quantityMinimum
+            quantityMaximum
+          }
         }
         completionTime
         preparationTime
@@ -59,6 +95,8 @@ export const orderStatusChanged = `subscription OrderStatusChanged($userId:Strin
       restaurant{
         _id
         name
+        phone
+        shopType
         image
         address
         location{coordinates}
@@ -66,6 +104,7 @@ export const orderStatusChanged = `subscription OrderStatusChanged($userId:Strin
       deliveryAddress{
         location{coordinates}
         deliveryAddress
+        details
         id
       }
       items{
@@ -116,7 +155,7 @@ export const orderStatusChanged = `subscription OrderStatusChanged($userId:Strin
       paymentMethod
       paidAmount
       orderAmount
-      kind errandDetails pickupAddress pickupLocation{coordinates} errandBudget purchaseAmount payer amountToCollect
+      kind errandDetails pickupAddress pickupLocation{coordinates} errandBudget purchaseAmount payer amountToCollect cashDue transferStatus paymentStatus
       orderStatus
       paymentStatus
       tipping

@@ -39,6 +39,7 @@ export interface IOrder {
   paymentMethod?: string;
   transferStatus?: string | null;
   items: Array<{
+    _id?: string;
     variation: {
       price: number;
       title: string;
@@ -68,6 +69,13 @@ export interface IOrder {
   scheduledFor?: string | null;
   arrivedAt?: string | null;
   noAnswerAt?: string | null;
+  pendingChange?: {
+    _id?: string | null;
+    text?: string | null;
+    lineTitle?: string | null;
+    amount?: number | null;
+    askedBy?: string | null;
+  } | null;
   recipientName?: string | null;
   recipientPhone?: string | null;
   source?: string | null;
@@ -76,6 +84,7 @@ export interface IOrder {
   deliveryAddress: {
     deliveryAddress: string;
     details?: string;
+    voiceUrl?: string | null;
     location: {
       coordinates: Array<number>;
     };

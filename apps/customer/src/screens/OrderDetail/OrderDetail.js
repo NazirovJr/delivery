@@ -5,7 +5,6 @@ import Spinner from '../../components/Spinner/Spinner'
 import MapView, { Marker, Polyline, PROVIDER_DEFAULT } from 'react-native-maps'
 import ThemeContext from '../../ui/ThemeContext/ThemeContext'
 import { theme } from '../../utils/themeColors'
-// import analytics from '../../utils/analytics'
 import CustomerMarker from '../../assets/SVG/customer-marker'
 import RiderMarker from '../../assets/SVG/rider-marker'
 import RestaurantMarker from '../../assets/SVG/restaurant-marker'
@@ -16,29 +15,39 @@ import { useTranslation } from 'react-i18next'
 import { useNavigation, useFocusEffect } from '@react-navigation/native'
 import { ORDER_STATUS_ENUM } from '../../utils/enums'
 import { CancelModal } from '../../components/OrderDetail/CancelModal'
-import { gql, useMutation, useQuery, useSubscription } from '@apollo/client'
-import { cancelOrder as cancelOrderMutation } from '../../apollo/mutations'
+import { gql, useQuery, useSubscription } from '@apollo/client'
 import { subscriptionOrder, subscriptionNewMessage, subscriptionOrderTracking } from '../../apollo/subscriptions'
-import { orderTracking } from '../../apollo/queries'
+import { order as orderQuery, orderTracking } from '../../apollo/queries'
 import { useUserContext } from '../../context/User'
-import { FlashMessage } from '../../ui/FlashMessage/FlashMessage'
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake'
 
 import useNetworkStatus from '../../utils/useNetworkStatus'
-import { fmtTime, mapsAvailable } from '@dastras/core'
+import { mapsAvailable, useOnReconnect } from '@dastras/core'
 import ErrorView from '../../components/ErrorView/ErrorView'
+import OfflineNote from '../../components/OfflineNote/OfflineNote'
 import { useMultivendorTheme } from '../../ui/designSystem'
 import CourierContact from '../../components/CourierContact/CourierContact'
+import CallUs from '../../components/CallUs/CallUs'
+import { PickupPlace } from '../../components/Checkout/PickupPlace'
 import TransferPayment from '../../components/TransferPayment/TransferPayment'
+import { canTransfer, paidByTransfer, transferNotice } from '../../utils/payment'
 import ConfigurationContext from '../../context/Configuration'
 import { callNumber } from '../../utils/callNumber'
-import { AppBar, Button, Card, DText, Icon, IconButton, OptionRow, OrderTracker, SectionHead, SheetRibbon, StatusPill, formatPrice, radius, space, useDastras } from '../../ui/dastras'
-import { formatScheduledAt, isWaitingScheduled } from '../../utils/schedule'
+import { AppBar, Button, Card, DText, Icon, IconButton, OptionRow, OrderTracker, SectionHead, SheetRibbon, formatPrice, radius, space, useDastras } from '../../ui/dastras'
+import { canCancel, cancelReason, isCancelledOrder, lateCancelKey } from '../../utils/orderCancel'
+import useCancelOrder from './useCancelOrder'
+import CancelledActions from '../../components/OrderDetail/CancelledActions'
 import { decodePolyline, trimPolylineToRider } from '../../utils/polyline'
-import { errandAmountText, errandStatusText, errandTitle, isErrand } from '../../utils/errand'
+import { errandAmountText, errandTitle, isErrand } from '../../utils/errand'
+import { orderStatus } from '../../utils/orderStatus'
+import { statusSteps } from '../../utils/orderStatusText'
+import { orderTimeLine } from '../../utils/orderTime'
+import useFocusedNow from '../../utils/useFocusedNow'
+import OrderForecast from '../../components/OrderDetail/OrderForecast'
+import OrderChangeCard from '../../components/OrderDetail/OrderChangeCard'
 
-const CANCEL_ORDER = gql`
-  ${cancelOrderMutation}
+const ORDER = gql`
+  ${orderQuery}
 `
 const SUBSCRIPTION_ORDER = gql`
   ${subscriptionOrder}
@@ -85,8 +94,6 @@ function mergeOrderState(current, incoming) {
   }
 }
 
-const formatClockTime = fmtTime
-
 function Notice({ icon, tone, text, children }) {
   const { c } = useDastras()
   const bg = { blue: c.blueSoft, saffron: c.saffronSoft, danger: c.dangerSoft }[tone]
@@ -101,42 +108,11 @@ function Notice({ icon, tone, text, children }) {
   )
 }
 
-const getStatusMessage = (t, order, eta, riderLocation, now) => {
-  const late = eta?.readyAt && now > new Date(eta.readyAt).getTime()
-  if (isErrand(order) && !isWaitingScheduled(order)) {
-    const text = errandStatusText(order, t)
-    if (text) return text
-  }
-  switch (order?.orderStatus) {
-    case ORDER_STATUS_ENUM.PENDING:
-      return t('dsTrkPending')
-    case ORDER_STATUS_ENUM.ACCEPTED:
-      if (isWaitingScheduled(order)) return t('dsTrkScheduled')
-      if (late) return t('dsTrkSlow')
-      return eta?.readyAt ? t('dsTrkPreparingBy', { time: formatClockTime(eta.readyAt) }) : t('dsTrkPreparing')
-    case ORDER_STATUS_ENUM.ASSIGNED:
-      return late ? t('dsTrkRiderCollecting') : t('dsTrkRiderAssigned')
-    case ORDER_STATUS_ENUM.PICKED: {
-      if (order?.ownDelivery) return t('dsTrkOwnOnWay')
-      const locationAge = riderLocation?.recordedAt ? now - new Date(riderLocation.recordedAt).getTime() : Infinity
-      if (locationAge <= 90 * 1000) return t('dsTrkOnWay')
-      return riderLocation?.recordedAt ? t('dsTrkLocStaleAt', { time: formatClockTime(riderLocation.recordedAt) }) : t('dsTrkLocStale')
-    }
-    case ORDER_STATUS_ENUM.DELIVERED:
-    case ORDER_STATUS_ENUM.COMPLETED:
-      return t('dsTrkDelivered')
-    default:
-      return t('dsTrkInactive')
-  }
-}
-
 function OrderDetail(props) {
-  const [cancelModalVisible, setCancelModalVisible] = useState(false)
-  // const Analytics = analytics()
   const { t, i18n } = useTranslation()
   const id = props?.route.params ? props?.route.params?._id || props?.route.params?.id : null
   const orderData = props?.route.params ? props?.route.params?.order : null
-  const { loadingOrders, errorOrders, orders, reFetchOrders } = useContext(OrdersContext)
+  const { orders, reFetchOrders } = useContext(OrdersContext)
   const themeContext = useContext(ThemeContext)
   const configuration = useContext(ConfigurationContext)
   const { tokens } = useMultivendorTheme()
@@ -150,38 +126,27 @@ function OrderDetail(props) {
   const insets = useSafeAreaInsets()
   const mapView = useRef(null)
   const { isConnected: connect } = useNetworkStatus()
-  const [cancelOrder, { loading: loadingCancel }] = useMutation(CANCEL_ORDER, {
-    onError,
-    onCompleted: (data) => {
-      setCancelModalVisible(false)
-      navigation.navigate('Main')
-    },
-    variables: { abortOrderId: id }
-  })
-  // useEffect(() => {
-  //   /* async function Track() {
-  //     await Analytics.track(Analytics.events.NAVIGATE_TO_ORDER_DETAIL, {
-  //       orderId: id
-  //     })
-  //   }
-  //   Track() */
-  // }, [])
 
-  const cancelModalToggle = () => {
-    setCancelModalVisible(!cancelModalVisible)
-  }
-  function onError(error) {
-    setCancelModalVisible(false)
-    FlashMessage({
-      message: error.message
-    })
-  }
   let order = orders?.find((o) => {
     return o?._id === id
   })
 
   if (!order) {
     order = orderData
+  }
+
+  // Opened from a push or a link: the order may be older than the loaded pages of the lists
+  const { data: singleData, error: singleError, refetch: refetchSingle } = useQuery(ORDER, {
+    variables: { id },
+    skip: !id || !!order,
+    fetchPolicy: 'cache-and-network',
+    returnPartialData: false
+  })
+  useOnReconnect(() => {
+    if (singleError) refetchSingle().catch(() => {})
+  })
+  if (!order) {
+    order = singleData?.order
   }
 
   // When an order becomes DELIVERED, the active and past order lists refetch
@@ -237,9 +202,13 @@ function OrderDetail(props) {
   )
 
   order = mergeOrderState(order, screenOrder)
+  const cancel = useCancelOrder(id, (fresh) => {
+    if (fresh) setScreenOrder((current) => mergeOrderState(current, fresh))
+  })
   const [isTrackingFocused, setIsTrackingFocused] = useState(false)
   const [tracking, setTracking] = useState(null)
-  const [now, setNow] = useState(Date.now())
+  const [transferOpen, setTransferOpen] = useState(false)
+  const now = useFocusedNow()
 
   useFocusEffect(
     useCallback(() => {
@@ -269,11 +238,6 @@ function OrderDetail(props) {
       if (update) setTracking(update)
     }
   })
-
-  useEffect(() => {
-    const timer = setInterval(() => setNow(Date.now()), 30000)
-    return () => clearInterval(timer)
-  }, [])
 
   const eta = tracking?.eta || order?.eta
   const riderLocation = tracking?.riderLocation || null
@@ -325,16 +289,20 @@ function OrderDetail(props) {
     }
   }, [order?.orderStatus])
 
-  // Only show the full-screen spinner on the initial load, before we have any
-  // order to display. On a status-change refetch (loadingOrders flips true
-  // because both order lists refetch with notifyOnNetworkStatusChange), we
-  // already have `order` from the list/route param/lastKnownOrderRef, so keep
-  // the screen mounted and let it update in place instead of a circular reload.
-  if (loadingOrders && !order) {
-    return <Spinner backColor={currentTheme.themeBackground} spinnerColor={currentTheme.main} />
+  if (!order && (!id || singleError?.graphQLErrors?.length)) {
+    return (
+      <View style={{ flex: 1, backgroundColor: c.surface, paddingTop: insets.top }}>
+        <AppBar title={t('dsOrderNotFound')} onBack={() => navigation.goBack()} backLabel={t('dsBack')} />
+        <View style={ds.notFound}>
+          <Icon name='search' size={40} color={c.inkMuted} />
+          <DText align='center'>{t('dsOrderNotFoundText')}</DText>
+          <Button variant='primary' size='lg' block label={t('dsOrderNotFoundAll')} onPress={() => navigation.navigate({ name: 'Main', params: { screen: 'Orders' }, pop: true })} />
+        </View>
+      </View>
+    )
   }
-  if (errorOrders) {
-    return <ErrorView refetchFunctions={reFetchOrders ? [reFetchOrders] : []} errorMessage={t('orderLoadError')} />
+  if (!order && (singleError || !connect)) {
+    return <ErrorView refetchFunctions={[refetchSingle, reFetchOrders]} errorMessage={connect ? t('orderLoadError') : undefined} />
   }
 
   // Order still resolving (e.g. mid-refetch after status change) — show the
@@ -347,33 +315,22 @@ function OrderDetail(props) {
 
   const subTotal = total - tip - tax - deliveryCharges + (discountAmount || 0)
   const errand = isErrand(order)
+  const payNotice = transferNotice(order)
+  const payingByTransfer = transferOpen && canTransfer(order)
   const pickupCoordinates = errand ? order?.pickupLocation?.coordinates : restaurant?.location?.coordinates
 
-  const isOrderPending = order?.orderStatus === ORDER_STATUS_ENUM.PENDING
-  const isOrderCancelable = isOrderPending || (order?.orderStatus === ORDER_STATUS_ENUM.ACCEPTED && isWaitingScheduled(order))
-
-  if (!connect) return <ErrorView refetchFunctions={[]} />
-
   const status = order?.orderStatus
-  const isCancelled = [ORDER_STATUS_ENUM.CANCELLED, ORDER_STATUS_ENUM.CANCELLEDBYREST].includes(status)
+  const isCancelled = isCancelledOrder(order)
+  const reasonLine = cancelReason(order, t)
+  const lateKey = lateCancelKey(order)
+  const callNote = lateKey ? t(lateKey) : undefined
   const isDone = [ORDER_STATUS_ENUM.DELIVERED, ORDER_STATUS_ENUM.COMPLETED].includes(status)
   const showMap = mapsAvailable() && !!order?.rider && [ORDER_STATUS_ENUM.ASSIGNED, ORDER_STATUS_ENUM.PICKED].includes(status)
-  const trackerCurrent = isDone ? 4 : status === ORDER_STATUS_ENUM.PICKED ? 2 : status === ORDER_STATUS_ENUM.PENDING ? 0 : 1
-  const steps = [
-    { label: errand ? t('errandStPending') : t('dsRPlaced'), icon: 'check' },
-    errand ? { label: t('errandStepCourier'), icon: order.kind === 'PARCEL' ? 'parcel' : 'basket' } : { label: t('dsRPreparing'), icon: 'bowl' },
-    { label: t('dsROnWay'), icon: 'scooter' },
-    { label: t('dsRDelivered'), icon: 'pin' }
-  ]
-  const inTransit = [ORDER_STATUS_ENUM.ASSIGNED, ORDER_STATUS_ENUM.PICKED].includes(status)
-  const pickupReady = order?.isPickedUp && order?.readyAt && !isDone && !isCancelled
-  const courierArrived = order?.arrivedAt && inTransit
   const noAnswer = order?.noAnswerAt && !isDone && !isCancelled
+  const currentStatus = orderStatus(order, { now, riderLocation: trackingEnabled ? riderLocation : undefined })
+  const late = !!orderTimeLine(order, t, { now, eta })?.late
   const itemsCount = items?.reduce((sum, item) => sum + item.quantity, 0) ?? 0
   const itemPrice = (item) => item.variation.price + (item.addons || []).reduce((sum, addon) => sum + addon.options.reduce((acc, option) => acc + (option.price || 0), 0), 0)
-  const hasEta = !isCancelled && !isDone && status !== ORDER_STATUS_ENUM.PENDING && !isWaitingScheduled(order)
-  const etaText = eta?.windowStartAt && eta?.windowEndAt ? `${formatClockTime(eta.windowStartAt)}–${formatClockTime(eta.windowEndAt)}` : t('calculating', { defaultValue: 'Calculating…' })
-
   return (
     <View style={{ flex: 1, backgroundColor: c.surface, paddingTop: insets.top }}>
       <AppBar
@@ -381,9 +338,11 @@ function OrderDetail(props) {
         subtitle={errand ? errandTitle(order, t) : `${restaurant?.name ?? ''} · ${itemsCount}`}
         onBack={() => navigation.goBack()}
         backLabel={t('dsBack')}
-        actions={<IconButton icon='chat' label={t('help')} onPress={() => navigation.navigate('Help')} />}
+        actions={<IconButton icon='chat' label={t('help')} onPress={() => navigation.navigate('Help', { order })} />}
       />
+      <OfflineNote keys={[`Order:${id}`, 'GetUsersActiveOrders', 'GetUsersPastOrders']} />
       <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + space[6] }} showsVerticalScrollIndicator={false} overScrollMode='never'>
+        <OrderChangeCard order={order} />
         {showMap && (
           <View style={ds.map}>
             <MapView
@@ -422,18 +381,9 @@ function OrderDetail(props) {
         )}
         <View style={[ds.sheet, shadow.float, { backgroundColor: c.surfaceRaised, marginTop: showMap ? -space[6] : space[2] }]}>
           <SheetRibbon />
-          <View style={ds.forecast}>
-            <View style={{ flex: 1 }}>
-              {!!order?.scheduledFor && !isCancelled && !isDone && <DText variant='h2'>{t('dsDeliverWhen', { when: formatScheduledAt(order.scheduledFor, t) })}</DText>}
-              <DText variant='caption' color='inkMuted'>{isCancelled ? t('dsRCancelled') : getStatusMessage(t, order, eta, riderLocation, now)}</DText>
-              {hasEta ? <DText variant='h1' numberOfLines={1} adjustsFontSizeToFit>{etaText}</DText> : null}
-            </View>
-            {isCancelled ? <StatusPill tone='danger' label={t('dsRCancelled')} /> : hasEta ? <StatusPill tone='saffron' icon='scooter' label={t('estimatedDeliveryTime')} /> : null}
-          </View>
+          <OrderForecast order={order} status={currentStatus} eta={eta} now={now} callNote={callNote} />
 
-          {isCancelled && !!order?.reason && <Notice icon='close' tone='danger' text={t('dsCancelReason', { reason: order.reason })} />}
-          {!!pickupReady && <Notice icon='bag' tone='blue' text={t('dsPickupReadyNotice')} />}
-          {!!courierArrived && <Notice icon='scooter' tone='saffron' text={t('dsCourierArrived')} />}
+          {!!reasonLine && <Notice icon='close' tone='danger' text={reasonLine} />}
           {!!noAnswer && (
             <Notice icon='phone' tone='danger' text={t('dsCourierNoAnswer')}>
               {!!order?.rider?.phone && <Button variant='primary' size='sm' icon='phone' label={t('dsRCallCourier')} onPress={() => callNumber(order.rider.phone)} />}
@@ -444,8 +394,19 @@ function OrderDetail(props) {
             <CourierContact order={order} total={total} unread={hasUnreadMessage} onOpenChat={() => setHasUnreadMessage(false)} style={{ marginTop: space[4] }} />
           )}
 
-          {!isCancelled && <View style={{ marginTop: space[5] }}><OrderTracker steps={steps} current={trackerCurrent} /></View>}
+          {!isCancelled && <View style={{ marginTop: space[5] }}><OrderTracker steps={statusSteps(currentStatus, t)} current={currentStatus.step} /></View>}
         </View>
+
+        <CancelledActions order={order} navigation={navigation} style={ds.section} />
+
+        {order.isPickedUp && !isDone && !isCancelled && (
+          <View style={ds.section}>
+            <SectionHead title={t('dsPickupWhere')} />
+            <PickupPlace restaurant={restaurant} noCall />
+          </View>
+        )}
+
+        {!late && <CallUs order={order} note={callNote} style={ds.section} />}
 
         <View style={ds.section}>
           <SectionHead title={t('dsRYourOrder')} />
@@ -457,7 +418,7 @@ function OrderDetail(props) {
                 <View style={[ds.divider, { backgroundColor: c.line }]} />
                 <DText variant='bodyStrong'>{errandAmountText(order, t)}</DText>
                 {order.kind === 'PARCEL' && order.payer === 'RECIPIENT' && <DText color='inkMuted'>{t('errandRecipientPays')}</DText>}
-                {order.kind === 'SHOPPING' && <DText variant='caption' color='inkMuted'>{t('errandCashNote')}</DText>}
+                {order.kind === 'SHOPPING' && order.purchaseAmount == null && !paidByTransfer(order) && <DText variant='caption' color='inkMuted'>{t('errandCashNote')}</DText>}
               </Card>
               )
             : (
@@ -473,56 +434,62 @@ function OrderDetail(props) {
               <DText color='inkMuted'>{t('dsDishes')}</DText>
               <DText>{formatPrice(subTotal)}</DText>
             </View>
-            <View style={ds.line}>
-              <DText color='inkMuted'>{t('dsDelivery')}</DText>
-              <DText>{order?.deliverySubsidy > 0 ? t('dsFree') : formatPrice(deliveryCharges)}</DText>
-            </View>
+            {!order.isPickedUp && (
+              <View style={ds.line}>
+                <DText color='inkMuted'>{t('dsDelivery')}</DText>
+                <DText>{order?.deliverySubsidy > 0 ? t('dsFree') : formatPrice(deliveryCharges)}</DText>
+              </View>
+            )}
             {!!order?.deliveryAreaTitle && <DText variant='caption' color='inkMuted'>{t('dsDeliveryArea', { area: order.deliveryAreaTitle })}</DText>}
-            {discountAmount ? <View style={ds.line}><DText color='inkMuted'>{t('discount', { defaultValue: 'Discount' })}</DText><DText>{`−${formatPrice(discountAmount)}`}</DText></View> : null}
+            {discountAmount ? <View style={ds.line}><DText color='inkMuted'>{t('voucherDiscount')}</DText><DText>{`−${formatPrice(discountAmount)}`}</DText></View> : null}
             <View style={ds.line}>
               <DText variant='h3'>{t('dsTotal')}</DText>
               <DText variant='price'>{formatPrice(total)}</DText>
             </View>
           </Card>
               )}
+          {!!order.instructions && <Card style={{ marginTop: space[3] }}><DText variant='caption' color='inkMuted'>{order.instructions}</DText></Card>}
         </View>
 
-        {!!order?.recipientPhone && (
+        {((!order.isPickedUp && !!deliveryAddress?.deliveryAddress) || !!order.recipientPhone) && (
           <View style={ds.section}>
-            <OptionRow icon='user' title={`${t('dsRecipient')}: ${[order.recipientName, order.recipientPhone].filter(Boolean).join(', ')}`} checked hideControl />
+            <SectionHead title={t(order.isPickedUp ? 'dsRecipient' : 'dsWhere')} />
+            <Card style={{ gap: space[1] }}>
+              {!order.isPickedUp && <DText variant='bodyStrong'>{deliveryAddress?.deliveryAddress}</DText>}
+              {!order.isPickedUp && !!deliveryAddress?.details && <DText color='inkMuted'>{deliveryAddress.details}</DText>}
+              {!!order.recipientPhone && <DText>{`${order.isPickedUp ? '' : `${t('dsRecipient')}: `}${[order.recipientName, order.recipientPhone].filter(Boolean).join(', ')}`}</DText>}
+            </Card>
           </View>
         )}
 
-        <View style={ds.section}>
+        {(!isCancelled || !!payNotice) && <View style={ds.section}>
           <SectionHead title={t('dsRPayment')} />
-          <OptionRow icon='cash' title={t('dsCashCourier')} checked hideControl />
-          {order?.transferStatus === 'PENDING' && <Notice icon='clock' tone='blue' text={t('dsTransferPending')} />}
-          {order?.transferStatus === 'CONFIRMED' && <Notice icon='check' tone='blue' text={t('dsTransferConfirmed')} />}
-          {order?.transferStatus === 'REJECTED' && <Notice icon='cash' tone='danger' text={t('dsTransferRejected')} />}
-          {!order?.ownDelivery && !isDone && !isCancelled && <TransferPayment configuration={configuration} amount={errand ? Number(order.amountToCollect) : total} style={{ marginTop: space[3] }} />}
-          {order?.instructions ? <Card style={{ marginTop: space[3] }}><DText variant='caption' color='inkMuted'>{order.instructions}</DText></Card> : null}
-        </View>
+          {!isCancelled && !paidByTransfer(order) && <OptionRow icon='cash' title={t(order.kind === 'PARCEL' ? 'errandCashCourier' : 'dsCashCourier')} checked={!payingByTransfer} hideControl onPress={payingByTransfer ? () => setTransferOpen(false) : undefined} />}
+          {!!payNotice && <Notice icon={payNotice.icon} tone={payNotice.tone} text={payNotice.lines.map(([key, sum]) => t(key, { sum: formatPrice(sum) })).join('. ')} />}
+          {canTransfer(order) && <TransferPayment configuration={configuration} amount={Number(total)} deliveryOnly={order.kind === 'SHOPPING'} open={payingByTransfer} onToggle={() => setTransferOpen((v) => !v)} style={{ marginTop: space[3] }} />}
+        </View>}
 
-        {isOrderCancelable && (
+        {canCancel(order) && (
           <View style={ds.section}>
-            <Button variant='danger' block label={t('cancelOrder')} onPress={cancelModalToggle} />
+            <Button variant='danger' block label={t('cancelOrder')} disabled={!connect} onPress={cancel.toggle} />
+            {!connect && <DText variant='caption' color='inkMuted' align='center'>{t('networkError')}</DText>}
           </View>
         )}
         <View style={ds.section}>
           <Button variant='quiet' block label={t('cmpButton')} onPress={() => navigation.navigate('Complaint', { orderId: order?._id, hasRider: !!order?.rider })} />
         </View>
       </ScrollView>
-      <CancelModal theme={currentTheme} modalVisible={cancelModalVisible} setModalVisible={cancelModalToggle} cancelOrder={cancelOrder} loading={loadingCancel} orderStatus={order?.orderStatus} />
+      <CancelModal modalVisible={cancel.visible && !isCancelled} setModalVisible={cancel.toggle} cancelOrder={cancel.cancelOrder} loading={cancel.loading} />
     </View>
   )
 }
 
 const ds = StyleSheet.create({
+  notFound: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: space[4], padding: space[5] },
   map: { height: 270, marginHorizontal: space[4], borderRadius: radius.lg, overflow: 'hidden' },
   sheet: { borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl, borderRadius: radius.lg, padding: space[5], paddingTop: space[6], overflow: 'hidden' },
   notice: { marginTop: space[4], padding: space[3], borderRadius: radius.md, gap: space[3] },
   noticeRow: { flexDirection: 'row', alignItems: 'center', gap: space[2] },
-  forecast: { flexDirection: 'row', alignItems: 'center', gap: space[3] },
   section: { paddingHorizontal: space[4], marginTop: space[5] },
   line: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space[3] },
   divider: { height: 1 }

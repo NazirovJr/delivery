@@ -1,39 +1,30 @@
-import React, { useCallback, useContext, useEffect } from 'react'
+import React, { useContext, useEffect, useRef } from 'react'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
-import { useTranslation } from 'react-i18next'
-import { OfflineBanner } from '@dastras/core'
+import { logger } from '@dastras/core'
+import { AppOfflineBanner } from '../components/OfflineNote/OfflineNote'
 import { NavigationContainer, DefaultTheme } from '@react-navigation/native'
 import * as Linking from 'expo-linking'
 import { CardStyleInterpolators, createStackNavigator } from '@react-navigation/stack'
 import navigationService from './navigationService'
+import useFunnel from '../mode/useFunnel'
+import { reachStep, routeStep } from '../utils/funnel'
 import * as Notifications from 'expo-notifications'
-import Login from '../screens/Login/Login'
-import Register from '../screens/Register/Register'
-import ForgotPassword from '../screens/ForgotPassword/ForgotPassword'
-import SetYourPassword from '../screens/ForgotPassword/SetYourPassword'
 import CreateAccount from '../screens/CreateAccount/CreateAccount'
 import ItemDetail from '../screens/ItemDetail/ItemDetail'
 import MyOrders from '../screens/MyOrders/MyOrders'
 import Cart from '../screens/Cart/Cart'
-import SaveAddress from '../screens/SaveAddress/SaveAddress'
 import RateAndReview from '../screens/RateAndReview/RateAndReview'
 import Complaint from '../screens/Complaint/Complaint'
 import MyComplaints from '../screens/MyComplaints/MyComplaints'
 import Help from '../screens/Help/Help'
-import CustomerSupport from '../screens/CustomerSupport/CustomerSupport'
+import { useOrderStatusReminder } from '../utils/useOrderStatusReminder'
 import Profile from '../screens/Profile/Profile'
 import Addresses from '../screens/Addresses/Addresses'
-import NewAddress from '../screens/NewAddress/NewAddress'
-import EditAddress from '../screens/EditAddress/EditAddress'
-import CartAddress from '../screens/CartAddress/CartAddress'
 import Settings from '../screens/Settings/Settings'
-import HelpBrowser from '../screens/HelpBrowser/HelpBrowser'
 import Main from '../screens/Main/Main'
 import Restaurant from '../screens/Restaurant/Restaurant'
 import About from '../screens/About'
-import SelectLocation from '../screens/SelectLocation'
-import AddNewAddress from '../screens/SelectLocation/AddNewAddress'
-import CurrentLocation from '../screens/CurrentLocation'
+import AddNewAddress from '../screens/AddNewAddress/AddNewAddress'
 import ThemeContext from '../ui/ThemeContext/ThemeContext'
 import { theme } from '../utils/themeColors'
 import screenOptions from './screenOptions'
@@ -41,9 +32,7 @@ import { LocationContext } from '../context/Location'
 import Reorder from '../screens/Reorder/Reorder'
 import Favourite from '../screens/Favourite/Favourite'
 import { DarkBackButton } from '../components/Header/HeaderIcons/HeaderIcons'
-import EmailOtp from '../screens/Otp/Email/EmailOtp'
 import PhoneOtp from '../screens/Otp/Phone/PhoneOtp'
-import ForgotPasswordOtp from '../screens/Otp/ForgotPassword/ForgetPasswordOtp'
 import PhoneNumber from '../screens/PhoneNumber/PhoneNumber'
 import { getModeItem, setModeItem } from '../mode/storage'
 import Checkout from '../screens/Checkout/Checkout'
@@ -57,6 +46,7 @@ import Collection from '../screens/Collection/Collection'
 import Account from '../screens/Account/Account'
 import EditName from '../components/Account/EditName/EditName'
 import UserContext from '../context/User'
+import AuthContext from '../context/Auth'
 import ConfigurationContext from '../context/Configuration'
 import { ActivityIndicator, View } from 'react-native'
 import { SLIDE_RIGHT_WITH_CURVE_ANIM, SLIDE_UP_RIGHT_ANIMATION, AIMATE_FROM_CENTER, SLIDE_UP_RIGHT_ANIMATION_FIXED_HEADER } from '../utils/constants'
@@ -65,13 +55,6 @@ import EmbeddedTab from './EmbeddedTab'
 const NavigationStack = createStackNavigator()
 const Location = createStackNavigator()
 const Tab = createBottomTabNavigator()
-const MultiVendorProfileTab = props => (
-  <EmbeddedTab
-    {...props}
-    AuthenticatedComponent={Profile}
-    GuestComponent={CreateAccount}
-  />
-)
 const linking = {
   prefixes: [
     Linking.createURL('/'),
@@ -80,9 +63,6 @@ const linking = {
   ],
   config: {
     screens: {
-      SetYourPassword: {
-        path: 'auth/reset'
-      },
       OrderDetail: {
         path: 'order-tracking'
       }
@@ -90,7 +70,44 @@ const linking = {
   }
 }
 
+const TAP_TARGETS = {
+  order: ({ orderId }) => ['OrderDetail', { _id: orderId }],
+  chat: ({ orderId }) => ['ChatWithRider', { id: orderId }],
+  complaint: () => ['MyComplaints']
+}
+
+// Runs inside MainNavigator: it mounts only when the container is ready and the location is known.
+function useNotificationTap() {
+  const { isAuthLoaded } = useContext(AuthContext)
+  const { isLoggedIn } = useContext(UserContext)
+  const response = Notifications.useLastNotificationResponse()
+
+  useEffect(() => {
+    const request = response?.notification.request
+    const target = TAP_TARGETS[request?.content.data?.type]
+    if (!isAuthLoaded || !target || response.actionIdentifier !== Notifications.DEFAULT_ACTION_IDENTIFIER) return undefined
+
+    let isCancelled = false
+    ;(async () => {
+      try {
+        const handledId = await getModeItem('@lastNotificationHandledId')
+        if (isCancelled || handledId === request.identifier) return
+        // A guest's tap is dropped, so it cannot open the order after a login to another account
+        if (isLoggedIn) navigationService.navigate(...target(request.content.data))
+        await setModeItem('@lastNotificationHandledId', request.identifier)
+      } catch (error) {
+        logger.error('Notification tap failed', error)
+      }
+    })()
+    return () => {
+      isCancelled = true
+    }
+  }, [response, isAuthLoaded, isLoggedIn])
+}
+
 function MainNavigator() {
+  useNotificationTap()
+  useOrderStatusReminder()
   const themeContext = useContext(ThemeContext)
   const currentTheme = theme[themeContext.ThemeValue]
   const { isLoggedIn } = useContext(UserContext)
@@ -99,18 +116,9 @@ function MainNavigator() {
     <>
       <NavigationStack.Screen name='Profile' component={Profile} options={SLIDE_RIGHT_WITH_CURVE_ANIM} />
       <NavigationStack.Screen name='Addresses' component={Addresses} options={SLIDE_RIGHT_WITH_CURVE_ANIM} />
-      <NavigationStack.Screen name='NewAddress' component={NewAddress} />
-      <NavigationStack.Screen name='EditAddress' component={EditAddress} />
-      <NavigationStack.Screen
-        name='FullMap'
-        getComponent={() => require('../screens/FullMap/FullMap').default}
-        options={SLIDE_UP_RIGHT_ANIMATION}
-      />
-      <NavigationStack.Screen name='CartAddress' component={CartAddress} options={SLIDE_RIGHT_WITH_CURVE_ANIM} />
-      <NavigationStack.Screen name='AddNewAddress' component={AddNewAddress} />
-      <NavigationStack.Screen name='SaveAddress' component={SaveAddress} />
       <NavigationStack.Screen
         name='OrderDetail'
+        getId={({ params }) => params?._id ?? params?.id}
         getComponent={() => require('../screens/OrderDetail/OrderDetail').default}
         options={{
           headerBackImage: () =>
@@ -121,12 +129,12 @@ function MainNavigator() {
           ...SLIDE_RIGHT_WITH_CURVE_ANIM
         }}
       />
-      <NavigationStack.Screen name='Settings' component={Settings} />
       <NavigationStack.Screen name='MyOrders' component={MyOrders} options={SLIDE_RIGHT_WITH_CURVE_ANIM} />
       <NavigationStack.Screen name='Reorder' component={Reorder} />
       <NavigationStack.Screen name='Favourite' component={Favourite} options={SLIDE_RIGHT_WITH_CURVE_ANIM} />
       <NavigationStack.Screen
         name='ChatWithRider'
+        getId={({ params }) => params?.id}
         getComponent={() => require('../screens/ChatWithRider/ChatScreen').default}
       />
       <NavigationStack.Screen
@@ -144,7 +152,6 @@ function MainNavigator() {
 
   return (
     <NavigationStack.Navigator
-      key={isLoggedIn ? 'authed' : 'guest'}
       screenOptions={{
         ...screenOptions({
           theme: themeContext.ThemeValue,
@@ -172,22 +179,6 @@ function MainNavigator() {
       />
       <NavigationStack.Screen name='Menu' component={Menu} options={SLIDE_RIGHT_WITH_CURVE_ANIM} />
       <NavigationStack.Screen
-        name='NewRestaurantDetailDesign'
-        getComponent={() => require('../components/NewRestaurantDetailDesign/RestaurantDetailDesign').default}
-        options={{
-          header: () => null,
-          ...AIMATE_FROM_CENTER
-        }}
-      />
-      <NavigationStack.Screen
-        name='CategoryPage'
-        getComponent={() => require('../components/SubCategoryPage/SubCategoryPage').default}
-        options={{
-          header: () => null,
-          ...SLIDE_RIGHT_WITH_CURVE_ANIM
-        }}
-      />
-      <NavigationStack.Screen
         name='Restaurant'
         component={Restaurant}
         options={{
@@ -205,17 +196,12 @@ function MainNavigator() {
           cardStyle: { backgroundColor: currentTheme.themeBackground }
         }}
       />
-      <NavigationStack.Screen name='ErrandShopping' component={Errand} initialParams={{ kind: 'SHOPPING' }} options={SLIDE_RIGHT_WITH_CURVE_ANIM} />
-      <NavigationStack.Screen name='ErrandParcel' component={Errand} initialParams={{ kind: 'PARCEL' }} options={SLIDE_RIGHT_WITH_CURVE_ANIM} />
+      <NavigationStack.Screen name='ErrandShopping' component={Errand} initialParams={{ kind: 'SHOPPING' }} options={{ ...SLIDE_RIGHT_WITH_CURVE_ANIM, headerShown: false }} />
+      <NavigationStack.Screen name='ErrandParcel' component={Errand} initialParams={{ kind: 'PARCEL' }} options={{ ...SLIDE_RIGHT_WITH_CURVE_ANIM, headerShown: false }} />
       <NavigationStack.Screen name='PickPoint' component={PickPoint} options={SLIDE_RIGHT_WITH_CURVE_ANIM} />
       <NavigationStack.Screen name='Help' component={Help} options={SLIDE_RIGHT_WITH_CURVE_ANIM} />
+      <NavigationStack.Screen name='Settings' component={Settings} options={SLIDE_RIGHT_WITH_CURVE_ANIM} />
       <NavigationStack.Screen name='Collection' component={Collection} options={SLIDE_RIGHT_WITH_CURVE_ANIM} />
-      <NavigationStack.Screen
-        name='CustomerSupport'
-        component={CustomerSupport}
-        options={SLIDE_RIGHT_WITH_CURVE_ANIM}
-      />
-      <NavigationStack.Screen name='HelpBrowser' component={HelpBrowser} />
       <NavigationStack.Screen name='About' component={About} options={{ header: () => null, ...SLIDE_RIGHT_WITH_CURVE_ANIM }} />
       <NavigationStack.Screen name='Reviews' component={Reviews} options={SLIDE_RIGHT_WITH_CURVE_ANIM} />
       <NavigationStack.Screen name='RateAndReview' component={RateAndReview} />
@@ -225,18 +211,12 @@ function MainNavigator() {
 
       {/* Authentication Login */}
       <NavigationStack.Screen name='CreateAccount' component={CreateAccount} />
-      <NavigationStack.Screen name='Login' component={Login} />
-      <NavigationStack.Screen name='Register' component={Register} />
       <NavigationStack.Screen name='PhoneNumber' component={PhoneNumber} />
-      {/* Registered outside the authenticated subset so Apple onboarding can
-          repair a missing first-authorization name immediately after login. */}
+      {/* Outside the signed-in subset: a new person is asked for a name right after sign-in */}
       <NavigationStack.Screen name='EditName' component={EditName} />
-      <NavigationStack.Screen name='ForgotPassword' component={ForgotPassword} />
-      <NavigationStack.Screen name='SetYourPassword' component={SetYourPassword} />
-      <NavigationStack.Screen name='EmailOtp' component={EmailOtp} />
       <NavigationStack.Screen name='PhoneOtp' component={PhoneOtp} />
-      <NavigationStack.Screen name='ForgotPasswordOtp' component={ForgotPasswordOtp} />
-      <NavigationStack.Screen name='SelectLocation' component={SelectLocation} options={SLIDE_RIGHT_WITH_CURVE_ANIM} />
+      {/* Guests place a pin to browse */}
+      <NavigationStack.Screen name='AddNewAddress' component={AddNewAddress} />
       {protectedScreens}
     </NavigationStack.Navigator>
   )
@@ -245,22 +225,7 @@ function MainNavigator() {
 function LocationStack() {
   return (
     <Location.Navigator>
-      <Location.Screen name='CurrentLocation' component={CurrentLocation} options={{ header: () => null }} />
-      <Location.Screen name='SelectLocation' component={SelectLocation} />
-      <Location.Screen name='AddNewAddress' component={AddNewAddress} options={SLIDE_RIGHT_WITH_CURVE_ANIM} />
-      {/* Must be a Location.Screen — a child of the Location navigator must be
-          that navigator's own Screen, otherwise 'Main' is never registered here
-          and navigation.navigate('Main') throws "No navigator for screen 'Main'"
-          after address selection / OTP (QUAL-001). */}
-      <Location.Screen
-        name='Main'
-        component={BottomTabNavigator}
-        options={{
-          headerShown: false,
-          gestureDirection: 'vertical-inverted',
-          cardStyleInterpolator: CardStyleInterpolators.forScaleFromCenterAndroid
-        }}
-      />
+      <Location.Screen name='AddNewAddress' component={AddNewAddress} options={{ header: () => null }} />
     </Location.Navigator>
   )
 }
@@ -282,21 +247,25 @@ function BottomTabNavigator() {
       <Tab.Screen name='Discovery' component={Main} />
       <Tab.Screen name='Search' getComponent={() => require('../screens/Search/SearchScreen').default} />
       <Tab.Screen name='Orders' component={MultiVendorOrdersTab} />
-      <Tab.Screen name='Profile' component={MultiVendorProfileTab} />
+      <Tab.Screen name='Profile' component={Profile} />
     </Tab.Navigator>
   )
 }
 
 function AppContainer() {
-  const { t } = useTranslation()
   const themeContext = useContext(ThemeContext)
   const currentTheme = theme[themeContext.ThemeValue]
-  const { permissionState, setPermissionState, location, isLocationLoaded } = useContext(LocationContext)
+  const { location, isLocationLoaded } = useContext(LocationContext)
   const configuration = useContext(ConfigurationContext)
   const { isLoggedIn } = useContext(UserContext)
-  const lastNotificationResponse = Notifications.useLastNotificationResponse()
+  const navigationRef = useRef(null)
+  useFunnel()
   const isConfigurationLoaded = configuration?.isConfigurationLoaded
-  const enableCustomerDemoMode = !!configuration?.enableCustomerDemoMode
+  // Remount only on sign-out: signing in keeps the open screens and what was typed on them
+  const wasLoggedIn = useRef(isLoggedIn)
+  const signOuts = useRef(0)
+  if (wasLoggedIn.current && !isLoggedIn) signOuts.current += 1
+  wasLoggedIn.current = isLoggedIn
 
   // React Navigation's DefaultTheme paints the scene background white. During a
   // scale/zoom push transition (e.g. Discovery -> Restaurant) the area around
@@ -310,48 +279,7 @@ function AppContainer() {
     }
   }
 
-  const [isLoadingPermission, setIsLoadingPermission] = React.useState(true)
-
-  const handleNotification = useCallback(
-    async (response) => {
-      const { _id } = response.notification.request.content.data
-      const lastNotificationHandledId = await getModeItem(
-        '@lastNotificationHandledId'
-      )
-      const identifier = response.notification.request.identifier
-      if (lastNotificationHandledId === identifier) return
-      await setModeItem('@lastNotificationHandledId', identifier)
-      navigationService.navigate('OrderDetail', {
-        _id
-      })
-    },
-    []
-  )
-
-  // Handlers
-  const init = async () => {
-    try {
-      const Location = await import('expo-location')
-      const permission_state = await Location.getForegroundPermissionsAsync()
-
-      setPermissionState(permission_state)
-      setIsLoadingPermission(false)
-    } finally {
-      setIsLoadingPermission(false)
-    }
-  }
-
-  useEffect(() => {
-    init()
-  }, [])
-
-  useEffect(() => {
-    if (lastNotificationResponse && lastNotificationResponse.notification.request.content.data?.type === 'order' && lastNotificationResponse.actionIdentifier === Notifications.DEFAULT_ACTION_IDENTIFIER) {
-      handleNotification(lastNotificationResponse)
-    }
-  }, [lastNotificationResponse])
-
-  if (isLoadingPermission || !isConfigurationLoaded || !isLocationLoaded) {
+  if (!isConfigurationLoaded || !isLocationLoaded) {
     return (
       <View
         style={{
@@ -365,25 +293,23 @@ function AppContainer() {
       </View>
     )
   }
-  const shouldShowLocationStack = enableCustomerDemoMode
-    ? !location
-    : !permissionState?.granted || !location
-
   return (
     <SafeAreaProvider>
       <NavigationContainer
         theme={navigationTheme}
         linking={linking}
         ref={(ref) => {
+          navigationRef.current = ref
           navigationService.setGlobalRef(ref)
         }}
+        onStateChange={() => reachStep(routeStep(navigationRef.current?.getCurrentRoute()?.name))}
       >
-        {shouldShowLocationStack ? <LocationStack /> : <MainNavigator key={isLoggedIn ? 'authed' : 'guest'} />}
+        {!location ? <LocationStack /> : <MainNavigator key={signOuts.current} />}
 
         {/* {<LocationStack />}
         <MainNavigator /> */}
       </NavigationContainer>
-      <OfflineBanner label={t('dsNoConnection')} />
+      <AppOfflineBanner />
     </SafeAreaProvider>
   )
 }

@@ -1,5 +1,8 @@
 from django import forms
 from django.contrib import admin, messages
+from django.http import Http404, HttpResponse
+from django.shortcuts import get_object_or_404
+from django.urls import path, reverse
 from django.utils import timezone
 from django.utils.html import format_html, format_html_join
 from django.utils.translation import gettext_lazy as _
@@ -7,8 +10,18 @@ from unfold.admin import ModelAdmin, TabularInline
 
 from apps.core.admin import call_link
 
-from . import dispatch, services, transfers
-from .models import ACTIVE_STATUSES, ChatMessage, Order, OrderEvent, OrderItem, Rating, Refund, TransferPayment
+from . import dispatch, services, transfers, voice
+from .models import (
+    ACTIVE_STATUSES,
+    ChatMessage,
+    Order,
+    OrderChange,
+    OrderEvent,
+    OrderItem,
+    Rating,
+    Refund,
+    TransferPayment,
+)
 
 
 class ItemInline(TabularInline):
@@ -73,6 +86,33 @@ class RefundInline(TabularInline):
         return obj is not None and obj.order_status == "DELIVERED" and super().has_add_permission(request, obj)
 
 
+class OrderChangeInline(TabularInline):
+    """Offer the customer a replacement or an extra cost: add a row. They answer in the app."""
+
+    model = OrderChange
+    extra = 0
+    can_delete = False
+    fields = ["created_at", "kind", "line", "text", "amount", "status", "asked_by"]
+    readonly_fields = ["created_at", "status", "asked_by"]
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_add_permission(self, request, obj=None):
+        return obj is not None and obj.is_active and request.user.has_perm("orders.change_order")
+
+    def has_view_permission(self, request, obj=None):
+        return request.user.has_perm("orders.view_order")
+
+    def get_formset(self, request, obj=None, **kwargs):
+        formset = super().get_formset(request, obj, **kwargs)
+        line = formset.form.base_fields.get("line")
+        if line is not None:
+            line.queryset = obj.items.all() if obj else OrderItem.objects.none()
+            line.label_from_instance = lambda i: f"{i.quantity} × {i.title}"
+        return formset
+
+
 class ActiveFilter(admin.SimpleListFilter):
     title = _("state")
     parameter_name = "state"
@@ -101,8 +141,8 @@ class OrderAdmin(ModelAdmin):
     search_fields = ["order_id", "user__phone", "user__name", "restaurant__name"]
     date_hierarchy = "created_at"
     autocomplete_fields = ["rider"]
-    inlines = [ItemInline, RefundInline, EventInline, ChatInline]
-    actions = ["accept_for_merchant", "reject_for_merchant", "cancel_orders"]
+    inlines = [ItemInline, OrderChangeInline, RefundInline, EventInline, ChatInline]
+    actions = ["accept_for_merchant", "reject_for_merchant", "cancel_orders", "withdraw_offers"]
     readonly_fields = [
         "order_id", "user", "restaurant", "zone", "order_status", "delivery_address", "delivery_details",
         "delivery_label", "delivery_location", "payment_method", "payment_status", "items_total",
@@ -110,13 +150,13 @@ class OrderAdmin(ModelAdmin):
         "commission_rate", "coupon", "is_picked_up", "instructions", "reason", "order_date", "expected_time",
         "preparation_time", "completion_time", "accepted_at", "assigned_at", "picked_at", "delivered_at",
         "cancelled_at", "ready_at", "arrived_at", "no_answer_at", "created_at", "source", "placed_by",
-        "suggested_couriers", "merchant_phone", "rider_phone",
+        "suggested_couriers", "merchant_phone", "rider_phone", "voice_note",
     ]
     fieldsets = [
         (None, {"fields": ["order_id", "order_status", "rider", "rider_phone", "suggested_couriers", "user",
                            "restaurant", "merchant_phone", "zone", "reason"]}),
-        (_("Delivery"), {"fields": ["is_picked_up", "delivery_address", "delivery_details", "delivery_label",
-                                    "delivery_location", "instructions", "recipient_name", "recipient_phone",
+        (_("Delivery"), {"fields": ["is_picked_up", "delivery_address", "delivery_details", "voice_note",
+                                    "delivery_label", "delivery_location", "instructions", "recipient_name", "recipient_phone",
                                     "source", "placed_by"]}),
         (_("Money (TJS)"), {"fields": ["payment_method", "payment_status", "items_total", "discount_amount",
                                        "delivery_charges", "tipping", "taxation_amount", "order_amount",
@@ -128,6 +168,24 @@ class OrderAdmin(ModelAdmin):
 
     def has_add_permission(self, request):
         return False
+
+    def get_urls(self):
+        return [path("<int:pk>/voice/", self.admin_site.admin_view(self.voice_view), name="orders_order_voice"),
+                *super().get_urls()]
+
+    def voice_view(self, request, pk):
+        order = get_object_or_404(Order.objects.select_related("delivery_voice"), pk=pk)
+        if not self.has_view_permission(request, order) or order.delivery_voice is None or not voice.enabled():
+            raise Http404
+        return HttpResponse(bytes(order.delivery_voice.audio), content_type="audio/mp4",
+                            headers={"Cache-Control": "private, no-store"})
+
+    @admin.display(description=_("voice note: how to find the house"))
+    def voice_note(self, obj):
+        if not obj.delivery_voice_id or not voice.enabled():
+            return "–"
+        return format_html('<audio controls preload="none" src="{}"></audio>',
+                           reverse("admin:orders_order_voice", args=[obj.pk]))
 
     @admin.display(description=_("merchant phone"))
     def merchant_phone(self, obj):
@@ -163,6 +221,13 @@ class OrderAdmin(ModelAdmin):
 
     def save_formset(self, request, form, formset, change):
         for row in formset.save(commit=False):
+            if isinstance(row, OrderChange):  # through the service: lock, checks, push
+                try:
+                    services.propose_change(row.order_id, request.user, kind=row.kind, text=row.text, amount=row.amount,
+                                            line_id=row.line_id, office=True)
+                except services.OrderError as e:
+                    messages.error(request, str(e))
+                continue
             if isinstance(row, Refund) and not row.pk:
                 row.created_by = request.user
             row.save()
@@ -198,6 +263,13 @@ class OrderAdmin(ModelAdmin):
             except services.OrderError as e:
                 messages.warning(request, f"{o.order_id}: {e}")
         messages.success(request, _("%(n)s orders rejected") % {"n": done})
+
+    @admin.action(description=_("Withdraw the offer waiting for the customer"), permissions=["change"])
+    def withdraw_offers(self, request, queryset):
+        rows = OrderChange.objects.filter(order__in=queryset, status=OrderChange.Status.PENDING)
+        for change_id in list(rows.values_list("pk", flat=True)):
+            services.cancel_change(change_id, request.user, office=True)
+        messages.success(request, _("Done"))
 
     @admin.action(description=_("Cancel selected orders"), permissions=["change"])
     def cancel_orders(self, request, queryset):

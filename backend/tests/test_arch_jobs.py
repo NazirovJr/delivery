@@ -33,7 +33,8 @@ def test_tasks_retry_and_celery_is_acks_late_with_limits():
     for task in (tasks.fan_out_order_event, tasks.unassigned_alert_task, tasks.merchant_sms_fallback_task, tasks.sweep_reminders_task):
         assert task.max_retries == 5 and task.retry_backoff
     assert {e["task"] for e in settings.CELERY_BEAT_SCHEDULE.values()} == {
-        "apps.orders.tasks.sweep_reminders_task", "apps.accounts.tasks.cleanup_task", "apps.accounts.tasks.heartbeat_task"}
+        "apps.orders.tasks.sweep_reminders_task", "apps.accounts.tasks.cleanup_task", "apps.accounts.tasks.heartbeat_task",
+        "apps.orders.tasks.purge_voice_notes_task"}
     assert isinstance(settings.CELERY_BEAT_SCHEDULE["cleanup-old-rows"]["schedule"], crontab)
 
 
@@ -110,7 +111,7 @@ def test_cleanup_drops_old_codes_and_notifications(customer):
         OtpCode.objects.filter(pk=code.pk).update(created_at=created)
         n = Notification.objects.create(user=customer, title="t")
         Notification.objects.filter(pk=n.pk).update(created_at=created)
-    assert cleanup_task() == {"otp": 1, "notifications": 1, "refresh_tokens": 0}
+    assert cleanup_task() == {"otp": 1, "notifications": 1, "refresh_tokens": 0, "audit": 0}
     assert OtpCode.objects.count() == 1 and Notification.objects.count() == 1
 
 

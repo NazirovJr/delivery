@@ -10,8 +10,9 @@ import UserContext from '../../context/User'
 import ConfigurationContext from '../../context/Configuration'
 import { useTranslation } from 'react-i18next'
 import { useCountryFromIP } from '../../utils/useCountryFromIP'
+import { errorText } from '../../utils/errorText'
 import { getPhoneExample, isValidPhoneNumber, toE164 } from '../../utils/phone'
-import { getModeProfileTabRoute } from '../../mode/navigation'
+import { leaveSignIn } from '../../utils/leaveSignIn'
 import AuthContext from '../../context/Auth'
 
 const UPDATEUSER = gql`
@@ -36,6 +37,7 @@ const useRegister = () => {
   } = useCountryFromIP()
 
   const onCountrySelect = country => {
+    setPhoneError(null)
     setCountryCode(country.cca2)
     setCountry(country)
   }
@@ -72,17 +74,10 @@ const useRegister = () => {
 
   async function onCompleted() {
     await refetchProfile()
-    const profileRoute = getModeProfileTabRoute()
-    navigation.navigate(profileRoute.name, profileRoute.params)
+    leaveSignIn(navigation)
   }
   function onError(error) {
-    const message =
-      error?.graphQLErrors?.[0]?.message ||
-      error?.networkError?.result?.errors?.[0]?.message ||
-      error?.networkError?.message ||
-      t('somethingWentWrong')
-
-    FlashMessage({ message })
+    FlashMessage({ message: errorText(error, t) })
   }
 
   async function mutateRegister() {
@@ -101,7 +96,7 @@ const useRegister = () => {
   }
 
   function registerAction() {
-    if (!validateCredentials()) return
+    if (!validateCredentials()) return false
 
     if (!token) {
       // Dastras: not signed in yet, so this is phone sign-in.
@@ -110,8 +105,7 @@ const useRegister = () => {
         merge: true,
         params: {
           phone: toE164(phone, country?.cca2),
-          signIn: true,
-          screen: route?.params?.screen
+          signIn: true
         }
       })
       return
@@ -128,9 +122,7 @@ const useRegister = () => {
       merge: true,
       params: {
         name: profile?.name?.trim() || name?.trim() || '',
-        phone: concatPhone,
-        screen: route?.params?.screen,
-        prevScreen: route?.params?.prevScreen
+        phone: concatPhone
       }
     })
   }

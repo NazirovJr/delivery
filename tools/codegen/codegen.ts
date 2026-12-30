@@ -9,7 +9,7 @@ const time = "{ startTime: string; endTime: string }";
 const scalars = {
   JSON: "unknown",
   AddressInput:
-    `{ _id?: string; label?: string; deliveryAddress?: string; details?: string; latitude?: ${num}; longitude?: ${num} }`,
+    `{ _id?: string; label?: string; deliveryAddress?: string; details?: string; latitude?: ${num}; longitude?: ${num}; voiceId?: string }`,
   OrderInput:
     "{ food: string; variation: string; quantity: number; specialInstructions?: string; addons?: { _id: string; options: string[] }[] }",
   ReviewInput: "{ order: string; rating: number; description?: string }",
@@ -21,7 +21,7 @@ const scalars = {
   TicketMessagesInput: "{ ticket: string; page?: number; limit?: number }",
   UserInput: "{ name?: string; phone?: string; email?: string; password?: string }",
   UpdateUser: "{ name?: string; phone?: string; phoneIsVerified?: boolean }",
-  RiderInput: "{ name?: string; password?: string; vehicleType?: string }",
+  RiderInput: "{ name?: string; password?: string; oldPassword?: string; vehicleType?: string }",
   BussinessDetailsInput: details(["bankName", "accountName", "accountCode", "accountNumber"]),
   LicenseDetailsInput: details(["number", "expiryDate", "image"]),
   VehicleDetailsInput: details(["number", "image"]),

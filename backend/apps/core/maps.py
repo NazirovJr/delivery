@@ -12,6 +12,7 @@ from django.conf import settings
 from django.contrib.gis.geos import Point
 from django.core.cache import cache
 from django.http import JsonResponse
+from django.utils import timezone
 from django.views.decorators.http import require_GET
 
 from apps.api.views import client_ip
@@ -27,6 +28,7 @@ MAX_INPUT = 200
 MAX_PLACE_ID = 300
 RATE_LIMIT = 120  # requests per IP per minute; autocomplete fires on every keystroke
 CACHE_TTL = 24 * 3600
+COUNTER_TTL = 2 * 24 * 3600  # the key carries the date, so it only has to outlive its day
 
 
 def _error(message, status=400):
@@ -61,8 +63,26 @@ def _coord(request, name, limit):
     return value
 
 
+def _spend_daily_quota():
+    """Count one paid call; False once GOOGLE_MAPS_DAILY_LIMIT calls were made today."""
+    day = timezone.localdate().isoformat()
+    key = f"maps-google:{day}"
+    cache.add(key, 0, COUNTER_TTL)
+    try:
+        used = cache.incr(key)
+    except ValueError:  # evicted between add and incr
+        return True
+    if used <= settings.GOOGLE_MAPS_DAILY_LIMIT:
+        return True
+    if cache.add(f"{key}:warned", 1, COUNTER_TTL):
+        log.warning("Google Maps daily limit of %d calls reached", settings.GOOGLE_MAPS_DAILY_LIMIT)
+    return False
+
+
 def _google(path, params):
     """GET a Google Maps endpoint; the key never reaches logs or error messages."""
+    if not _spend_daily_quota():
+        return None
     try:
         r = requests.get(
             f"{GOOGLE}/{path}/json",

@@ -32,7 +32,10 @@
   },
   "selection": {
    "_id": {},
-   "orderStatus": {}
+   "orderStatus": {},
+   "reason": {},
+   "reasonCode": {},
+   "cancelledAt": {}
   },
   "ops": [
    ""
@@ -104,6 +107,32 @@
    "customer/src/apollo/mutations.js"
   ]
  },
+ "mutation.answerOrderChange": {
+  "apps": [
+   "customer"
+  ],
+  "args": {
+   "id": [
+    "\"ID!\""
+   ],
+   "accept": [
+    "\"Boolean!\""
+   ]
+  },
+  "selection": {
+   "_id": {},
+   "orderAmount": {},
+   "pendingChange": {
+    "_id": {}
+   }
+  },
+  "ops": [
+   "AnswerOrderChange"
+  ],
+  "files": [
+   "customer/src/apollo/mutations.js"
+  ]
+ },
  "mutation.assignOrder": {
   "apps": [
    "courier"
@@ -162,6 +191,28 @@
    "store/lib/apollo/mutations/order.mutation.ts"
   ]
  },
+ "mutation.cancelOrderChange": {
+  "apps": [
+   "courier"
+  ],
+  "args": {
+   "id": [
+    "\"ID!\""
+   ]
+  },
+  "selection": {
+   "_id": {},
+   "pendingChange": {
+    "_id": {}
+   }
+  },
+  "ops": [
+   "CancelOrderChange"
+  ],
+  "files": [
+   "courier/lib/apollo/mutations/order.mutation.ts"
+  ]
+ },
  "mutation.changePassword": {
   "apps": [
    "customer"
@@ -177,6 +228,23 @@
   "selection": {},
   "ops": [
    "ChangePassword"
+  ],
+  "files": [
+   "customer/src/apollo/mutations.js"
+  ]
+ },
+ "mutation.countStep": {
+  "apps": [
+   "customer"
+  ],
+  "args": {
+   "step": [
+    "\"String!\""
+   ]
+  },
+  "selection": {},
+  "ops": [
+   "CountStep"
   ],
   "files": [
    "customer/src/apollo/mutations.js"
@@ -256,6 +324,7 @@
     "label": {},
     "deliveryAddress": {},
     "details": {},
+    "voiceUrl": {},
     "location": {
      "coordinates": {}
     },
@@ -448,6 +517,7 @@
     "label": {},
     "deliveryAddress": {},
     "details": {},
+    "voiceUrl": {},
     "location": {
      "coordinates": {}
     },
@@ -2341,6 +2411,7 @@
    "restaurant": {
     "_id": {},
     "name": {},
+    "shopType": {},
     "image": {},
     "address": {},
     "location": {
@@ -2352,6 +2423,7 @@
      "coordinates": {}
     },
     "deliveryAddress": {},
+    "details": {},
     "id": {}
    },
    "items": {
@@ -2492,6 +2564,8 @@
    "restaurant": {
     "_id": {},
     "name": {},
+    "phone": {},
+    "shopType": {},
     "image": {},
     "address": {},
     "location": {
@@ -2503,6 +2577,7 @@
      "coordinates": {}
     },
     "deliveryAddress": {},
+    "details": {},
     "id": {}
    },
    "items": {
@@ -2587,6 +2662,45 @@
   ],
   "files": [
    "customer/src/apollo/mutations.js"
+  ]
+ },
+ "mutation.proposeOrderChange": {
+  "apps": [
+   "courier"
+  ],
+  "args": {
+   "orderId": [
+    "\"ID!\""
+   ],
+   "kind": [
+    "\"String!\""
+   ],
+   "text": [
+    "\"String\""
+   ],
+   "amount": [
+    "\"Float\""
+   ],
+   "lineId": [
+    "\"ID\""
+   ]
+  },
+  "selection": {
+   "_id": {},
+   "pendingChange": {
+    "_id": {},
+    "kind": {},
+    "text": {},
+    "lineTitle": {},
+    "amount": {},
+    "askedBy": {}
+   }
+  },
+  "ops": [
+   "ProposeOrderChange"
+  ],
+  "files": [
+   "courier/lib/apollo/mutations/order.mutation.ts"
   ]
  },
  "mutation.pushToken": {
@@ -2816,6 +2930,7 @@
      "coordinates": {}
     },
     "deliveryAddress": {},
+    "details": {},
     "id": {}
    },
    "items": {
@@ -3499,6 +3614,23 @@
    "store/lib/apollo/mutations/store.mutation.ts"
   ]
  },
+ "mutation.updateLanguage": {
+  "apps": [
+   "customer"
+  ],
+  "args": {
+   "language": [
+    "\"String!\""
+   ]
+  },
+  "selection": {},
+  "ops": [
+   "UpdateLanguage"
+  ],
+  "files": [
+   "customer/src/apollo/mutations.js"
+  ]
+ },
  "mutation.updateNotificationStatus": {
   "apps": [
    "customer"
@@ -3888,8 +4020,10 @@
    "transferNote": {},
    "errandEnabled": {},
    "errandMaxPurchase": {},
-   "riderAppSentryUrl": {},
+   "voiceLandmarkEnabled": {},
    "officePhone": {},
+   "officeHours": {},
+   "riderAppSentryUrl": {},
    "restaurantAppSentryUrl": {}
   },
   "ops": [
@@ -5443,107 +5577,7 @@
     "\"String!\""
    ]
   },
-  "selection": {
-   "_id": {},
-   "orderId": {},
-   "deliveryAddress": {
-    "location": {
-     "coordinates": {}
-    },
-    "deliveryAddress": {},
-    "details": {},
-    "label": {},
-    "id": {}
-   },
-   "restaurant": {
-    "_id": {},
-    "name": {},
-    "image": {},
-    "address": {},
-    "phone": {},
-    "ownDelivery": {},
-    "location": {
-     "coordinates": {}
-    }
-   },
-   "items": {
-    "title": {},
-    "food": {},
-    "description": {},
-    "image": {},
-    "quantity": {},
-    "variation": {
-     "title": {},
-     "price": {},
-     "discounted": {}
-    },
-    "addons": {
-     "title": {},
-     "options": {
-      "title": {},
-      "description": {},
-      "price": {}
-     }
-    }
-   },
-   "rider": {
-    "_id": {},
-    "name": {},
-    "phone": {}
-   },
-   "review": {
-    "_id": {},
-    "rating": {}
-   },
-   "canRate": {},
-   "myRatings": {
-    "target": {},
-    "stars": {},
-    "comment": {}
-   },
-   "riderRating": {
-    "average": {},
-    "count": {}
-   },
-   "user": {
-    "_id": {},
-    "name": {},
-    "email": {}
-   },
-   "paymentMethod": {},
-   "ownDelivery": {},
-   "transferStatus": {},
-   "orderAmount": {},
-   "kind": {},
-   "errandDetails": {},
-   "pickupAddress": {},
-   "pickupLocation": {
-    "coordinates": {}
-   },
-   "errandBudget": {},
-   "purchaseAmount": {},
-   "payer": {},
-   "amountToCollect": {},
-   "orderDate": {},
-   "expectedTime": {},
-   "scheduledFor": {},
-   "deliverySubsidy": {},
-   "deliveryAreaTitle": {},
-   "releasedAt": {},
-   "isPickedUp": {},
-   "recipientName": {},
-   "recipientPhone": {},
-   "readyAt": {},
-   "arrivedAt": {},
-   "noAnswerAt": {},
-   "deliveryCharges": {},
-   "acceptedAt": {},
-   "pickedAt": {},
-   "deliveredAt": {},
-   "cancelledAt": {},
-   "reason": {},
-   "assignedAt": {}
-  },
+  "selection": {},
   "ops": [
    "Order"
   ],
@@ -5595,6 +5629,7 @@
    "restaurant": {
     "_id": {},
     "name": {},
+    "shopType": {},
     "image": {},
     "address": {},
     "phone": {},
@@ -5608,6 +5643,7 @@
      "coordinates": {}
     },
     "deliveryAddress": {},
+    "details": {},
     "id": {}
    },
    "items": {
@@ -5680,6 +5716,7 @@
    "purchaseAmount": {},
    "payer": {},
    "amountToCollect": {},
+   "cashDue": {},
    "orderStatus": {},
    "paymentStatus": {},
    "tipping": {},
@@ -5705,6 +5742,8 @@
    "deliveredAt": {},
    "cancelledAt": {},
    "reason": {},
+   "reasonCode": {},
+   "courierSearchLong": {},
    "assignedAt": {},
    "instructions": {},
    "discountAmount": {}
@@ -5791,6 +5830,7 @@
     "label": {},
     "deliveryAddress": {},
     "details": {},
+    "voiceUrl": {},
     "location": {
      "coordinates": {}
     },
@@ -5954,7 +5994,8 @@
       "title": {},
       "price": {},
       "discounted": {},
-      "addons": {}
+      "addons": {},
+      "isOutOfStock": {}
      }
     }
    },
@@ -6474,7 +6515,8 @@
     },
     "deliveryAddress": {},
     "label": {},
-    "details": {}
+    "details": {},
+    "voiceUrl": {}
    },
    "items": {
     "_id": {},
@@ -6523,6 +6565,14 @@
    },
    "errandBudget": {},
    "purchaseAmount": {},
+   "pendingChange": {
+    "_id": {},
+    "kind": {},
+    "text": {},
+    "lineTitle": {},
+    "amount": {},
+    "askedBy": {}
+   },
    "payer": {},
    "paymentStatus": {},
    "orderStatus": {},
@@ -6598,6 +6648,101 @@
   ],
   "files": [
    "admin/lib/apollo/documents.ts"
+  ]
+ },
+ "query.searchCatalog": {
+  "apps": [
+   "customer"
+  ],
+  "args": {
+   "text": [
+    "\"String!\""
+   ],
+   "latitude": [
+    "\"Float\""
+   ],
+   "longitude": [
+    "\"Float\""
+   ]
+  },
+  "selection": {
+   "restaurants": {
+    "_id": {},
+    "name": {},
+    "image": {},
+    "logo": {},
+    "deliveryTime": {},
+    "ownDelivery": {},
+    "minimumOrder": {},
+    "isAvailable": {},
+    "tax": {},
+    "shopType": {},
+    "cuisines": {},
+    "tags": {},
+    "reviewCount": {},
+    "reviewAverage": {},
+    "freeDelivery": {},
+    "acceptVouchers": {},
+    "location": {
+     "coordinates": {}
+    },
+    "openingTimes": {
+     "day": {},
+     "times": {
+      "startTime": {},
+      "endTime": {}
+     }
+    }
+   },
+   "foods": {
+    "food": {
+     "_id": {},
+     "title": {},
+     "image": {},
+     "isOutOfStock": {},
+     "variations": {
+      "_id": {},
+      "price": {},
+      "discounted": {},
+      "addons": {},
+      "isOutOfStock": {}
+     }
+    },
+    "restaurant": {
+     "_id": {},
+     "name": {},
+     "image": {},
+     "logo": {},
+     "deliveryTime": {},
+     "ownDelivery": {},
+     "minimumOrder": {},
+     "isAvailable": {},
+     "tax": {},
+     "shopType": {},
+     "cuisines": {},
+     "tags": {},
+     "reviewCount": {},
+     "reviewAverage": {},
+     "freeDelivery": {},
+     "acceptVouchers": {},
+     "location": {
+      "coordinates": {}
+     },
+     "openingTimes": {
+      "day": {},
+      "times": {
+       "startTime": {},
+       "endTime": {}
+      }
+     }
+    }
+   }
+  },
+  "ops": [
+   "SearchCatalog"
+  ],
+  "files": [
+   "customer/src/apollo/searchQueries.js"
   ]
  },
  "query.storeCourierReviews": {
@@ -7054,6 +7199,8 @@
     "restaurant": {
      "_id": {},
      "name": {},
+     "phone": {},
+     "shopType": {},
      "image": {},
      "address": {},
      "location": {
@@ -7065,6 +7212,7 @@
       "coordinates": {}
      },
      "deliveryAddress": {},
+     "details": {},
      "id": {}
     },
     "items": {
@@ -7125,8 +7273,10 @@
     "purchaseAmount": {},
     "payer": {},
     "amountToCollect": {},
-    "orderStatus": {},
+    "cashDue": {},
+    "transferStatus": {},
     "paymentStatus": {},
+    "orderStatus": {},
     "tipping": {},
     "taxationAmount": {},
     "createdAt": {},
@@ -7344,7 +7494,8 @@
      },
      "deliveryAddress": {},
      "label": {},
-     "details": {}
+     "details": {},
+     "voiceUrl": {}
     },
     "items": {
      "_id": {},
@@ -7393,6 +7544,14 @@
     },
     "errandBudget": {},
     "purchaseAmount": {},
+    "pendingChange": {
+     "_id": {},
+     "kind": {},
+     "text": {},
+     "lineTitle": {},
+     "amount": {},
+     "askedBy": {}
+    },
     "payer": {},
     "paymentStatus": {},
     "orderStatus": {},
@@ -7617,6 +7776,8 @@
    "_id": {},
    "orderStatus": {},
    "reason": {},
+   "reasonCode": {},
+   "courierSearchLong": {},
    "kind": {},
    "errandDetails": {},
    "pickupAddress": {},
@@ -7627,6 +7788,9 @@
    "purchaseAmount": {},
    "payer": {},
    "amountToCollect": {},
+   "cashDue": {},
+   "transferStatus": {},
+   "paymentStatus": {},
    "recipientName": {},
    "recipientPhone": {},
    "readyAt": {},
@@ -7636,6 +7800,52 @@
     "_id": {},
     "name": {},
     "phone": {}
+   },
+   "pendingChange": {
+    "_id": {},
+    "kind": {},
+    "text": {},
+    "lineTitle": {},
+    "lineAmount": {},
+    "amount": {},
+    "newTotal": {}
+   },
+   "orderAmount": {},
+   "taxationAmount": {},
+   "deliveryCharges": {},
+   "deliverySubsidy": {},
+   "discountAmount": {},
+   "items": {
+    "_id": {},
+    "id": {},
+    "title": {},
+    "food": {},
+    "description": {},
+    "quantity": {},
+    "specialInstructions": {},
+    "image": {},
+    "variation": {
+     "_id": {},
+     "id": {},
+     "title": {},
+     "price": {},
+     "discounted": {}
+    },
+    "addons": {
+     "_id": {},
+     "id": {},
+     "options": {
+      "_id": {},
+      "id": {},
+      "title": {},
+      "description": {},
+      "price": {}
+     },
+     "title": {},
+     "description": {},
+     "quantityMinimum": {},
+     "quantityMaximum": {}
+    }
    },
    "completionTime": {},
    "preparationTime": {},
@@ -7772,7 +7982,8 @@
      },
      "deliveryAddress": {},
      "label": {},
-     "details": {}
+     "details": {},
+     "voiceUrl": {}
     },
     "items": {
      "_id": {},
@@ -7820,6 +8031,14 @@
     },
     "errandBudget": {},
     "purchaseAmount": {},
+    "pendingChange": {
+     "_id": {},
+     "kind": {},
+     "text": {},
+     "lineTitle": {},
+     "amount": {},
+     "askedBy": {}
+    },
     "payer": {},
     "paymentStatus": {},
     "orderStatus": {},

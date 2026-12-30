@@ -130,7 +130,7 @@ def address_input(value):
     data = obj(value, "addressInput")
     out = _pick(data, {"_id": _id("_id"), "label": _t("label", 60, truncate=True),
                        "deliveryAddress": _t("deliveryAddress", 255, truncate=True),
-                       "details": _t("details", 255, truncate=True)})
+                       "details": _t("details", 255, truncate=True), "voiceId": _t("voiceId", 20)})
     point = coordinates(data)
     if point:
         out["latitude"], out["longitude"] = point
@@ -211,7 +211,7 @@ def ticket_messages(value):
 
 def rider_input(value):
     return _pick(obj(value, "riderInput"), {"name": _t("name", 150), "password": _t("password", 128),
-                                            "vehicleType": _t("vehicleType", 30)})
+                                            "oldPassword": _t("oldPassword", 128), "vehicleType": _t("vehicleType", 30)})
 
 
 def _details(keys):

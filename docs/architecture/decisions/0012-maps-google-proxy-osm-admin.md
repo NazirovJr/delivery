@@ -16,7 +16,7 @@ the server key does not get into logs and error messages.
 - A REST proxy `/maps/*` for address search in the customer app: `reverse_geocode`, `autocomplete`,
   `place_details` in `backend/apps/core/maps.py`. The request to Google is made by `_google` with the key
   `GOOGLE_MAPS_SERVER_API_KEY` and the timeout `GOOGLE_MAPS_TIMEOUT`; answers are cached for a day (`_cached`);
-  the limit is `RATE_LIMIT` per minute per address.
+  the limit is `RATE_LIMIT` per minute per address, and `GOOGLE_MAPS_DAILY_LIMIT` calls to Google per day.
 - Without a key nothing goes out: reverse geocoding answers with the delivery zone, and search with an empty result.
 - The live courier map in the admin takes OpenStreetMap tiles: `OSM_TILES` and `LIVE_MAP_TILES` in
   `backend/apps/core/courier_map.py`.

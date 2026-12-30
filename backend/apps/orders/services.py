@@ -20,12 +20,14 @@ from apps.core.models import Configuration, DeliveryArea, Zone
 from apps.core.utils import TWO, haversine_km  # noqa: F401  (haversine_km is re-exported to dispatch)
 from apps.core.validators import is_id, parse_point
 
-from . import events
+from . import events, voice
+from .audit import ORDER_ERASED, scrub_audit_log
 from .models import (
     ACTIVE_STATUSES,
     ChatMessage,
     ErrandPayer,
     Order,
+    OrderChange,
     OrderItem,
     OrderKind,
     OrderSource,
@@ -34,6 +36,7 @@ from .models import (
 )
 
 MAX_TIP = Decimal(1000)  # TJS
+MAX_CHANGE = Decimal(5000)  # the largest price or extra that can be offered for a menu order, TJS
 MIN_LEAD = timezone.timedelta(minutes=45)  # a scheduled order is placed at least this long ahead...
 MAX_LEAD = timezone.timedelta(days=7)  # ...and at most this
 RUN_MARGIN_MIN = 30  # a run is offered at least this long after the merchant's usual preparation time
@@ -201,6 +204,22 @@ class PricedLine:
     special_instructions: str
 
 
+MAX_CART_LINES = 100
+MAX_ADDON_GROUPS = 20  # per line
+MAX_ADDON_OPTIONS = 50  # per group
+
+
+def _check_cart_size(order_input):
+    """Every line and add-on costs queries, so an oversized cart is refused before the merchant row is locked."""
+    if len(order_input or []) > MAX_CART_LINES:
+        raise OrderError(_("A cart can have at most %(max)s lines") % {"max": MAX_CART_LINES})
+    for raw in order_input or []:
+        addons = (raw.get("addons") if isinstance(raw, dict) else None) or []
+        repeated = len({str(a.get("_id")) for a in addons}) < len(addons)  # the app sends each group once
+        if repeated or len(addons) > MAX_ADDON_GROUPS or any(len(a.get("options") or []) > MAX_ADDON_OPTIONS for a in addons):
+            raise OrderError(_("Too many add-ons for one item"))
+
+
 def price_lines(restaurant: Restaurant, order_input: list) -> list[PricedLine]:
     if not order_input:
         raise OrderError(_("The cart is empty"))
@@ -325,6 +344,13 @@ def _save_new(fields, user, idempotency_key):
         return existing, False
 
 
+def order_totals(items_total, discount_percent, fee, tax_rate, tip) -> tuple:
+    """(discount, tax, total). The fee depends on the discounted goods, so the discount is read first."""
+    discount = q(items_total * discount_percent / 100) if discount_percent else Decimal(0)
+    tax = q((items_total - discount + fee) * tax_rate / 100)
+    return discount, tax, items_total - discount + fee + tax + tip
+
+
 @transaction.atomic
 def place_order(user, *, restaurant_id, order_input, payment_method, address, is_picked_up,
                 tipping=0, coupon_code=None, instructions="", order_date=None, idempotency_key=None,
@@ -332,6 +358,7 @@ def place_order(user, *, restaurant_id, order_input, payment_method, address, is
     existing = _existing(user, idempotency_key)
     if existing is not None:
         return existing
+    _check_cart_size(order_input)
     tip = _clean_tip(tipping)
     recipient_fields = clean_recipient(user, recipient)
     config = Configuration.get()
@@ -363,15 +390,15 @@ def place_order(user, *, restaurant_id, order_input, payment_method, address, is
         raise OrderError(_("The minimum order is %(amount)s") % {"amount": restaurant.minimum_order})
 
     coupon = find_coupon(coupon_code, restaurant)
-    discount = q(items_total * coupon.discount / 100) if coupon else Decimal(0)
+    percent = coupon.discount if coupon else 0
+    discount = order_totals(items_total, percent, 0, 0, 0)[0]
     fee, subsidy = Decimal(0), Decimal(0)
     if own:
         fee = own_delivery_price(restaurant, dest, config, area)
     elif not is_picked_up:
         fee, base, _threshold = delivery_price(restaurant, dest, items_total - discount, config, area)
         subsidy = base - fee
-    tax = q((items_total - discount + fee) * restaurant.tax / 100)
-    total = items_total - discount + fee + tax + tip
+    discount, tax, total = order_totals(items_total, percent, fee, restaurant.tax, tip)
 
     fields = dict(
         order_id=next_order_id(restaurant),
@@ -382,6 +409,7 @@ def place_order(user, *, restaurant_id, order_input, payment_method, address, is
         delivery_details=str(address.get("details") or "")[:255],
         delivery_label=str(address.get("label") or "")[:60],
         delivery_location=dest,
+        delivery_voice_id=None if is_picked_up else voice.for_order(user, address),
         payment_method="COD",
         items_total=items_total,
         discount_amount=discount,
@@ -494,6 +522,7 @@ def place_errand(user, *, kind, details, address, pickup=None, budget=None, reci
         delivery_details=str(address.get("details") or "")[:255],
         delivery_label=str(address.get("label") or "")[:60],
         delivery_location=dest,
+        delivery_voice_id=voice.for_order(user, address),
         payment_method="COD",
         items_total=0,
         delivery_charges=fee,
@@ -541,6 +570,7 @@ def _deliver(order):
     if order.kind == OrderKind.SHOPPING and order.purchase_amount is None:
         raise OrderError(_("Enter the purchase amount first"))
     _guard(order.deliver)
+    _drop_pending_change(order)
     record_delivery(order)
 
 
@@ -599,6 +629,7 @@ def merchant_reject(order_id, restaurant, actor, reason) -> Order:
         raise OrderError(_("The courier is already on this order. Contact the office to cancel it"))
     else:
         _guard(order.cancel, reason)
+    _drop_pending_change(order)
     order.is_ringed = False
     order.save()
     events.order_changed(order, "remove", actor=actor, note=f"rejected: {reason}")
@@ -645,6 +676,7 @@ def customer_cancel(order_id, user) -> Order:
     if order.order_status != OrderStatus.PENDING and not held:
         raise OrderError(_("The merchant has already accepted this order. Contact support to cancel."))
     _guard(order.cancel, "cancelled by customer")
+    _drop_pending_change(order)
     order.save()
     events.order_changed(order, "remove", actor=user, note="cancelled by customer")
     return order
@@ -655,9 +687,9 @@ def deactivate_account(user):
     """Delete a customer's account (retention policy: docs/deploy.md).
 
     Orders not yet picked up are cancelled; one already on its way blocks the deletion until it is delivered.
-    Order, courier and wallet rows stay for the books, with the person's details scrubbed.
+    Order, courier and wallet rows stay for the books, with the person's details scrubbed, also in the change history.
     """
-    from apps.accounts.models import Notification, OtpCode, User
+    from apps.accounts.models import Notification, OtpCode, User, VoiceNote
     from apps.catalog.models import Review
     from apps.support.models import SupportTicket
 
@@ -672,14 +704,14 @@ def deactivate_account(user):
         raise OrderError(_("You have an order on its way. Delete the account after it is delivered."))
     for order in open_orders:
         _guard(order.cancel, "account deleted by customer")
+        _drop_pending_change(order)
         order.save()
         events.order_changed(order, "remove", actor=user, note="account deleted by customer")
 
     phone = user.phone
     if phone:
         OtpCode.objects.filter(phone=phone).delete()
-    Order.objects.filter(user=user).update(delivery_address="", delivery_details="", delivery_label="", instructions="",
-                                           recipient_name="", recipient_phone="")
+    Order.objects.filter(user=user).update(**ORDER_ERASED)
     for order in Order.objects.filter(user=user).only("pk", "delivery_location"):
         p = order.delivery_location  # keep the area for reports (~1 km), drop the exact door
         Order.objects.filter(pk=order.pk).update(delivery_location=Point(round(p.x, 2), round(p.y, 2), srid=p.srid))
@@ -689,6 +721,7 @@ def deactivate_account(user):
     SupportTicket.objects.filter(user=user).delete()
     Notification.objects.filter(user=user).delete()
     user.addresses.all().delete()
+    VoiceNote.objects.filter(user=user).delete()
     user.favourites.clear()
     user.username = f"deleted-{user.pk}"  # frees the phone number for a new sign-up
     user.phone = None
@@ -697,6 +730,7 @@ def deactivate_account(user):
     user.token_version += 1
     user.set_unusable_password()
     user.save()
+    scrub_audit_log(user)  # last: the saves above logged the old values
     return user
 
 
@@ -837,6 +871,221 @@ def rider_release(order_id, rider, actor, reason) -> Order:
 def staff_cancel(order_id, actor, reason) -> Order:
     order = _locked(order_id)
     _guard(order.cancel, reason)
+    _drop_pending_change(order)
     order.save()
     events.order_changed(order, "remove", actor=actor, note=f"cancelled by staff: {reason}")
+    return order
+
+
+# ---------- changes the customer confirms ----------
+
+def _drop_pending_change(order):
+    """A closed order leaves nothing to answer."""
+    OrderChange.objects.filter(order=order, status=OrderChange.Status.PENDING).update(
+        status=OrderChange.Status.CANCELLED, answered_at=timezone.now())
+
+
+def _line_total(item: OrderItem) -> Decimal:
+    return item.unit_price * item.quantity
+
+
+def _not_paid_by_transfer(order):
+    from .models import TransferPayment
+
+    if TransferPayment.objects.filter(order=order).exclude(status=TransferPayment.Status.REJECTED).exists():
+        raise OrderError(_("The order is already paid by transfer: its sum cannot change"))
+
+
+def _goods_money(order, goods: Decimal) -> dict:
+    """The order's money fields for a new goods total, by place_order's rules.
+
+    Refused when the discount, delivery or tax the order was placed with can no longer be reproduced
+    (coupon, tax rate or free-delivery threshold changed since): better no change than a wrong sum."""
+    percent = order.coupon.discount if order.coupon_id else 0
+    base = order.delivery_charges + order.delivery_subsidy
+    platform = not (order.own_delivery or order.is_picked_up)
+    config = Configuration.get() if platform else None
+
+    def money(goods):
+        discount = order_totals(goods, percent, 0, 0, 0)[0]
+        fee = order.delivery_charges
+        if platform:
+            area = order.delivery_area
+            threshold = area.free_delivery_from if area is not None and area.free_delivery_from is not None \
+                else config.free_delivery_from
+            fee = Decimal(0) if threshold and threshold > 0 and goods - discount >= threshold else base
+        discount, tax, total = order_totals(goods, percent, fee, order.restaurant.tax, order.tipping)
+        return {"items_total": goods, "discount_amount": discount, "delivery_charges": fee,
+                "delivery_subsidy": base - fee if platform else order.delivery_subsidy,
+                "taxation_amount": tax, "order_amount": total}
+
+    if any(getattr(order, name) != value for name, value in money(order.items_total).items()):
+        raise OrderError(_("The prices of this order can no longer be recalculated. Call the customer and the office"))
+    return money(goods)
+
+
+def change_money(order, change) -> dict:
+    """Order fields as they would be after `change`; errands keep their money (the purchase is paid on top)."""
+    if order.kind != OrderKind.FOOD:
+        return {}
+    goods = order.items_total + (change.amount or 0)
+    if change.kind != OrderChange.Kind.EXTRA_COST:
+        goods -= change.line_total
+    return _goods_money(order, goods)
+
+
+def change_total(order, change):
+    """What the customer would pay in all after accepting; None when it cannot be known."""
+    if order.kind != OrderKind.FOOD:
+        purchase = order.purchase_amount
+        if purchase is None:
+            if order.errand_budget is None:
+                return None
+            purchase = order.errand_budget + change.amount
+        return order.order_amount + purchase
+    try:
+        return change_money(order, change)["order_amount"]
+    except OrderError:
+        return None
+
+
+def _check_change(order, change):
+    """Whether this change may still be applied to the order; raises with a message for the person asking."""
+    if not order.is_active:
+        raise OrderError(_("This order can no longer be changed this way"))
+    _not_paid_by_transfer(order)
+    if order.kind == OrderKind.FOOD:
+        change_money(order, change)
+        return
+    if order.kind != OrderKind.SHOPPING or change.kind != OrderChange.Kind.EXTRA_COST:
+        raise OrderError(_("For this order only an extra cost of a purchase can be offered"))
+    limit = Configuration.get().errand_max_purchase
+    if (order.purchase_amount or order.errand_budget or 0) + change.amount > limit:
+        raise OrderError(_("The purchase amount must be more than 0 and at most %(max)s") % {"max": limit})
+
+
+@transaction.atomic
+def propose_change(order_id, actor, *, kind, text="", amount=None, line_id=None,
+                   rider=None, restaurant=None, office=False) -> OrderChange:
+    """Offer the customer a replacement, a removal or an extra cost. The caller says who they act as:
+    the order's courier (rider), its merchant (restaurant) or the office."""
+    order = _locked(order_id)
+    if office:
+        role = OrderChange.Asker.OFFICE
+    elif rider is not None:
+        if order.rider_id != rider.pk:
+            raise OrderError(_("This order is not assigned to you"))
+        role = OrderChange.Asker.RIDER
+    else:
+        _check_restaurant(order, restaurant, actor)
+        role = OrderChange.Asker.MERCHANT
+    kind = str(kind or "").upper()
+    if kind not in OrderChange.Kind.values:
+        raise OrderError(_("Unknown kind of change"))
+    text = str(text or "").strip()[:150]
+    if kind != OrderChange.Kind.REMOVE and len(text) < 2:
+        raise OrderError(_("Say what you offer"))
+    if kind == OrderChange.Kind.REMOVE:
+        amount = None
+    else:
+        try:
+            amount = q(amount)
+        except (InvalidOperation, ValueError):
+            amount = Decimal(0)
+        if not 0 < amount <= MAX_CHANGE:
+            raise OrderError(_("The sum must be more than 0 and at most %(max)s") % {"max": MAX_CHANGE})
+    line = None
+    if order.kind == OrderKind.FOOD and kind != OrderChange.Kind.EXTRA_COST:
+        line = order.items.filter(pk=line_id).first() if is_id(line_id) else None
+        if line is None:
+            raise OrderError(_("Choose the item of the order"))
+        if kind == OrderChange.Kind.REMOVE and order.items.count() == 1:
+            raise OrderError(_("This is the only item: cancel the order instead"))
+    if OrderChange.objects.filter(order=order, status=OrderChange.Status.PENDING).exists():
+        raise OrderError(_("The customer has not answered the previous offer yet"))
+    change = OrderChange(order=order, kind=kind, line=line, text=text, amount=amount, asked_by=actor, asked_role=role,
+                         line_title=f"{line.quantity} × {line.title}" if line else "",
+                         line_total=_line_total(line) if line else None)
+    _check_change(order, change)
+    change.save()
+    events.order_changed(order, "update", actor=actor, note=f"offered: {_change_note(change)}",
+                         skip=("customer", "dispatch"))
+    events.change_asked(order, change, change_total(order, change))
+    return change
+
+
+def _change_note(change) -> str:
+    return " ".join(str(p) for p in (change.kind, change.line_title, change.line_total, "->", change.text, change.amount)
+                    if p not in (None, ""))
+
+
+def _locked_change(change_id):
+    """(order, change) under the order's lock; every writer of a change takes it."""
+    order_id = (OrderChange.objects.filter(pk=change_id).values_list("order_id", flat=True).first()
+                if is_id(change_id) else None)
+    if order_id is None:
+        raise OrderError(_("Offer not found"))
+    order = _locked(order_id)
+    return order, OrderChange.objects.get(pk=change_id)
+
+
+def _apply(order, change):
+    for name, value in change_money(order, change).items():
+        setattr(order, name, value)
+    if order.kind != OrderKind.FOOD:
+        if order.errand_budget is not None:
+            order.errand_budget += change.amount
+    else:
+        if change.kind != OrderChange.Kind.EXTRA_COST:
+            order.items.filter(pk=change.line_id).delete()
+        if change.kind != OrderChange.Kind.REMOVE:
+            # an _id of its own: the apps cache variations by it
+            OrderItem.objects.create(
+                order=order, title=change.text, quantity=1, unit_price=change.amount,
+                variation={"_id": f"change-{change.pk}", "title": "", "price": str(change.amount), "discounted": "0.00"})
+    order.save()
+
+
+@transaction.atomic
+def answer_change(change_id, user, accept: bool) -> Order:
+    """The customer's answer. Repeating the same answer changes nothing."""
+    order, change = _locked_change(change_id)
+    if order.user_id != user.pk:
+        raise OrderError(_("Offer not found"))
+    status = OrderChange.Status.ACCEPTED if accept else OrderChange.Status.DECLINED
+    if change.status == status:
+        return order
+    if change.status != OrderChange.Status.PENDING:
+        raise OrderError(_("This offer is already closed"))
+    before = order.order_amount
+    if accept:
+        if change.kind != OrderChange.Kind.EXTRA_COST and order.kind == OrderKind.FOOD and change.line_id is None:
+            raise OrderError(_("This offer is already closed"))
+        _check_change(order, change)
+        _apply(order, change)
+    elif not order.is_active:
+        raise OrderError(_("This order can no longer be changed this way"))
+    change.status, change.answered_at = status, timezone.now()
+    change.save(update_fields=["status", "answered_at"])
+    totals = f"; total {before} -> {order.order_amount}" if accept else ""
+    events.order_changed(order, "update", actor=user, note=f"{status.lower()}: {_change_note(change)}{totals}",
+                         skip=("customer", "dispatch"))
+    events.change_answered(order, change)
+    return order
+
+
+@transaction.atomic
+def cancel_change(change_id, actor, *, office=False) -> Order:
+    """Whoever offered it (or the office) takes the offer back."""
+    order, change = _locked_change(change_id)
+    if not office and change.asked_by_id != actor.pk:
+        raise OrderError(_("Offer not found"))
+    if change.status == OrderChange.Status.CANCELLED:
+        return order
+    if change.status != OrderChange.Status.PENDING:
+        raise OrderError(_("This offer is already closed"))
+    change.status, change.answered_at = OrderChange.Status.CANCELLED, timezone.now()
+    change.save(update_fields=["status", "answered_at"])
+    events.order_changed(order, "update", actor=actor, note=f"withdrawn: {_change_note(change)}",
+                         skip=("customer", "dispatch"))
     return order

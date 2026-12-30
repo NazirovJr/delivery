@@ -69,12 +69,13 @@ The package has no tests of its own: `apps/admin/__tests__/core-*.test.ts`, `log
 | `apollo/session.ts` | `createAuthSession`, `isSessionErrorCode`, `getJwtExpiryTime`, types `AuthSession`, `RefreshResult` | the Apollo client inside `createApolloClient`; directly: `courier/lib/services/background-location.ts`; `getJwtExpiryTime`: customer |
 | `apollo/tokens.ts` | `createSecureTokenStorage`, `secureKeyValueStore`, types `TokenStorage`, `KeyValueStore`, `TokenPair` | admin, store; courier through `lib/services/rider-tokens.ts`; customer writes to SecureStore itself (`src/utils/secureToken.js`) |
 | `apollo/operations.ts` | `REFRESH_TOKEN`, `REVOKE_REFRESH_TOKEN` (gql documents) | `session.ts`; the contract extractor walks `packages/core`, both mutations are in `backend/contract/`, see [`graphql-contract.md`](graphql-contract.md), section 4a |
-| `format` | money (`formatMoney`, `formatAmount`, `formatCompact`), dates in `Asia/Dushanbe` (`fmtDate`, `fmtTime`, `fmtDateTime`, `fmtWhen`, `fmtRelative`), `isOpenAt`, `businessClock`, `parseTimestamp`, `normalizeLang` | customer (`fmtRelative`, `isOpenAt`), `@dastras/kit` (`formatMoney`), admin tests |
+| `format` | money (`formatMoney`, `formatAmount`, `formatCompact`), dates in `Asia/Dushanbe` (`fmtDate`, `fmtTime`, `fmtDateTime`, `fmtWhen`, `fmtRelative`), `isOpenAt`, `nextOpening`, `businessClock`, `parseTimestamp`, `normalizeLang` | customer (`fmtRelative`, `isOpenAt`, `nextOpening`), `@dastras/kit` (`formatMoney`), admin tests |
 | `device/push.ts` | `registerForPush`, `setupNotificationHandler`, `setupNewOrderChannel`, `NEW_ORDER_CHANNEL`, `NEW_ORDER_SOUND` | customer, admin, courier, store (see section 7) |
 | `device/maps.ts` | `mapsAvailable`, `mapsUrls` | customer, courier (`mapsAvailable`, `mapsUrls`), admin |
 | `device/call-number.ts` | `callNumber(phone, keys)`: a call through `tel:`, the app passes the translation keys | customer, courier, admin |
 | `device/upload.ts` | `pickAndUploadImage`, `PermissionDenied` | admin |
-| `net/index.tsx` | `OfflineBanner`, `useIsOnline`, `useOnReconnect`, `subscribeReconnect`, `isOnlineState` | the banner: all four; `useOnReconnect`: admin, courier |
+| `net/index.tsx` | `OfflineBanner`, `useIsOnline`, `useOnReconnect`, `subscribeReconnect`, `subscribeOnline`, `isOnlineState`. For "is our API reachable" use these, not `NetInfo.addEventListener`: on Android its `isInternetReachable` can stay `false` after a network switch | the banner: all four; `useOnReconnect`: admin, courier, customer; `useIsOnline`: customer (`OfflineNote`) |
+| `net/reachability.ts` | `configureReachability`, `livezUrl`, `onApiAnswer`: NetInfo checks the internet with `GET /livez` on our API, not with Google; `useNativeReachability: false` is what makes Android use this check | `createApolloClient`, so all four |
 | `net/queue.ts` | `createBoundedQueue` | courier (`lib/services/location-queue.ts`) |
 | `net/location-throttle.ts` | `shouldSendFix`, `distanceMeters`, the `LOCATION_*` thresholds | courier: `location.context.tsx` and `background-location.ts` |
 | `logger.ts` | `logger`, `setLogSink`, `createSentrySink`, `describeError` | everywhere; `console.*` is forbidden, the only exception is this file |
@@ -122,6 +123,12 @@ in [design/README.md](../../design/README.md).
   [apps/README.md](../../apps/README.md); they are not duplicated here.
 - Cache: customer has an `InMemoryCache` with policies in `src/apollo/index.js`; courier has `createCache()`; store has
   `new InMemoryCache()` without policies; admin has `createCache()` with page-by-page merging of office lists.
+- Offline in customer: the cache is kept on disk for 7 days (12 hours by default) and erased on logout. Cart, the cafe
+  screens, MyOrders, OrderDetail and Checkout show the saved data with `OfflineNote` (time of the last fetch,
+  `src/apollo/dataTimes.js`) instead of the app-wide banner; `ErrorView` replaces a screen only when nothing is saved.
+  A cache over the size limit forgets the menus visited longest ago (`persist.shrink`, `packages/core/apollo/shrink.ts`).
+  `useRestaurant` shows a saved menu at once and asks the server again unless it was fetched in the last minute.
+- Customer pictures share one disk cache (`src/utils/mediaCache.js`); the kit's `PhotoSlot` uses it through `PhotoUriContext`.
 
 ## 6. Session and background processes
 
@@ -149,22 +156,37 @@ in [design/README.md](../../design/README.md).
   successful send) and `background-location.ts` flush it. `shouldSendFix` decides what to send: accuracy up to 50 m,
   no more often than every 8 s and no closer than 20 m to the previous point.
 - Customer has no `lockKey`: its exchange is shared only within one client.
+- Customer sign-in is by phone and SMS code only: `CreateAccount` (the guest view of the orders tab), `PhoneNumber`,
+  `PhoneOtp`, then `EditName` for a new person.
+- Customer sign-in screens are pushed over the screen the person came from. After sign-in `leaveSignIn`
+  (`src/utils/leaveSignIn.js`) removes them, so no screen passes a return address. The navigator is remounted only on
+  sign-out (`src/routes/index.js`): signing in keeps the open screens and the text typed on them.
+- The customer errand form (`screens/Errand`) is filled without an account; its draft is kept per kind on the device
+  (`utils/errandDraft.js`) until the order is placed or the person signs out.
+- The voice note about the house (`components/VoiceNote`, rules in `utils/voiceNote.js`) is shown when the server flag
+  `voiceLandmarkEnabled` is on and the build has `expo-audio`. It replaces the required words on the address screen,
+  checkout and errand. The order gets it by the saved address `_id` sent with the address. The courier plays it in the order sheet.
+- Sign-in errors are worded by `otpErrorText` (`src/utils/signInFlow.js`) from `extensions.reason`.
 
 ## 7. Push
 
 | App | Token registration |
 |---|---|
-| customer | `src/mode/ModeNotificationRegistration.js`: `registerForPush({ askPermission: false, androidChannel: false })`, the token goes out with the `pushToken` mutation; the sign-in screens and `Settings.js` call `getExpoPushTokenAsync` themselves |
+| customer | `src/mode/ModeNotificationRegistration.js`: `registerForPush({ askPermission: false, androidChannel: false })`, the token goes out with the `pushToken` mutation; `screens/Settings/useOrderStatusPush.js` asks for the permission when the person turns the order status on; the sign-in screens call `getExpoPushTokenAsync` themselves |
 | courier | `lib/utils/methods/permission.ts` (`getNotificationToken` -> `registerForPush`); the channel is created by `lib/context/global/chat-notification.context.tsx` through `setupNewOrderChannel` |
 | store | its own code in `lib/hooks/useNotification.ts` and `useLogin.ts` (not `registerForPush`); the channel is `setupNewOrderChannel` |
 | admin | `lib/utils/push.ts` (`setupNotificationHandler`, `registerForPush`), called from `lib/context/auth.tsx` and `app/login.tsx` |
 
+- Customer: the first launch asks for the language before anything else (`components/LanguageQuestion`); signed-in users and saved choices skip it.
+- Customer: `src/mode/useLanguageSync.js` sends `updateLanguage` for a signed-in user at start, after sign-in and on a language change, so pushes and SMS come in that language.
 - The Android channel `new-order` (`NEW_ORDER_CHANNEL`) and the sound `beep3.mp3` (`NEW_ORDER_SOUND`) are set in
   `packages/core/device/push.ts` and must match `NEW_ORDER` in `backend/apps/accounts/push.py`.
   The sound file is in `lib/assets/sound/beep3.mp3` in courier and store and is connected by the `expo-notifications` plugin
   in their `app.config.js`.
 - Never change the channel id: Android freezes a channel's sound at creation. A new sound or importance
   means a new channel id, and the old one stays on installed apps. So the server and the client change together.
+- Customer: `useNotificationTap` in `src/routes/index.js` opens the screen from `TAP_TARGETS` by `data.type`: `order` (`OrderDetail`), `chat` (`ChatWithRider`), `complaint` (`MyComplaints`). `OrderDetail` and the chat load the order by id if it is not in the lists.
+  It runs inside `MainNavigator` and waits for `isAuthLoaded`, so a cold start does not lose the tap; a guest's tap is dropped.
 - A token is issued only on a physical device and with `extra.eas.projectId` set; otherwise
   `registerForPush` returns `null`.
 
@@ -198,11 +220,11 @@ in [design/README.md](../../design/README.md).
 |---|---|---|---|
 | Names `restaurant`, `rider` | GraphQL types and fields, `lib/context/global/restaurant.tsx` and `lib/mode/rider-mode.ts` | the GraphQL schema is frozen, the names are in operations | no |
 | Storage keys with `enatega` | `enatega-language` (courier, customer), `@enatega/rider/...`, `enatega-rider-multi-*`, `enatega-store-multi-*`, `@enatega/store/server-mode`, `@enatega/multi/...` in `customer/src/mode/storage.js`, `enatega-live-activity-session-v2` | renaming signs people out and resets settings on installed devices | no; a migration is needed |
+| Order card on the lock screen (Live Activity, `LiveActivityService.initiateForOrder`) | `customer/src/utils/liveActivityService.js`, `customer/targets/widget`, the `activity-controller` module | nothing starts it: the server does not implement `registerLiveActivitySession`, so the card stayed on "Pending" for ever, in English and with the Enatega logo, and could not be swiped away | start it again only together with the server updates, ru/tg texts and the Dastras logo |
 | Native resources `enatega_logo`, `enatega_rider`, the scheme `enategamultivendor` | `customer/app.config.js`, `customer/plugins/with-rider-call-handler.js`, `src/utils/liveActivityService.js` | resource names and the scheme are tied to the native Live Activity part | no |
 | Single-vendor mode | `lib/mode/rider-mode.ts`, `store-mode.ts` (`SINGLE`, `EXPO_PUBLIC_VENDOR_MODE`), `EXPO_PUBLIC_SINGLE_VENDOR_*` in `environment.ts`; in customer traces in `themeColors.js` (`singleVendor*`) | the mode is always `MULTI`; the code and the migrations of old keys live on | do not delete without checking the key migration |
-| Email, password and Google/Apple sign-in screens in customer | `src/routes/index.js`: `Login`, `Register`, `ForgotPassword`, `EmailOtp`; `screens/CreateAccount/useCreateAccount.*.js` | the `CreateAccount` screen shows phone sign-in only; the hook stays, `Login` opens only `CustomerSupport` | can be deleted in a separate PR after checking the routes |
 | `patch-package` and `patches/` | `apps/customer/package.json` (`postinstall`), `customer/patches/` (`@twotalltotems+react-native-otp-input`, `activity-controller`, `react-native-modalize`) | fixes to third-party libraries, applied on `npm ci` | do not delete; when a library is updated, recreate the patch |
-| `splash_claud_assets/`, `AnimatedSplash` | `customer`, `courier` | leftovers of the Enatega design | not needed for the build; do not copy |
+| App icons and the start screen: replaced, no Enatega pictures left | `icon.png` and `adaptive-icon.png` in `customer/assets`, `lib/assets/images` of the others; the wordmark `design/kit/images/splashWordmark.png` (customer: `assets/splashWordmark.png`) | working versions drawn from the design font until there is an official logo. The "D" is the same, the colors tell the apps apart: customer saffron on navy, courier navy on saffron, store white on blue, office blue on white. Courier and store draw the start screen with `StartScreen` from the kit, customer with `AnimatedSplashScreen.js` | yes: replace the files under the same names; a new background goes to `adaptiveIcon`, a new splash color or size to `expo-splash-screen` in `app.config.js` and to the start screen component. Needs a new native build |
 
 ## 11. Duplication between courier and store
 

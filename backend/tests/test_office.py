@@ -348,6 +348,12 @@ def test_dispatch_settings_and_public_office_phone(api, staff, config):
     assert api("{ configuration { officePhone } }")["configuration"]["officePhone"] == "+992900000099"
 
 
+def test_public_office_hours(api, config):
+    assert api("{ configuration { officeHours } }")["configuration"]["officeHours"] is None
+    Configuration.objects.filter(pk=1).update(office_hours="09:00–23:00")
+    assert api("{ configuration { officeHours } }")["configuration"]["officeHours"] == "09:00–23:00"
+
+
 def test_suggestions_and_couriers_through_the_api(api, zone, restaurant, customer, store_user, dispatcher):
     near = make_rider(zone, "near", LAT + 0.001, LNG)
     make_rider(zone, "far", LAT + 0.03, LNG)

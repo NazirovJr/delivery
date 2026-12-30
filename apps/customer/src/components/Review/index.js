@@ -8,6 +8,8 @@ import { useApolloClient, useMutation } from '@apollo/client'
 import { reviewOrder, rateOrder } from '../../apollo/mutations'
 import StarRating from '../StarRating/StarRating'
 import { FlashMessage } from '../../ui/FlashMessage/FlashMessage'
+import { errorText } from '../../utils/errorText'
+import { isErrand } from '../../utils/errand'
 import { useTranslation } from 'react-i18next'
 import CachedImage from '../CachedImage'
 import { fmtDateTime, logger } from '@dastras/core'
@@ -105,7 +107,7 @@ function Review({ onOverlayPress, onClosed, onSubmitted, orderId, rating, review
       onCompleted()
     } catch (error) {
       logger.error('Error submitting review', error)
-      FlashMessage({ message: error.message })
+      FlashMessage({ message: errorText(error, t) })
     } finally {
       setLoading(false)
     }
@@ -133,13 +135,14 @@ function Review({ onOverlayPress, onClosed, onSubmitted, orderId, rating, review
       <View style={ds.container}>
         <View style={ds.head}>
           <DText variant='h2' style={{ flex: 1 }}>{t('howWasOrder')}</DText>
-          <IconButton icon='close' variant='ghost' label={t('dsBack')} onPress={onCompleted} />
+          <IconButton icon='close' variant='ghost' label={t('dsClose')} onPress={onCompleted} />
         </View>
 
         <View style={ds.summary}>
           <View style={ds.summaryText}>
+            {isErrand(order) && <DText variant='bodyStrong' numberOfLines={2}>{order.errandDetails}</DText>}
             {order?.items?.slice(0, 2).map((item, index) => (
-              <DText key={`${item.food}-${index}`} variant='bodyStrong' numberOfLines={1}>{item.title}</DText>
+              <DText key={`${item.food}-${index}`} variant='bodyStrong' numberOfLines={2}>{item.title}</DText>
             ))}
             {order?.deliveredAt && (
               <DText variant='caption' color='inkMuted' numberOfLines={1}>{fmtDateTime(order?.deliveredAt)}</DText>
@@ -153,6 +156,7 @@ function Review({ onOverlayPress, onClosed, onSubmitted, orderId, rating, review
 
         {showRestaurant && (
           <>
+            <DText variant='h3'>{t('rtRateOrder')}{order?.restaurant?.name && !isErrand(order) ? `: ${order.restaurant.name}` : ''}</DText>
             <StarRating onChange={onSelectRating} value={selectedRating} />
             {selectedRating > 0 && (
               <View style={ds.feedback}>
@@ -176,12 +180,14 @@ function Review({ onOverlayPress, onClosed, onSubmitted, orderId, rating, review
         {hasCourierSection && (
           <View style={ds.feedback}>
             <DText variant='h3'>{t('rtRateCourier')}{order?.rider?.name ? `: ${order.rider.name}` : ''}</DText>
-            {riderGiven ? (
+            {riderGiven
+              ? (
               <>
                 <StarRating readOnly value={riderGiven.stars} />
                 <DText variant='caption' color='inkMuted'>{t('rtAlreadyRated', { stars: riderGiven.stars })}</DText>
               </>
-            ) : (
+                )
+              : (
               <>
                 <StarRating onChange={setCourierStars} value={courierStars} />
                 {courierStars > 0 && (
@@ -199,7 +205,7 @@ function Review({ onOverlayPress, onClosed, onSubmitted, orderId, rating, review
                   />
                 )}
               </>
-            )}
+                )}
           </View>
         )}
 

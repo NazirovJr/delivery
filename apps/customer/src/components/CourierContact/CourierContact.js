@@ -3,7 +3,8 @@ import { StyleSheet, View } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
 import { useTranslation } from 'react-i18next'
 import { callNumber } from '../../utils/callNumber'
-import { DText, Icon, IconButton, radius, space, useDastras } from '../../ui/dastras'
+import { storeCall } from '../../utils/storeCall'
+import { DText, formatRating, Icon, IconButton, radius, space, useDastras } from '../../ui/dastras'
 
 // Courier row with chat and call; renders nothing until a courier has the order. The venue's own courier: a call to the venue only.
 const CourierContact = ({ order, total, unread = false, onOpenChat, style }) => {
@@ -13,7 +14,7 @@ const CourierContact = ({ order, total, unread = false, onOpenChat, style }) => 
   const rider = order?.rider
   const rating = order?.riderRating
   if (order?.ownDelivery) {
-    const phone = order?.restaurant?.phone
+    const call = storeCall(order)
     return (
       <View style={[styles.row, { backgroundColor: c.saffronSoft }, style]}>
         <View style={[styles.avatar, { backgroundColor: c.saffron }]}>
@@ -22,7 +23,7 @@ const CourierContact = ({ order, total, unread = false, onOpenChat, style }) => 
         <View style={styles.name}>
           <DText variant='bodyStrong'>{t('dsOwnCourier')}</DText>
         </View>
-        {!!phone && <IconButton icon='phone' variant='blue' label={t('dsCallVenue')} onPress={() => callNumber(phone)} />}
+        {!!call && <IconButton icon='phone' variant='blue' label={t(call.labelKey)} onPress={() => callNumber(call.phone)} />}
       </View>
     )
   }
@@ -39,8 +40,8 @@ const CourierContact = ({ order, total, unread = false, onOpenChat, style }) => 
         <Icon name='user' size={22} color={c.onSaffron} />
       </View>
       <View style={styles.name}>
-        <DText variant='h3' numberOfLines={1}>{rider.name}</DText>
-        <DText variant='caption' color='inkMuted'>{rating?.count > 0 ? `${t('dsRCourier')} · ★ ${rating.average.toFixed(1)} · ${rating.count}` : t('dsRCourier')}</DText>
+        <DText variant='h3' numberOfLines={2}>{rider.name}</DText>
+        <DText variant='caption' color='inkMuted'>{rating?.count > 0 ? `${t('dsRCourier')} · ★ ${formatRating(rating.average)}` : t('dsRCourier')}</DText>
       </View>
       <IconButton icon='chat' label={t('dsChatCourier')} badge={unread ? 1 : undefined} onPress={openChat} />
       <IconButton icon='phone' variant='blue' label={t('dsRCallCourier')} onPress={() => callNumber(rider.phone)} />
@@ -49,9 +50,10 @@ const CourierContact = ({ order, total, unread = false, onOpenChat, style }) => 
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', gap: space[3], borderRadius: radius.md, padding: space[3] },
+  row: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end', alignItems: 'center', gap: space[3], borderRadius: radius.md, padding: space[3] },
   avatar: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
-  name: { flex: 1 }
+  // Below this width the buttons move to the next line
+  name: { flexGrow: 1, flexShrink: 1, flexBasis: 120 }
 })
 
 export default CourierContact

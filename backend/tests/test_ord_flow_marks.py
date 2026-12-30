@@ -113,7 +113,7 @@ def test_arrived_then_no_answer(zone, restaurant, customer, store_user, boss):
         services.rider_mark(order.pk, rd, None, "NO_ANSWER")
     push.console_outbox.clear()
     got = services.rider_mark(order.pk, rd, None, "arrived")
-    assert got.arrived_at and titles() == ["Курьер на месте"]
+    assert got.arrived_at and titles() == ["Курьер приехал"]
     assert str(order.order_amount) in push.console_outbox[0]["body"] and order.order_id in push.console_outbox[0]["body"]
     stamp = got.arrived_at
     push.console_outbox.clear()

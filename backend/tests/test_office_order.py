@@ -3,6 +3,7 @@ import pytest
 
 from apps.accounts.models import Address, User
 from apps.accounts.sms import ConsoleSender
+from apps.api.auth import Ctx
 from apps.orders import services
 from apps.orders.models import Order, OrderSource
 
@@ -106,7 +107,7 @@ def test_recipient_phone_is_private(api, customer, restaurant, menu, store_user,
 
     class Info:
         def __init__(self, user):
-            self.context = type("C", (), {"user": user})()
+            self.context = Ctx(user=user, claims={"office": getattr(user, "is_staff", False)})
 
     data = S.order(Order.objects.select_related("restaurant", "user").get(pk=order.pk))
     for u in (other, other_store, rider.user, None):

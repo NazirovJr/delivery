@@ -4,6 +4,7 @@ import logging
 
 from django.conf import settings
 from django.contrib.auth import authenticate
+from django.contrib.auth.password_validation import validate_password
 from django.core.cache import cache
 from django.core.exceptions import ValidationError
 from django.utils import timezone
@@ -21,6 +22,10 @@ log = logging.getLogger(__name__)
 class UserError(Exception):
     """A message to show the user as is."""
 
+    def __init__(self, message, reason=None):
+        super().__init__(message)
+        self.reason = reason
+
 
 def ctx(info):
     return info.context
@@ -34,7 +39,9 @@ def guarded(fn):
         try:
             return fn(obj, info, *args, **kwargs)
         except (CatalogError, OrderError, OtpError, UserError) as e:
-            raise GraphQLError(str(e), extensions={"code": "BAD_USER_INPUT"}) from e
+            reason = getattr(e, "reason", None)
+            extensions = {"code": "BAD_USER_INPUT", **({"reason": reason} if reason else {})}
+            raise GraphQLError(str(e), extensions=extensions) from e
         except ValidationError as e:
             raise GraphQLError("; ".join(e.messages), extensions={"code": "BAD_USER_INPUT"}) from e
 
@@ -64,10 +71,17 @@ def _drop(key):
         pass
 
 
-def rate_limit(scope, ident, limit, window=LOGIN_FAIL_WINDOW):
+def rate_limit(scope, ident, limit, window=LOGIN_FAIL_WINDOW, message=None):
     """Count one call per (scope, ident) in `window` seconds; refuse past `limit`."""
     if ident and _bump(f"rl:{scope}:{ident}", window) > limit:
-        raise UserError(_("Too many attempts. Try again in 15 minutes."))
+        raise UserError(message or _("Too many attempts. Try again in 15 minutes."), "RATE_LIMITED")
+
+
+CHAT_LIMIT_PER_MINUTE = 20  # messages per user, order chats and the courier's office chat together
+
+
+def limit_chat(user):
+    rate_limit("chat", user.pk, CHAT_LIMIT_PER_MINUTE, 60, _("Too many messages. Wait a minute and try again."))
 
 
 OTP_VERIFY_LIMITS = {"phone": 10, "ip": 30}
@@ -96,6 +110,27 @@ def authenticate_throttled(info, username, password):
         if ip_key:
             _drop(ip_key)
     return user
+
+
+def check_current_password(info, user, password):
+    """The signed-in user's password, with capped wrong guesses (per address and per account)."""
+    pair_key = f"pwd-fail:pair:{user.pk}:{ctx(info).ip or '-'}"
+    user_key = f"pwd-fail:user:{user.pk}"
+    too_many = UserError(_("Too many attempts. Try again in 15 minutes."), "RATE_LIMITED")
+    if _bump(pair_key) > LOGIN_FAIL_LIMITS["pair"] or _bump(user_key) > LOGIN_FAIL_LIMITS["ip"]:
+        raise too_many
+    if not user.check_password(password or ""):
+        raise UserError(_("The current password is wrong"))
+    cache.delete(pair_key)
+    _drop(user_key)
+
+
+def set_new_password(user, password):
+    """Validate and set, without saving."""
+    if len(password) < 8:
+        raise UserError(_("Use at least 8 characters"))
+    validate_password(password, user)
+    user.set_password(password)
 
 
 def parse_scheduled(value):

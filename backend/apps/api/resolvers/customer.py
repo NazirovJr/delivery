@@ -17,10 +17,11 @@ from apps.api import inputs, pubsub
 from apps.api import serializers as S
 from apps.api.auth import issue_session, revoke_refresh, rotate_refresh, session_payload
 from apps.catalog.models import Restaurant, Review
+from apps.core.funnel import count_step
 from apps.core.models import Configuration
 from apps.core.validators import is_id, parse_point
-from apps.orders import services
-from apps.orders.models import ACTIVE_STATUSES, ChatMessage, Order, OrderStatus
+from apps.orders import services, voice
+from apps.orders.models import ACTIVE_STATUSES, CLOSED_STATUSES, ChatMessage, Order, OrderStatus
 from apps.support.models import SupportTicket, TicketMessage
 
 from .common import (
@@ -28,11 +29,14 @@ from .common import (
     OTP_VERIFY_LIMITS,
     UserError,
     as_dict,
+    check_current_password,
     ctx,
     guarded,
+    limit_chat,
     paginate,
     parse_scheduled,
     rate_limit,
+    set_new_password,
     window,
 )
 from .config import mutation, query
@@ -64,7 +68,7 @@ def recently_verified(phone, user, minutes=15):
 @mutation.field("sendOtpToPhoneNumber")
 @guarded
 def resolve_send_otp(obj, info, phone):
-    otp.send_code(phone, ip=ctx(info).ip)
+    otp.send_code(phone, ip=ctx(info).ip, language=ctx(info).app_language)
     return {"result": True}
 
 
@@ -96,8 +100,10 @@ def resolve_verify_otp(obj, info, otp: str, phone=None, email=None):
                 try:
                     with transaction.atomic():
                         user = User.objects.create_customer(e164)
-                except IntegrityError:  # a parallel request made the account first
-                    user = User.objects.select_for_update().get(phone=e164)
+                except IntegrityError:  # a parallel request made the account first, or the login is taken
+                    user = User.objects.select_for_update().filter(phone=e164).first()
+                    if user is None:
+                        raise UserError(_("We cannot create an account for this number. Contact support.")) from None
                     is_new = False
             if not user.is_active:
                 raise UserError(_("This account is blocked. Contact support."))
@@ -114,6 +120,7 @@ def resolve_verify_otp(obj, info, otp: str, phone=None, email=None):
                 fields.append("password")
             if fields:
                 user.save(update_fields=fields)
+    user.remember_language(ctx(info).app_language)
     return {"result": True, **{k: v for k, v in auth_data(user, is_new).items() if k != "isActive" and k != "email"}}
 
 
@@ -197,11 +204,8 @@ def resolve_reset_password(*_a, **_k):
 @guarded
 def resolve_change_password(obj, info, oldPassword, newPassword):
     user = ctx(info).require_user()
-    if not user.check_password(oldPassword):
-        raise UserError(_("The current password is wrong"))
-    if len(newPassword) < 8:
-        raise UserError(_("Use at least 8 characters"))
-    user.set_password(newPassword)
+    check_current_password(info, user, oldPassword)
+    set_new_password(user, newPassword)
     user.save(update_fields=["password"])
     return True
 
@@ -220,9 +224,22 @@ def resolve_deactivate(obj, info, isActive, email):
 @guarded
 def resolve_push_token(obj, info, token=None):
     user = ctx(info).require_user()
-    user.notification_token = token or ""
-    user.save(update_fields=["notification_token"])
+    user.set_push_token(token)
+    user.remember_language(ctx(info).app_language)
     return S.user(user)
+
+
+@mutation.field("updateLanguage")
+@guarded
+def resolve_update_language(obj, info, language):
+    ctx(info).require_user().remember_language(language)
+    return True
+
+
+@mutation.field("countStep")
+@guarded
+def resolve_count_step(obj, info, step):
+    return count_step(step)
 
 
 @mutation.field("updateNotificationStatus")
@@ -258,6 +275,25 @@ def _select(user, address):
     address.save(update_fields=["selected"])
 
 
+def _voice_id(user, data, current=None):
+    """`voiceId` of AddressInput: absent keeps the note, "" removes it."""
+    value = data.get("voiceId")
+    if value is None or not voice.enabled():
+        return current
+    if value == "":
+        return None
+    if not value.isdigit() or not user.voice_notes.filter(pk=value).exists():
+        raise UserError(_("The voice note was not found. Record it again."))
+    return int(value)
+
+
+def _delete_addresses(user, ids):
+    rows = user.addresses.filter(pk__in=ids)
+    notes = list(rows.values_list("voice_id", flat=True))
+    rows.delete()
+    voice.drop_unused(notes)
+
+
 @mutation.field("createAddress")
 @guarded
 def resolve_create_address(obj, info, addressInput):
@@ -267,7 +303,7 @@ def resolve_create_address(obj, info, addressInput):
         raise UserError(_("You can keep up to 20 addresses"))
     a = Address.objects.create(
         user=user, label=(data.get("label") or "")[:60], delivery_address=(data.get("deliveryAddress") or "")[:255],
-        details=(data.get("details") or "")[:255], location=_point_from(data),
+        details=(data.get("details") or "")[:255], location=_point_from(data), voice_id=_voice_id(user, data),
     )
     _select(user, a)
     return S.user(user)
@@ -286,7 +322,11 @@ def resolve_edit_address(obj, info, addressInput):
     a.details = (data.get("details") if data.get("details") is not None else a.details)[:255]
     if "latitude" in data:
         a.location = _point_from(data)
+    old_voice = a.voice_id
+    a.voice_id = _voice_id(user, data, old_voice)
     a.save()
+    if old_voice != a.voice_id:
+        voice.drop_unused([old_voice])
     return S.user(user)
 
 
@@ -294,7 +334,7 @@ def resolve_edit_address(obj, info, addressInput):
 @guarded
 def resolve_delete_address(obj, info, id):
     user = ctx(info).require_user()
-    user.addresses.filter(pk=inputs.pk(id)).delete()
+    _delete_addresses(user, [inputs.pk(id)])
     return S.user(user)
 
 
@@ -302,7 +342,7 @@ def resolve_delete_address(obj, info, id):
 @guarded
 def resolve_delete_addresses(obj, info, ids):
     user = ctx(info).require_user()
-    user.addresses.filter(pk__in=[inputs.pk(i) for i in inputs.items(ids, "ids", 100)]).delete()
+    _delete_addresses(user, [inputs.pk(i) for i in inputs.items(ids, "ids", 100)])
     return S.user(user)
 
 
@@ -333,9 +373,18 @@ def resolve_add_favourite(obj, info, id):
 
 # ---------------- ordering ----------------
 
+# Per rate-limit window. The address limit is higher: a mobile carrier puts many customers behind one.
+COUPON_LIMITS = {"user": 30, "ip": 100}
+
+
 @mutation.field("coupon")
 @guarded
 def resolve_coupon(obj, info, coupon, restaurantId=None):
+    user = ctx(info).user
+    if user:
+        rate_limit("coupon-user", user.pk, COUPON_LIMITS["user"])
+    else:
+        rate_limit("coupon-ip", ctx(info).ip, COUPON_LIMITS["ip"])
     r = Restaurant.objects.filter(pk=inputs.pk(restaurantId)).first() if restaurantId else None
     c = services.find_coupon(coupon, r) if r else None
     if c is None:
@@ -481,10 +530,29 @@ def resolve_review(obj, info, reviewInput):
 
 # ---------------- chat with the courier ----------------
 
+def may_chat(order, user, office):
+    """The order's customer, its courier, or office staff who may read order chats. The chat subscription shares it."""
+    return (user.pk == order.user_id
+            or (order.rider_id is not None and order.rider.is_active and order.rider.user_id == user.pk)
+            or (office and user.has_perm("orders.view_chatmessage")))
+
+
+def chat_closed(order):
+    """Writing ends CHAT_CLOSE_HOURS after delivery or cancellation; the history stays readable."""
+    ended = order.delivered_at or order.cancelled_at
+    return bool(settings.CHAT_CLOSE_HOURS and order.order_status in CLOSED_STATUSES and ended
+                and timezone.now() - ended >= timedelta(hours=settings.CHAT_CLOSE_HOURS))
+
+
+def _chat_refused(message):
+    # not a GraphQL error: installed apps show `message` when `success` is false
+    return {"success": False, "message": message, "data": None}
+
+
 def _chat_order(info, order_id):
     user = ctx(info).require_user()
     o = Order.objects.select_related("rider__user").filter(pk=inputs.pk(order_id, "order")).first()
-    if o is None or not (o.user_id == user.pk or (o.rider_id and o.rider.user_id == user.pk) or ctx(info).is_office):
+    if o is None or not may_chat(o, user, ctx(info).is_office):
         raise UserError(_("Order not found"))
     return o, user
 
@@ -503,7 +571,13 @@ def resolve_send_chat(obj, info, message, orderId):
     data = as_dict(message, "message")
     text = (data.get("message") or "").strip()
     if not text:
-        return {"success": False, "message": _("Empty message"), "data": None}
+        return _chat_refused(_("Empty message"))
+    if chat_closed(o) and not (ctx(info).is_office and user.has_perm("orders.view_chatmessage")):
+        return _chat_refused(_("The chat for this order is closed"))
+    try:
+        limit_chat(user)
+    except UserError as e:
+        return _chat_refused(str(e))
     m = ChatMessage.objects.create(order=o, sender=user, message=text[:2000])
     transaction.on_commit(lambda: pubsub.publish(pubsub.ch_chat(o.pk), {"message": m.pk}))
     _push_chat(o, user, text)
@@ -513,7 +587,10 @@ def resolve_send_chat(obj, info, message, orderId):
 def _push_chat(order, sender, text):
     from apps.accounts.push import send_push
 
-    target = order.rider.user if order.user_id == sender.pk and order.rider_id else order.user
+    if order.user_id == sender.pk and order.rider_id:
+        target = order.rider.user if order.rider.is_active else None
+    else:
+        target = order.user
     if target and target.pk != sender.pk:
         send_push(target.notification_token, sender.name or order.order_id, text[:120],
                   {"type": "chat", "orderId": str(order.pk)})

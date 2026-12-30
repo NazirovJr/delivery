@@ -160,15 +160,15 @@ msgstr "Неверный номер телефона"
 
 #: apps/accounts/otp.py:42 apps/accounts/otp.py:44
 msgid "Too many codes requested. Try again in a few minutes."
-msgstr "Слишком много запросов кода. Попробуйте через несколько минут."
+msgstr "Кодов отправлено слишком много. Попробуйте через несколько минут."
 
 #: apps/accounts/otp.py:78
 msgid "The code has expired. Request a new one."
-msgstr "Срок действия кода истёк. Запросите новый."
+msgstr "Этот код уже не действует. Получите новый."
 
 #: apps/accounts/otp.py:80
 msgid "Too many wrong attempts. Request a new code."
-msgstr "Слишком много неверных попыток. Запросите новый код."
+msgstr "Слишком много неверных попыток. Получите новый код."
 
 #: apps/accounts/otp.py:84
 msgid "Wrong code"
@@ -192,7 +192,7 @@ msgstr "Этот номер привязан к другому аккаунту"
 
 #: apps/api/resolvers/customer.py:90
 msgid "This account is blocked. Contact support."
-msgstr "Аккаунт заблокирован. Обратитесь в поддержку."
+msgstr "Аккаунт заблокирован. Позвоните нам."
 
 #: apps/api/resolvers/customer.py:123
 msgid "Sign in with your phone number"
@@ -228,11 +228,11 @@ msgstr "Адрес не найден"
 
 #: apps/api/resolvers/customer.py:307
 msgid "This coupon is not valid"
-msgstr "Купон недействителен"
+msgstr "Этот промокод не действует"
 
 #: apps/api/resolvers/customer.py:309
 msgid "Coupon applied"
-msgstr "Купон применён"
+msgstr "Промокод применён"
 
 #: apps/api/resolvers/customer.py:330
 msgid "Invalid request key"
@@ -262,11 +262,11 @@ msgstr "Пустое сообщение"
 
 #: apps/api/resolvers/customer.py:469
 msgid "Support request"
-msgstr "Обращение в поддержку"
+msgstr "Вопрос или жалоба"
 
 #: apps/api/resolvers/customer.py:497
 msgid "Ticket not found"
-msgstr "Обращение не найдено"
+msgstr "Вопрос не найден"
 
 #: apps/api/resolvers/office.py:62
 #, python-format
@@ -866,8 +866,40 @@ msgid "Office phone for couriers"
 msgstr "Телефон офиса для курьеров"
 
 #: apps/core/models.py:55
-msgid "Shown to couriers for calls. Empty: the alert phone above is used."
-msgstr "Курьеры звонят по нему. Пусто — берётся телефон для оповещений выше."
+msgid ""
+"Shown to couriers and customers for calls. Empty: the alert phone above is "
+"used."
+msgstr ""
+"По нему звонят курьеры и клиенты. Пусто — берётся телефон для оповещений "
+"выше."
+
+msgid "voice note"
+msgstr "голосовая запись"
+
+msgid "voice notes"
+msgstr "голосовые записи"
+
+msgid "voice note about the house"
+msgstr "голосом: как найти дом"
+
+msgid ""
+"Customers may record how to find their house; the courier of the order plays"
+" it."
+msgstr ""
+"Клиенты могут записать голосом, как найти дом; курьер заказа прослушает "
+"запись."
+
+msgid "voice note: how to find the house"
+msgstr "запись: как найти дом"
+
+msgid "The voice note was not found. Record it again."
+msgstr "Запись не найдена. Запишите ещё раз."
+
+msgid "Office working hours"
+msgstr "Часы работы офиса"
+
+msgid "Shown to customers under the call button, for example 09:00–23:00."
+msgstr "Клиенты видят под кнопкой звонка, например 09:00–23:00."
 
 #: apps/core/models.py:58
 msgid "Orders a courier can carry at once"
@@ -1431,11 +1463,11 @@ msgstr "Выберите хотя бы %(min)s: %(addon)s"
 
 #: apps/orders/services.py:159
 msgid "This merchant is not available"
-msgstr "Это заведение недоступно"
+msgstr "Это кафе или магазин сейчас недоступны"
 
 #: apps/orders/services.py:161
 msgid "The merchant is closed now"
-msgstr "Заведение сейчас закрыто"
+msgstr "Кафе или магазин сейчас закрыты"
 
 #: apps/orders/services.py:163
 msgid "Only cash on delivery is available"
@@ -1461,7 +1493,7 @@ msgstr "Этот заказ уже нельзя так изменить"
 #: apps/orders/services.py:304
 msgid ""
 "The merchant has already accepted this order. Contact support to cancel."
-msgstr "Заведение уже приняло заказ. Для отмены обратитесь в поддержку."
+msgstr "Заказ уже приняли. Чтобы отменить, позвоните нам."
 
 #: apps/orders/services.py:316
 msgid "Your account is not active"
@@ -1685,12 +1717,17 @@ msgid "The tip cannot be more than %(max)s"
 msgstr "Чаевые не могут быть больше %(max)s сомони"
 
 #: apps/orders/services.py
-msgid "Opening hours must be a list of days with start and end times (hours and minutes)."
-msgstr "Часы работы должны быть списком дней со временем начала и конца (часы и минуты)."
+msgid ""
+"Opening hours must be a list of days with start and end times (hours and "
+"minutes)."
+msgstr ""
+"Часы работы должны быть списком дней со временем начала и конца (часы и "
+"минуты)."
 
 #: apps/orders/services.py
 msgid "The work schedule must be a list of days with slots like 09:00-22:00."
-msgstr "График работы должен быть списком дней с интервалами вида 09:00-22:00."
+msgstr ""
+"График работы должен быть списком дней с интервалами вида 09:00-22:00."
 
 #: apps/orders/services.py
 msgid "The details must be a set of text fields."
@@ -1808,11 +1845,16 @@ msgstr "Часы работы"
 msgid "Menu"
 msgstr "Меню"
 
-msgid "Alert the office if a merchant does not accept a new order after (minutes)"
+msgid ""
+"Alert the office if a merchant does not accept a new order after (minutes)"
 msgstr "Сообщить в офис, если заведение не приняло новый заказ за (минут)"
 
-msgid "0 turns the alert off. Does not apply to merchants run by the office."
-msgstr "0 выключает оповещение. Не относится к заведениям, которые ведёт офис."
+msgid ""
+"0 turns the alert off. For orders only the office can accept (merchants "
+"without staff, errands) it is the time between repeated reminders."
+msgstr ""
+"0 выключает оповещение. Для заказов, которые принимает только офис "
+"(заведения без аккаунта, поручения), это интервал повторных напоминаний."
 
 msgid "Mark that you have arrived first"
 msgstr "Сначала отметьте, что вы на месте"
@@ -1839,10 +1881,11 @@ msgid "The office employee who took the order by phone."
 msgstr "Сотрудник офиса, принявший заказ по телефону."
 
 msgid "Choose a time at least 45 minutes ahead and within 7 days"
-msgstr "Выберите время не раньше чем через 45 минут и не позже чем через 7 дней"
+msgstr ""
+"Выберите время не раньше чем через 45 минут и не позже чем через 7 дней"
 
 msgid "The merchant is closed at this time"
-msgstr "В это время заведение закрыто"
+msgstr "В это время кафе или магазин не работают"
 
 #, python-format
 msgid "Time to prepare order %(order)s for %(time)s"
@@ -1934,23 +1977,36 @@ msgstr "Неизвестная цель оценки"
 
 msgid "Rating not found"
 msgstr "Оценка не найдена"
+
 msgid "free delivery from"
 msgstr "бесплатная доставка от"
 
-msgid "Items total (after discount) from which delivery is free for the customer. Empty or 0: off."
-msgstr "Сумма блюд (после скидки), от которой доставка для клиента бесплатна. Пусто или 0: выключено."
+msgid ""
+"Items total (after discount) from which delivery is free for the customer. "
+"Empty or 0: off."
+msgstr ""
+"Сумма блюд (после скидки), от которой доставка для клиента бесплатна. Пусто "
+"или 0: выключено."
 
 msgid "delivery fee"
 msgstr "цена доставки"
 
-msgid "Items total from which delivery here is free. Empty: the platform setting applies."
-msgstr "Сумма блюд, от которой доставка сюда бесплатна. Пусто: действует общая настройка."
+msgid ""
+"Items total from which delivery here is free. Empty: the platform setting "
+"applies."
+msgstr ""
+"Сумма блюд, от которой доставка сюда бесплатна. Пусто: действует общая "
+"настройка."
 
 msgid "run times"
 msgstr "время рейсов"
 
-msgid "Delivery here only at these times, for example [\"09:00\", \"15:30\"]. Empty: any time."
-msgstr "Доставка сюда только в это время, например [\"09:00\", \"15:30\"]. Пусто: в любое время."
+msgid ""
+"Delivery here only at these times, for example [\"09:00\", \"15:30\"]. "
+"Empty: any time."
+msgstr ""
+"Доставка сюда только в это время, например [\"09:00\", \"15:30\"]. Пусто: в "
+"любое время."
 
 msgid "sort order"
 msgstr "порядок"
@@ -1989,8 +2045,12 @@ msgstr "Например: Dushanbe City, Alif - по единому QR."
 msgid "courier cash limit"
 msgstr "лимит наличных у курьера"
 
-msgid "A courier holding this much cash or more cannot take new orders until they hand it in. Empty: off."
-msgstr "Курьер, у которого на руках столько наличных или больше, не может брать новые заказы, пока не сдаст их. Пусто: выключено."
+msgid ""
+"A courier holding this much cash or more cannot take new orders until they "
+"hand it in. Empty: off."
+msgstr ""
+"Курьер, у которого на руках столько наличных или больше, не может брать "
+"новые заказы, пока не сдаст их. Пусто: выключено."
 
 msgid "Transfer"
 msgstr "Перевод"
@@ -2045,6 +2105,7 @@ msgstr "Подтвердить: деньги пришли"
 
 msgid "Reject: the courier took cash"
 msgstr "Отклонить: курьер взял наличные"
+
 msgid "An owner must be on the staff."
 msgstr "Владелец должен быть в составе сотрудников."
 
@@ -2067,7 +2128,9 @@ msgid "owners"
 msgstr "владельцы"
 
 msgid "Staff accounts that see money and change prices, menu and staff."
-msgstr "Аккаунты сотрудников, которые видят деньги и меняют цены, меню и сотрудников."
+msgstr ""
+"Аккаунты сотрудников, которые видят деньги и меняют цены, меню и "
+"сотрудников."
 
 msgid "delivers with its own couriers"
 msgstr "доставляет своими курьерами"
@@ -2085,7 +2148,7 @@ msgid "Food"
 msgstr "Еда"
 
 msgid "Buy and deliver"
-msgstr "Купи и привези"
+msgstr "Купим и привезём"
 
 msgid "Parcel"
 msgstr "Посылка"
@@ -2105,8 +2168,12 @@ msgstr "Сколько курьер заплатил за покупку из с
 msgid "errands merchant"
 msgstr "заведение для поручений"
 
-msgid "The service merchant (no staff accounts) that carries buy-and-deliver and parcel orders. Empty: errands are off."
-msgstr "Служебное заведение (без сотрудников), на которое оформляются «купи и привези» и посылки. Пусто: поручения выключены."
+msgid ""
+"The service merchant (no staff accounts) that carries buy-and-deliver and "
+"parcel orders. Empty: errands are off."
+msgstr ""
+"Служебное заведение (без сотрудников), на которое оформляются «купи и "
+"привези» и посылки. Пусто: поручения выключены."
 
 msgid "errand surcharge"
 msgstr "надбавка за покупку"
@@ -2152,3 +2219,388 @@ msgstr "Сначала введите сумму покупки"
 
 msgid "The purchase amount must be more than 0 and at most %(max)s"
 msgstr "Сумма покупки должна быть больше 0 и не более %(max)s"
+
+#, python-format
+msgid "%(code)s - your Dastras code"
+msgstr "%(code)s - ваш код Dastras"
+
+msgid "Order accepted"
+msgstr "Заказ принят"
+
+#, python-format
+msgid "%(restaurant)s is preparing your order %(order)s."
+msgstr "%(restaurant)s готовит ваш заказ %(order)s."
+
+#, python-format
+msgid "Courier %(rider)s will pick up your order %(order)s."
+msgstr "Курьер %(rider)s заберёт ваш заказ %(order)s."
+
+msgid "The courier is on the way"
+msgstr "Курьер в пути"
+
+#, python-format
+msgid "Order %(order)s is on the way. Have %(amount)s somoni in cash ready."
+msgstr "Заказ %(order)s в пути. Подготовьте %(amount)s сомони наличными."
+
+msgid "Order delivered"
+msgstr "Заказ доставлен"
+
+#, python-format
+msgid "Enjoy your meal! Rate order %(order)s."
+msgstr "Приятного аппетита! Оцените заказ %(order)s."
+
+msgid "Order declined"
+msgstr "Заказ отклонён"
+
+#, python-format
+msgid "%(restaurant)s cannot take order %(order)s: %(reason)s"
+msgstr "%(restaurant)s не может принять заказ %(order)s: %(reason)s"
+
+msgid "Order cancelled"
+msgstr "Заказ отменён"
+
+#, python-format
+msgid "Order %(order)s has been cancelled."
+msgstr "Заказ %(order)s отменён."
+
+msgid "Request accepted"
+msgstr "Заказ принят"
+
+#, python-format
+msgid "Request %(order)s is accepted, we are looking for a courier."
+msgstr "Заказ %(order)s принят, ищем курьера."
+
+msgid "Order on the way"
+msgstr "Заказ в пути"
+
+#, python-format
+msgid ""
+"%(restaurant)s is bringing your order %(order)s. Have %(amount)s somoni in "
+"cash ready."
+msgstr ""
+"%(restaurant)s везёт ваш заказ %(order)s. Подготовьте %(amount)s сомони "
+"наличными."
+
+msgid "Order is ready"
+msgstr "Заказ готов"
+
+#, python-format
+msgid "You can collect order %(order)s at %(restaurant)s."
+msgstr "Заказ %(order)s можно забирать в %(restaurant)s."
+
+msgid "The courier is here"
+msgstr "Курьер приехал"
+
+#, python-format
+msgid ""
+"Courier %(rider)s is at your address. Order %(order)s, to pay %(amount)s "
+"somoni."
+msgstr ""
+"Курьер %(rider)s у вашего адреса. Заказ %(order)s, к оплате %(amount)s "
+"сомони."
+
+msgid "The courier cannot reach you"
+msgstr "Курьер не может до вас дозвониться"
+
+#, python-format
+msgid ""
+"The courier is waiting for you with order %(order)s. Please get in touch."
+msgstr "Курьер ждёт вас с заказом %(order)s. Пожалуйста, выйдите на связь."
+
+msgid ""
+"Dastras: the courier is at your address and cannot reach you. Please answer "
+"the call."
+msgstr ""
+"Dastras: курьер у вашего адреса и не может дозвониться. Ответьте на звонок."
+
+#, python-format
+msgid ""
+"Dastras: order %(order)s from %(restaurant)s was placed for you. Pay the "
+"courier %(amount)s somoni. The courier will call."
+msgstr ""
+"Dastras: вам оформили заказ %(order)s из %(restaurant)s. К оплате курьеру "
+"%(amount)s сомони. Курьер позвонит."
+
+msgid "Purchase made"
+msgstr "Покупка сделана"
+
+#, python-format
+msgid ""
+"Order %(order)s: purchases %(purchase)s + delivery %(delivery)s = %(total)s "
+"somoni in cash."
+msgstr ""
+"Заказ %(order)s: покупки %(purchase)s + доставка %(delivery)s = %(total)s "
+"сомони наличными."
+
+msgid "Delivery is paid by transfer. Pay for the purchases in cash."
+msgstr "Доставка оплачена переводом. За покупки заплатите наличными."
+
+#, python-format
+msgid ""
+"Delivery is paid by transfer. Pay %(amount)s somoni in cash for the "
+"purchases."
+msgstr ""
+"Доставка оплачена переводом. За покупки заплатите наличными %(amount)s "
+"сомони."
+
+msgid "It is paid by transfer, no cash needed."
+msgstr "Оплачено переводом, наличные не нужны."
+
+#, python-format
+msgid "Courier %(rider)s is at your address. Order %(order)s. %(payment)s"
+msgstr "Курьер %(rider)s у вашего адреса. Заказ %(order)s. %(payment)s"
+
+msgid "Transfer not confirmed"
+msgstr "Перевод не подтверждён"
+
+#, python-format
+msgid "Order %(order)s: please pay the courier %(amount)s somoni in cash."
+msgstr "Заказ %(order)s: заплатите курьеру наличными %(amount)s сомони."
+
+#, python-format
+msgid ""
+"Dastras: order %(order)s from %(restaurant)s was placed for you. %(payment)s"
+" The courier will call."
+msgstr ""
+"Dastras: вам оформили заказ %(order)s из %(restaurant)s. %(payment)s Курьер "
+"позвонит."
+
+#, python-format
+msgid "Order %(order)s is on the way. %(payment)s"
+msgstr "Заказ %(order)s уже в пути. %(payment)s"
+
+#, python-format
+msgid "Order %(order)s. %(payment)s"
+msgstr "Заказ %(order)s. %(payment)s"
+
+#, python-format
+msgid "Dastras: the courier is here with order %(order)s. %(payment)s"
+msgstr "Dastras: курьер приехал с заказом %(order)s. %(payment)s"
+
+msgid "Complaint reviewed"
+msgstr "Жалоба рассмотрена"
+
+msgid "steps to an order"
+msgstr "шаги до заказа"
+
+msgid "day"
+msgstr "день"
+
+msgid "opened the app"
+msgstr "открыли приложение"
+
+msgid "opened a merchant"
+msgstr "открыли кафе или магазин"
+
+msgid "added to the cart"
+msgstr "добавили в корзину"
+
+msgid "opened the cart"
+msgstr "открыли корзину"
+
+msgid "saw the sign-in"
+msgstr "дошли до входа по SMS"
+
+msgid "opened the checkout"
+msgstr "открыли оформление"
+
+msgid "ordered"
+msgstr "заказали"
+
+msgid "orders per 100 visits"
+msgstr "заказов на 100 открытий"
+
+msgid "Replacement"
+msgstr "Замена"
+
+msgid "Removal"
+msgstr "Убрать позицию"
+
+msgid "Extra cost"
+msgstr "Доплата"
+
+msgid "Waiting for the customer"
+msgstr "Ждём ответа клиента"
+
+msgid "Accepted by the customer"
+msgstr "Клиент согласен"
+
+msgid "Declined by the customer"
+msgstr "Клиент отказался"
+
+msgid "Withdrawn"
+msgstr "Отозвано"
+
+msgid "change"
+msgstr "изменение"
+
+msgid "item"
+msgstr "позиция"
+
+msgid "what is offered"
+msgstr "что предлагаем"
+
+msgid "price or extra, TJS"
+msgstr "цена или доплата, сомони"
+
+msgid "offered by"
+msgstr "кто предложил"
+
+msgid "change to confirm"
+msgstr "изменение на согласование"
+
+msgid "changes to confirm"
+msgstr "изменения на согласование"
+
+msgid "Withdraw the offer waiting for the customer"
+msgstr "Отозвать предложение, ждущее ответа клиента"
+
+msgid "Done"
+msgstr "Готово"
+
+msgid "The order is already paid by transfer: its sum cannot change"
+msgstr "Заказ уже оплачен переводом: сумму изменить нельзя"
+
+msgid ""
+"The prices of this order can no longer be recalculated. Call the customer "
+"and the office"
+msgstr "Сумму этого заказа уже нельзя пересчитать. Позвоните клиенту и в офис"
+
+msgid "For this order only an extra cost of a purchase can be offered"
+msgstr "Для этого заказа можно предложить только доплату за покупку"
+
+msgid "Unknown kind of change"
+msgstr "Неизвестный вид изменения"
+
+msgid "Say what you offer"
+msgstr "Напишите, что предлагаете"
+
+#, python-format
+msgid "The sum must be more than 0 and at most %(max)s"
+msgstr "Сумма должна быть больше 0 и не более %(max)s"
+
+msgid "Choose the item of the order"
+msgstr "Выберите позицию заказа"
+
+msgid "This is the only item: cancel the order instead"
+msgstr "Это единственная позиция: лучше отмените заказ"
+
+msgid "The customer has not answered the previous offer yet"
+msgstr "Клиент ещё не ответил на прошлое предложение"
+
+msgid "Offer not found"
+msgstr "Предложение не найдено"
+
+msgid "This offer is already closed"
+msgstr "Это предложение уже закрыто"
+
+msgid "The merchant offers a replacement"
+msgstr "Предлагаем замену"
+
+msgid "An item is not available"
+msgstr "Одной позиции нет"
+
+msgid "Extra cost: your answer is needed"
+msgstr "Нужна доплата: ответьте, пожалуйста"
+
+#, python-format
+msgid "Order %(order)s: instead of %(line)s: %(text)s, %(amount)s somoni."
+msgstr "Заказ %(order)s: вместо %(line)s — %(text)s, %(amount)s сомони."
+
+#, python-format
+msgid "Order %(order)s: remove %(line)s."
+msgstr "Заказ %(order)s: убрать %(line)s."
+
+#, python-format
+msgid "Order %(order)s: %(text)s, extra %(amount)s somoni."
+msgstr "Заказ %(order)s: %(text)s, доплата %(amount)s сомони."
+
+#, python-format
+msgid "To pay in all: %(total)s somoni."
+msgstr "Всего к оплате: %(total)s сомони."
+
+msgid "Open the order and answer."
+msgstr "Откройте заказ и ответьте."
+
+msgid "The customer agreed"
+msgstr "Клиент согласен"
+
+msgid "The customer declined"
+msgstr "Клиент отказался"
+
+msgid "Office"
+msgstr "Офис"
+
+msgid ""
+"Dastras: order %(order)s from %(restaurant)s is coming to you. You have "
+"nothing to pay. The courier will call."
+msgstr ""
+"Dastras: вам везут заказ %(order)s из %(restaurant)s. Платить ничего не "
+"нужно. Курьер позвонит."
+
+msgid "Order %(order)s is on the way to the recipient."
+msgstr "Курьер везёт заказ %(order)s получателю."
+
+msgid "Courier %(rider)s has arrived to the recipient. Order %(order)s."
+msgstr "Курьер %(rider)s приехал к получателю. Заказ %(order)s."
+
+msgid ""
+"Dastras: the courier is here with order %(order)s. Pay %(amount)s somoni in "
+"cash."
+msgstr ""
+"Dastras: курьер приехал с заказом %(order)s. Заплатите %(amount)s сомони "
+"наличными."
+
+msgid ""
+"Dastras: the courier is here with order %(order)s. You have nothing to pay."
+msgstr "Dastras: курьер приехал с заказом %(order)s. Платить ничего не нужно."
+
+msgid "The courier cannot reach the recipient"
+msgstr "Курьер не может дозвониться до получателя"
+
+msgid ""
+"The courier is waiting with order %(order)s. Please call the recipient."
+msgstr "Курьер ждёт с заказом %(order)s. Позвоните, пожалуйста, получателю."
+
+msgid "Still looking for a courier"
+msgstr "Ищем курьера дольше обычного"
+
+msgid ""
+"All couriers are busy now. We keep looking and will write when one takes "
+"order %(order)s."
+msgstr ""
+"Сейчас все курьеры заняты. Продолжаем искать и напишем, когда курьер возьмёт"
+" заказ %(order)s."
+
+#: apps/orders/services.py
+#, python-format
+msgid "A cart can have at most %(max)s lines"
+msgstr "В корзине может быть не больше %(max)s позиций"
+
+#: apps/orders/services.py
+msgid "Too many add-ons for one item"
+msgstr "Слишком много добавок к одному блюду"
+
+#: apps/accounts/otp.py
+msgid "We cannot send SMS to numbers of this country"
+msgstr "Мы не отправляем SMS на номера этой страны"
+
+#: apps/accounts/otp.py
+msgid "We cannot send a code right now. Try again later."
+msgstr "Сейчас не получается отправить код. Попробуйте позже."
+
+#: apps/accounts/validators.py
+msgid "A login cannot be a phone number. Choose another one."
+msgstr "Логин не может быть номером телефона. Выберите другой."
+
+#: apps/api/resolvers/customer.py
+msgid "We cannot create an account for this number. Contact support."
+msgstr "Не получается создать аккаунт для этого номера. Напишите в поддержку."
+
+#: apps/api/resolvers/common.py
+msgid "Too many messages. Wait a minute and try again."
+msgstr "Слишком много сообщений. Подождите минуту и попробуйте снова."
+
+#: apps/api/resolvers/customer.py
+msgid "The chat for this order is closed"
+msgstr "Чат по этому заказу закрыт"

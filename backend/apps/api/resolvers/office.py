@@ -39,7 +39,7 @@ from apps.orders.models import (
     TransferPayment,
 )
 
-from .common import UserError, as_dict, authenticate_throttled, ctx, guarded, paginate, parse_scheduled
+from .common import UserError, as_dict, authenticate_throttled, ctx, guarded, limit_chat, paginate, parse_scheduled
 from .config import mutation, query
 from .customer import IDEMPOTENCY_KEY_RE, errand_args
 from .store import clean_opening_times
@@ -79,8 +79,7 @@ def resolve_office_login(obj, info, username, password, notificationToken=None):
     if user is None or not user.is_staff:
         raise UserError(_("Wrong username or password"))
     if notificationToken:
-        user.notification_token = notificationToken
-        user.save(update_fields=["notification_token"])
+        user.set_push_token(notificationToken)
     token, exp, refresh, refresh_exp = issue_session(user, office=True)
     return {"token": token, "tokenExpiry": exp.isoformat(), "refreshToken": refresh,
             "refreshTokenExpiration": refresh_exp.timestamp(), "me": _me(user)}
@@ -95,8 +94,7 @@ def resolve_office_me(obj, info):
 @guarded
 def resolve_office_save_token(obj, info, token=None):
     user = _need(info)
-    user.notification_token = token or ""
-    user.save(update_fields=["notification_token"])
+    user.set_push_token(token)
     return True
 
 
@@ -407,6 +405,7 @@ def resolve_rider_office_chat(obj, info):
 @guarded
 def resolve_rider_send(obj, info, message):
     rider = ctx(info).require_rider()
+    limit_chat(ctx(info).user)
     return _send(rider, ctx(info).user, message, False)
 
 

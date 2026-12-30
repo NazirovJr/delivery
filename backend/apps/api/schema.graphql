@@ -56,6 +56,8 @@ type Query {
   nearByRestaurants(latitude: Float, longitude: Float, shopType: String): NearByData
   nearByRestaurantsPreview(latitude: Float, longitude: Float, shopType: String, page: Int, limit: Int): NearByData
   nearByRestaurantsCuisines(latitude: Float!, longitude: Float!, shopType: String): [Cuisine]
+  "merchants and dishes by name among the merchants of the listing; fewer than 2 letters find nothing; public"
+  searchCatalog(text: String!, latitude: Float, longitude: Float, limit: Int): CatalogSearch!
   topRatedVendors(latitude: Float!, longitude: Float!): [Restaurant]
   topRatedVendorsPreview(latitude: Float!, longitude: Float!): [RestaurantCarouselPreview]
   mostOrderedRestaurants(latitude: Float!, longitude: Float!): [Restaurant]
@@ -145,6 +147,10 @@ type Mutation {
   changePassword(oldPassword: String!, newPassword: String!): Boolean
   Deactivate(isActive: Boolean!, email: String!): User
   pushToken(token: String): User
+  "Language of pushes and SMS to the signed-in user: ru, tg or en; other values are ignored."
+  updateLanguage(language: String!): Boolean!
+  "One more visit reached this step on the way to an order; no sign-in, nothing about the person is stored."
+  countStep(step: String!): Boolean!
   updateNotificationStatus(offerNotification: Boolean!, orderNotification: Boolean!): User
 
   # customer: addresses, favourites
@@ -198,6 +204,12 @@ type Mutation {
   "the courier enters what they paid for a purchase (SHOPPING order)"
   riderSetPurchase(id: String!, amount: Float!): Order
   riderReleaseOrder(id: String!, reason: String!): Order
+  "offer a replacement, a removal or an extra cost: the order's courier, its merchant or the office. kind: REPLACE | REMOVE | EXTRA_COST; amount: the price of the replacement or the extra sum"
+  proposeOrderChange(orderId: ID!, kind: String!, text: String, amount: Float, lineId: ID): Order
+  "the customer's answer to Order.pendingChange"
+  answerOrderChange(id: ID!, accept: Boolean!): Order
+  "whoever offered it (or the office) takes it back"
+  cancelOrderChange(id: ID!): Order
   updateRiderLocation(
     latitude: String!
     longitude: String!
@@ -287,8 +299,10 @@ type Configuration {
   restaurantAppSentryUrl: String
   enableCustomerDemoMode: Boolean
   customerDemoZoneId: String
-  "Office phone for the courier app (empty: none)"
+  "Office phone for the courier and customer apps (empty: none)"
   officePhone: String
+  "Working hours of the office, free text (empty: not set)"
+  officeHours: String
   "payment by transfer to the company wallet (otherwise cash only)"
   transferEnabled: Boolean
   transferQr: String
@@ -299,6 +313,8 @@ type Configuration {
   errandEnabled: Boolean
   "the most a courier pays for one purchase"
   errandMaxPurchase: Float
+  "the customer may record a voice note how to find the house"
+  voiceLandmarkEnabled: Boolean
 }
 
 type Versions {
@@ -398,6 +414,17 @@ type MetricsGeneral {
 }
 
 # ---------- catalog ----------
+
+type CatalogSearch {
+  restaurants: [Restaurant!]!
+  foods: [FoodHit!]!
+}
+
+type FoodHit {
+  "isOutOfStock is also true when every variation is sold out"
+  food: Food!
+  restaurant: Restaurant!
+}
 
 type NearByData {
   offers: [HomeSection]
@@ -678,14 +705,36 @@ type Address {
   label: String
   deliveryAddress: String
   details: String
+  "voice note how to find the house: a short-lived signed link, null when there is none"
+  voiceUrl: String
   location: Location
   selected: Boolean
 }
 
 # ---------- orders ----------
 
+"a change the customer is asked to confirm"
+type OrderChange {
+  _id: ID
+  "REPLACE | REMOVE | EXTRA_COST"
+  kind: String
+  text: String
+  lineId: ID
+  "what the line was, e.g. 2 × Plov"
+  lineTitle: String
+  lineAmount: Float
+  amount: Float
+  "what the customer would pay in all after accepting; null when unknown"
+  newTotal: Float
+  "RIDER | MERCHANT | OFFICE"
+  askedBy: String
+  createdAt: String
+}
+
 type Order {
   _id: ID
+  "the offer waiting for the customer's answer"
+  pendingChange: OrderChange
   id: ID
   orderId: String
   restaurant: Restaurant
@@ -715,6 +764,10 @@ type Order {
   status: Boolean
   isActive: Boolean
   reason: String
+  "why it was cancelled, to show in the viewer's language: CANCELLED_BY_CUSTOMER | NO_PRODUCTS | TOO_BUSY | CLOSING | CLOSED | CUSTOMER_REQUEST | OTHER; null for a free text in `reason` and for orders not cancelled"
+  reasonCode: String
+  "nobody has taken the accepted order for longer than usual; the office already knows"
+  courierSearchLong: Boolean
   isPickedUp: Boolean
   deliveryType: String
   instructions: String
@@ -765,6 +818,8 @@ type Order {
   payer: String
   "what the courier takes from the customer: orderAmount + purchaseAmount"
   amountToCollect: Float
+  "cash still to hand over: less than amountToCollect once a transfer is marked (a purchase stays cash)"
+  cashDue: Float
 }
 
 type OrderAddress {
@@ -773,6 +828,8 @@ type OrderAddress {
   location: Location
   deliveryAddress: String
   details: String
+  "voice note how to find the house: for the customer, the office and the courier of a running order"
+  voiceUrl: String
   label: String
 }
 

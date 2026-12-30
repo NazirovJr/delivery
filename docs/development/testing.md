@@ -103,7 +103,7 @@ Commands (from the app folder):
 ```bash
 npm test -- --ci                                         # courier, store, admin
 npx expo export --platform android --output-dir .export-check   # all four apps
-npm run lint:console                                     # ban on console.*
+npm run lint:console                                     # ban on console.*; in customer also undefined names
 ```
 
 - **What to cover with `jest`:** pure functions and logic without a screen: formats, session, cache, geolocation throttling.

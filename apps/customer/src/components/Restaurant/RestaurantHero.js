@@ -1,5 +1,5 @@
 import React, { memo, useMemo } from 'react'
-import { Pressable, StyleSheet, View } from 'react-native'
+import { Linking, Pressable, StyleSheet, View } from 'react-native'
 import Animated, { Extrapolation, interpolate, useAnimatedStyle } from 'react-native-reanimated'
 import { useNavigation } from '@react-navigation/native'
 import { useTranslation } from 'react-i18next'
@@ -7,10 +7,14 @@ import { businessClock } from '@dastras/core'
 import { scale } from '../../utils/scaling'
 import FavoriteButton from '../FavButton/FavouriteButton'
 import ShimmerImage from '../ShimmerImage/ShimmerImage'
+import DeliveryTerms from '../Cart/DeliveryTerms'
+import { closedText } from '../../utils/availability'
 import { resolveRestaurantImage } from '../../utils/resolveImageUrl'
+import { storeCall } from '../../utils/storeCall'
 import { Button, DText, StatusPill, formatRating, radius, space, useDastras } from '../../ui/dastras'
 
 const HERO_TRANSLATE_DISTANCE = scale(18)
+const FALLBACK_ICON = { grocery: 'basket', pharmacy: 'pharmacy' }
 
 function RestaurantHero({ aboutObject, displayedDeliveryMinutes, scrollY, fadeDistance }) {
   const navigation = useNavigation()
@@ -40,10 +44,12 @@ function RestaurantHero({ aboutObject, displayedDeliveryMinutes, scrollY, fadeDi
   const hours = todayOpeningTimes?.times?.length
     ? todayOpeningTimes.times.map((tm) => `${tm.startTime[0]}:${tm.startTime[1]} - ${tm.endTime[0]}:${tm.endTime[1]}`).join(', ')
     : null
+  const hasReviews = aboutObject?.total > 0
+  const call = storeCall({ restaurant: aboutObject })
 
   return (
     <Animated.View style={[{ backgroundColor: c.surface }, heroAnimatedStyle]}>
-      <ShimmerImage imageUrl={heroImageUrl} style={styles.heroImage} resizeMode='cover' fallbackIcon='bowl' fallbackIconSize={48} />
+      <ShimmerImage imageUrl={heroImageUrl} style={[styles.heroImage, !heroImageUrl && styles.heroEmpty]} resizeMode='cover' fallbackIcon={FALLBACK_ICON[aboutObject?.shopType] || 'bowl'} fallbackIconSize={heroImageUrl ? 48 : 32} />
 
       <View style={[styles.sheet, { backgroundColor: c.surface }]}>
         <View style={styles.titleRow}>
@@ -56,24 +62,22 @@ function RestaurantHero({ aboutObject, displayedDeliveryMinutes, scrollY, fadeDi
         )}
 
         <View style={styles.pills}>
-          <Pressable accessibilityRole='button' onPress={openReviews} hitSlop={8}>
-            <StatusPill icon='star' label={`${aboutObject?.average > 0 ? formatRating(aboutObject.average) : '–'} · ${aboutObject?.reviewsCount ?? 0}`} />
+          <Pressable accessibilityRole='button' disabled={!hasReviews} onPress={openReviews} hitSlop={8}>
+            <StatusPill icon='star' label={hasReviews ? `${formatRating(aboutObject.average)} · ${aboutObject.total}` : t('dsNoReviews')} />
           </Pressable>
           <StatusPill icon='clock' label={`${displayedDeliveryMinutes} ${t('dsMin')}`} />
           {aboutObject?.IsOpen
             ? <StatusPill tone='blue' icon='check' label={t('Open')} />
-            : <StatusPill tone='danger' icon='close' label={t('Closed')} />}
+            : <StatusPill tone='danger' icon='close' label={closedText(aboutObject, t)} />}
         </View>
 
-        {!!hours && <DText variant='caption' color='inkMuted'>{t('dsToday')}: {hours}</DText>}
+        <DeliveryTerms restaurantId={aboutObject?.restaurantId} />
+
+        {!!todayOpeningTimes && <DText variant='caption' color='inkMuted'>{t('dsToday')}: {hours ?? t('ClosedAllDay')}</DText>}
 
         <View style={styles.links}>
-          <Button
-            variant='ghost'
-            size='sm'
-            label={t('seeReviews')}
-            onPress={openReviews}
-          />
+          {!!call && <Button variant='ghost' size='sm' label={t(call.labelKey)} onPress={() => Linking.openURL(`tel:${call.phone}`).catch(() => {})} />}
+          {hasReviews && <Button variant='ghost' size='sm' label={t('titleReviews')} onPress={openReviews} />}
           <Button
             variant='ghost'
             size='sm'
@@ -87,7 +91,9 @@ function RestaurantHero({ aboutObject, displayedDeliveryMinutes, scrollY, fadeDi
 }
 
 const styles = StyleSheet.create({
-  heroImage: { width: '100%', height: scale(240) },
+  // Low enough for the first dishes to show without scrolling
+  heroImage: { width: '100%', height: scale(170) },
+  heroEmpty: { height: scale(88) },
   sheet: {
     marginTop: -radius.xl,
     borderTopLeftRadius: radius.xl,
@@ -97,10 +103,10 @@ const styles = StyleSheet.create({
     paddingBottom: space[3],
     gap: space[2]
   },
-  titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space[2] },
+  titleRow: { minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space[2] },
   title: { flex: 1 },
   pills: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2], alignItems: 'center' },
-  links: { flexDirection: 'row', gap: space[2], marginLeft: -space[3] }
+  links: { flexDirection: 'row', flexWrap: 'wrap', columnGap: space[2], marginLeft: -space[3] }
 })
 
 export default memo(RestaurantHero)

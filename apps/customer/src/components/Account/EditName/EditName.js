@@ -1,5 +1,5 @@
 import React, { useLayoutEffect, useState } from 'react'
-import { View, TextInput, KeyboardAvoidingView, ScrollView, Platform, StatusBar, StyleSheet } from 'react-native'
+import { View, TextInput, ScrollView, Platform, StatusBar, StyleSheet } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { useTranslation } from 'react-i18next'
 import { updateUser } from '../../../apollo/mutations.js'
@@ -8,8 +8,11 @@ import { useMutation } from '@apollo/client'
 import { useRoute } from '@react-navigation/native'
 import navigationService from '../../../routes/navigationService.js'
 import { FlashMessage } from '../../../ui/FlashMessage/FlashMessage.js'
-import { getModeHomeRoute } from '../../../mode/navigation.js'
-import { AppBar, Button, DText, radius, space, useDastras } from '../../../ui/dastras'
+import { errorText } from '../../../utils/errorText'
+import useScrollToError from '../../../ui/hooks/useScrollToError'
+import { FieldError } from '../../Checkout/FieldError'
+import { leaveSignIn } from '../../../utils/leaveSignIn.js'
+import { AppBar, Button, DText, KeyboardAvoid, radius, space, useDastras } from '../../../ui/dastras'
 import { logger } from '@dastras/core'
 
 const UPDATEUSER = gql`
@@ -23,7 +26,7 @@ const EditName = (props) => {
   const { name: initialName = '', onboarding = false, needsPhone = false } = route?.params || {}
   const [name, setName] = useState(initialName)
   const [nameError, setNameError] = useState('')
-  const isNameChanged = name.trim() !== initialName
+  const { scrollRef, inputRef, scrollToError } = useScrollToError()
 
   const [mutate, { loading }] = useMutation(UPDATEUSER, {
     onCompleted,
@@ -42,26 +45,30 @@ const EditName = (props) => {
     if (onboarding && needsPhone) {
       props.navigation.replace('PhoneNumber', { name: name.trim() })
     } else if (onboarding) {
-      const homeRoute = getModeHomeRoute()
-      props.navigation.navigate(homeRoute.name, homeRoute.params)
+      leaveSignIn(props.navigation)
     } else {
       navigationService.goBack()
     }
   }
 
   function onError(error) {
-    const message = error?.graphQLErrors?.[0]?.message ?? error?.networkError?.result?.errors?.[0]?.message
-    if (message) FlashMessage({ message })
+    FlashMessage({ message: errorText(error, t) })
   }
 
   const save = async () => {
     const trimmed = name.trim()
     if (!trimmed) {
       setNameError(t('nameError'))
+      scrollToError('name')
       return
     }
     setNameError('')
-    if (trimmed === initialName) return
+    // Nothing to save
+    if (trimmed === initialName) {
+      if (onboarding) leaveSignIn(props.navigation)
+      else navigationService.goBack()
+      return
+    }
     try {
       await mutate({ variables: { name: trimmed } })
     } catch (error) {
@@ -73,17 +80,18 @@ const EditName = (props) => {
     <SafeAreaView edges={['top', 'bottom', 'left', 'right']} style={{ flex: 1, backgroundColor: c.surface }}>
       <StatusBar backgroundColor={c.surface} barStyle={scheme === 'dark' ? 'light-content' : 'dark-content'} />
       <AppBar title='' onBack={() => navigationService.goBack()} backLabel={t('dsBack')} />
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
-        <ScrollView contentContainerStyle={ds.body} keyboardShouldPersistTaps='handled' showsVerticalScrollIndicator={false}>
+      <KeyboardAvoid behavior='padding' style={{ flex: 1 }}>
+        <ScrollView ref={scrollRef} contentContainerStyle={ds.body} keyboardShouldPersistTaps='handled' showsVerticalScrollIndicator={false}>
           <DText variant='h1'>{t('dsNameTitle')}</DText>
           <DText variant='bodyLg' color='inkMuted' style={{ marginTop: space[2] }}>{t('dsNameText')}</DText>
           <View style={[ds.field, { backgroundColor: c.surfaceRaised, borderColor: nameError ? c.danger : c.line }]}>
             <TextInput
+              ref={inputRef('name')}
               style={[ds.input, { color: c.ink }]}
               placeholder={t('name')}
               placeholderTextColor={c.inkMuted}
               value={name}
-              onChangeText={setName}
+              onChangeText={(value) => { setName(value); setNameError('') }}
               autoFocus={onboarding}
               autoCapitalize='words'
               returnKeyType='done'
@@ -91,21 +99,19 @@ const EditName = (props) => {
               accessibilityLabel={t('name')}
             />
           </View>
-          {nameError
-            ? <DText variant='caption' color='danger' style={{ marginTop: space[2] }}>{nameError}</DText>
-            : null}
+          <View style={{ marginTop: space[2] }}><FieldError message={nameError} /></View>
         </ScrollView>
         <View style={ds.footer}>
-          <Button variant='primary' size='lg' block label={t('saveBtn')} loading={loading} disabled={!isNameChanged || loading} onPress={save} />
+          <Button variant='primary' size='lg' block label={t('saveBtn')} loading={loading} disabled={loading} onPress={save} />
         </View>
-      </KeyboardAvoidingView>
+      </KeyboardAvoid>
     </SafeAreaView>
   )
 }
 
 const ds = StyleSheet.create({
   body: { padding: space[4], paddingTop: space[2] },
-  field: { height: 56, borderWidth: 1, borderRadius: radius.md, paddingHorizontal: space[3], justifyContent: 'center', marginTop: space[6] },
+  field: { minHeight: 56, borderWidth: 1, borderRadius: radius.md, paddingHorizontal: space[3], justifyContent: 'center', marginTop: space[6] },
   input: { fontFamily: 'Onest-Medium', fontSize: 18, paddingVertical: 0 },
   footer: { padding: space[4] }
 })

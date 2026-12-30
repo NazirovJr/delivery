@@ -158,6 +158,7 @@ CACHES = {
 # Server-side Google key for the /maps proxy; without it the proxy never calls Google.
 GOOGLE_MAPS_SERVER_API_KEY = env("GOOGLE_MAPS_SERVER_API_KEY", default="")
 GOOGLE_MAPS_TIMEOUT = env.float("GOOGLE_MAPS_TIMEOUT", default=5.0)
+GOOGLE_MAPS_DAILY_LIMIT = env.int("GOOGLE_MAPS_DAILY_LIMIT", default=2000)  # paid calls; cache hits are free
 
 CELERY_BROKER_URL = env("CELERY_BROKER_URL", default=REDIS_URL or "memory://")
 CELERY_TASK_ALWAYS_EAGER = env.bool("CELERY_TASK_ALWAYS_EAGER", default=not REDIS_URL)
@@ -171,14 +172,20 @@ CELERY_TASK_SOFT_TIME_LIMIT = 60
 CELERY_TASK_TIME_LIMIT = 90
 CELERY_BROKER_CONNECTION_RETRY_ON_STARTUP = True
 UNASSIGNED_ALERT_MAX = env.int("UNASSIGNED_ALERT_MAX", default=6)  # reminders per order, one every `unassigned_alert_minutes`
+# repeats to the office for an order only it can accept, one every `unaccepted_alert_minutes`, each with an SMS
+OFFICE_REMINDER_MAX = env.int("OFFICE_REMINDER_MAX", default=6)
 OTP_RETENTION_DAYS = env.int("OTP_RETENTION_DAYS", default=7)
+AUDIT_RETENTION_DAYS = env.int("AUDIT_RETENTION_DAYS", default=365)  # change history; 0 = keep forever
 NOTIFICATION_RETENTION_DAYS = env.int("NOTIFICATION_RETENTION_DAYS", default=90)
+VOICE_RETENTION_DAYS = env.int("VOICE_RETENTION_DAYS", default=30)  # after the order ended
+VOICE_URL_TTL = timedelta(minutes=env.int("VOICE_URL_TTL_MINUTES", default=60))  # a signed link to a voice note
 HEARTBEAT_PING_URL = env("HEARTBEAT_PING_URL", default="")  # e.g. a healthchecks.io ping URL; empty = off
 # Static schedule for `celery -A config beat` (the `beat` service); a lost countdown task is recovered by the sweep.
 CELERY_BEAT_SCHEDULE = {
     "sweep-order-reminders": {"task": "apps.orders.tasks.sweep_reminders_task", "schedule": 60.0},
     "heartbeat": {"task": "apps.accounts.tasks.heartbeat_task", "schedule": 300.0},
     "cleanup-old-rows": {"task": "apps.accounts.tasks.cleanup_task", "schedule": crontab(hour=3, minute=30)},
+    "purge-voice-notes": {"task": "apps.orders.tasks.purge_voice_notes_task", "schedule": crontab(hour=3, minute=45)},
 }
 
 # --- Auth tokens (JWT, as the Enatega apps expect: they read the `exp` claim) ---
@@ -194,6 +201,8 @@ PUBLIC_TOKEN_TTL = timedelta(hours=env.int("PUBLIC_TOKEN_TTL_HOURS", default=12)
 # --- SMS one-time codes ---
 SMS_BACKEND = env("SMS_BACKEND", default="console")  # console | osonsms | budgetsms | failover
 SMS_SENDER = env("SMS_SENDER", default="Dastras")
+# 11-character hash of the Android app, added as the last line of the code SMS (SMS Retriever); empty = no line
+SMS_ANDROID_APP_HASH = env("SMS_ANDROID_APP_HASH", default="")
 OSONSMS_LOGIN = env("OSONSMS_LOGIN", default="")
 OSONSMS_TOKEN = env("OSONSMS_TOKEN", default="")
 OSONSMS_BASE_URL = env("OSONSMS_BASE_URL", default="https://api.osonsms.com")
@@ -211,6 +220,11 @@ OTP_TEST_NUMBERS = dict(
 )
 if OTP_TEST_NUMBERS and not (DEBUG or DEMO_MODE):
     raise ImproperlyConfigured("OTP_TEST_NUMBERS (fixed codes) are allowed only in the demo stack (DASTRAS_DEMO=1)")
+# SMS go only to these country codes. The caps count code SMS over all numbers and addresses; 0 = no cap.
+SMS_ALLOWED_PREFIXES = env.list("SMS_ALLOWED_PREFIXES", default=[]) or ["+992", "+7"]
+SMS_MAX_PER_HOUR = env.int("SMS_MAX_PER_HOUR", default=300)
+SMS_MAX_PER_DAY = env.int("SMS_MAX_PER_DAY", default=2000)
+CHAT_CLOSE_HOURS = env.int("CHAT_CLOSE_HOURS", default=24)  # after delivery or cancellation; 0 = never
 
 # Per-address request caps, see apps/api/middleware.py
 THROTTLE_GRAPHQL_PER_MINUTE = env.int("THROTTLE_GRAPHQL_PER_MINUTE", default=600)

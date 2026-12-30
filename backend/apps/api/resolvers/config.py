@@ -35,6 +35,7 @@ def resolve_configuration(*_):
         "privacyPolicy": c.privacy_policy or _site_url("privacy"),
         **compat.CONFIGURATION,
         "officePhone": c.office_phone or c.dispatcher_phone or None,
+        "officeHours": c.office_hours or None,
         "transferEnabled": c.transfer_enabled,
         "transferQr": S.media(c.transfer_qr) or None,
         "transferAccount": c.transfer_account,
@@ -42,6 +43,7 @@ def resolve_configuration(*_):
         "transferNote": c.transfer_note,
         "errandEnabled": services.errand_merchant(c) is not None,
         "errandMaxPurchase": float(c.errand_max_purchase),
+        "voiceLandmarkEnabled": c.voice_landmark_enabled,
     }
 
 

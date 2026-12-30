@@ -4,7 +4,6 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import ActiveOrders from '../../components/MyOrders/ActiveOrders'
 import PastOrders from '../../components/MyOrders/PastOrders'
 import { useFocusEffect } from '@react-navigation/native'
-import Analytics from '../../utils/analytics'
 import OrdersContext from '../../context/Orders'
 import { useTranslation } from 'react-i18next'
 import ReviewModal from '../../components/Review'
@@ -12,12 +11,12 @@ import ThemeContext from '../../ui/ThemeContext/ThemeContext'
 import { theme } from '../../utils/themeColors'
 import useNetworkStatus from '../../utils/useNetworkStatus'
 import ErrorView from '../../components/ErrorView/ErrorView'
+import OfflineNote from '../../components/OfflineNote/OfflineNote'
 import { AppBar, Chip, ChipRow, space, useDastras } from '../../ui/dastras'
 
 function MyOrders(props) {
   const reviewModalRef = useRef()
   const [reviewInfo, setReviewInfo] = useState()
-  const analytics = Analytics()
   const { t, i18n } = useTranslation()
   const { activeOrders, pastOrders, loadingActiveOrders, loadingPastOrders, errorActiveOrders, errorPastOrders, reFetchOrders } = useContext(OrdersContext)
   const themeContext = useContext(ThemeContext)
@@ -42,12 +41,6 @@ function MyOrders(props) {
     reviewModalRef.current?.open()
   }, [reviewInfo])
 
-  useEffect(() => {
-    async function Track() {
-      await analytics.track(analytics.events.NAVIGATE_TO_MYORDERS)
-    }
-    Track()
-  }, [])
   useFocusEffect(() => {
     if (Platform.OS === 'android') {
       StatusBar.setBackgroundColor(c.surface)
@@ -67,12 +60,13 @@ function MyOrders(props) {
   }
 
   const { isConnected: connect } = useNetworkStatus()
-  if (!connect) return <ErrorView refetchFunctions={[reFetchOrders]} />
+  if (!connect && !activeOrders.length && !pastOrders.length) return <ErrorView refetchFunctions={[reFetchOrders]} />
   return (
     <>
       {/* As a tab, the wrapper already pads the top inset and there is nowhere to go back to. */}
       <View style={{ flex: 1, backgroundColor: c.surface, paddingTop: embedded ? 0 : inset.top }}>
         <AppBar title={t('titleOrders')} onBack={embedded ? undefined : () => props?.navigation.goBack()} backLabel={t('dsBack')} />
+        <OfflineNote keys={['GetUsersActiveOrders', 'GetUsersPastOrders']} />
         <ChipRow style={{ paddingHorizontal: space[4] }}>
           <Chip label={t('dsRActive')} selected={selectedTab === 'current'} onPress={() => setSelectedTab('current')} />
           <Chip label={t('dsRPast')} selected={selectedTab === 'past'} onPress={() => setSelectedTab('past')} />
