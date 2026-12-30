@@ -31,10 +31,15 @@ class CoreConfig(AppConfig):
 
         from .models import Configuration, Zone
 
-        for model in (Configuration, Zone, Restaurant, Food, Variation, Coupon, Order, Rider, CashHandIn,
+        for model in (Configuration, Zone, Food, Variation, Coupon, Order, CashHandIn,
                       WithdrawRequest, Refund, OrderChange):
             auditlog.register(model)
+        # the position changes every few seconds: a trail of the courier's movements, not a change to review
+        auditlog.register(Rider, exclude_fields=["location", "location_accuracy", "location_heading", "location_speed",
+                                                 "location_updated_at"])
+        # push tokens are secrets: never written to the history
+        auditlog.register(Restaurant, exclude_fields=["notification_token"])
 
         from apps.accounts.models import User
 
-        auditlog.register(User, exclude_fields=["password", "last_login"], m2m_fields={"groups", "user_permissions"})
+        auditlog.register(User, exclude_fields=["password", "last_login", "notification_token"], m2m_fields={"groups", "user_permissions"})

@@ -21,6 +21,7 @@ from apps.core.utils import TWO, haversine_km  # noqa: F401  (haversine_km is re
 from apps.core.validators import is_id, parse_point
 
 from . import events, voice
+from .audit import ORDER_ERASED, scrub_audit_log
 from .models import (
     ACTIVE_STATUSES,
     ChatMessage,
@@ -686,7 +687,7 @@ def deactivate_account(user):
     """Delete a customer's account (retention policy: docs/deploy.md).
 
     Orders not yet picked up are cancelled; one already on its way blocks the deletion until it is delivered.
-    Order, courier and wallet rows stay for the books, with the person's details scrubbed.
+    Order, courier and wallet rows stay for the books, with the person's details scrubbed, also in the change history.
     """
     from apps.accounts.models import Notification, OtpCode, User, VoiceNote
     from apps.catalog.models import Review
@@ -710,8 +711,7 @@ def deactivate_account(user):
     phone = user.phone
     if phone:
         OtpCode.objects.filter(phone=phone).delete()
-    Order.objects.filter(user=user).update(delivery_address="", delivery_details="", delivery_label="", instructions="",
-                                           recipient_name="", recipient_phone="")
+    Order.objects.filter(user=user).update(**ORDER_ERASED)
     for order in Order.objects.filter(user=user).only("pk", "delivery_location"):
         p = order.delivery_location  # keep the area for reports (~1 km), drop the exact door
         Order.objects.filter(pk=order.pk).update(delivery_location=Point(round(p.x, 2), round(p.y, 2), srid=p.srid))
@@ -730,6 +730,7 @@ def deactivate_account(user):
     user.token_version += 1
     user.set_unusable_password()
     user.save()
+    scrub_audit_log(user)  # last: the saves above logged the old values
     return user
 
 
