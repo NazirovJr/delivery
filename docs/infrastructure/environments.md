@@ -78,7 +78,7 @@ Columns: "Where" is `settings.py` (read by Django, all processes: `web`, `worker
 | Name | Where | Req. | Default and meaning | Differs |
 |---|---|---|---|---|
 | `JWT_ACCESS_TTL_STAFF_MINUTES`, `JWT_ACCESS_TTL_DAYS`, `JWT_REFRESH_TTL_DAYS`, `PUBLIC_TOKEN_TTL_HOURS` | `settings.py` | no | `15` min for office staff, `1` day, `30` days (sliding), `12` hours | do not change |
-| `SMS_BACKEND`* | `settings.py` | no | `console` (the code goes to the log). Also `osonsms`, `budgetsms`, `failover` (OsonSMS, then BudgetSMS) | `console` everywhere except P |
+| `SMS_BACKEND`* | `settings.py` | no | `console` (the code goes to the log; without `DEBUG` and `DASTRAS_DEMO` the system check `accounts.W001` warns, also on staging). Also `osonsms`, `budgetsms`, `failover` (OsonSMS, then BudgetSMS) | `console` everywhere except P |
 | `SMS_SENDER`* | `settings.py` | no | `Dastras` | does not change |
 | `SMS_ANDROID_APP_HASH` | `settings.py` | no | empty (no line). 11-character hash of the Android app build, last line of the code SMS | the same in every environment that serves the same app build |
 | `OSONSMS_LOGIN`*, `OSONSMS_TOKEN`* | `settings.py` | yes with `osonsms`/`failover` | empty | P only |
