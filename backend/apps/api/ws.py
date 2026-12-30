@@ -7,6 +7,8 @@ APP-11 and will be removed once they are gone (planned: two release cycles after
 The token comes in connection_init payload `authorization` (or `Authorization` / `token`). Over graphql-transport-ws
 a token that is sent but not valid closes the socket with 4403; subscribing before the ack closes it with 4401.
 Legacy keeps the old behaviour: an invalid token connects as anonymous.
+
+Both protocols accept subscriptions only (`limits.subscription_parser`); queries and mutations go over HTTP.
 """
 import asyncio
 import logging
@@ -16,7 +18,7 @@ from ariadne.asgi import GraphQL
 from ariadne.asgi.handlers import GraphQLTransportWSHandler, GraphQLWSHandler
 from graphql import GraphQLError
 
-from . import pubsub
+from . import limits, pubsub
 from .auth import Ctx, claims_still_valid, user_from_authorization
 from .dbasync import db_async
 from .schema import schema
@@ -146,5 +148,6 @@ class _Both(GraphQLWSHandler):
 websocket_app = GraphQL(
     schema,
     context_value=context_value,
+    query_parser=limits.subscription_parser,
     websocket_handler=_Both(on_connect=on_connect),
 )

@@ -71,6 +71,7 @@ Columns: "Where" is `settings.py` (read by Django, all processes: `web`, `worker
 | `MEDIA_URL`, `MEDIA_ROOT` | `settings.py` | no | `/media/` and `<backend>/media`. In compose, media lives in the `media` volume (`/app/media`), Caddy serves `/media/*` | does not change |
 | `GOOGLE_MAPS_SERVER_API_KEY`* | `settings.py` | no | empty: the `/maps` proxy does not call Google, reverse geocoding answers by zones | a server key, separate from the app keys |
 | `GOOGLE_MAPS_TIMEOUT` | `settings.py` | no | `5.0` seconds | does not change |
+| `GOOGLE_MAPS_DAILY_LIMIT` | `settings.py` | no | `2000` calls to Google per day, cached answers excluded; past it the address search answers "unavailable". `0` stops all calls | set it to the daily budget of the Google key |
 
 ### Login, tokens, SMS, push
 

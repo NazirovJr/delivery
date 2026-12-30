@@ -100,6 +100,20 @@ Public catalog queries work without sign-in and return only the public store fie
 - **Size.** Request body: Caddy cuts by `max_size` (`backend/deploy/Caddyfile`), `/graphql` reads `request.body`
   under Django's `DATA_UPLOAD_MAX_MEMORY_SIZE` limit (the default value, not changed in the project).
 - **Batch.** One POST holds at most `MAX_BATCH` operations, otherwise 400 (`api/views.py: GraphQLView.post`).
+- **Query size** (`api/limits.py`, HTTP and websocket, checked before GraphQL validation): depth `MAX_DEPTH` = 10,
+  `MAX_FIELDS` = 300 fields with fragments expanded (an alias is a separate field), `MAX_ROOT_FIELDS` = 10. All operations
+  of a document count, whatever `operationName` picks, and a batch shares the field and root-field limits. The same module
+  bounds the document itself: `MAX_TOKENS`, `MAX_SOURCE_LENGTH`, `MAX_COMMENTS`, `MAX_FRAGMENTS`, `MAX_NESTING`; fragment
+  cycles and repeated fragment names are refused. The answer is a GraphQL error with the code `QUERY_TOO_COMPLEX` (HTTP 400
+  for the whole request), and it is not logged.
+- **Introspection** is off unless `DEBUG` (`INTROSPECTION_DISABLED`); `__typename` works. In `DEBUG` the introspection
+  subtree is not measured, so the standard introspection query passes.
+- **Cart.** At most `MAX_CART_LINES` = 100 lines, `MAX_ADDON_GROUPS` = 20 add-on groups per line and
+  `MAX_ADDON_OPTIONS` = 50 options per group, each group once per line, checked in `orders/services.py: place_order` before the merchant row is locked.
+- **Coupon codes.** The `coupon` mutation: per 15 minutes 30 tries for a signed-in user, 100 per address without sign-in
+  (`resolvers/customer.py: COUPON_LIMITS`); the address limit is higher because a mobile carrier shares one address.
+- **Paid map calls.** At most `GOOGLE_MAPS_DAILY_LIMIT` calls to Google per day (`core/maps.py: _spend_daily_quota`),
+  cached answers excluded; past it `/maps` answers 502 "unavailable" and one warning a day is logged.
 - **Pages.** `MAX_PAGE_SIZE` and `MAX_FEED_SIZE` in settings; `page/limit/offset` are parsed by `resolvers/common.py: window`, `paginate`.
 - **Input.** Strings, lists and numbers are checked by `api/inputs.py` (`text`, `items`, `pk`) before the resolver.
 - **Subscriptions.** At most `GRAPHQL_WS_MAX_SUBSCRIPTIONS` per connection, the queue `GRAPHQL_WS_QUEUE_SIZE` per subscription (`api/pubsub.py`).
@@ -160,6 +174,9 @@ Every `source` in `api/resolvers/subscriptions.py` checks who is listening befor
 
 The connection token is checked at connect and before every event (`api/ws.py: _Checked`, `auth.py: claims_still_valid`).
 
+The websocket accepts `subscription` operations only, on both protocols: a query or a mutation gets the error
+`SUBSCRIPTIONS_ONLY` and no resolver runs (`api/limits.py: subscription_parser`).
+
 ## 9. Personal data
 
 Personal data: phone, name, email, addresses, the delivery landmark and its voice note, the delivery point, chat and review text, the push token,
@@ -216,7 +233,8 @@ They describe the current behavior; do not take them as an example.
   unlike `Ctx.require_office`. A staff token obtained through a courier or store sign-in sees private fields through them.
 - Order subscription permissions are checked once at subscribe time; only `subscriptionRiderLocation` checks them on every event.
   A courier removed from an order keeps receiving that order's events (the data goes through `_gated`).
-- There is no limit on GraphQL query depth and complexity; introspection is not disabled. The requests-per-minute limit, `MAX_BATCH` and the body size protect it.
+- The query limits count fields, not their cost: the fields of one request that each load from the database still add up,
+  up to the limits of section 5. The requests-per-minute limit counts HTTP requests.
 - The `POST /graphql` limit applies only to the `/graphql` path; websocket connections are not limited by address.
 - The photo of the courier's license and vehicle (`updateRiderLicenseDetails`, `updateRiderVehicleDetails`) is a free string with a length check,
   not tied to `/office/upload`.

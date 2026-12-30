@@ -2591,3 +2591,12 @@ msgid ""
 msgstr ""
 "Ҳоло ҳамаи хаткашонҳо банданд. Мо меҷӯем ва вақте хаткашон фармоиши "
 "%(order)s-ро гирад, менависем."
+
+#: apps/orders/services.py
+#, python-format
+msgid "A cart can have at most %(max)s lines"
+msgstr "Дар сабад на зиёда аз %(max)s мавқеъ буда метавонад"
+
+#: apps/orders/services.py
+msgid "Too many add-ons for one item"
+msgstr "Барои як хӯрок иловаҳо аз ҳад зиёданд"
