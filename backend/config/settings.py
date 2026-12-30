@@ -175,6 +175,7 @@ UNASSIGNED_ALERT_MAX = env.int("UNASSIGNED_ALERT_MAX", default=6)  # reminders p
 # repeats to the office for an order only it can accept, one every `unaccepted_alert_minutes`, each with an SMS
 OFFICE_REMINDER_MAX = env.int("OFFICE_REMINDER_MAX", default=6)
 OTP_RETENTION_DAYS = env.int("OTP_RETENTION_DAYS", default=7)
+AUDIT_RETENTION_DAYS = env.int("AUDIT_RETENTION_DAYS", default=365)  # change history; 0 = keep forever
 NOTIFICATION_RETENTION_DAYS = env.int("NOTIFICATION_RETENTION_DAYS", default=90)
 VOICE_RETENTION_DAYS = env.int("VOICE_RETENTION_DAYS", default=30)  # after the order ended
 VOICE_URL_TTL = timedelta(minutes=env.int("VOICE_URL_TTL_MINUTES", default=60))  # a signed link to a voice note

@@ -104,6 +104,7 @@ Columns: "Where" is `settings.py` (read by Django, all processes: `web`, `worker
 | `UNASSIGNED_ALERT_MAX` | `settings.py` | no | `6` "no courier" reminders per order | does not change |
 | `OFFICE_REMINDER_MAX` | `settings.py` | no | `6` repeated push and SMS to the office per order it has not accepted | does not change |
 | `OTP_RETENTION_DAYS`, `NOTIFICATION_RETENTION_DAYS` | `settings.py` | no | `7` and `90` days of retention (`deploy.md`, "Background jobs and data retention") | do not change |
+| `AUDIT_RETENTION_DAYS` | `settings.py` | no | `365` days of change history, `0` = forever (`deploy.md`, "Background jobs and data retention") | as long as disputes may need it |
 | `LOG_FORMAT`* | `settings.py` | no | `json`, with `DEBUG` it is `text` | `text` in L |
 | `LOG_LEVEL`* | `settings.py` | no | `INFO` | `DEBUG` once during troubleshooting |
 | `SENTRY_DSN`* | `settings.py` | no | empty: Sentry is off | its own project per environment or empty |

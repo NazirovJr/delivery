@@ -224,13 +224,18 @@ the section "Background jobs and data retention".
 
 **Account deletion** is the `Deactivate(isActive: false)` mutation and `orders/services.py: deactivate_account`, one transaction.
 Customer: open orders are cancelled, an order in transit blocks the deletion; voice notes, addresses, favorites, tickets, notifications, codes,
-chat messages and review text are erased, the delivery point is rounded to ~1 km; the user becomes `deleted-<id>`,
+chat messages, review text, errand descriptions and pickup points are erased, the delivery point is rounded to ~1 km; the user becomes `deleted-<id>`,
 the phone is freed, the password is unusable, `token_version` is raised. Orders, the wallet and courier records stay for accounting.
+The change history is scrubbed in the same transaction (`orders/audit.py: scrub_audit_log`): entries of the user keep only fields
+known to be impersonal, entries of their orders lose the fields in `ORDER_PERSONAL`, and the address of requests made by the user is
+cleared; the admin site's own log of the account is scrubbed too. The entries, their time, actor, money and status stay. For earlier deletions: `manage.py scrub_audit_log` (`backend/docs/deploy.md`).
+Backups hold the data until they rotate out.
 A courier, a store and staff are not erased: the account is blocked, the push token is cleared, sessions are closed.
 
 **Change history.** `django-auditlog` records who changed what in `Configuration`, `Zone`, `Restaurant`, `Food`, `Variation`,
-`Coupon`, `Order`, `Rider`, `CashHandIn`, `WithdrawRequest`, `Refund` and `User` (without `password` and `last_login`, with groups and permissions)
-- the registration is in `core/apps.py: CoreConfig.ready`. A new model with money or permissions is registered there too.
+`Coupon`, `Order`, `OrderChange`, `Rider`, `CashHandIn`, `WithdrawRequest`, `Refund` and `User` (without `password` and `last_login`, with groups and permissions)
+- the registration is in `core/apps.py: CoreConfig.ready`. Push tokens (`User`, `Restaurant`) and the courier's position are not recorded. Entries are deleted after
+`AUDIT_RETENTION_DAYS` (default 365), except those about payout requests, cash hand-ins and refunds (`accounts/tasks.py: FINANCIAL_MODELS`). A new model with money or permissions is registered there too.
 
 ## 10. Rules for new code
 
@@ -256,7 +261,7 @@ A courier, a store and staff are not erased: the account is blocked, the push to
    `pytest tests/test_security.py -k "track or stream"`.
 10. **A new environment variable with a secret goes through `_require_secret` and into `.env.example`.** Why: a default value in production
     equals a public key. Example: `JWT_SECRET`. Check: `pytest tests/test_sec_settings.py`.
-11. **A new personal field is handled in `deactivate_account` and in section 9.** Why: a "deleted" account would keep the data.
+11. **A new personal field is handled in `deactivate_account`, in `orders/audit.py` and in section 9.** Why: a "deleted" account would keep the data.
     Example: the field reset in `deactivate_account`. Check: `pytest tests/test_arch_jobs.py -k deactivate`.
 12. **A new model with money or permissions is registered in `auditlog`.** Why: without a record you cannot find out who changed an amount.
     Example: `core/apps.py: CoreConfig.ready`. Check: in review.
@@ -276,4 +281,6 @@ They describe the current behavior; do not take them as an example.
   not tied to `/office/upload`.
 - The change history takes the author from the Django session (`AuditlogMiddleware`). GraphQL requests from the office go by JWT, and the code does not call
   `set_actor` - the author of an edit made through the office app may be missing from the log.
+- After a customer deletes the account, the cancel reason of their orders stays as it was typed.
+- The change history records courier and merchant bank, licence and vehicle details as entered.
 - Without `REDIS_URL`, limit counters are local to the process (`CACHES`): with several workers the limits multiply.

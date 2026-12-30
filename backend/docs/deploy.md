@@ -202,6 +202,7 @@ they ran, and are cut off after 90 s, so a crashed worker hands its task back. R
 | SMS codes (`OtpCode`) | `OTP_RETENTION_DAYS`, default 7 | abuse investigation; useless after the code expires |
 | Push log (`Notification`) | `NOTIFICATION_RETENTION_DAYS`, default 90 | shown in the app's list |
 | Voice notes about the house (`VoiceNote`, in the database) | until the address or the account is deleted; with an order `VOICE_RETENTION_DAYS`, default 30, after it ended; never attached: 1 day (task `purge-voice-notes`, 03:45) | the courier plays it on the way; database backups contain them |
+| Change history (`auditlog` `LogEntry`) | `AUDIT_RETENTION_DAYS`, default 365; `0` = forever | who changed what. Entries about payout requests, cash hand-ins and refunds are kept forever with the tables below |
 | Orders, order events, refunds, courier wallet, cash hand-ins | forever | financial records |
 
 **Account deletion** (the app's "delete account", GraphQL `Deactivate`): open orders that are not yet picked up
@@ -209,8 +210,21 @@ are cancelled; if an order is already on its way the request is refused until it
 name, phone, email, push token, addresses, favourites, support tickets, notifications and SMS codes are removed, the
 sign-in is blocked and old tokens stop working, and the phone number and email become free for a new sign-up. Orders
 stay (the courier and merchant ledgers need them) with the delivery address text, notes, chat messages and review
-text scrubbed and the delivery point rounded to about 1 km; the user row remains as `deleted-<id>` without personal data. Courier, merchant and staff accounts are
+text scrubbed and the delivery point rounded to about 1 km, and without the errand description and pickup point; the user row remains as `deleted-<id>` without personal data.
+The change history of the account and its orders (and the admin site's own log of the account) keeps its entries (who, when, money and status) without the personal values. Courier, merchant and staff accounts are
 only blocked, not anonymised.
+
+**Accounts deleted before the change history was scrubbed on deletion** are cleaned once by hand (history and leftover errand data in orders). It cannot be undone,
+so take a backup first (see Backups), then look at the counts of a dry run, then apply:
+
+```bash
+deploy/backup.sh && deploy/restore_check.sh "$(ls -t backups/dastras-db-*.dump | head -1)"
+docker compose exec web python manage.py scrub_audit_log            # dry run: counts only, writes nothing
+docker compose exec web python manage.py scrub_audit_log --apply
+```
+
+It is safe to repeat. Database backups taken earlier still hold the removed data until they rotate out: `BACKUP_KEEP_DAYS`, 14 days by default
+(see Backups); copies kept off the server follow their own retention.
 
 ## Releases: images, staging, production
 
