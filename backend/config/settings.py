@@ -158,6 +158,7 @@ CACHES = {
 # Server-side Google key for the /maps proxy; without it the proxy never calls Google.
 GOOGLE_MAPS_SERVER_API_KEY = env("GOOGLE_MAPS_SERVER_API_KEY", default="")
 GOOGLE_MAPS_TIMEOUT = env.float("GOOGLE_MAPS_TIMEOUT", default=5.0)
+GOOGLE_MAPS_DAILY_LIMIT = env.int("GOOGLE_MAPS_DAILY_LIMIT", default=2000)  # paid calls; cache hits are free
 
 CELERY_BROKER_URL = env("CELERY_BROKER_URL", default=REDIS_URL or "memory://")
 CELERY_TASK_ALWAYS_EAGER = env.bool("CELERY_TASK_ALWAYS_EAGER", default=not REDIS_URL)

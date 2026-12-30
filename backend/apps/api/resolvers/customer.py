@@ -372,9 +372,18 @@ def resolve_add_favourite(obj, info, id):
 
 # ---------------- ordering ----------------
 
+# Per rate-limit window. The address limit is higher: a mobile carrier puts many customers behind one.
+COUPON_LIMITS = {"user": 30, "ip": 100}
+
+
 @mutation.field("coupon")
 @guarded
 def resolve_coupon(obj, info, coupon, restaurantId=None):
+    user = ctx(info).user
+    if user:
+        rate_limit("coupon-user", user.pk, COUPON_LIMITS["user"])
+    else:
+        rate_limit("coupon-ip", ctx(info).ip, COUPON_LIMITS["ip"])
     r = Restaurant.objects.filter(pk=inputs.pk(restaurantId)).first() if restaurantId else None
     c = services.find_coupon(coupon, r) if r else None
     if c is None:

@@ -2571,3 +2571,12 @@ msgid ""
 msgstr ""
 "Сейчас все курьеры заняты. Продолжаем искать и напишем, когда курьер возьмёт"
 " заказ %(order)s."
+
+#: apps/orders/services.py
+#, python-format
+msgid "A cart can have at most %(max)s lines"
+msgstr "В корзине может быть не больше %(max)s позиций"
+
+#: apps/orders/services.py
+msgid "Too many add-ons for one item"
+msgstr "Слишком много добавок к одному блюду"

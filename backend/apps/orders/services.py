@@ -203,6 +203,22 @@ class PricedLine:
     special_instructions: str
 
 
+MAX_CART_LINES = 100
+MAX_ADDON_GROUPS = 20  # per line
+MAX_ADDON_OPTIONS = 50  # per group
+
+
+def _check_cart_size(order_input):
+    """Every line and add-on costs queries, so an oversized cart is refused before the merchant row is locked."""
+    if len(order_input or []) > MAX_CART_LINES:
+        raise OrderError(_("A cart can have at most %(max)s lines") % {"max": MAX_CART_LINES})
+    for raw in order_input or []:
+        addons = (raw.get("addons") if isinstance(raw, dict) else None) or []
+        repeated = len({str(a.get("_id")) for a in addons}) < len(addons)  # the app sends each group once
+        if repeated or len(addons) > MAX_ADDON_GROUPS or any(len(a.get("options") or []) > MAX_ADDON_OPTIONS for a in addons):
+            raise OrderError(_("Too many add-ons for one item"))
+
+
 def price_lines(restaurant: Restaurant, order_input: list) -> list[PricedLine]:
     if not order_input:
         raise OrderError(_("The cart is empty"))
@@ -341,6 +357,7 @@ def place_order(user, *, restaurant_id, order_input, payment_method, address, is
     existing = _existing(user, idempotency_key)
     if existing is not None:
         return existing
+    _check_cart_size(order_input)
     tip = _clean_tip(tipping)
     recipient_fields = clean_recipient(user, recipient)
     config = Configuration.get()

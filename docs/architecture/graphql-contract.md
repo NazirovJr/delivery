@@ -209,6 +209,10 @@ match the parser: compare by hand.
 - `error_formatter` in `api/views.py`: a `GraphQLError` returns its message as is; any other
   exception is logged and the client gets `Internal server error` (with `DEBUG`, the original text).
   A request that fails parsing or validation gets HTTP 400; a batch of requests is at most `MAX_BATCH = 10`.
+- Size limits (`api/limits.py`): depth 10, 300 fields with fragments expanded, 10 root fields; introspection is off
+  unless `DEBUG`. A new app operation must fit: `tests/test_sec_limits.py` checks all of `contract/operations.graphql`.
+  Codes: `QUERY_TOO_COMPLEX`, `INTROSPECTION_DISABLED`, `GRAPHQL_PARSE_FAILED`, `SUBSCRIPTIONS_ONLY` (websocket).
+  Details - [`security.md`](security.md), section 5.
 - Pagination (`common.py`): `window(page, limit, offset, default, maximum)` gives `(offset, limit)`,
   `paginate` slices a queryset; wrong numbers are replaced with defaults and do not cause an error.
   Caps: `settings.MAX_PAGE_SIZE` (100), the courier and store order feeds -
@@ -223,7 +227,7 @@ match the parser: compare by hand.
   only the requested fields (`_selected`, `_materialize`).
 - A pub/sub message carries identifiers and `origin` (`new`, `update`, `remove`), not order content.
 - Transport is `api/ws.py`: `graphql-transport-ws` and the legacy `subscriptions-transport-ws`;
-  the token goes in the `connection_init` payload.
+  the token goes in the `connection_init` payload. Both take subscription operations only.
 - A subscription document goes into the contract and `validate_contract.py`; the smoke test does not run subscriptions.
   Realtime details and event publishing are not covered here.
 

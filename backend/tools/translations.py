@@ -183,6 +183,8 @@ T = {
     "An item in your cart is no longer available": ("Одного из блюд в корзине больше нет", "Яке аз маҳсулоти сабад дигар дастрас нест"),
     "%(item)s is out of stock": ("Нет в наличии: %(item)s", "%(item)s тамом шуд"),
     "%(item)s: this option is not available": ("%(item)s: этот вариант недоступен", "%(item)s: ин вариант дастрас нест"),
+    "A cart can have at most %(max)s lines": ("В корзине может быть не больше %(max)s позиций", "Дар сабад на зиёда аз %(max)s мавқеъ буда метавонад"),
+    "Too many add-ons for one item": ("Слишком много добавок к одному блюду", "Барои як хӯрок иловаҳо аз ҳад зиёданд"),
     "Invalid add-on for %(item)s": ("Неверная добавка для %(item)s", "Иловаи нодуруст барои %(item)s"),
     "Invalid add-on option for %(item)s": ("Неверный вариант добавки для %(item)s", "Варианти иловаи нодуруст барои %(item)s"),
     "Choose between %(min)s and %(max)s options for %(addon)s": ("Выберите от %(min)s до %(max)s: %(addon)s", "Аз %(min)s то %(max)s интихоб кунед: %(addon)s"),
