@@ -4,6 +4,7 @@
 # Settings: see docs/deploy.md.
 # Cron: 30 3 * * * /srv/delivery/backend/deploy/backup.sh >> /var/log/dastras-backup.log 2>&1
 set -euo pipefail
+umask 077   # dumps hold personal data: owner only
 
 cd "${BACKEND_DIR:-$(dirname "$0")/..}"
 COMPOSE=${COMPOSE:-docker compose}   # e.g. "docker compose -p x --env-file .env.x -f a.yml"
@@ -21,7 +22,8 @@ notify() { curl -fsS -m 10 --retry 2 -o /dev/null "${@:2}" "$1" || echo "warning
 
 on_exit() {
   rc=$?
-  rm -f "$db_file.tmp" "$media_file.tmp"
+  # encrypted copies exist only for the upload
+  rm -f "$db_file.tmp" "$media_file.tmp" "$db_file.age" "$media_file.age"
   if [ "$rc" -eq "$RC_LOCAL_ONLY" ]; then
     echo "BACKUP INCOMPLETE: no off-site copy (BACKUP_RCLONE_REMOTE is not set), local files kept" >&2
   elif [ "$rc" -ne 0 ]; then
@@ -50,9 +52,18 @@ echo "saved $db_file ($(wc -c < "$db_file") bytes), $media_file ($(wc -c < "$med
 find "$BACKUP_DIR" -maxdepth 1 \( -name 'dastras-db-*.dump' -o -name 'dastras-media-*.tar.gz' \) -mtime "+$KEEP" -delete
 
 if [ -n "${BACKUP_RCLONE_REMOTE:-}" ]; then
-  rclone copy "$db_file" "$BACKUP_RCLONE_REMOTE"
-  rclone copy "$media_file" "$BACKUP_RCLONE_REMOTE"
-  rclone delete "$BACKUP_RCLONE_REMOTE" --min-age "${KEEP}d" --include 'dastras-db-*.dump' --include 'dastras-media-*.tar.gz'
+  uploads=("$db_file" "$media_file")
+  if [ -n "${BACKUP_AGE_RECIPIENT:-}" ]; then
+    command -v age > /dev/null || { echo "BACKUP_AGE_RECIPIENT is set, but age is not installed: nothing uploaded" >&2; exit 1; }
+    age -r "$BACKUP_AGE_RECIPIENT" -o "$db_file.age" "$db_file"
+    age -r "$BACKUP_AGE_RECIPIENT" -o "$media_file.age" "$media_file"
+    uploads=("$db_file.age" "$media_file.age")
+  elif ! rclone listremotes --long 2>/dev/null | awk -v r="${BACKUP_RCLONE_REMOTE%%:*}:" '$1 == r && $2 == "crypt" { f = 1 } END { exit !f }'; then
+    echo "WARNING: off-site backups are NOT encrypted: set BACKUP_AGE_RECIPIENT or use an rclone crypt remote (docs/deploy.md)" >&2
+  fi
+  for f in "${uploads[@]}"; do rclone copy "$f" "$BACKUP_RCLONE_REMOTE"; done
+  rclone delete "$BACKUP_RCLONE_REMOTE" --min-age "${KEEP}d" --include 'dastras-db-*.dump' --include 'dastras-media-*.tar.gz' \
+    --include 'dastras-db-*.dump.age' --include 'dastras-media-*.tar.gz.age'
   echo "uploaded to $BACKUP_RCLONE_REMOTE"
 else
   if [ "${BACKUP_ALLOW_LOCAL_ONLY:-}" != 1 ]; then

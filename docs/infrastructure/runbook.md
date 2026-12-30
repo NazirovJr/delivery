@@ -111,7 +111,7 @@ The procedure is [`deploy.md`, section "Rollback"](../../backend/docs/deploy.md#
 
 ## Restoring from a backup
 
-The procedure is [`deploy.md`, section "Restore a backup"](../../backend/docs/deploy.md#restore-a-backup): stop `web`, `worker`, `beat`, recreate the DB, `pg_restore`, unpack the media, start the stack. A file from the remote is brought back with `rclone copy`.
+The procedure is [`deploy.md`, section "Restore a backup"](../../backend/docs/deploy.md#restore-a-backup): stop `web`, `worker`, `beat`, recreate the DB, `pg_restore`, unpack the media, start the stack. A file from the remote is brought back with `rclone copy`. An `.age` file is decrypted first, with the private key that is kept off the server (commands in the same section).
 
 - Before you start, required: the owner's written permission (the operation replaces the production database); a backup of the current state, even a damaged one (`deploy/backup.sh`); a check of the chosen dump with `deploy/restore_check.sh backups/<file>.dump` (it restores it into a temporary DB and deletes it at once); an understanding that orders after the dump time will be lost.
 - Rehearsal: on staging or on a separate server, not on production.

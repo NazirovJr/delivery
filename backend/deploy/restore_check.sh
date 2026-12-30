@@ -1,10 +1,20 @@
 #!/usr/bin/env bash
 # Restores a dump from backup.sh into a throwaway database and checks tables, migrations and orders. Exit 0 = the backup is usable.
 # Usage: deploy/restore_check.sh backups/dastras-db-YYYYMMDD-HHMM.dump
+# An encrypted .dump.age also needs BACKUP_AGE_IDENTITY=<private key file> (not on the production server).
 set -euo pipefail
 
 dump=${1:?usage: restore_check.sh <dump file>}
 [ -s "$dump" ] || { echo "no such dump: $dump" >&2; exit 1; }
+source_name=$dump
+plain=""
+if [[ $dump == *.age ]]; then
+  : "${BACKUP_AGE_IDENTITY:?set BACKUP_AGE_IDENTITY to the age private key file}"
+  plain=$(mktemp)   # mktemp files are owner only
+  trap 'rm -f "$plain"' EXIT
+  age -d -i "$BACKUP_AGE_IDENTITY" "$dump" > "$plain"
+  dump=$plain
+fi
 cd "${BACKEND_DIR:-$(dirname "$0")/..}"
 COMPOSE=${COMPOSE:-docker compose}
 DB_USER=${BACKUP_DB_USER:-dastras}
@@ -14,7 +24,7 @@ tmp_db="restore_check_$$"
 # $COMPOSE is intentionally unquoted: it may hold several words.
 # shellcheck disable=SC2086
 {
-  cleanup() { $COMPOSE exec -T db psql -U "$DB_USER" -d postgres -qc "DROP DATABASE IF EXISTS $tmp_db" > /dev/null 2>&1 || true; }
+  cleanup() { $COMPOSE exec -T db psql -U "$DB_USER" -d postgres -qc "DROP DATABASE IF EXISTS $tmp_db" > /dev/null 2>&1 || true; rm -f "$plain"; }
   trap cleanup EXIT
   $COMPOSE exec -T db psql -U "$DB_USER" -d postgres -qc "CREATE DATABASE $tmp_db"
   $COMPOSE exec -T db pg_restore -U "$DB_USER" -d "$tmp_db" --no-owner --exit-on-error < "$dump"
@@ -42,4 +52,4 @@ tmp_db="restore_check_$$"
     echo "warning: no orders in the dump (fine for a new server)" >&2
   fi
 }
-echo "restore check OK: $dump"
+echo "restore check OK: $source_name"
