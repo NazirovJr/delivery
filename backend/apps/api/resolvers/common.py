@@ -71,10 +71,17 @@ def _drop(key):
         pass
 
 
-def rate_limit(scope, ident, limit, window=LOGIN_FAIL_WINDOW):
+def rate_limit(scope, ident, limit, window=LOGIN_FAIL_WINDOW, message=None):
     """Count one call per (scope, ident) in `window` seconds; refuse past `limit`."""
     if ident and _bump(f"rl:{scope}:{ident}", window) > limit:
-        raise UserError(_("Too many attempts. Try again in 15 minutes."), "RATE_LIMITED")
+        raise UserError(message or _("Too many attempts. Try again in 15 minutes."), "RATE_LIMITED")
+
+
+CHAT_LIMIT_PER_MINUTE = 20  # messages per user, order chats and the courier's office chat together
+
+
+def limit_chat(user):
+    rate_limit("chat", user.pk, CHAT_LIMIT_PER_MINUTE, 60, _("Too many messages. Wait a minute and try again."))
 
 
 OTP_VERIFY_LIMITS = {"phone": 10, "ip": 30}

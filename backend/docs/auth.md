@@ -71,6 +71,15 @@ revokeRefreshToken(token: String!): Boolean  # logout; always true, unknown toke
   the event is dropped and that subscription ends with `UNAUTHENTICATED`.
 - Existence checks (`phoneExist`, `emailExist`) and `verifyOtp` are throttled per address (SEC-1).
 
+## Logins and SMS
+
+Customers' logins are their phone numbers, so courier, merchant and staff logins must not look like one
+(`apps/accounts/validators.py`). `python manage.py list_phone_logins` lists older accounts that do; it changes nothing.
+A number whose login such an account holds cannot sign up until that login is changed in the admin.
+
+Codes go only to the countries in `SMS_ALLOWED_PREFIXES` and within the total caps `SMS_MAX_PER_HOUR` /
+`SMS_MAX_PER_DAY` (`../../docs/architecture/security.md`, section 1).
+
 ## Websocket protocols
 
 - Current: `graphql-transport-ws` (the `graphql-ws` npm package). Token in the `connection_init` payload, key

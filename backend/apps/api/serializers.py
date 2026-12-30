@@ -246,7 +246,7 @@ TRACKED_STATUSES = (OrderStatus.ASSIGNED, OrderStatus.PICKED)
 def may_track_rider(user, rd, office, order=None):
     """Who gets the courier's position: the courier, the office (`office`: may view couriers), or the customer
     while the courier carries their order. With `order` in hand only that order counts, and no query is made."""
-    if office or rd.user_id == user.pk:
+    if office or (rd.is_active and rd.user_id == user.pk):
         return True
     if order is None:
         return rd.orders.filter(user=user, order_status__in=TRACKED_STATUSES).exists()

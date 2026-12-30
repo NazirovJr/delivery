@@ -85,6 +85,9 @@ Columns: "Where" is `settings.py` (read by Django, all processes: `web`, `worker
 | `OSONSMS_BASE_URL` | `settings.py` | no | `https://api.osonsms.com` | does not change |
 | `BUDGETSMS_USERNAME`*, `BUDGETSMS_USERID`*, `BUDGETSMS_HANDLE`* | `settings.py` | yes with `budgetsms`/`failover` | empty | P only |
 | `OTP_LENGTH`, `OTP_TTL_MINUTES`, `OTP_MAX_ATTEMPTS`, `OTP_MAX_SENDS_PER_WINDOW`, `OTP_SEND_WINDOW_MINUTES` | `settings.py` | no | `6`, `5`, `5`, `3`, `10`: code length, lifetime, entry attempts, sends per window, window length | do not change |
+| `SMS_ALLOWED_PREFIXES`* | `settings.py` | no | `+992,+7` country codes that may receive SMS; empty means the default | the same everywhere |
+| `SMS_MAX_PER_HOUR`*, `SMS_MAX_PER_DAY`* | `settings.py` | no | `300` and `2000` code SMS over all numbers; `0` = no cap | P: by the expected sign-ins and the SMS budget |
+| `CHAT_CLOSE_HOURS`* | `settings.py` | no | `24` hours after delivery or cancellation the order chat closes; `0` = never | do not change |
 | `OTP_TEST_NUMBERS`* | `settings.py` | no | empty. Format `+992…:code`. Without `DEBUG` or `DASTRAS_DEMO` the process does not start (I16) | D, `docker`: one test number; S: not needed; P: forbidden |
 | `PUSH_BACKEND`* | `settings.py` | no | `console` (to the log). Or `expo` | `expo` only in P |
 | `EXPO_ACCESS_TOKEN`* | `settings.py` | no | empty: requests to Expo go without the `Authorization` header; with a token they go as `Bearer` | P only |

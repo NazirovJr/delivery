@@ -39,7 +39,7 @@ from apps.orders.models import (
     TransferPayment,
 )
 
-from .common import UserError, as_dict, authenticate_throttled, ctx, guarded, paginate, parse_scheduled
+from .common import UserError, as_dict, authenticate_throttled, ctx, guarded, limit_chat, paginate, parse_scheduled
 from .config import mutation, query
 from .customer import IDEMPOTENCY_KEY_RE, errand_args
 from .store import clean_opening_times
@@ -405,6 +405,7 @@ def resolve_rider_office_chat(obj, info):
 @guarded
 def resolve_rider_send(obj, info, message):
     rider = ctx(info).require_rider()
+    limit_chat(ctx(info).user)
     return _send(rider, ctx(info).user, message, False)
 
 

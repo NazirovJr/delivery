@@ -1,11 +1,13 @@
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
 from django.contrib.auth.models import Group
+from django.core.exceptions import ValidationError
 from django.utils.translation import gettext_lazy as _
 from unfold.admin import ModelAdmin, TabularInline
 from unfold.forms import AdminPasswordChangeForm, UserChangeForm, UserCreationForm
 
 from .models import Address, Notification, OtpCode, User
+from .validators import validate_staff_login
 
 admin.site.unregister(Group)
 
@@ -23,10 +25,33 @@ class AddressInline(TabularInline):
     can_delete = False
 
 
+class _StaffLoginRule:
+    """A new or changed login of anyone but a customer must not look like a phone number."""
+
+    def clean(self):
+        data = super().clean() or self.cleaned_data
+        username = data.get("username")
+        staff = data.get("role", self.instance.role) != User.Role.CUSTOMER or data.get("is_staff", self.instance.is_staff)
+        if username and staff and "username" in self.changed_data:
+            try:
+                validate_staff_login(username)
+            except ValidationError as e:
+                self.add_error("username", e)
+        return data
+
+
+class UserEditForm(_StaffLoginRule, UserChangeForm):
+    pass
+
+
+class UserAddForm(_StaffLoginRule, UserCreationForm):
+    pass
+
+
 @admin.register(User)
 class UserAdmin(BaseUserAdmin, ModelAdmin):
-    form = UserChangeForm
-    add_form = UserCreationForm
+    form = UserEditForm
+    add_form = UserAddForm
     change_password_form = AdminPasswordChangeForm
     list_display = ["username", "name", "phone", "role", "is_active", "date_joined"]
     list_filter = ["role", "is_active", "is_staff"]

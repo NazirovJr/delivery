@@ -2600,3 +2600,27 @@ msgstr "Дар сабад на зиёда аз %(max)s мавқеъ буда м�
 #: apps/orders/services.py
 msgid "Too many add-ons for one item"
 msgstr "Барои як хӯрок иловаҳо аз ҳад зиёданд"
+
+#: apps/accounts/otp.py
+msgid "We cannot send SMS to numbers of this country"
+msgstr "Мо ба рақамҳои ин кишвар SMS намефиристем"
+
+#: apps/accounts/otp.py
+msgid "We cannot send a code right now. Try again later."
+msgstr "Ҳоло фиристодани рамз имконнопазир аст. Баъдтар кӯшиш кунед."
+
+#: apps/accounts/validators.py
+msgid "A login cannot be a phone number. Choose another one."
+msgstr "Логин рақами телефон буда наметавонад. Логини дигарро интихоб кунед."
+
+#: apps/api/resolvers/customer.py
+msgid "We cannot create an account for this number. Contact support."
+msgstr "Барои ин рақам ҳисоб сохта намешавад. Ба дастгирӣ муроҷиат кунед."
+
+#: apps/api/resolvers/common.py
+msgid "Too many messages. Wait a minute and try again."
+msgstr "Паёмҳо аз ҳад зиёданд. Як дақиқа интизор шуда, аз нав кӯшиш кунед."
+
+#: apps/api/resolvers/customer.py
+msgid "The chat for this order is closed"
+msgstr "Чати ин фармоиш баста шудааст"

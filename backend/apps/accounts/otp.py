@@ -1,17 +1,21 @@
 """Phone sign-in codes: send, rate-limit, verify."""
 import hashlib
 import hmac
+import logging
 import secrets
 
 import phonenumbers
 from django.conf import settings
+from django.core.cache import cache
 from django.db import transaction
 from django.utils import timezone
 from django.utils.translation import gettext as _
 from django.utils.translation import override
 
 from .models import OtpCode, User
-from .sms import get_sender
+from .sms import get_sender, number_allowed
+
+log = logging.getLogger(__name__)
 
 
 class OtpError(Exception):
@@ -37,16 +41,42 @@ def _hash(phone: str, code: str) -> str:
     return hmac.new(settings.SECRET_KEY.encode(), f"{phone}:{code}".encode(), hashlib.sha256).hexdigest()
 
 
+def _sms_cap_reached() -> bool:
+    """Count one code SMS; True once the hourly or daily cap over all numbers is used up."""
+    now = timezone.localtime()
+    for period, stamp, limit, ttl in (
+        ("hour", now.strftime("%Y-%m-%dT%H"), settings.SMS_MAX_PER_HOUR, 2 * 3600),
+        ("day", now.date().isoformat(), settings.SMS_MAX_PER_DAY, 2 * 86400),
+    ):
+        if not limit:
+            continue
+        key = f"sms-cap:{stamp}"
+        cache.add(key, 0, ttl)
+        try:
+            used = cache.incr(key)
+        except ValueError:  # evicted between add and incr
+            continue
+        if used > limit:
+            if cache.add(f"{key}:warned", 1, ttl):
+                log.warning("SMS limit of %d per %s reached: sign-in codes are refused", limit, period)
+            return True
+    return False
+
+
 def send_code(raw_phone: str, ip: str | None = None, language: str = "") -> OtpCode:
     phone = normalize_phone(raw_phone)
     now = timezone.now()
     # Test numbers (store review, smoke test) send no SMS, so they are not rate limited.
     fixed = settings.OTP_TEST_NUMBERS.get(phone)
+    if not fixed and not number_allowed(phone):
+        raise OtpError(_("We cannot send SMS to numbers of this country"), "OTP_COUNTRY_NOT_SUPPORTED")
     real = OtpCode.objects.filter(created_at__gte=now - settings.OTP_SEND_WINDOW).exclude(provider="test-number")
     if not fixed and real.filter(phone=phone).count() >= settings.OTP_MAX_SENDS_PER_WINDOW:
         raise OtpError(_("Too many codes requested. Try again in a few minutes."), "OTP_TOO_MANY_SENDS")
     if not fixed and ip and real.filter(ip_address=ip).count() >= settings.OTP_MAX_SENDS_PER_WINDOW * 5:
         raise OtpError(_("Too many codes requested. Try again in a few minutes."), "OTP_TOO_MANY_SENDS")
+    if not fixed and _sms_cap_reached():
+        raise OtpError(_("We cannot send a code right now. Try again later."), "OTP_UNAVAILABLE")
 
     code = fixed or "".join(secrets.choice("0123456789") for _ in range(settings.OTP_LENGTH))
     otp = OtpCode.objects.create(
