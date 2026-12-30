@@ -115,17 +115,6 @@ module.exports = () => {
       queries: {
         packages: ['com.whatsapp', 'com.whatsapp.w4b']
       },
-      intentFilters: [
-        {
-          action: 'android.intent.action.VIEW',
-          data: [
-            {
-              scheme: 'whatsapp'
-            }
-          ],
-          category: ['BROWSABLE', 'DEFAULT']
-        }
-      ],
       adaptiveIcon: {
         foregroundImage: './assets/adaptive-icon.png',
         monochromeImage: './assets/adaptive-icon.png',
