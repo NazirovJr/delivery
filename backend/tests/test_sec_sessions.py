@@ -11,6 +11,7 @@ from apps.accounts import otp
 from apps.accounts.models import OtpCode, RefreshToken, User
 from apps.api import ws
 from apps.api.auth import claims_still_valid, issue_session, issue_token, user_from_authorization
+from apps.delivery.models import Rider
 
 from .conftest import token_for
 
@@ -270,6 +271,162 @@ def test_the_cache_spares_the_database(rider, django_assert_num_queries):
 
 def test_anonymous_connections_are_left_alone():
     assert claims_still_valid({})
+
+
+# ---------- push token ----------
+
+PUSH = "mutation($t:String){pushToken(token:$t){_id}}"
+
+
+def push_token_of(user):
+    return User.objects.values_list("notification_token", flat=True).get(pk=user.pk)
+
+
+def test_logout_of_a_live_session_drops_the_push_token(api, rider):
+    raw = api(RIDER_LOGIN)["riderLogin"]["refreshToken"]
+    api(PUSH, {"t": "phone-a"}, token=token_for(rider.user))
+    api(LOGOUT, {"t": raw})
+    assert push_token_of(rider.user) == ""
+
+
+@pytest.mark.parametrize("how", ["unknown", "rotated", "revoked", "expired", "outdated"])
+def test_a_dead_refresh_token_leaves_the_push_token_alone(api, rider, how):
+    raw = api(RIDER_LOGIN)["riderLogin"]["refreshToken"]
+    if how == "rotated":
+        refresh(api, raw)
+    elif how == "revoked":
+        api(LOGOUT, {"t": raw})
+    elif how == "expired":
+        RefreshToken.objects.update(expires_at=timezone.now() - timedelta(seconds=1))
+    elif how == "outdated":
+        User.objects.filter(pk=rider.user.pk).update(token_version=5)
+    User.objects.filter(pk=rider.user.pk).update(notification_token="phone-b")  # the other device
+    api(LOGOUT, {"t": "nonsense" if how == "unknown" else raw})
+    assert push_token_of(rider.user) == "phone-b"
+
+
+@pytest.mark.parametrize("query", [
+    'mutation{riderLogin(username:"rider1",password:"rider-pass-1",notificationToken:"dev-1"){userId}}',
+    'mutation{restaurantLogin(username:"osh-markazi",password:"secret-pass-1",notificationToken:"dev-1"){token}}',
+    'mutation{officeLogin(username:"boss",password:"boss-pass-1",notificationToken:"dev-1"){token}}',
+])
+def test_a_sign_in_takes_the_push_token_from_other_accounts(api, boss, rider, restaurant, customer, query):
+    User.objects.filter(pk=customer.pk).update(notification_token="dev-1")
+    api(query)
+    assert push_token_of(customer) == ""
+    assert User.objects.filter(notification_token="dev-1").count() == 1
+
+
+@pytest.mark.parametrize("name", ["pushToken", "saveRestaurantToken", "officeSaveToken"])
+def test_saving_a_push_token_takes_it_from_other_accounts(api, boss, rider, restaurant, customer, name):
+    owner = {"pushToken": customer, "saveRestaurantToken": restaurant.staff.get(), "officeSaveToken": boss}[name]
+    User.objects.filter(pk=rider.user.pk).update(notification_token="dev-1")
+    sel = "" if name == "officeSaveToken" else "{_id}"
+    api(f'mutation{{{name}(token:"dev-1"){sel}}}', token=token_for(owner))
+    assert push_token_of(owner) == "dev-1" and push_token_of(rider.user) == ""
+
+
+def test_clearing_a_push_token_touches_nobody_else(api, rider, customer):
+    api(PUSH, {"t": ""}, token=token_for(customer))
+    User.objects.filter(pk=customer.pk).update(notification_token="dev-2")
+    api(PUSH, {"t": ""}, token=token_for(rider.user))
+    assert push_token_of(customer) == "dev-2"
+
+
+# ---------- blocked courier ----------
+
+RIDER_Q = "{ riderOrders { _id } }"
+
+
+def code(result):
+    return result["errors"][0]["extensions"]["code"]
+
+
+@pytest.mark.parametrize("how", ["password", "user", "courier"])
+def test_sessions_ended_by_the_server_stop_pushes(rider, how):
+    rider.user.set_push_token("dev-1")
+    if how == "courier":
+        rider.is_active = False
+        rider.save()
+    else:
+        rider.user.set_password("another-pass-9") if how == "password" else setattr(rider.user, "is_active", False)
+        rider.user.save()
+    rider.user.save()  # a later save of the same object does not bring the token back
+    assert push_token_of(rider.user) == ""
+
+
+def test_blocking_a_courier_ends_access_and_unblocking_allows_a_new_sign_in(api, rider):
+    session = api(RIDER_LOGIN)["riderLogin"]
+    rider.is_active = False
+    rider.save()
+    assert code(api(RIDER_Q, token=session["token"], expect_errors=True)) == "UNAUTHENTICATED"
+    assert code(refresh(api, session["refreshToken"], expect_errors=True)) == "UNAUTHENTICATED"
+    assert api(RIDER_LOGIN, expect_errors=True)["errors"]
+    rider.is_active = True
+    rider.save()
+    assert code(refresh(api, session["refreshToken"], expect_errors=True)) == "UNAUTHENTICATED"
+    assert api(RIDER_Q, token=api(RIDER_LOGIN)["riderLogin"]["token"])["riderOrders"] == []
+
+
+def test_a_blocked_courier_is_refused_even_with_a_current_token(api, rider):
+    raw = api(RIDER_LOGIN)["riderLogin"]["refreshToken"]
+    Rider.objects.filter(pk=rider.pk).update(is_active=False)  # no signal, so the version stays
+    assert code(api(RIDER_Q, token=token_for(rider.user), expect_errors=True)) == "UNAUTHENTICATED"
+    assert code(refresh(api, raw, expect_errors=True)) == "UNAUTHENTICATED"
+
+
+def test_other_roles_keep_their_session_with_an_inactive_courier_profile(api, rider):
+    User.objects.filter(pk=rider.user.pk).update(role=User.Role.CUSTOMER)
+    Rider.objects.filter(pk=rider.pk).update(is_active=False)
+    user = User.objects.get(pk=rider.user.pk)
+    assert code(api(RIDER_Q, token=token_for(user), expect_errors=True)) == "FORBIDDEN"
+    assert refresh(api, issue_session(user)[2])["refreshToken"]["token"]
+
+
+# ---------- changing a password ----------
+
+CHANGE = "mutation($o:String!,$n:String!){changePassword(oldPassword:$o,newPassword:$n)}"
+EDIT_RIDER = "mutation($v:RiderInput!){editRider(riderInput:$v){_id}}"
+
+
+def change(api, user, old, new="brand-new-pass-7", **kw):
+    return api(CHANGE, {"o": old, "n": new}, token=token_for(User.objects.get(pk=user.pk)), **kw)
+
+
+def test_wrong_old_passwords_are_limited(api, rider):
+    for _ in range(5):
+        change(api, rider.user, "wrong", expect_errors=True, ip="10.3.3.3")
+    err = change(api, rider.user, "rider-pass-1", expect_errors=True, ip="10.3.3.3")
+    assert err["errors"][0]["extensions"]["reason"] == "RATE_LIMITED"
+    assert change(api, rider.user, "rider-pass-1", ip="10.3.3.4")["changePassword"]
+
+
+def test_correct_password_changes_do_not_use_up_attempts(api, rider):
+    old = "rider-pass-1"
+    for i in range(25):
+        change(api, rider.user, old, f"brand-new-pass-{i}")
+        old = f"brand-new-pass-{i}"
+
+
+def test_a_short_new_password_is_refused(api, rider):
+    assert change(api, rider.user, "rider-pass-1", "short", expect_errors=True)["errors"]
+    assert User.objects.get(pk=rider.user.pk).check_password("rider-pass-1")
+
+
+@pytest.mark.parametrize("data", [
+    {"password": "brand-new-pass-7"},
+    {"password": "brand-new-pass-7", "oldPassword": "wrong"},
+    {"password": "short", "oldPassword": "rider-pass-1"},
+])
+def test_edit_rider_refuses_a_password_change(api, rider, data):
+    assert api(EDIT_RIDER, {"v": {**data, "name": "Other"}}, token=token_for(rider.user), expect_errors=True)["errors"]
+    user = User.objects.get(pk=rider.user.pk)
+    assert user.check_password("rider-pass-1") and user.name == "Farrukh"
+
+
+def test_edit_rider_changes_the_password_with_the_old_one(api, rider):
+    api(EDIT_RIDER, {"v": {"password": "brand-new-pass-7", "oldPassword": "rider-pass-1"}}, token=token_for(rider.user))
+    assert User.objects.get(pk=rider.user.pk).check_password("brand-new-pass-7")
 
 
 def test_issue_session_returns_both_tokens(rider):

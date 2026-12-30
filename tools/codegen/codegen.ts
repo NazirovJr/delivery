@@ -21,7 +21,7 @@ const scalars = {
   TicketMessagesInput: "{ ticket: string; page?: number; limit?: number }",
   UserInput: "{ name?: string; phone?: string; email?: string; password?: string }",
   UpdateUser: "{ name?: string; phone?: string; phoneIsVerified?: boolean }",
-  RiderInput: "{ name?: string; password?: string; vehicleType?: string }",
+  RiderInput: "{ name?: string; password?: string; oldPassword?: string; vehicleType?: string }",
   BussinessDetailsInput: details(["bankName", "accountName", "accountCode", "accountNumber"]),
   LicenseDetailsInput: details(["number", "expiryDate", "image"]),
   VehicleDetailsInput: details(["number", "image"]),

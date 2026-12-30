@@ -46,13 +46,26 @@ Numbers from `OTP_TEST_NUMBERS` (a fixed code) are accepted only with `DEBUG` or
 A counter with no shared storage counts per process: without `REDIS_URL` the cache is local (`config/settings.py: CACHES`).
 The response to a wrong password does not say whether the login or the password is wrong.
 
+**Changing a password** while signed in (`changePassword`, `editRider` with `password`) needs the current one
+(`oldPassword`), limits wrong guesses per address and per account (`resolvers/common.py: check_current_password`)
+and runs the new one through `validate_password` (`set_new_password`). In `editRider` `oldPassword` is optional in
+the input type but demanded whenever `password` is sent; the courier app does not send `password` there.
+
 ## 2. Tokens
 
 Lifetime, rotation, revocation, the `office` claim and the websocket check are in [`backend/docs/auth.md`](../../backend/docs/auth.md).
 From the code, what to know when you edit: the token is signed with `JWT_SECRET` using HS256 (`api/auth.py: issue_token`);
 `user_from_authorization` looks the user up by the token, and it also compares `tv` with `User.token_version`.
 Everything that must close other people's sessions raises `token_version`: a password change and a block are raised by the signal
-`accounts/signals.py: revoke_tokens_on_credential_change`, number confirmation and account deletion by resolver and service code. A public token (`typ: public`) does not identify a user.
+`accounts/signals.py: revoke_tokens_on_credential_change`, blocking a courier (`Rider.is_active` off) by
+`revoke_tokens_on_courier_block` in the same file (`QuerySet.update()` skips it), number confirmation and account deletion
+by resolver and service code. A public token (`typ: public`) does not identify a user.
+A blocked courier is also refused by `Ctx.require_rider` and the refresh exchange, whatever token is presented.
+
+**Push token.** A user has one `notification_token` for all devices. Save it only through `User.set_push_token`,
+which takes the same token away from any other account. `revokeRefreshToken` clears it when it ends a live session,
+so the user's other devices get no pushes until they register again; a stale, revoked or expired refresh token
+does not clear it. A password change and a block clear it too (`accounts/signals.py: _end_sessions`).
 
 ## 3. Roles and permissions
 

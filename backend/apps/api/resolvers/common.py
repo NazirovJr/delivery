@@ -4,6 +4,7 @@ import logging
 
 from django.conf import settings
 from django.contrib.auth import authenticate
+from django.contrib.auth.password_validation import validate_password
 from django.core.cache import cache
 from django.core.exceptions import ValidationError
 from django.utils import timezone
@@ -102,6 +103,27 @@ def authenticate_throttled(info, username, password):
         if ip_key:
             _drop(ip_key)
     return user
+
+
+def check_current_password(info, user, password):
+    """The signed-in user's password, with capped wrong guesses (per address and per account)."""
+    pair_key = f"pwd-fail:pair:{user.pk}:{ctx(info).ip or '-'}"
+    user_key = f"pwd-fail:user:{user.pk}"
+    too_many = UserError(_("Too many attempts. Try again in 15 minutes."), "RATE_LIMITED")
+    if _bump(pair_key) > LOGIN_FAIL_LIMITS["pair"] or _bump(user_key) > LOGIN_FAIL_LIMITS["ip"]:
+        raise too_many
+    if not user.check_password(password or ""):
+        raise UserError(_("The current password is wrong"))
+    cache.delete(pair_key)
+    _drop(user_key)
+
+
+def set_new_password(user, password):
+    """Validate and set, without saving."""
+    if len(password) < 8:
+        raise UserError(_("Use at least 8 characters"))
+    validate_password(password, user)
+    user.set_password(password)
 
 
 def parse_scheduled(value):

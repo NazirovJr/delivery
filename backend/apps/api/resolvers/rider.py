@@ -18,7 +18,17 @@ from apps.delivery.wallet import earning_days, rider_cash
 from apps.orders import services, transfers
 from apps.orders.models import ACTIVE_STATUSES, HELD, Order, OrderStatus
 
-from .common import UserError, as_dict, authenticate_throttled, ctx, guarded, paginate, window
+from .common import (
+    UserError,
+    as_dict,
+    authenticate_throttled,
+    check_current_password,
+    ctx,
+    guarded,
+    paginate,
+    set_new_password,
+    window,
+)
 from .config import mutation, query
 
 User = get_user_model()
@@ -34,8 +44,7 @@ def resolve_rider_login(obj, info, username=None, password=None, notificationTok
     if not rider.is_active:
         raise UserError(_("Your account is not active. Contact the office."))
     if notificationToken:
-        user.notification_token = notificationToken
-        user.save(update_fields=["notification_token"])
+        user.set_push_token(notificationToken)
     if timeZone:
         rider.time_zone = timeZone[:40]
         rider.save(update_fields=["time_zone"])
@@ -159,7 +168,9 @@ def resolve_edit_rider(obj, info, riderInput):
     if data.get("name"):
         user.name = data["name"][:150]
     if data.get("password"):
-        user.set_password(data["password"])
+        # no released app sends a password here, so demanding the old one breaks nothing
+        check_current_password(info, user, data.get("oldPassword"))
+        set_new_password(user, data["password"])
     user.save()
     if data.get("vehicleType") in Rider.Vehicle.values:
         rider.vehicle_type = data["vehicleType"]
@@ -244,7 +255,7 @@ def resolve_create_withdraw(obj, info, requestAmount, userId=None):
         raise UserError(_("Enter an amount"))
     rider = getattr(user, "rider", None)
     if rider is not None:
-        owner = rider
+        owner = ctx(info).require_rider()
     else:
         owner = ctx(info).require_restaurant(userId if is_id(userId) else None, MONEY_PERMS, owner=True)
     return S.withdraw_request(wallet_services.request_withdraw(owner, amount))
@@ -255,7 +266,7 @@ def resolve_transactions(obj, info, **_kw):
     user = ctx(info).require_user()
     rider = getattr(user, "rider", None)
     if rider is not None:
-        qs = rider.withdrawals.all()
+        qs = ctx(info).require_rider().withdrawals.all()
     else:
         qs = ctx(info).require_restaurant(owner=True).withdrawals.all()
     return {"data": [

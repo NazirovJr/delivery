@@ -176,4 +176,5 @@ def test_inactive_courier_does_not_see_zone_orders(api, placed, rider):
     rider.is_active = False
     rider.save()
     assert not _can_see_order.func(rider.user, placed.pk)
-    assert _order_user(api, token_for(rider.user), placed) is None
+    err = api("{ riderOrders { _id } }", token=token_for(rider.user), expect_errors=True)
+    assert err["errors"][0]["extensions"]["code"] == "UNAUTHENTICATED"

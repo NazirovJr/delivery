@@ -211,7 +211,7 @@ def ticket_messages(value):
 
 def rider_input(value):
     return _pick(obj(value, "riderInput"), {"name": _t("name", 150), "password": _t("password", 128),
-                                            "vehicleType": _t("vehicleType", 30)})
+                                            "oldPassword": _t("oldPassword", 128), "vehicleType": _t("vehicleType", 30)})
 
 
 def _details(keys):

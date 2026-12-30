@@ -67,6 +67,11 @@ def _unauthenticated(message="Session expired"):
     return GraphQLError(message, extensions={"code": "UNAUTHENTICATED"})
 
 
+def _blocked_courier(user):
+    rider = getattr(user, "rider", None)
+    return user.role == user.Role.RIDER and rider is not None and not rider.is_active
+
+
 def rotate_refresh(raw):
     """Swap a refresh token for a new session. The old token dies; replaying it revokes the whole family."""
     from apps.accounts.models import RefreshToken
@@ -79,7 +84,7 @@ def rotate_refresh(raw):
         user = row.user
         # a replayed token, or one whose user was blocked / signed out everywhere: the session is dead
         dead = (row.used_at is not None or not user.is_active or user.token_version != row.token_version
-                or bool(row.claims.get("office") and not user.is_staff))
+                or bool(row.claims.get("office") and not user.is_staff) or _blocked_courier(user))
         if dead:
             RefreshToken.objects.filter(family=row.family, revoked_at__isnull=True).update(revoked_at=now)
         else:
@@ -92,12 +97,24 @@ def rotate_refresh(raw):
 
 
 def revoke_refresh(raw):
-    """Logout: kill the session this refresh token belongs to. Unknown tokens are ignored."""
+    """Logout: kill the session this refresh token belongs to. Unknown tokens are ignored.
+
+    Ending a live session also drops the user's push token. There is one per user, so other devices get
+    no pushes until they register again. A stale, revoked or expired token leaves it alone.
+    """
     from apps.accounts.models import RefreshToken
 
-    row = RefreshToken.objects.filter(token_hash=_hash(raw or "")).first()
-    if row:
-        RefreshToken.objects.filter(family=row.family, revoked_at__isnull=True).update(revoked_at=timezone.now())
+    now = timezone.now()
+    with transaction.atomic():
+        row = RefreshToken.objects.select_related("user").select_for_update().filter(token_hash=_hash(raw or "")).first()
+        if row is None:
+            return
+        user = row.user
+        live = (row.used_at is None and row.revoked_at is None and row.expires_at > now
+                and user.is_active and user.token_version == row.token_version)
+        RefreshToken.objects.filter(family=row.family, revoked_at__isnull=True).update(revoked_at=now)
+        if live:
+            get_user_model().objects.filter(pk=user.pk).update(notification_token="")
 
 
 SESSION_STATE_TTL = 30  # seconds a cached (active, token_version) may be stale at most; user saves drop it at once
@@ -191,6 +208,10 @@ class Ctx:
         rider = getattr(user, "rider", None)
         if rider is None:
             raise GraphQLError("Rider not found", extensions={"code": "FORBIDDEN"})
+        if not rider.is_active:  # blocked; an account with another role only loses the courier operations
+            if user.role == user.Role.RIDER:
+                raise _unauthenticated()
+            raise GraphQLError("Forbidden", extensions={"code": "FORBIDDEN"})
         return rider
 
     def require_office(self, perm=None):
