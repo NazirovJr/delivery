@@ -20,10 +20,10 @@ Rules for everything that runs code outside the IDE: GitHub Actions, the backend
 
 ## I3. The base image and framework majors change manually
 
-**Do not accept automatic updates of the `ubuntu` base image (LTS only, switch manually) and of major versions of Django, sentry-sdk, Expo, React Native, React. Keep `django-unfold` below 0.111 while the image is on Python 3.12.**
+**Do not accept automatic updates of the `ubuntu` base image (LTS only, switch manually) and of major versions of Django, sentry-sdk and any npm package of the apps. Packages whose version the Expo SDK fixes (React, React Native, `react-native-maps`, `react-native-reanimated` and others) move only together with the SDK: `npx expo install --fix`. Keep `django-unfold` below 0.111 while the image is on Python 3.12.**
 
-- Why: interim Ubuntu releases quickly go out of support, and 26.04 does not contain `python3.12`; a framework major breaks the code, the contract and the app builds.
-- Where: `.github/dependabot.yml`, the `ignore` blocks of the `pip`, `docker` ecosystems and the four `npm` ones (`/apps/customer`, `/apps/courier`, `/apps/store`, `/apps/admin`).
+- Why: interim Ubuntu releases quickly go out of support, and 26.04 does not contain `python3.12`; a framework major breaks the code, the contract and the app builds; React Native is `0.x`, so a step to another SDK's version looks like a minor update.
+- Where: `.github/dependabot.yml`, the `ignore` blocks of the `pip`, `docker` and `npm` ecosystems (`npm` is one block for the four apps, so they get one shared PR). The list of packages fixed by the SDK is `bundledNativeModules.json` in the `expo` package: compare it after an SDK upgrade.
 - How to check: in review of a Dependabot PR; the Python version in the image and in CI is the same — see `ci.md`, section "Versions".
 
 ## I4. A compose service: restart, memory limit, log rotation
